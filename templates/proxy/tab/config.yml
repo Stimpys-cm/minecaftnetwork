@@ -91,13 +91,15 @@ scoreboard:
         - "&7%date%"
         - ""
         - "&fRango: %condition:rank%"
-        - "&fPing: %condition:ping%"
+        - "&fPétalos: &#F4B6C8%lobby_petals% ❀"
+        - "&fRecompensa: %lobby_reward%"
         - ""
         - "&fJugadores: &a%online%"
-        - ""
         - "&#4A8B5C▍ &fSurvival: &a%online_survival%"
         - "&#F4C430▍ &fSkyWars: &a%online_skywars%"
         - "&#7EB8D4▍ &fLobby: &a%online_lobby%"
+        - ""
+        - "&fPing: %condition:ping%"
         - ""
         - "&#F4C430play.botanicanetwork.com"
     survival:
@@ -246,6 +248,8 @@ placeholder-refresh-intervals:
   "%mcn_deaths%": 2000
   "%mcn_kdr%": 2000
   "%mcn_playtime%": 10000
+  "%lobby_petals%": 1000
+  "%lobby_reward%": 5000
 
 assign-groups-by-permissions: false
 primary-group-finding-list:

@@ -138,19 +138,34 @@ Construye el mapa en el mundo `mcn_lobby` y coloca spawn, NPCs, parkour y el top
 | Ocultar jugadores (tinte) | ✔ | ✔ |
 | Doble salto y launch pads | ✔ | ✔ (por probar) |
 | Parkour con checkpoints, tiempo y top 10 | ✔ | ✔ (por probar) |
-| Mi perfil (cabeza): rango, plataforma, tiempo jugado, récord y puesto del parkour | Menú de cofre | Formulario (por probar) |
-| Cosméticos (cofre de ender): 10 estelas de partículas según el rango | Menú de cofre | Formulario (por probar) |
+| Mi perfil (cabeza): rango, plataforma, tiempo jugado, pétalos, racha, PvP, récord del parkour, amigos y party | Menú de cofre | Formulario (por probar) |
+| Recompensa diaria (`/recompensa`, el perfil o el NPC del cartero): pétalos con racha y premio cada 7 días | ✔ | ✔ (por probar) |
+| Cosméticos (cofre de ender): 10 estelas, 6 sombreros, 9 mascotas y 4 gadgets; se compran con pétalos o vienen con el rango | Menú de cofre | Formulario (por probar) |
+| Gadgets (casilla 3): pétalos, pistola de pintura, gancho y fuegos artificiales | ✔ | ✔ (por probar) |
+| Espada de PvP (casilla 6): mantenla 3 s para pelear con armadura, solo contra quien también la active | ✔ | ✔ (por probar) |
+| Hologramas de top 10: racha diaria y PvP del lobby (y pétalos, si lo activas) | ✔ | ✔ (por probar) |
 | Ajustes: velocidad, doble salto, ver jugadores y vuelo | Menú de cofre | Interruptores nativos (por probar) |
 | Holograma de bienvenida con jugadores y estado de cada modalidad en vivo | ✔ | ✔ (por probar) |
 | NPCs y selector muestran "APAGADO" si una modalidad no responde | ✔ | ✔ (por probar) |
 
-Estelas por rango: VIP corazones y notas; MVP además felicidad, nubes y llamas; MVP+, YouTuber y staff todas
-(cerezo, magia, estrellas, nieve y almas). El vuelo en el lobby es para MVP y staff. Los ajustes de cada jugador
-se guardan en `plugins/NetworkLobby/players.yml`.
+**Pétalos y cosméticos.** Cada día `/recompensa` da pétalos: 50 el primer día y 10 más por cada día seguido
+(hasta 7), con 150 extra cada 7 días seguidos. VIP gana un 25 % más, MVP un 50 % y MVP+ el doble. Con los pétalos se
+compran cosméticos de nivel VIP (300) y MVP (800); los de MVP+ son exclusivos del rango. Los rangos tienen gratis
+los de su nivel y los de abajo (VIP, MVP, MVP+; YouTuber y staff todos). Precios y premios en `rewards` y `shop`
+del `config.yml`. El vuelo en el lobby es para MVP y staff. Todo lo de cada jugador se guarda en
+`plugins/NetworkLobby/players.yml`.
+
+**Mascotas:** cerdito y pollito (gratis), lobito y gatito (VIP), panda y loro (MVP), oveja arcoíris, sniffer bebé y
+abejita (MVP+). Te siguen por el lobby, nadie las puede tocar y no empujan. Quien oculta a los jugadores tampoco
+ve sus mascotas. **Sombreros:** calabaza y creeper gratis; zombi y calavera VIP; piglin MVP; dragón MVP+.
+**La pintura** solo cambia lo que se ve durante 4 segundos: el mapa no se toca.
 
 Comandos (ADMIN+ en el lobby): `/lobby build`, `/lobby setspawn`, `/lobby npc add <modo> [skin]`, `/lobby npc remove`,
-`/lobby parkour start|checkpoint|end|leaderboard|clear`, `/lobby reload`, `/build` (modo construcción).
-Todos: `/spawn`, `/lobby` y `/hub` (en el lobby llevan al spawn; desde otra modalidad, de vuelta al lobby).
+`/lobby parkour start|checkpoint|end|leaderboard|clear`, `/lobby top <racha|pvp|petalos> [quitar]` (pone el top
+donde estás), `/lobby recompensa npc [quitar]` (pone el NPC del cartero donde estás), `/lobby petalos <jugador> <cantidad>`
+(da, o quita con `-`), `/lobby reload`, `/build` (modo construcción).
+Todos: `/spawn`, `/lobby` y `/hub` (en el lobby llevan al spawn; desde otra modalidad, de vuelta al lobby), `/recompensa`.
+El top y el cartero vienen colocados junto al spawn de tu lobby guardado; muévelos con esos comandos si quieres.
 Configuración: `runtime/lobby/plugins/NetworkLobby/config.yml`.
 
 ## Chat
@@ -183,7 +198,13 @@ se ve el rango y el servidor; al hacer clic se prepara un `/msg`.
 | `/online` (`/jugadores`) | Todos | Jugadores conectados por modalidad; marca las que están apagadas. |
 | `/ping [jugador]` | Todos | Ping en verde, amarillo o rojo. |
 | `/discord`, `/web`, `/tienda`, `/reglas`, `/ayuda` | Todos | Información con enlaces que se abren con un clic. Se editan en `infoCommands`. |
+| `/amigos` | Todos | Tus amigos y en qué modalidad está cada uno. `agregar`, `aceptar`, `rechazar`, `quitar`, `solicitudes`, `toggle`. Avisa cuando un amigo entra o sale. Se guarda en MariaDB. |
+| `/party` | Todos | `invitar`, `aceptar`, `salir`, `expulsar`, `lider`, `traer` (lleva a todos a tu servidor), `disolver`. Cuando el líder entra a un modo, la party lo sigue. `/pc <mensaje>` es el chat de la party. |
 | `/mantenimiento on\|off\|estado` | ADMIN+ | Cierra la network: expulsa y no deja entrar a quien no tenga `networkcore.maintenance.bypass` (staff y bot). Sobrevive a reinicios. |
+
+En Bedrock, las solicitudes de amistad y las invitaciones a la party salen como ventana con Aceptar y Rechazar,
+y `/amigos` y `/party` abren un menú con botones (también desde el perfil del lobby). Límites y avisos en
+`social` del `config.json` (amigos máximos, tamaño de la party, si la party sigue al líder).
 
 **Lista de servidores (MOTD):** dos líneas con degradado, la segunda cambia en cada ping. Al pasar el ratón por
 el número de jugadores se ve cuántos hay en cada modalidad y cuáles están apagadas. En mantenimiento sale
@@ -195,7 +216,7 @@ el número de jugadores se ve cuántos hay en cada modalidad y cuáles están ap
   servidor donde estás, tu ping con color, Discord, web y tienda rotando, y la IP.
   Muestra a los jugadores de **todos** los servidores, ordenados OWNER → DEFAULT → BOT, con el ping a la derecha.
 - **Scoreboard** distinta por modalidad, con el título animado:
-  - Lobby: fecha, rango, ping, jugadores totales y por modalidad, IP.
+  - Lobby: fecha, rango, pétalos, si la recompensa diaria está lista, jugadores totales y por modalidad, ping, IP.
   - Survival: rango, dinero, nivel, asesinatos, muertes, K/D, tiempo jugado y jugadores.
   - SkyWars: rango, ping y jugadores. Las estadísticas de partida se agregan con el plugin de SkyWars.
 - **Bossbar** en el lobby con consejos que cambian cada 7 segundos.

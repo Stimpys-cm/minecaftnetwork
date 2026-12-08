@@ -42,6 +42,10 @@ out.append(block('tips', 7000, [
     '&#F4C430☀ &fBienvenido a &#7EB8D4&lBOTÁNICA NETWORK',
     '&fUsa la &#F4C430brújula &fpara elegir modalidad',
     '&fPrueba el &#7B5EA7tobogán &fy entra al top del parkour',
+    '&fReclama tu &#F4C430/recompensa &fcada día y gana &#F4B6C8pétalos',
+    '&fCompra &#F4B6C8mascotas&f, sombreros y gadgets con tus pétalos',
+    '&fJuega con amigos: &#FF6B8B/amigos &fy &#FF6B8B/party',
+    '&fMantén la &#FF6B8Bespada &f3 segundos para el PvP del lobby',
     '&fTu &#F4C430perfil &fy tus &#F4C430cosméticos &festán en la hotbar',
     '&fÚnete al Discord: &#7B5EA7discord.gg/botanica',
 ]))
