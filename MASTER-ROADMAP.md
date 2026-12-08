@@ -3,9 +3,8 @@
 Network **Java-first** con **crossplay real** (Bedrock como plataforma de primera clase), **multiversión**
 y modalidades independientes sobre servicios compartidos.
 
-> Estado del documento: **Fase 0 (auditoría) — propuesta pendiente de aprobación.**
-> Ningún cambio de infraestructura descrito aquí se aplica hasta que se apruebe.
-> Última revisión: 2026-12-07.
+> Estado: **Fase 0 aprobada (2026-12-07). Fase 1 implementada en código, pendiente de pruebas reales.**
+> Última revisión: 2026-12-07 (Fase 1).
 
 ---
 
@@ -55,7 +54,19 @@ y modalidades independientes sobre servicios compartidos.
 | P9 | La scoreboard de TAB usa colores hex; Bedrock los aproxima. | Bajo | Validar en Bedrock; usar colores básicos donde se vea mal. |
 | P10 | MariaDB y los servidores comparten la PC del dueño (OneDrive). | Medio | Sacar `runtime/` de OneDrive o excluirlo de la sincronización. |
 
-Nada de lo anterior se ha cambiado todavía.
+Estado de las correcciones (Fase 1):
+
+| # | Estado |
+|---|---|
+| P1 | ✅ Implementado: `versions.lock.json` con versiones exactas y hash; `setup.bat -UpdateVersions` para actualizar a propósito. |
+| P2 | ✅ Implementado: ViaVersion y ViaBackwards en cada Paper; el instalador los quita del proxy. |
+| P3 | ✅ Resuelto por P2. Velocity fijada en 4.3.1-45; falta comprobar que todos los plugins del proxy funcionan con ella. |
+| P4 | ✅ Implementado: Floodgate en backends; `start-all` copia la `key.pem` del proxy y activa `send-floodgate-data`. |
+| P5, P6 | ⏳ Se revisan en las pruebas de Fase 2 (hay que ver la configuración que genera LibertyBans). |
+| P7 | ✅ Implementado: `backup.bat`, `schedule-backup.bat` y `firewall.bat`. |
+| P8, P9 | ⏳ Fase 3. |
+| P10 | ✅ El instalador avisa si la carpeta está en OneDrive. Falta mover la carpeta (decisión del dueño). |
+| LibertyBans en MariaDB | ⏳ Pospuesto: su `sql.yml` se genera al primer arranque; se configura con ese archivo a la vista. |
 
 ---
 
@@ -128,25 +139,26 @@ Se agrega Redis cuando ocurra cualquiera de estas cosas:
 Alternativa descartada por ahora: **Paper 26.3** (más nuevo, Geyser no necesitaría Via) porque EssentialsX no lo
 declara compatible. Se revisa cuando EssentialsX lo soporte.
 
-### 4.2 Matriz de compatibilidad
+### 4.2 Matriz de compatibilidad (versiones fijadas en `versions.lock.json`)
 
 Estado: ✅ comprobado con prueba real · 📄 documentado por el proyecto, falta probar · ❌ excluido · ⏳ pendiente
 
-| Componente | Versión objetivo | Necesita | Compatible con | Estado |
+| Componente | Versión fijada | Dónde | Necesita | Estado |
 |---|---|---|---|---|
-| Paper | 26.1.2 b74 | Java 25 | — | 📄 |
-| Velocity | 4.x (a fijar) | Java 25 | — | ⏳ |
-| Geyser (proxy) | última para Java 26.3 | Velocity | Bedrock 26.40–26.66 | 📄 |
-| Floodgate | la que corresponda a Geyser | Geyser | Proxy + backends | 📄 |
-| ViaVersion | 5.12.x | — | Paper 1.10–26.3 | 📄 |
-| ViaBackwards | 5.12.3 | ViaVersion | Paper 1.10–26.3 | 📄 |
-| LuckPerms | a fijar | MariaDB | Velocity + Paper | ⏳ |
-| LibertyBans | a fijar | SignedVelocity (mutes) | Velocity 3–4 | 📄 |
-| SignedVelocity | a fijar (≥ 1.3.0 por seguridad) | — | Velocity + Paper | 📄 |
-| TAB + VSA | a fijar | VelocityScoreboardAPI | Velocity | ⏳ |
-| EssentialsX | 2.22.0 | Vault(Unlocked) | **Paper 26.1.2** | 📄 |
-| GriefPrevention | a fijar | — | 26.1.x–26.3 | 📄 |
-| NetworkCore | 1.0.0 | Paper API 26.1.2, Velocity API 4.3.1 | — | ✅ compila · ⏳ en juego |
+| Paper | 26.1.2 build 74 | Backends | Java 25 | 📄 |
+| Velocity | 4.3.1 build 45 | Proxy | Java 25 | ⏳ comprobar plugins del proxy |
+| Geyser | 2.12.1 b1321 (Java 26.3 / Bedrock 26.40–26.66) | Proxy | ViaVersion en backends | 📄 |
+| Floodgate | 2.2.5 b141 | Proxy + backends | misma key.pem | 📄 |
+| ViaVersion | 5.12.3 | Backends | — | 📄 (Paper 1.10–26.3) |
+| ViaBackwards | 5.12.3 | Backends | ViaVersion | 📄 (Paper 1.10–26.3) |
+| LuckPerms | 5.5.71 | Proxy + backends | MariaDB | ⏳ |
+| LibertyBans | 1.1.4 | Proxy | SignedVelocity | 📄 (Velocity 3–4) |
+| SignedVelocity | 1.5.0 | Proxy + backends | — | 📄 (≥ 1.3.0 requerido) |
+| TAB | 6.2.1 | Proxy | VelocityScoreboardAPI 2.1.1 | ⏳ |
+| TAB-Bridge | 6.2.3 | Backends | PlaceholderAPI 2.12.3 | ⏳ |
+| EssentialsX | 2.22.0 | Survival | VaultUnlocked 2.20.3 | 📄 (Paper 26.1.2) |
+| GriefPrevention | 16.18.7 | Survival | — | 📄 |
+| NetworkCore | 1.0.0 | Proxy + backends | Paper API 26.1.2, Velocity API 4.3.1 | ✅ compila · ⏳ en juego |
 
 ### 4.3 Versiones de cliente admitidas
 
@@ -183,11 +195,11 @@ Ninguna versión se marca ✅ hasta probarla con un cliente real.
 | Backends | ✅ solo `127.0.0.1` | En hosting: red privada o firewall, nunca expuestos. |
 | Puertos públicos | — | Solo **25565/TCP** (Java) y **19132/UDP** (Bedrock). Todo lo demás cerrado. |
 | Autenticación Java | ✅ online-mode en el proxy | — |
-| Floodgate | Solo proxy | Clave compartida con backends (P4), no se sube a Git. |
+| Floodgate | ✅ Proxy + backends con la misma clave (no se sube a Git) | Global linking activado por defecto en Floodgate; verificar. |
 | MariaDB | ✅ solo `127.0.0.1`, usuario propio | Backups diarios. |
 | Logs | Log de staff ✅; logs de servidores por defecto | Rotación y retención. |
-| Backups | ❌ | Fase 1: script de backup (MariaDB + mundos + configs) con retención. |
-| Firewall | ❌ | Fase 1: reglas de Windows Firewall para pruebas y guía para Linux/hosting. |
+| Backups | ✅ `backup.bat` + `schedule-backup.bat` (diario, retención 7 días) | Guardar copia fuera de la PC. |
+| Firewall | ✅ `firewall.bat` (Windows) y `docs/hosting-linux.md` | Port forwarding en el router al abrir a Internet. |
 
 ---
 
@@ -237,8 +249,8 @@ Cada fase se cierra solo cuando pasa la **matriz de pruebas** (sección 10) en *
 
 | Fase | Contenido | Estado |
 |---|---|---|
-| **0** | Auditoría de versiones y arquitectura (este documento) | 🟡 Esperando aprobación |
-| **1** | Infraestructura, seguridad y sincronización: fijar versiones (P1, P3), Via a backends (P2), Floodgate en backends (P4), global linking, backups, firewall, LibertyBans en MariaDB | ⏳ |
+| **0** | Auditoría de versiones y arquitectura (este documento) | ✅ Aprobada |
+| **1** | Infraestructura, seguridad y sincronización: fijar versiones (P1, P3), Via a backends (P2), Floodgate en backends (P4), global linking, backups, firewall, LibertyBans en MariaDB | 🟠 Hecho en código (menos LibertyBans→MariaDB), falta probar |
 | **2** | LuckPerms, rangos y administración (P5, P6) | 🟠 Hecho en código, falta probar |
 | **3** | Chat, scoreboard, TAB y Lobby (selector de modalidades Java + formulario Bedrock, NPCs, hologramas) | 🟠 Chat/TAB hechos, falta Lobby y pruebas |
 | **4** | Survival (kits, economía, tiendas, subastas, protecciones) y SkyWars (plugin propio, mapas, estadísticas) | ⏳ |
@@ -305,3 +317,15 @@ Cómo se prueba: cada caso se marca con la versión del cliente, el dispositivo,
 6. **Consolas** mediante MCXboxBroadcast.
 7. **Redis** queda para cuando haya varios proxies o party/amigos en tiempo real.
 8. **LibertyBans** pasa a MariaDB en Fase 1.
+
+---
+
+## 12. Cómo probar la Fase 1
+
+1. `scripts\setup.bat` (descarga solo las versiones de `versions.lock.json` y verifica sus hashes).
+2. `scripts\start-all.bat`, esperar a que todo cargue, apagar todo y volver a ejecutar `start-all.bat`
+   (primer arranque: Geyser y Floodgate se configuran y se comparte la clave).
+3. Probar: entrar desde Java 26.1.2 y 26.3; entrar desde Bedrock (móvil o Windows); `/server survival` en ambos.
+4. Intentar conectarse directo a `localhost:25566` con Java: **debe ser rechazado**.
+5. `scripts\backup.bat` con todo encendido: debe crear `backups\<fecha>\database.sql` y `files.zip`.
+6. Mandar a Claude los errores de las ventanas (o `logs\latest.log` de cada servidor).

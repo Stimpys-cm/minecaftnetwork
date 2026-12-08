@@ -10,8 +10,8 @@ Por ahora todo se construye y se prueba en tu PC. Subirlo a un hosting será un 
 | Parte | Software y plugins | Puerto | RAM |
 |---|---|---|---|
 | Base de datos | MariaDB portátil (rangos compartidos) | 3306 (solo local) | ~200 MB |
-| Proxy | Velocity, Geyser, Floodgate, ViaVersion, ViaBackwards, LuckPerms, LibertyBans, TAB, VelocityScoreboardAPI, SignedVelocity, **NetworkCore** | 25565 (Java), 19132 (Bedrock) | 768 MB |
-| Lobby | Paper, LuckPerms, PlaceholderAPI, TAB-Bridge, SignedVelocity, **NetworkCore** | 25566 (interno) | 1 GB |
+| Proxy | Velocity, Geyser, Floodgate, LuckPerms, LibertyBans, TAB, VelocityScoreboardAPI, SignedVelocity, **NetworkCore** | 25565 (Java), 19132 (Bedrock) | 768 MB |
+| Lobby | Paper, ViaVersion, ViaBackwards, Floodgate, LuckPerms, PlaceholderAPI, TAB-Bridge, SignedVelocity, **NetworkCore** | 25566 (interno) | 1 GB |
 | Survival | Lo del Lobby + EssentialsX, VaultUnlocked, GriefPrevention | 25567 (interno) | 3 GB |
 | SkyWars | Lo del Lobby | 25568 (interno) | 2 GB |
 
@@ -35,11 +35,18 @@ Por ahora todo se construye y se prueba en tu PC. Subirlo a un hosting será un 
    - La primera vez tarda varios minutos (descarga Gradle, MariaDB y los servidores).
    - Puedes volver a ejecutarlo cuando quieras para actualizar jars y plugins.
 
+## Versiones fijadas
+
+Las versiones exactas de todo (y sus hashes) están en `versions.lock.json`. El instalador **solo** usa esas.
+Para actualizar a propósito: `scripts\setup.bat -UpdateVersions`, y después volver a probar todo.
+El plan completo, la compatibilidad y las pruebas están en [MASTER-ROADMAP.md](MASTER-ROADMAP.md).
+
 ## Encender
 
 1. Doble clic en **`scripts/start-all.bat`**. Se abre una ventana por servidor.
-2. **La primera vez**: cuando el proxy termine de arrancar, escribe `end` en la ventana `MCN-proxy`
-   y vuelve a ejecutar `start-all.bat` (solo el proxy hace falta). Así Geyser queda configurado con Floodgate.
+2. **La primera vez**: cuando todo termine de cargar, apaga los servidores (`stop` en cada Paper, `end` en
+   `MCN-proxy`; MariaDB puede quedarse encendido) y vuelve a ejecutar `start-all.bat`. Así Geyser queda con
+   Floodgate y todos los servidores comparten la clave de Floodgate.
 3. Entra al juego:
    - **Java**: servidor `localhost`.
    - **Bedrock en otro dispositivo de tu red** (celular, consola): la IP local de tu PC, puerto `19132`.
@@ -144,6 +151,13 @@ Edita `network` en `runtime/proxy/plugins/networkcore/config.json` y los textos 
 La base de datos ya es MariaDB, así que solo hay que copiar `runtime/mariadb/data` o usar la base de datos
 del hosting: cambia `address`, `username` y `password` en el `config.yml` de LuckPerms de cada servidor.
 LibertyBans usa su base de datos interna en el proxy; para moverla a MariaDB se edita su `sql.yml`.
+
+## Copias de seguridad y firewall
+
+- `scripts\backup.bat`: copia la base de datos, mundos y configuraciones a `backups\<fecha>\`.
+- `scripts\schedule-backup.bat`: la programa todos los días a las 4:00 (`-Remove` para quitarla).
+- `scripts\firewall.bat` (como administrador): abre solo 25565/TCP y 19132/UDP y bloquea los servidores internos
+  y MariaDB. Para hosting Linux ver [docs/hosting-linux.md](docs/hosting-linux.md).
 
 ## Estructura del repositorio
 
