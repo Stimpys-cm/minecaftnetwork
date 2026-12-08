@@ -127,3 +127,35 @@ def fbm(x, z, scale, seed, octaves=3):
         tot += amp
         amp *= 0.5
     return v / tot
+
+
+def hash3(x, y, z, seed):
+    h = (x * 374761393 + y * 1103515245 + z * 668265263 + seed * 2147483647) & 0xFFFFFFFF
+    h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
+    return ((h ^ (h >> 16)) & 0xFFFFFF) / float(0xFFFFFF)
+
+
+def noise3(x, y, z, scale, seed):
+    fx, fy, fz = x / scale, y / scale, z / scale
+    x0, y0, z0 = math.floor(fx), math.floor(fy), math.floor(fz)
+    tx, ty, tz = fx - x0, fy - y0, fz - z0
+    tx, ty, tz = tx * tx * (3 - 2 * tx), ty * ty * (3 - 2 * ty), tz * tz * (3 - 2 * tz)
+
+    def h(a, b, c):
+        return hash3(x0 + a, y0 + b, z0 + c, seed)
+
+    def lerp(a, b, t):
+        return a + (b - a) * t
+
+    x00 = lerp(h(0, 0, 0), h(1, 0, 0), tx)
+    x10 = lerp(h(0, 1, 0), h(1, 1, 0), tx)
+    x01 = lerp(h(0, 0, 1), h(1, 0, 1), tx)
+    x11 = lerp(h(0, 1, 1), h(1, 1, 1), tx)
+    return lerp(lerp(x00, x10, ty), lerp(x01, x11, ty), tz)
+
+
+def texture(x, y, z, palette, scale=3.0, seed=1, grain=0.18):
+    """Elige un bloque de una paleta ordenada usando ruido coherente + grano: degradados naturales."""
+    n = noise3(x, y, z, scale, seed) * (1 - grain) + hash3(x, y, z, seed + 99) * grain
+    i = min(len(palette) - 1, int(n * len(palette)))
+    return palette[i]

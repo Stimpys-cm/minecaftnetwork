@@ -10,6 +10,18 @@ sys.path.insert(0, os.path.dirname(__file__))
 import gen  # noqa: E402
 
 COLORS = [
+    ("leaf_litter", (150, 105, 50)), ("wildflowers", (235, 215, 90)), ("pink_petals", (240, 160, 200)), ("firefly_bush", (80, 110, 50)),
+    ("moss_carpet", (90, 120, 45)), ("lily_pad", (40, 120, 40)), ("hanging_roots", (150, 105, 85)), ("spore_blossom", (210, 110, 170)),
+    ("glow_lichen", (110, 140, 120)), ("pointed_dripstone", (135, 105, 90)), ("dripstone", (135, 105, 90)), ("calcite", (225, 225, 220)),
+    ("rooted_dirt", (130, 95, 70)), ("mud", (60, 55, 60)), ("deepslate_tile", (55, 55, 60)), ("cobbled_deepslate", (75, 75, 80)),
+    ("red_terracotta", (145, 62, 48)), ("terracotta", (152, 94, 68)), ("hay_block", (200, 170, 30)), ("carrots", (230, 130, 30)),
+    ("composter", (120, 85, 50)), ("melon", (110, 150, 30)), ("pumpkin", (210, 120, 25)), ("cake", (240, 230, 220)),
+    ("decorated_pot", (150, 80, 60)), ("potted", (170, 90, 60)), ("banner", (150, 80, 170)), ("lectern", (150, 110, 70)),
+    ("lightning_rod", (190, 110, 80)), ("iron_chain", (60, 65, 75)), ("chest", (160, 115, 50)), ("gold_block", (250, 210, 60)),
+    ("polished_diorite", (200, 200, 200)), ("heavy_weighted", (200, 200, 200)), ("light_weighted", (240, 200, 60)),
+    ("slime", (110, 200, 90)), ("purple_stained_glass", (140, 70, 190)), ("poppy", (210, 30, 30)), ("tulip", (230, 120, 160)),
+    ("allium", (180, 120, 220)), ("cornflower", (80, 110, 220)), ("daisy", (240, 240, 230)), ("bluet", (220, 230, 240)),
+    ("bush", (80, 125, 50)),
     ("dark_oak", (66, 44, 30)), ("birch_log", (215, 210, 195)), ("birch_leaves", (110, 150, 60)),
     ("purpur", (165, 120, 165)), ("purple_terracotta", (120, 70, 88)), ("purple_concrete", (100, 32, 156)),
     ("purple_wool", (122, 42, 173)), ("purple_carpet", (122, 42, 173)), ("yellow_terracotta", (186, 133, 35)),
@@ -48,18 +60,27 @@ COLORS = [
     ("daisy", (240, 240, 220)), ("cornflower", (70, 100, 220)), ("allium", (180, 110, 220)), ("lily", (240, 240, 240)),
 ]
 SMALL = ("short_grass", "fern", "tall_grass", "poppy", "tulip", "dandelion", "bluet", "daisy", "cornflower", "allium",
-         "lily", "vine", "lantern", "end_rod", "pressure_plate", "carpet", "fence", "chain", "cocoa", "wheat", "flowering_azalea")
+         "lily", "vine", "lantern", "end_rod", "pressure_plate", "carpet", "fence", "chain", "cocoa", "wheat",
+         "wildflowers", "pink_petals", "leaf_litter", "firefly_bush", "hanging_roots", "spore_blossom", "glow_lichen",
+         "pointed_dripstone", "potted", "carrots", "lightning_rod", "banner", "trapdoor", "sunflower", "bush[", ":bush")
 
 
 def color_of(name):
     for key, c in COLORS:
         if key in name:
             return c
+    MISSING.add(name)
     return (200, 0, 200)
 
 
-def render(W, out, flip_x=False, scale=6, crop=None, region=None, rotate=0):
+MISSING = set()
+
+
+def render(W, out, flip_x=False, scale=6, crop=None, region=None, rotate=0, ymin=None):
     g = W.grid
+    if ymin is not None:
+        g = g.copy()
+        g[:ymin - W.oy] = 0
     if region:  # (x1, z1, x2, z2) en coordenadas del mundo
         x1, z1, x2, z2 = region
         g = g[:, z1 - W.oz:z2 - W.oz + 1, x1 - W.ox:x2 - W.ox + 1]
@@ -110,13 +131,16 @@ def render(W, out, flip_x=False, scale=6, crop=None, region=None, rotate=0):
             continue
         if top[i]:
             q = [P(x, y + 1, z), P(x + 1, y + 1, z), P(x + 1, y + 1, z + 1), P(x, y + 1, z + 1)]
-            d.polygon(q, fill=tuple(int(min(255, v * 1.0 * light)) for v in c))
+            f = tuple(int(min(255, v * 1.0 * light)) for v in c)
+            d.polygon(q, fill=f, outline=tuple(int(v * 0.86) for v in f) if scale >= 10 else None)
         if south[i]:
             q = [P(x, y + 1, z + 1), P(x + 1, y + 1, z + 1), P(x + 1, y, z + 1), P(x, y, z + 1)]
-            d.polygon(q, fill=tuple(int(min(255, v * 0.78 * light)) for v in c))
+            f = tuple(int(min(255, v * 0.78 * light)) for v in c)
+            d.polygon(q, fill=f, outline=tuple(int(v * 0.86) for v in f) if scale >= 10 else None)
         if east[i]:
             q = [P(x + 1, y + 1, z), P(x + 1, y + 1, z + 1), P(x + 1, y, z + 1), P(x + 1, y, z)]
-            d.polygon(q, fill=tuple(int(min(255, v * 0.62 * light)) for v in c))
+            f = tuple(int(min(255, v * 0.62 * light)) for v in c)
+            d.polygon(q, fill=f, outline=tuple(int(v * 0.86) for v in f) if scale >= 10 else None)
     # recorta al contenido (el cielo es un degradado, así que se busca por diferencia con él)
     arr = np.asarray(img).astype(np.int16)
     sky = np.zeros_like(arr)
@@ -139,6 +163,9 @@ if __name__ == "__main__":
     os.makedirs(outdir, exist_ok=True)
     print(render(W, os.path.join(outdir, "1-vista-general.png"), scale=8))
     print(render(W, os.path.join(outdir, "2-vista-lateral.png"), scale=8, rotate=1))
-    print(render(W, os.path.join(outdir, "3-plaza-y-salon.png"), scale=16, region=(-30, -62, 30, 22)))
+    print(render(W, os.path.join(outdir, "3-plaza-y-salon.png"), ymin=gen.G - 2, scale=16, region=(-30, -62, 30, 22)))
     print(render(W, os.path.join(outdir, "4-parkour.png"), scale=14, region=(-8, 40, 40, 80), rotate=3))
-    print(render(W, os.path.join(outdir, "5-parque.png"), scale=26, region=(-13, -12, 13, 12)))
+    print(render(W, os.path.join(outdir, "5-parque.png"), ymin=gen.G - 2, scale=24, region=(-19, -19, 19, 19)))
+    print(render(W, os.path.join(outdir, "6-casas.png"), ymin=gen.G - 2, scale=16, region=(-36, -36, -6, 26)))
+    print(render(W, os.path.join(outdir, "7-granja.png"), ymin=gen.G - 2, scale=14, region=(26, -16, 62, 16)))
+    print("sin color:", sorted(MISSING)[:40])
