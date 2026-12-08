@@ -54,8 +54,8 @@ $aikar = '-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:
          '-XX:InitiatingHeapOccupancyPercent=15 -XX:G1MixedGCLiveThresholdPercent=90 ' +
          '-XX:G1RSetUpdatingPauseIntervalPercent=5 -XX:SurvivorRatio=32 -XX:+PerfDisableSharedMem -XX:MaxTenuringThreshold=1'
 
-function Start-Server($title, $dir, $memory, $extraArgs) {
-    $cmd = "title $title && java -Xms$memory -Xmx$memory $extraArgs -jar server.jar --nogui"
+function Start-Server($title, $dir, $memory, $extraArgs, $serverArgs = '--nogui') {
+    $cmd = "title $title && java -Xms$memory -Xmx$memory $extraArgs -jar server.jar $serverArgs"
     Start-Process -FilePath 'cmd.exe' -ArgumentList '/k', $cmd -WorkingDirectory $dir
     Write-Host "Iniciando $title ($memory de RAM)"
 }
@@ -83,7 +83,7 @@ foreach ($entry in $Config.servers.PSObject.Properties) {
     Start-Server "MCN-$($entry.Name)" (Join-Path $Runtime $entry.Name) $entry.Value.memory $aikar
 }
 Start-Sleep -Seconds 5
-Start-Server 'MCN-proxy' (Join-Path $Runtime 'proxy') $Config.proxy.memory '-XX:+UseG1GC -XX:G1HeapRegionSize=4M -XX:+UnlockExperimentalVMOptions -XX:+ParallelRefProcEnabled -XX:+AlwaysPreTouch'
+Start-Server 'MCN-proxy' (Join-Path $Runtime 'proxy') $Config.proxy.memory '-XX:+UseG1GC -XX:G1HeapRegionSize=4M -XX:+UnlockExperimentalVMOptions -XX:+ParallelRefProcEnabled -XX:+AlwaysPreTouch' ''
 
 Write-Host ''
 Write-Host "Java:    conéctate a localhost:$($Config.proxy.port)" -ForegroundColor Green
