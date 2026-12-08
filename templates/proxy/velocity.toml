@@ -1,0 +1,65 @@
+# Configuración de Velocity para la network.
+# Archivo administrado desde el repositorio: scripts/setup.ps1 lo copia a runtime/proxy.
+
+config-version = "2.7"
+
+# Dirección y puerto donde se conectan los jugadores de Java.
+bind = "0.0.0.0:25565"
+
+# Mensaje del día (formato MiniMessage).
+motd = "<gradient:#3fa9f5:#7ee081><bold>Minecaft Network</bold></gradient><newline><gray>Lobby · Survival · SkyWars"
+
+show-max-players = 60
+
+# Verifica cuentas premium de Java con Mojang. Bedrock entra con Floodgate.
+online-mode = true
+force-key-authentication = true
+prevent-client-proxy-connections = false
+
+# "modern" es el reenvío seguro de Velocity. Los servidores Paper deben usar el mismo secreto.
+player-info-forwarding-mode = "modern"
+forwarding-secret-file = "forwarding.secret"
+
+announce-forge = false
+kick-existing-players = false
+ping-passthrough = "DISABLED"
+sample-players-in-ping = false
+enable-player-address-logging = true
+
+[servers]
+lobby = "127.0.0.1:25566"
+survival = "127.0.0.1:25567"
+skywars = "127.0.0.1:25568"
+
+# Al entrar, el jugador va primero al lobby.
+try = ["lobby"]
+
+[forced-hosts]
+
+[advanced]
+compression-threshold = 256
+compression-level = -1
+login-ratelimit = 3000
+connection-timeout = 5000
+read-timeout = 30000
+haproxy-protocol = false
+tcp-fast-open = false
+bungee-plugin-message-channel = true
+show-ping-requests = false
+failover-on-unexpected-server-disconnect = true
+announce-proxy-commands = true
+log-command-executions = false
+log-player-connections = true
+accepts-transfers = false
+enable-reuse-port = false
+command-rate-limit = 50
+forward-commands-if-rate-limited = true
+kick-after-rate-limited-commands = 0
+tab-complete-rate-limit = 10
+kick-after-rate-limited-tab-completes = 0
+
+[query]
+enabled = false
+port = 25565
+map = "Velocity"
+show-plugins = false

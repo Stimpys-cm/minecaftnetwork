@@ -1,0 +1,5 @@
+# Carpeta donde se instalan y corren los servidores (jars, mundos, logs)
+runtime/
+# Secretos
+forwarding.secret
+*.secret

@@ -1,0 +1,28 @@
+{
+  "minecraftVersion": "26.1.2",
+  "proxy": {
+    "port": 25565,
+    "memory": "512M",
+    "plugins": {
+      "modrinth": ["viaversion", "viabackwards", "luckperms"],
+      "geyser": ["geyser", "floodgate"]
+    }
+  },
+  "servers": {
+    "lobby": {
+      "port": 25566,
+      "memory": "1G",
+      "plugins": { "modrinth": ["luckperms"] }
+    },
+    "survival": {
+      "port": 25567,
+      "memory": "3G",
+      "plugins": { "modrinth": ["luckperms", "vaultunlocked", "essentialsx", "griefprevention"] }
+    },
+    "skywars": {
+      "port": 25568,
+      "memory": "2G",
+      "plugins": { "modrinth": ["luckperms"] }
+    }
+  }
+}
