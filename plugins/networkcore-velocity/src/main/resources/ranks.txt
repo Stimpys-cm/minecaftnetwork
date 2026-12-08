@@ -139,6 +139,7 @@ lpv group helper permission set networkcore.mod.kick true
 lpv group helper permission set networkcore.mod.mute true
 lpv group helper permission set networkcore.mod.history true
 lpv group helper permission set networkcore.mod.check true
+lpv group helper permission set networklobby.alwaysvisible true server=lobby
 lpv group helper permission set luckperms.user.info true
 
 # ---------- MODERATOR (staff) ----------
@@ -195,6 +196,7 @@ lpv group admin permission set griefprevention.deleteclaims true server=survival
 lpv group admin permission set griefprevention.transferclaim true server=survival
 lpv group admin permission set minecraft.command.gamemode true server=lobby
 lpv group admin permission set minecraft.command.teleport true server=lobby
+lpv group admin permission set networklobby.admin true server=lobby
 lpv group admin permission set minecraft.command.gamemode true server=skywars
 lpv group admin permission set minecraft.command.teleport true server=skywars
 

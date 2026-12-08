@@ -1,0 +1,109 @@
+# NetworkLobby: configuración del lobby de Minecaft Network.
+# Textos en MiniMessage: https://docs.advntr.dev/minimessage/format.html
+# Tras editar: /lobby reload
+
+# Mundo del lobby. Si no existe se crea vacío (void) y se construye el mapa con /lobby build.
+world: mcn_lobby
+# Bioma del mundo vacío (color del pasto y las hojas).
+biome: minecraft:jungle
+# Hora fija del lobby (6000 = mediodía, 1000 = mañana, 12500 = atardecer).
+time: 1000
+# Debajo de esta altura el jugador vuelve al spawn (o a su checkpoint si está en el parkour).
+void-y: 40
+
+double-jump:
+  enabled: true
+  power: 1.0
+  height: 0.85
+  cooldown-ms: 900
+
+launch-pad:
+  # Bloque de placa que lanza al jugador hacia donde mira.
+  block: LIGHT_WEIGHTED_PRESSURE_PLATE
+  power: 2.4
+  height: 1.0
+
+join:
+  title: "<gradient:#FFB347:#FF5E62><bold>MINECAFT</bold></gradient>"
+  subtitle: "<gray>Bienvenido, <white><player></white>"
+  sound: entity.player.levelup
+
+# Modos del selector. server = nombre del servidor en velocity.toml.
+modes:
+  survival:
+    server: survival
+    name: "<gradient:#7CFC00:#2E8B57><bold>SURVIVAL</bold></gradient>"
+    icon: GRASS_BLOCK
+    slot: 11
+    # Imagen del botón en Bedrock (textura del juego base).
+    bedrock-image: textures/blocks/grass_side_carried
+    skin: Notch
+    description:
+      - "<gray>Sobrevive, construye y protege tu casa."
+      - "<gray>Economía, tiendas, subastas y kits."
+  skywars:
+    server: skywars
+    name: "<gradient:#00C6FF:#0072FF><bold>SKYWARS</bold></gradient>"
+    icon: BOW
+    slot: 15
+    bedrock-image: textures/items/bow_standby
+    skin: jeb_
+    description:
+      - "<gray>Islas en el cielo, cofres y combate."
+      - "<gray>El último en pie gana."
+
+npc:
+  # MANNEQUIN muestra una persona con skin. Si en Bedrock no se ve, cambia a VILLAGER.
+  entity: MANNEQUIN
+  look-at-players: true
+
+parkour:
+  # Si cae más de esto por debajo de su último checkpoint, vuelve a él.
+  fall-distance: 10
+  leaderboard-size: 10
+
+selector:
+  title: "<dark_gray>Selector de modos"
+  rows: 3
+
+messages:
+  prefix: "<dark_gray>[<gold>Lobby</gold>]</dark_gray> "
+  connecting: "<gray>Conectando a <server>..."
+  players: "<yellow><count></yellow> <gray>jugando"
+  click-to-play: "<green><bold>¡CLIC PARA JUGAR!"
+  selector-item: "<gold><bold>Selector de modos</bold> <gray>(clic derecho)"
+  selector-lore:
+    - "<gray>Elige a qué modo quieres jugar."
+  visibility-on: "<green><bold>Jugadores: visibles</bold> <gray>(clic derecho)"
+  visibility-off: "<red><bold>Jugadores: ocultos</bold> <gray>(clic derecho)"
+  visibility-shown: "<green>Ahora ves a los demás jugadores."
+  visibility-hidden: "<red>Ocultaste a los demás jugadores."
+  parkour-item: "<aqua><bold>Ir al parkour</bold> <gray>(clic derecho)"
+  slow-down: "<red>Espera un momento."
+  build-on: "<green>Modo construcción activado."
+  build-off: "<red>Modo construcción desactivado."
+  spawn: "<gray>De vuelta al spawn."
+  spawn-set: "<green>Spawn guardado."
+  no-map: "<red>No hay mapa construido. Usa <white>/lobby build</white>."
+  map-building: "<yellow>Construyendo el mapa del lobby... <white><percent>%"
+  map-done: "<green>Mapa construido. Spawn, NPCs y parkour colocados."
+  npc-added: "<green>NPC de <mode> creado."
+  npc-removed: "<red>NPC eliminado."
+  npc-none: "<red>No hay ningún NPC a menos de 3 bloques."
+  unknown-mode: "<red>Modo desconocido: <mode>"
+  parkour-start: "<green><bold>¡Parkour iniciado!</bold> <gray>Llega a la meta lo más rápido posible."
+  parkour-checkpoint: "<aqua>Checkpoint <number>/<total>"
+  parkour-finish: "<gold><bold>¡Meta!</bold> <yellow>Tiempo: <white><time>"
+  parkour-record: "<light_purple><bold>¡Nuevo récord personal!</bold>"
+  parkour-best: "<gray>Tu mejor tiempo: <white><time>"
+  parkour-cancel: "<red>Saliste del parkour."
+  parkour-skip: "<red>Te saltaste un checkpoint. Vuelve al <number>."
+  parkour-not-set: "<red>El parkour no está configurado."
+  parkour-set: "<green>Punto del parkour guardado: <what>"
+  parkour-actionbar: "<gold>Parkour <dark_gray>| <white><time> <dark_gray>| <aqua>CP <number>/<total>"
+  parkour-checkpoint-item: "<aqua><bold>Volver al checkpoint"
+  parkour-restart-item: "<yellow><bold>Reiniciar"
+  parkour-leave-item: "<red><bold>Salir del parkour"
+  leaderboard-title: "<gold><bold>TOP PARKOUR"
+  leaderboard-line: "<yellow>#<rank> <white><name> <gray>- <aqua><time>"
+  leaderboard-empty: "<gray>Sé el primero en completarlo"

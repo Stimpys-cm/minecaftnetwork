@@ -1,0 +1,210 @@
+package com.minecaftnetwork.lobby;
+
+import org.bukkit.Location;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandExecutor;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabCompleter;
+import org.bukkit.entity.Player;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.List;
+
+/** /lobby, /build y /spawn. */
+public final class LobbyCommand implements CommandExecutor, TabCompleter {
+
+    private final NetworkLobby plugin;
+
+    public LobbyCommand(NetworkLobby plugin) {
+        this.plugin = plugin;
+    }
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        switch (command.getName().toLowerCase()) {
+            case "spawn" -> {
+                if (sender instanceof Player p) {
+                    plugin.parkour().leave(p, false);
+                    plugin.toSpawn(p);
+                    Msg.send(p, "spawn");
+                }
+                return true;
+            }
+            case "build" -> {
+                if (sender instanceof Player p) {
+                    Msg.send(p, plugin.toggleBuild(p) ? "build-on" : "build-off");
+                }
+                return true;
+            }
+            default -> {
+                return lobby(sender, args);
+            }
+        }
+    }
+
+    private boolean lobby(CommandSender s, String[] a) {
+        if (a.length == 0) {
+            help(s);
+            return true;
+        }
+        Player p = s instanceof Player pl ? pl : null;
+        switch (a[0].toLowerCase()) {
+            case "reload" -> {
+                plugin.loadSettings();
+                plugin.data().load(plugin.world());
+                plugin.npcs().spawnAll();
+                plugin.parkour().refreshBoard();
+                s.sendMessage(Msg.MM.deserialize("<green>NetworkLobby recargado."));
+            }
+            case "build", "buildmap" -> buildMap(s);
+            case "setspawn" -> {
+                if (p == null) {
+                    return true;
+                }
+                plugin.data().spawn = p.getLocation();
+                plugin.data().save();
+                Msg.send(p, "spawn-set");
+            }
+            case "npc" -> npc(s, p, a);
+            case "parkour" -> parkour(s, p, a);
+            case "tp" -> {
+                if (p != null) {
+                    plugin.toSpawn(p);
+                }
+            }
+            default -> help(s);
+        }
+        return true;
+    }
+
+    private void help(CommandSender s) {
+        s.sendMessage(Msg.MM.deserialize("""
+                <gold><bold>NetworkLobby</bold></gold>
+                <yellow>/lobby build</yellow> <gray>construye el mapa del lobby (y coloca spawn, NPCs y parkour)
+                <yellow>/lobby setspawn</yellow> <gray>guarda el spawn donde estás
+                <yellow>/lobby npc add <modo> [skin]</yellow> <gray>/ <yellow>npc remove</yellow> <gray>/ <yellow>npc list</yellow>
+                <yellow>/lobby parkour start|checkpoint|end|leaderboard|clear</yellow>
+                <yellow>/lobby reload</yellow> <gray>recarga config.yml y data.yml
+                <yellow>/build</yellow> <gray>modo construcción"""));
+    }
+
+    private void buildMap(CommandSender s) {
+        if (plugin.isPasting()) {
+            return;
+        }
+        File custom = new File(plugin.getDataFolder(), "lobby.mcnmap");
+        try (InputStream in = custom.exists() ? new FileInputStream(custom) : plugin.getResource("map/lobby.mcnmap")) {
+            if (in == null) {
+                Msg.send(s, "no-map");
+                return;
+            }
+            MapPaster.MapFile map = MapPaster.read(in, plugin.getLogger());
+            plugin.npcs().despawnAll();
+            MapPaster.paste(plugin, plugin.world(), map, s, () -> {
+                MapPaster.applyMarkers(plugin, plugin.world(), map.markers());
+                plugin.npcs().spawnAll();
+                plugin.parkour().refreshBoard();
+                for (Player online : plugin.world().getPlayers()) {
+                    plugin.toSpawn(online);
+                }
+                Msg.send(s, "map-done");
+            });
+        } catch (IOException | RuntimeException e) {
+            plugin.getLogger().severe("No se pudo leer el mapa: " + e);
+            s.sendMessage(Msg.MM.deserialize("<red>No se pudo leer el mapa: " + e.getMessage()));
+        }
+    }
+
+    private void npc(CommandSender s, Player p, String[] a) {
+        if (a.length < 2) {
+            help(s);
+            return;
+        }
+        switch (a[1].toLowerCase()) {
+            case "add" -> {
+                if (p == null || a.length < 3) {
+                    help(s);
+                    return;
+                }
+                Mode m = plugin.mode(a[2]);
+                if (m == null) {
+                    Msg.send(p, "unknown-mode", "mode", a[2]);
+                    return;
+                }
+                Location l = p.getLocation().getBlock().getLocation().add(0.5, 0, 0.5);
+                l.setYaw(p.getLocation().getYaw());
+                plugin.data().npcs.add(new LobbyData.Npc(m.id(), l, a.length > 3 ? a[3] : null));
+                plugin.data().save();
+                plugin.npcs().spawnAll();
+                Msg.send(p, "npc-added", "mode", m.id());
+            }
+            case "remove" -> {
+                if (p == null) {
+                    return;
+                }
+                LobbyData.Npc n = plugin.npcs().nearest(p.getLocation(), 3);
+                if (n == null) {
+                    Msg.send(p, "npc-none");
+                    return;
+                }
+                plugin.data().npcs.remove(n);
+                plugin.data().save();
+                plugin.npcs().spawnAll();
+                Msg.send(p, "npc-removed");
+            }
+            case "list" -> {
+                for (LobbyData.Npc n : plugin.data().npcs) {
+                    s.sendMessage(Msg.MM.deserialize("<yellow>" + n.mode() + " <gray>" + LobbyData.write(n.location())));
+                }
+            }
+            default -> help(s);
+        }
+    }
+
+    private void parkour(CommandSender s, Player p, String[] a) {
+        if (p == null || a.length < 2) {
+            help(s);
+            return;
+        }
+        Location here = p.getLocation().getBlock().getLocation();
+        here.setYaw(p.getLocation().getYaw());
+        LobbyData d = plugin.data();
+        switch (a[1].toLowerCase()) {
+            case "start" -> d.parkourStart = here;
+            case "checkpoint" -> d.checkpoints.add(here);
+            case "end" -> d.parkourEnd = here;
+            case "leaderboard" -> d.leaderboard = p.getLocation().add(0, 2.5, 0);
+            case "clear" -> d.checkpoints.clear();
+            default -> {
+                help(s);
+                return;
+            }
+        }
+        d.save();
+        plugin.parkour().refreshBoard();
+        Msg.send(p, "parkour-set", "what", a[1]);
+    }
+
+    @Override
+    public List<String> onTabComplete(CommandSender s, Command c, String label, String[] a) {
+        if (!c.getName().equalsIgnoreCase("lobby")) {
+            return List.of();
+        }
+        if (a.length == 1) {
+            return List.of("build", "setspawn", "npc", "parkour", "reload", "tp");
+        }
+        if (a.length == 2 && a[0].equalsIgnoreCase("npc")) {
+            return List.of("add", "remove", "list");
+        }
+        if (a.length == 2 && a[0].equalsIgnoreCase("parkour")) {
+            return List.of("start", "checkpoint", "end", "leaderboard", "clear");
+        }
+        if (a.length == 3 && a[0].equalsIgnoreCase("npc") && a[1].equalsIgnoreCase("add")) {
+            return plugin.modes().stream().map(Mode::id).toList();
+        }
+        return List.of();
+    }
+}

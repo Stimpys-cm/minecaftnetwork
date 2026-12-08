@@ -287,10 +287,11 @@ function Build-OwnPlugins {
         $ErrorActionPreference = 'Stop'
         if ($code -ne 0) { throw 'No se pudieron compilar los plugins propios (plugins\). Revisa el error de arriba.' }
     } finally { Pop-Location }
-    Write-Ok 'NetworkCore compilado'
+    Write-Ok 'NetworkCore y NetworkLobby compilados'
     @{
         velocity = Join-Path $pluginsSrc 'networkcore-velocity\build\libs\NetworkCore-Velocity.jar'
         paper    = Join-Path $pluginsSrc 'networkcore-paper\build\libs\NetworkCore-Paper.jar'
+        lobby    = Join-Path $pluginsSrc 'networklobby\build\libs\NetworkLobby.jar'
     }
 }
 
@@ -426,6 +427,10 @@ try {
         Remove-UnmanagedJars $pluginDir $kept
         Copy-Item -Force $own.paper (Join-Path $pluginDir 'NetworkCore-Paper.jar')
         Write-Ok 'NetworkCore-Paper.jar'
+        if ($name -eq 'lobby') {
+            Copy-Item -Force $own.lobby (Join-Path $pluginDir 'NetworkLobby.jar')
+            Write-Ok 'NetworkLobby.jar'
+        }
     }
 
     if ($LockChanged) { Save-Lock }

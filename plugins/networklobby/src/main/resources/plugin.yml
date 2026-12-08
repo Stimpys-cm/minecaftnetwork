@@ -1,0 +1,24 @@
+name: NetworkLobby
+version: '${version}'
+main: com.minecaftnetwork.lobby.NetworkLobby
+api-version: '1.21'
+description: Lobby de Minecaft Network (selector de modos, NPCs, protecciones y menús para Bedrock)
+authors: [Minecaft Network]
+softdepend: [floodgate, PlaceholderAPI]
+commands:
+  lobby:
+    description: Administración del lobby
+    aliases: [nl]
+    permission: networklobby.admin
+  build:
+    description: Activa o desactiva el modo construcción en el lobby
+    permission: networklobby.build
+  spawn:
+    description: Vuelve al spawn del lobby
+permissions:
+  networklobby.admin:
+    default: op
+    children:
+      networklobby.build: true
+  networklobby.build:
+    default: op
