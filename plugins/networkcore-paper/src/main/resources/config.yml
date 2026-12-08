@@ -1,0 +1,8 @@
+# NetworkCore (servidor Paper)
+
+# Envía el chat al proxy para que NetworkCore le dé formato y lo reparta (global/local).
+# Ponlo en false solo si este servidor tiene su propio sistema de chat.
+forward-chat: true
+
+# Quita los mensajes de entrada/salida de este servidor (el proxy ya anuncia la entrada a la network).
+hide-join-quit-messages: true

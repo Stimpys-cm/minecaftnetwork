@@ -3,3 +3,7 @@ runtime/
 # Secretos
 forwarding.secret
 *.secret
+# Compilación de plugins
+plugins/.gradle/
+plugins/build/
+plugins/*/build/

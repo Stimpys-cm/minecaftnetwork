@@ -1,0 +1,128 @@
+package com.minecaftnetwork.core.velocity.config;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Configuración de NetworkCore (plugins/networkcore/config.json).
+ * Los textos usan MiniMessage. Los campos con valor por defecto se usan si faltan en el archivo.
+ */
+public final class CoreConfig {
+
+    public Network network = new Network();
+    public Chat chat = new Chat();
+    public AntiSpam antiSpam = new AntiSpam();
+    public PrivateMessages privateMessages = new PrivateMessages();
+    public JoinQuit joinQuit = new JoinQuit();
+    public Announcements announcements = new Announcements();
+    public Moderation moderation = new Moderation();
+    public ConnectionGuard connectionGuard = new ConnectionGuard();
+    public Map<String, String> messages = new LinkedHashMap<>();
+
+    public static final class Network {
+        public String name = "MINECAFT NETWORK";
+        public String ip = "play.minecaftnetwork.com";
+        public String discord = "discord.gg/minecaftnetwork";
+        public String website = "minecaftnetwork.com";
+        /** Nombre bonito de cada servidor de Velocity. */
+        public Map<String, String> serverNames = new LinkedHashMap<>(Map.of(
+                "lobby", "Lobby", "survival", "Survival", "skywars", "SkyWars"));
+    }
+
+    public static final class Chat {
+        /** Canal por defecto al entrar: "global" o "local". */
+        public String defaultChannel = "global";
+        /** Servidores donde el chat siempre es local (por ejemplo, partidas). */
+        public List<String> localOnlyServers = new ArrayList<>();
+        public String globalFormat = "<dark_gray>[<gray><server></gray>]</dark_gray> <prefix><name> <dark_gray>»</dark_gray> <message>";
+        public String localFormat = "<prefix><name> <dark_gray>»</dark_gray> <message>";
+        public String staffFormat = "<dark_aqua>[STAFF]</dark_aqua> <dark_gray>[<gray><server></gray>]</dark_gray> <prefix><name> <dark_gray>»</dark_gray> <aqua><message>";
+        public String messageColor = "<white>";
+        public String nameHover = "<gray>Rango: <rank></gray><newline><gray>Servidor: <white><server></white></gray><newline><newline><yellow>Clic para enviarle un mensaje privado";
+        public boolean mentionsEnabled = true;
+        public String mentionActionBar = "<yellow><sender> <white>te mencionó en el chat";
+    }
+
+    public static final class AntiSpam {
+        public long cooldownMillis = 1500;
+        public int floodMaxMessages = 5;
+        public long floodWindowMillis = 8000;
+        public long repeatWindowMillis = 30000;
+        public int capsMinLetters = 8;
+        public double capsMaxRatio = 0.7;
+        public int maxRepeatedChars = 4;
+        public boolean blockLinks = true;
+        public List<String> allowedDomains = new ArrayList<>(List.of("minecaftnetwork.com", "discord.gg", "youtube.com", "youtu.be"));
+        public List<String> blockedWords = new ArrayList<>();
+    }
+
+    public static final class PrivateMessages {
+        public String toSender = "<dark_gray>[<light_purple>Tú</light_purple> <dark_gray>→</dark_gray> <prefix><name><dark_gray>]</dark_gray> <white><message>";
+        public String toReceiver = "<dark_gray>[<prefix><name> <dark_gray>→</dark_gray> <light_purple>Tú</light_purple><dark_gray>]</dark_gray> <white><message>";
+        public String socialSpy = "<dark_gray>[<red>SPY</red>]</dark_gray> <gray><sender> → <receiver>: <white><message>";
+    }
+
+    public static final class JoinQuit {
+        public boolean enabled = true;
+        public String join = "<dark_gray>[<green>+</green>]</dark_gray> <prefix><name>";
+        public String quit = "<dark_gray>[<red>-</red>]</dark_gray> <prefix><name>";
+        public List<String> welcome = new ArrayList<>(List.of(
+                "",
+                "<gradient:#3fa9f5:#7ee081><bold>  MINECAFT NETWORK</bold></gradient>",
+                "<gray>  ¡Bienvenido, <white><name></white>!",
+                "<gray>  Discord: <aqua><discord></aqua>  <dark_gray>|</dark_gray>  Web: <aqua><website></aqua>",
+                ""));
+    }
+
+    public static final class Announcements {
+        public boolean enabled = true;
+        public int intervalSeconds = 300;
+        public String prefix = "<dark_gray>[<gold>✦</gold>]</dark_gray> ";
+        public List<String> messages = new ArrayList<>(List.of(
+                "<gray>Únete a nuestro Discord: <aqua><discord></aqua>",
+                "<gray>Visita nuestra web: <aqua><website></aqua>",
+                "<gray>Usa <yellow>/local</yellow> para hablar solo en tu servidor y <yellow>/global</yellow> para toda la network.",
+                "<gray>¿Problemas con un jugador? Avisa al staff en el chat o en Discord."));
+    }
+
+    public static final class Moderation {
+        /** Comandos de sanción que revisa el guardián (sin barra). */
+        public List<String> banCommands = new ArrayList<>(List.of("ban", "ipban"));
+        public List<String> muteCommands = new ArrayList<>(List.of("mute", "ipmute"));
+        public List<String> otherTargetCommands = new ArrayList<>(List.of("warn", "ipwarn", "kick", "ipkick"));
+        /**
+         * Límites de duración por permiso, del más alto al más bajo. El primero que tenga el staff se aplica.
+         * Quien tiene networkcore.punish.unlimited no tiene límite.
+         */
+        public List<Limit> limits = new ArrayList<>(List.of(
+                new Limit("networkcore.punish.limit.moderator", "30d", "30d"),
+                new Limit("networkcore.punish.limit.helper", "0", "1d")));
+        /** Registrar en logs/staff-actions.log los comandos que ejecuta el staff. */
+        public boolean logStaffCommands = true;
+    }
+
+    public static final class Limit {
+        public String permission;
+        /** Duración máxima de ban (ej. 7d). "0" significa que no puede banear. */
+        public String maxBan;
+        public String maxMute;
+
+        public Limit() {}
+
+        public Limit(String permission, String maxBan, String maxMute) {
+            this.permission = permission;
+            this.maxBan = maxBan;
+            this.maxMute = maxMute;
+        }
+    }
+
+    public static final class ConnectionGuard {
+        public boolean enabled = true;
+        public int maxLoginsPerIp = 4;
+        public long loginWindowMillis = 30000;
+        public int maxAccountsPerIp = 3;
+        public boolean exemptLocalAddresses = true;
+    }
+}

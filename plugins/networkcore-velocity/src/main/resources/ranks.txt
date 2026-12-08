@@ -1,0 +1,221 @@
+# Rangos de Minecaft Network para LuckPerms.
+# Se aplican con: /networkcore setupranks (en la consola del proxy o como OWNER).
+# Cada línea es un comando de LuckPerms del proxy (lpv). Se puede ejecutar varias veces sin problema.
+# Permisos con server=... solo valen en esa modalidad. Los demás son globales.
+
+# ---------- Grupos, peso, nombre visible, prefijo, color de nombre y herencia ----------
+lpv creategroup vip
+lpv creategroup mvp
+lpv creategroup mvpplus
+lpv creategroup youtuber
+lpv creategroup helper
+lpv creategroup moderator
+lpv creategroup admin
+lpv creategroup owner
+lpv group default setweight 0
+lpv group default setdisplayname DEFAULT
+lpv group default meta clear
+lpv group default meta setprefix 0 "&7"
+lpv group default meta set name-color "&7"
+lpv group vip setweight 10
+lpv group vip setdisplayname VIP
+lpv group vip meta clear
+lpv group vip meta setprefix 10 "&a[VIP] &a"
+lpv group vip meta set name-color "&a"
+lpv group vip parent set default
+lpv group mvp setweight 20
+lpv group mvp setdisplayname MVP
+lpv group mvp meta clear
+lpv group mvp meta setprefix 20 "&b[MVP] &b"
+lpv group mvp meta set name-color "&b"
+lpv group mvp parent set vip
+lpv group mvpplus setweight 30
+lpv group mvpplus setdisplayname MVP+
+lpv group mvpplus meta clear
+lpv group mvpplus meta setprefix 30 "&6[MVP&c+&6] &6"
+lpv group mvpplus meta set name-color "&6"
+lpv group mvpplus parent set mvp
+lpv group youtuber setweight 40
+lpv group youtuber setdisplayname YOUTUBER
+lpv group youtuber meta clear
+lpv group youtuber meta setprefix 40 "&c[&fYOUTUBER&c] &f"
+lpv group youtuber meta set name-color "&f"
+lpv group youtuber parent set mvpplus
+lpv group helper setweight 50
+lpv group helper setdisplayname HELPER
+lpv group helper meta clear
+lpv group helper meta setprefix 50 "&e[HELPER] &e"
+lpv group helper meta set name-color "&e"
+lpv group helper parent set default
+lpv group moderator setweight 60
+lpv group moderator setdisplayname MODERATOR
+lpv group moderator meta clear
+lpv group moderator meta setprefix 60 "&2[MOD] &2"
+lpv group moderator meta set name-color "&2"
+lpv group moderator parent set helper
+lpv group admin setweight 70
+lpv group admin setdisplayname ADMIN
+lpv group admin meta clear
+lpv group admin meta setprefix 70 "&c[ADMIN] &c"
+lpv group admin meta set name-color "&c"
+lpv group admin parent set moderator
+lpv group owner setweight 100
+lpv group owner setdisplayname OWNER
+lpv group owner meta clear
+lpv group owner meta setprefix 100 "&4&l[OWNER] &c"
+lpv group owner meta set name-color "&c"
+lpv group owner parent set admin
+
+# ---------- Rango comprado/promoción: track de donadores ----------
+lpv createtrack donadores
+lpv track donadores clear
+lpv track donadores append default
+lpv track donadores append vip
+lpv track donadores append mvp
+lpv track donadores append mvpplus
+lpv createtrack staff
+lpv track staff clear
+lpv track staff append default
+lpv track staff append helper
+lpv track staff append moderator
+lpv track staff append admin
+lpv track staff append owner
+
+# ---------- DEFAULT ----------
+lpv group default permission set essentials.spawn true server=survival
+lpv group default permission set essentials.home true server=survival
+lpv group default permission set essentials.sethome true server=survival
+lpv group default permission set essentials.delhome true server=survival
+lpv group default permission set essentials.tpa true server=survival
+lpv group default permission set essentials.tpaccept true server=survival
+lpv group default permission set essentials.tpdeny true server=survival
+lpv group default permission set essentials.tpacancel true server=survival
+lpv group default permission set essentials.balance true server=survival
+lpv group default permission set essentials.balancetop true server=survival
+lpv group default permission set essentials.pay true server=survival
+lpv group default permission set essentials.kit true server=survival
+lpv group default permission set essentials.kits.inicial true server=survival
+lpv group default permission set essentials.warp true server=survival
+lpv group default permission set essentials.warp.list true server=survival
+lpv group default permission set essentials.help true server=survival
+lpv group default permission set essentials.list true server=survival
+lpv group default permission set essentials.rules true server=survival
+lpv group default permission set essentials.motd true server=survival
+lpv group default permission set essentials.sethome.multiple true server=survival
+
+# ---------- VIP ----------
+lpv group vip permission set essentials.sethome.multiple.vip true server=survival
+lpv group vip permission set essentials.kits.vip true server=survival
+lpv group vip permission set essentials.hat true server=survival
+lpv group vip permission set essentials.back true server=survival
+lpv group vip permission set essentials.workbench true server=survival
+
+# ---------- MVP ----------
+lpv group mvp permission set essentials.sethome.multiple.mvp true server=survival
+lpv group mvp permission set essentials.kits.mvp true server=survival
+lpv group mvp permission set essentials.enderchest true server=survival
+lpv group mvp permission set essentials.back.ondeath true server=survival
+
+# ---------- MVP+ ----------
+lpv group mvpplus permission set networkcore.chat.color true
+lpv group mvpplus permission set essentials.sethome.multiple.mvpplus true server=survival
+lpv group mvpplus permission set essentials.kits.mvpplus true server=survival
+lpv group mvpplus permission set essentials.feed true server=survival
+lpv group mvpplus permission set essentials.nick true server=survival
+lpv group mvpplus permission set essentials.nick.color true server=survival
+
+# ---------- YOUTUBER ----------
+lpv group youtuber permission set essentials.kits.youtuber true server=survival
+
+# ---------- HELPER (staff) ----------
+lpv group helper permission set networkcore.staff true
+lpv group helper permission set networkcore.staffchat true
+lpv group helper permission set networkcore.ignore.exempt true
+lpv group helper permission set networkcore.chat.color true
+lpv group helper permission set networkcore.punish.limit.helper true
+lpv group helper permission set libertybans.commands true
+lpv group helper permission set libertybans.mute.do.target.uuid true
+lpv group helper permission set libertybans.mute.do.notify true
+lpv group helper permission set libertybans.warn.do.target.uuid true
+lpv group helper permission set libertybans.warn.do.notify true
+lpv group helper permission set libertybans.kick.do.target.uuid true
+lpv group helper permission set libertybans.kick.do.notify true
+lpv group helper permission set libertybans.list.history true
+lpv group helper permission set libertybans.list.warns true
+lpv group helper permission set libertybans.list.mutelist true
+lpv group helper permission set luckperms.user.info true
+
+# ---------- MODERATOR (staff) ----------
+lpv group moderator permission set networkcore.punish.limit.moderator true
+lpv group moderator permission set networkcore.socialspy true
+lpv group moderator permission set networkcore.msg.bypass true
+lpv group moderator permission set networkcore.chat.bypass true
+lpv group moderator permission set libertybans.ban.do.target.uuid true
+lpv group moderator permission set libertybans.ban.do.notify true
+lpv group moderator permission set libertybans.ban.undo.target.uuid true
+lpv group moderator permission set libertybans.ban.undo.notify true
+lpv group moderator permission set libertybans.mute.undo.target.uuid true
+lpv group moderator permission set libertybans.mute.undo.notify true
+lpv group moderator permission set libertybans.warn.undo.target.uuid true
+lpv group moderator permission set libertybans.list.banlist true
+lpv group moderator permission set libertybans.list.blame true
+lpv group moderator permission set libertybans.alts.command true
+lpv group moderator permission set velocity.command.send true
+lpv group moderator permission set essentials.tp true server=survival
+lpv group moderator permission set essentials.tphere true server=survival
+lpv group moderator permission set essentials.vanish true server=survival
+lpv group moderator permission set essentials.invsee true server=survival
+lpv group moderator permission set essentials.fly true server=survival
+
+# ---------- ADMIN (staff) ----------
+lpv group admin permission set networkcore.punish.unlimited true
+lpv group admin permission set libertybans.ban.do.target.ip true
+lpv group admin permission set libertybans.ban.do.target.both true
+lpv group admin permission set libertybans.ban.do.silent true
+lpv group admin permission set libertybans.ban.undo.target.ip true
+lpv group admin permission set libertybans.ban.undo.target.both true
+lpv group admin permission set libertybans.mute.do.target.ip true
+lpv group admin permission set libertybans.mute.do.target.both true
+lpv group admin permission set libertybans.mute.undo.target.ip true
+lpv group admin permission set libertybans.alts.autoshow true
+lpv group admin permission set libertybans.alts.accounthistory.list true
+lpv group admin permission set luckperms.user.parent.info true
+lpv group admin permission set luckperms.group.info true
+lpv group admin permission set luckperms.group.list true
+lpv group admin permission set luckperms.track.info true
+lpv group admin permission set luckperms.user.parent.add.vip true
+lpv group admin permission set luckperms.user.parent.add.mvp true
+lpv group admin permission set luckperms.user.parent.add.mvpplus true
+lpv group admin permission set luckperms.user.parent.add.youtuber true
+lpv group admin permission set luckperms.user.parent.add.helper true
+lpv group admin permission set luckperms.user.parent.add.moderator true
+lpv group admin permission set luckperms.user.parent.remove.vip true
+lpv group admin permission set luckperms.user.parent.remove.mvp true
+lpv group admin permission set luckperms.user.parent.remove.mvpplus true
+lpv group admin permission set luckperms.user.parent.remove.youtuber true
+lpv group admin permission set luckperms.user.parent.remove.helper true
+lpv group admin permission set luckperms.user.parent.remove.moderator true
+lpv group admin permission set luckperms.user.parent.set.default true
+lpv group admin permission set essentials.gamemode true server=survival
+lpv group admin permission set essentials.gamemode.all true server=survival
+lpv group admin permission set essentials.give true server=survival
+lpv group admin permission set essentials.heal true server=survival
+lpv group admin permission set essentials.eco true server=survival
+lpv group admin permission set essentials.broadcast true server=survival
+lpv group admin permission set essentials.setwarp true server=survival
+lpv group admin permission set essentials.delwarp true server=survival
+lpv group admin permission set essentials.setspawn true server=survival
+lpv group admin permission set griefprevention.ignoreclaims true server=survival
+lpv group admin permission set griefprevention.adminclaims true server=survival
+lpv group admin permission set griefprevention.deleteclaims true server=survival
+lpv group admin permission set griefprevention.transferclaim true server=survival
+lpv group admin permission set minecraft.command.gamemode true server=lobby
+lpv group admin permission set minecraft.command.teleport true server=lobby
+lpv group admin permission set minecraft.command.gamemode true server=skywars
+lpv group admin permission set minecraft.command.teleport true server=skywars
+
+# ---------- OWNER ----------
+lpv group owner permission set * true
+lpv group owner permission set networkcore.admin true
+
+lpv sync

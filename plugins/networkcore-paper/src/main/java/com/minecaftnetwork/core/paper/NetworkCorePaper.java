@@ -1,0 +1,79 @@
+package com.minecaftnetwork.core.paper;
+
+import io.papermc.paper.event.player.AsyncChatEvent;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+
+/**
+ * Lado Paper de NetworkCore:
+ * - Envía cada mensaje de chat al proxy (canal mcn:chat) y cancela el chat local, así no hay duplicados.
+ * - Quita los mensajes de entrada/salida del servidor.
+ * - Registra placeholders %mcn_...% para la scoreboard (si PlaceholderAPI está instalado).
+ */
+public final class NetworkCorePaper extends JavaPlugin implements Listener {
+
+    public static final String CHAT_CHANNEL = "mcn:chat";
+
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        getServer().getMessenger().registerOutgoingPluginChannel(this, CHAT_CHANNEL);
+        getServer().getPluginManager().registerEvents(this, this);
+
+        if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+            new NetworkPlaceholders(this).register();
+            getLogger().info("Placeholders %mcn_...% registrados.");
+        } else {
+            getLogger().warning("PlaceholderAPI no está instalado: la scoreboard no tendrá datos de este servidor.");
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onChat(AsyncChatEvent event) {
+        if (!getConfig().getBoolean("forward-chat", true)) {
+            return;
+        }
+        event.setCancelled(true);
+        Player player = event.getPlayer();
+        String message = PlainTextComponentSerializer.plainText().serialize(event.originalMessage());
+        byte[] data;
+        try (ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+             DataOutputStream out = new DataOutputStream(bytes)) {
+            out.writeUTF(message);
+            out.flush();
+            data = bytes.toByteArray();
+        } catch (IOException e) {
+            return;
+        }
+        Bukkit.getScheduler().runTask(this, () -> {
+            if (player.isOnline()) {
+                player.sendPluginMessage(this, CHAT_CHANNEL, data);
+            }
+        });
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onJoin(PlayerJoinEvent event) {
+        if (getConfig().getBoolean("hide-join-quit-messages", true)) {
+            event.joinMessage(null);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onQuit(PlayerQuitEvent event) {
+        if (getConfig().getBoolean("hide-join-quit-messages", true)) {
+            event.quitMessage(null);
+        }
+    }
+}
