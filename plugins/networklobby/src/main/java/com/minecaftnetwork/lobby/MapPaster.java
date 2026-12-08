@@ -21,6 +21,7 @@ import java.util.zip.GZIPInputStream;
  * Coloca el mapa del lobby (archivo .mcnmap generado por tools/lobbygen) poco a poco para no congelar el servidor.
  * Formato: GZIP { "MCNM", versión, tamaño, origen, paleta de block data, bloques en RLE (y, z, x), marcadores JSON }.
  */
+@SuppressWarnings("deprecation")
 public final class MapPaster {
 
     private static final int MAGIC = 0x4D434E4D;
@@ -156,6 +157,16 @@ public final class MapPaster {
                 }
                 if (pos >= total) {
                     cancel();
+                    // reenvía los chunks a los jugadores para que vean los cambios sin reconectarse
+                    int cx1 = map.ox() >> 4, cz1 = map.oz() >> 4;
+                    int cx2 = (map.ox() + map.sx() - 1) >> 4, cz2 = (map.oz() + map.sz() - 1) >> 4;
+                    for (int cx = cx1; cx <= cx2; cx++) {
+                        for (int cz = cz1; cz <= cz2; cz++) {
+                            if (w.isChunkLoaded(cx, cz)) {
+                                w.refreshChunk(cx, cz);
+                            }
+                        }
+                    }
                     plugin.setPasting(false);
                     done.run();
                 }

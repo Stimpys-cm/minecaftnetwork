@@ -306,7 +306,7 @@ public final class ParkourCourse {
             }
         }
         Step cur = new Step(sx, sy, sz, 1.0, 2.5, "", 5);
-        int floor = sy - (fall - 3);
+        int floor = sy - 2;
         for (int i = 1; i <= jumps; i++) {
             boolean checkpoint = i % every == 0 && i < jumps;
             boolean last = i == jumps;
@@ -334,7 +334,8 @@ public final class ParkourCourse {
                         block = COLORS[r.nextInt(COLORS.length)];
                     }
                 }
-                int dy = r.nextInt(5) - 2;            // -2..+2 bloques
+                // la pista tiende a subir (se ve desde la isla y no se hunde bajo ella)
+                int dy = r.nextInt(10) < 6 ? 1 : r.nextInt(3) - 2;   // 60% sube 1; si no, -2..0
                 if (cur.y() + dy > sy + climb) {
                     dy = -Math.abs(dy);
                 }
@@ -387,7 +388,7 @@ public final class ParkourCourse {
             out.add(next);
             cur = next;
             if (size == 3) {
-                floor = next.y() - (fall - 3);
+                floor = Math.max(sy - 2, next.y() - (fall - 3));
             }
         }
         return out;
