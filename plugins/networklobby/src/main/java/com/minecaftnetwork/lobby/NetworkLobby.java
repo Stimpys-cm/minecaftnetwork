@@ -84,7 +84,7 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
         sched.runTaskTimer(this, npcs::refresh, 60L, 40L);
         sched.runTaskTimer(this, npcs::lookAtPlayers, 20L, 4L);
         sched.runTaskTimer(this, parkour::tick, 20L, 3L);
-        sched.runTaskTimer(this, this::lockWorld, 20L, 100L);
+        sched.runTaskTimer(this, () -> lockWorld(world), 20L, 100L);
         getLogger().info("NetworkLobby activo en el mundo " + world.getName()
                 + (floodgate ? " (menús Bedrock con Floodgate)" : " (sin Floodgate: solo menús Java)"));
     }
@@ -148,9 +148,6 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
         }
     }
 
-    private void lockWorld() {
-        lockWorld(world);
-    }
 
     private void lockWorld(World w) {
         w.setTime(getConfig().getLong("time", 1000));

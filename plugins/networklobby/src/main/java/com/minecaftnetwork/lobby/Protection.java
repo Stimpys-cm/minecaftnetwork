@@ -164,10 +164,13 @@ public final class Protection implements Listener {
 
     @EventHandler
     public void onFlow(BlockFromToEvent e) {
-        // El agua y la lava del mapa son decorativas: no se expanden.
-        if (!plugin.isPasting()) {
-            e.setCancelled(true);
-        }
+        // El agua y la lava del mapa (cascadas) son decorativas: no se expanden ni se secan.
+        e.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onFluidLevel(org.bukkit.event.block.FluidLevelChangeEvent e) {
+        e.setCancelled(true);
     }
 
     @EventHandler
