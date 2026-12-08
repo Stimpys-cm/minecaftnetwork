@@ -63,6 +63,23 @@ parkour:
   # Si cae más de esto por debajo de su último checkpoint, vuelve a él.
   fall-distance: 10
   leaderboard-size: 10
+  # Pista generada al azar que cambia sola. Si está activa, los checkpoints y la meta los pone el generador.
+  generator:
+    enabled: true
+    # Cada cuántos minutos cambia la pista (avisa 1 minuto y 10 segundos antes).
+    rotate-minutes: 60
+    # easy, normal, hard o extreme. hard usa saltos largos (hasta 3 bloques de hueco subiendo uno).
+    difficulty: hard
+    jumps: 36
+    checkpoint-every: 9
+    # Vallas y paneles de vidrio (bloques delgados, más difíciles de pisar).
+    thin-blocks: true
+    # Límites de la zona de la pista, medidos desde el inicio hacia el vacío.
+    max-length: 56
+    max-width: 22
+    max-height: 30
+    # Borra el top cuando cambia la pista (cada pista tiene su propio ganador).
+    reset-records: true
 
 selector:
   title: "<color:#5C4033>❀ ¿A dónde vamos hoy?"
@@ -100,6 +117,11 @@ messages:
   parkour-best: "<gray>Tu mejor tiempo: <white><time>"
   parkour-cancel: "<red>Saliste del parkour."
   parkour-skip: "<red>Te saltaste un checkpoint. Vuelve al <number>."
+  parkour-rotate-warn: "<color:#F4C430>El tobogán cambia de pista en <white><time></white>."
+  parkour-rotated: "<color:#7B5EA7><bold>¡Pista nueva!</bold> <gray>El tobogán #<number> ya está listo. Crece, cae, vuelve a subir."
+  parkour-rotated-you: "<gray>La pista cambió mientras corrías. Vuelves al inicio."
+  parkour-rotate-winner: "<color:#F4C430>Ganador de la pista #<number>: <white><name></white> <gray>(<time>)"
+  parkour-regenerated: "<green>Pista nueva generada."
   parkour-not-set: "<red>El parkour no está configurado."
   parkour-set: "<green>Punto del parkour guardado: <what>"
   parkour-actionbar: "<color:#F4C430>Tobogán <dark_gray>| <white><time> <dark_gray>| <color:#7EB8D4>CP <number>/<total>"
@@ -108,4 +130,5 @@ messages:
   parkour-leave-item: "<red><bold>Salir del parkour"
   leaderboard-title: "<color:#F4C430><bold>TOP DEL TOBOGÁN"
   leaderboard-line: "<color:#F4C430>#<rank> <white><name> <gray>- <color:#7EB8D4><time>"
+  leaderboard-course: "<gray>Pista <white>#<number></white> · cambia en <color:#7EB8D4><minutes> min"
   leaderboard-empty: "<gray><italic>Aquí nadie pidió permiso. Sé el primero."

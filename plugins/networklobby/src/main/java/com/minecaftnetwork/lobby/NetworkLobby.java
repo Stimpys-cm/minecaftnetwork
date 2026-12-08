@@ -40,6 +40,7 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
     private Hotbar hotbar;
     private Npcs npcs;
     private Parkour parkour;
+    private ParkourCourse course;
     private Movement movement;
     private boolean floodgate;
     private volatile boolean pasting;
@@ -57,6 +58,7 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
         hotbar = new Hotbar(this);
         npcs = new Npcs(this);
         parkour = new Parkour(this);
+        course = new ParkourCourse(this);
         movement = new Movement(this);
         floodgate = Bukkit.getPluginManager().isPluginEnabled("floodgate");
 
@@ -78,8 +80,11 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
         sched.runTask(this, () -> {
             npcs.purge(world);
             npcs.spawnAll();
+            course.startup();
             parkour.refreshBoard();
         });
+        sched.runTaskTimer(this, course::tick, 100L, 20L);
+        sched.runTaskTimer(this, parkour::refreshBoard, 1200L, 1200L);
         sched.runTaskTimer(this, () -> link.poll(modes.values().stream().map(Mode::server).distinct().toList()), 40L, 60L);
         sched.runTaskTimer(this, npcs::refresh, 60L, 40L);
         sched.runTaskTimer(this, npcs::lookAtPlayers, 20L, 4L);
@@ -181,6 +186,10 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
 
     public Parkour parkour() {
         return parkour;
+    }
+
+    public ParkourCourse course() {
+        return course;
     }
 
     public Movement movement() {

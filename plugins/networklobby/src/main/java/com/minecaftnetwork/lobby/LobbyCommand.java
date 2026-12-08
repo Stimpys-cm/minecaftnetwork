@@ -86,6 +86,7 @@ public final class LobbyCommand implements CommandExecutor, TabCompleter {
                 <yellow>/lobby build</yellow> <gray>construye el mapa del lobby (y coloca spawn, NPCs y parkour)
                 <yellow>/lobby setspawn</yellow> <gray>guarda el spawn donde estás
                 <yellow>/lobby npc add <modo> [skin]</yellow> <gray>/ <yellow>npc remove</yellow> <gray>/ <yellow>npc list</yellow>
+                <yellow>/lobby parkour regenerate</yellow> <gray>cambia la pista ya
                 <yellow>/lobby parkour start|checkpoint|end|leaderboard|clear</yellow>
                 <yellow>/lobby reload</yellow> <gray>recarga config.yml y data.yml
                 <yellow>/build</yellow> <gray>modo construcción"""));
@@ -106,6 +107,9 @@ public final class LobbyCommand implements CommandExecutor, TabCompleter {
             MapPaster.paste(plugin, plugin.world(), map, s, () -> {
                 MapPaster.applyMarkers(plugin, plugin.world(), map.markers());
                 plugin.npcs().spawnAll();
+                if (plugin.course().enabled()) {
+                    plugin.course().regenerate(false);
+                }
                 plugin.parkour().refreshBoard();
                 for (Player online : plugin.world().getPlayers()) {
                     plugin.toSpawn(online);
@@ -172,6 +176,10 @@ public final class LobbyCommand implements CommandExecutor, TabCompleter {
         Location here = p.getLocation().getBlock().getLocation();
         here.setYaw(p.getLocation().getYaw());
         LobbyData d = plugin.data();
+        if (a[1].equalsIgnoreCase("regenerate") || a[1].equalsIgnoreCase("nueva")) {
+            Msg.send(p, plugin.course().regenerate(true) ? "parkour-regenerated" : "parkour-not-set");
+            return;
+        }
         switch (a[1].toLowerCase()) {
             case "start" -> d.parkourStart = here;
             case "checkpoint" -> d.checkpoints.add(here);
@@ -200,7 +208,7 @@ public final class LobbyCommand implements CommandExecutor, TabCompleter {
             return List.of("add", "remove", "list");
         }
         if (a.length == 2 && a[0].equalsIgnoreCase("parkour")) {
-            return List.of("start", "checkpoint", "end", "leaderboard", "clear");
+            return List.of("regenerate", "start", "checkpoint", "end", "leaderboard", "clear");
         }
         if (a.length == 3 && a[0].equalsIgnoreCase("npc") && a[1].equalsIgnoreCase("add")) {
             return plugin.modes().stream().map(Mode::id).toList();

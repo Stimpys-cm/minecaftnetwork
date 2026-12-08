@@ -1025,7 +1025,7 @@ def sign(text, cz, base_y, colors, tops, scale=2):
         x += (len(rows[0]) + 1) * scale
 
 
-# ================================================================== parkour "El tobogán"
+# ================================================================== parkour "El tobogán" (solo el inicio)
 
 def parkour():
     th = math.pi / 2
@@ -1048,44 +1048,8 @@ def parkour():
     W.set(sx + 1, G + 5, sz - 3, "purple_wall_banner[facing=north]")
     W.set(sx, G + 4, sz - 2, "lantern[hanging=true]")
     start = [sx, G + 1, sz, 0]
-    jumps = ["yellow_concrete", "spruce_planks", "purple_concrete", "oak_leaves[persistent=true]", "light_blue_concrete",
-             "stripped_dark_oak_log[axis=y]", "green_concrete", "moss_block"]
-    segments = [
-        [(0, 0, 3), (0, 1, 3), (1, 0, 3), (0, 1, 3), (-1, 0, 3)],
-        [(3, 0, 1), (3, 1, 0), (3, 0, -1), (2, 1, 2), (3, 0, 0)],
-        [(2, 1, -2), (0, 0, -3), (-1, 1, -3), (1, 0, -3), (2, 1, -2), (3, 0, 0)],
-        [(3, 1, 1), (2, 0, 3), (0, 1, 3), (-2, 0, 2)],
-    ]
-    x, y, z = sx, G, sz + 2
-    cps, end, ci = [], None, 0
-    for si, seg in enumerate(segments):
-        for (dx, dy, dz) in seg:
-            x, y, z = x + dx, y + dy, z + dz
-            W.set(x, y, z, jumps[ci % len(jumps)])
-            if ci % 3 == 1:
-                W.set(x, y - 1, z, "hanging_roots" if jumps[ci % len(jumps)].startswith(("oak", "moss")) else "air", only_air=True)
-            ci += 1
-        x, z = x + (3 if si % 2 else 0), z + (0 if si % 2 else 3)
-        last = si == len(segments) - 1
-        r = 2 if last else 1
-        for xx in range(x - r, x + r + 1):
-            for zz in range(z - r, z + r + 1):
-                border = abs(xx - x) == r or abs(zz - z) == r
-                W.set(xx, y, zz, ("gold_block" if border else "yellow_concrete") if last else
-                      ("stripped_dark_oak_log[axis=y]" if border else "spruce_planks"))
-                # base de tierra flotante bajo cada plataforma
-                for k in range(1, 3 if not last else 4):
-                    if abs(xx - x) + abs(zz - z) <= r * 2 - k:
-                        W.set(xx, y - k, zz, "dirt" if k == 1 else texture(xx, y - k, zz, CLIFF, 2, 160), only_air=True)
-        W.set(x, y + 1, z, "heavy_weighted_pressure_plate")
-        if last:
-            for (ox, oz) in ((-2, -2), (2, -2), (-2, 2), (2, 2)):
-                W.set(x + ox, y + 1, z + oz, "end_rod[facing=up]")
-            end = [x, y + 1, z, 0]
-        else:
-            cps.append([x, y + 1, z, 0])
-            W.set(x + 1, y + 1, z + 1, "lantern[hanging=false]")
-    return start, cps, end, [sx + 4.5, G + 4.3, sz + 0.5]
+    # La pista (saltos, checkpoints y meta) la genera el plugin al azar y la cambia cada cierto tiempo.
+    return start, [], None, [sx + 4.5, G + 4.3, sz + 0.5]
 
 
 # ================================================================== todo

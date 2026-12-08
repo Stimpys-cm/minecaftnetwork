@@ -124,6 +124,12 @@ public final class Parkour implements Listener {
         p.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, p.getLocation().add(0, 1, 0), 60, 0.5, 0.8, 0.5, 0.3);
         plugin.hotbar().giveLobbyItems(p);
         plugin.movement().prepare(p);
+        // de vuelta al inicio para intentarlo otra vez (la meta flota en el vacío)
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            if (p.isOnline() && !isRunning(p) && p.getWorld().equals(plugin.world())) {
+                teleportToStart(p);
+            }
+        }, 50L);
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -212,6 +218,10 @@ public final class Parkour implements Listener {
         board = new Hologram(plugin.npcs().tag(), at);
         List<Component> lines = new ArrayList<>();
         lines.add(Msg.get("leaderboard-title"));
+        if (plugin.course() != null && plugin.course().enabled() && plugin.course().number() > 0) {
+            lines.add(Msg.get("leaderboard-course", "number", String.valueOf(plugin.course().number()),
+                    "minutes", String.valueOf(plugin.course().minutesLeft())));
+        }
         List<LobbyData.Record> top = plugin.data().top(plugin.getConfig().getInt("parkour.leaderboard-size", 10));
         if (top.isEmpty()) {
             lines.add(Msg.get("leaderboard-empty"));
