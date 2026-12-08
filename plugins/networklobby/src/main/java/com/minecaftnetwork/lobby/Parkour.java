@@ -69,6 +69,7 @@ public final class Parkour implements Listener {
         runs.put(p.getUniqueId(), new Run());
         p.setFlying(false);
         p.setAllowFlight(false);
+        plugin.movement().applySpeed(p);
         if (!was) {
             plugin.hotbar().giveParkourItems(p);
             Msg.send(p, "parkour-start");

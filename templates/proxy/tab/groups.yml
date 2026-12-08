@@ -1,4 +1,10 @@
-# El prefijo del tabulador viene de LuckPerms (el mismo que se ve en el chat).
+# Prefijo y sufijo de cada jugador en el tabulador (tab...) y sobre la cabeza (tag...).
+# Vienen de LuckPerms: se cambian en ranks.txt (Aplicar rangos en el panel).
 _DEFAULT_:
   tabprefix: "%luckperms-prefix%"
+  tagprefix: "%luckperms-prefix%"
+  customtabname: "%player%"
   tabsuffix: "%luckperms-suffix%"
+  tagsuffix: "%luckperms-suffix%"
+
+# Plantilla de Botánica Network, mcn-template-version: 2 (el instalador la usa para saber si actualizar).

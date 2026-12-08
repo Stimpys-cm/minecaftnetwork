@@ -203,6 +203,19 @@ function Copy-Template($src, $dest, [hashtable]$Replace = @{}) {
     Write-Ok "Plantilla: $dest"
 }
 
+# Como Copy-Template, pero reemplaza la copia si no tiene la marca de versión (guarda la anterior en .bak).
+function Update-Template($src, $dest, [string]$marker) {
+    if ((Test-Path $dest) -and -not $Force) {
+        if ([IO.File]::ReadAllText($dest).Contains($marker)) { return }
+        $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+        Copy-Item $dest "$dest.bak-$stamp"
+        Write-Ok "Copia de seguridad: $dest.bak-$stamp"
+    }
+    New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
+    Copy-Item $src $dest -Force
+    Write-Ok "Plantilla actualizada: $dest"
+}
+
 function New-Secret([int]$length = 24) {
     $bytes = New-Object byte[] ($length * 2)
     [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
@@ -422,8 +435,12 @@ try {
         Copy-Item $icon (Join-Path $proxyDir 'server-icon.png')
     }
     Copy-Template (Join-Path $Templates 'shared\luckperms.yml') (Join-Path $proxyDir 'plugins\luckperms\config.yml') ($dbReplace + @{ '__SERVER__' = 'proxy' })
-    Copy-Template (Join-Path $Templates 'proxy\tab\config.yml') (Join-Path $proxyDir 'plugins\tab\config.yml')
-    Copy-Template (Join-Path $Templates 'proxy\tab\groups.yml') (Join-Path $proxyDir 'plugins\tab\groups.yml')
+    # TAB: tabulador, scoreboard y bossbar. Se actualiza solo si la copia no es la versión 2 de la plantilla.
+    # TAB reescribe config.yml sin comentarios, así que ahí la marca es un texto que solo tiene la versión 2.
+    $tabMarks = @{ 'config.yml' = '%animation:sb-title%'; 'groups.yml' = 'mcn-template-version: 2'; 'animations.yml' = 'mcn-template-version: 2' }
+    foreach ($f in $tabMarks.Keys) {
+        Update-Template (Join-Path $Templates "proxy\tab\$f") (Join-Path $proxyDir "plugins\tab\$f") $tabMarks[$f]
+    }
     # Credenciales de MariaDB para la moderación de NetworkCore (se reescribe siempre; JSON sin BOM).
     $ncDir = Join-Path $proxyDir 'plugins\networkcore'
     New-Item -ItemType Directory -Force -Path $ncDir | Out-Null

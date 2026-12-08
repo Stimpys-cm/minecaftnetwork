@@ -52,6 +52,15 @@ public final class LobbyCommand implements CommandExecutor, TabCompleter {
     }
 
     private boolean lobby(CommandSender s, String[] a) {
+        // Jugadores sin permiso de administración: /lobby (o /hub desde el proxy) los lleva al spawn.
+        if (!s.hasPermission("networklobby.admin")) {
+            if (s instanceof Player p) {
+                plugin.parkour().leave(p, false);
+                plugin.toSpawn(p);
+                Msg.send(p, "spawn");
+            }
+            return true;
+        }
         if (a.length == 0) {
             help(s);
             return true;
@@ -62,6 +71,7 @@ public final class LobbyCommand implements CommandExecutor, TabCompleter {
                 plugin.loadSettings();
                 plugin.data().load(plugin.world());
                 plugin.npcs().spawnAll();
+                plugin.infoHolograms().spawnAll();
                 plugin.parkour().refreshBoard();
                 s.sendMessage(Msg.MM.deserialize("<green>NetworkLobby recargado."));
             }
@@ -215,7 +225,7 @@ public final class LobbyCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender s, Command c, String label, String[] a) {
-        if (!c.getName().equalsIgnoreCase("lobby")) {
+        if (!c.getName().equalsIgnoreCase("lobby") || !s.hasPermission("networklobby.admin")) {
             return List.of();
         }
         if (a.length == 1) {

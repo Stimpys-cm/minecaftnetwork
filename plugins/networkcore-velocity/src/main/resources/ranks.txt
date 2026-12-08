@@ -104,6 +104,8 @@ lpv group default permission set essentials.motd true server=survival
 lpv group default permission set essentials.sethome.multiple true server=survival
 
 # ---------- VIP ----------
+lpv group vip permission set networklobby.cosmetic.corazones true server=lobby
+lpv group vip permission set networklobby.cosmetic.notas true server=lobby
 lpv group vip permission set essentials.sethome.multiple.vip true server=survival
 lpv group vip permission set essentials.kits.vip true server=survival
 lpv group vip permission set essentials.hat true server=survival
@@ -111,12 +113,17 @@ lpv group vip permission set essentials.back true server=survival
 lpv group vip permission set essentials.workbench true server=survival
 
 # ---------- MVP ----------
+lpv group mvp permission set networklobby.cosmetic.felicidad true server=lobby
+lpv group mvp permission set networklobby.cosmetic.nubes true server=lobby
+lpv group mvp permission set networklobby.cosmetic.llamas true server=lobby
+lpv group mvp permission set networklobby.fly true server=lobby
 lpv group mvp permission set essentials.sethome.multiple.mvp true server=survival
 lpv group mvp permission set essentials.kits.mvp true server=survival
 lpv group mvp permission set essentials.enderchest true server=survival
 lpv group mvp permission set essentials.back.ondeath true server=survival
 
 # ---------- MVP+ ----------
+lpv group mvpplus permission set networklobby.cosmetic.* true server=lobby
 lpv group mvpplus permission set networkcore.chat.color true
 lpv group mvpplus permission set essentials.sethome.multiple.mvpplus true server=survival
 lpv group mvpplus permission set essentials.kits.mvpplus true server=survival
@@ -140,6 +147,9 @@ lpv group helper permission set networkcore.mod.mute true
 lpv group helper permission set networkcore.mod.history true
 lpv group helper permission set networkcore.mod.check true
 lpv group helper permission set networklobby.alwaysvisible true server=lobby
+lpv group helper permission set networklobby.cosmetic.* true server=lobby
+lpv group helper permission set networklobby.fly true server=lobby
+lpv group helper permission set networkcore.maintenance.bypass true
 lpv group helper permission set luckperms.user.info true
 
 # ---------- MODERATOR (staff) ----------
@@ -162,6 +172,7 @@ lpv group moderator permission set essentials.fly true server=survival
 
 # ---------- ADMIN (staff) ----------
 lpv group admin permission set networkcore.punish.unlimited true
+lpv group admin permission set networkcore.maintenance true
 lpv group admin permission set networkcore.mod.ip true
 lpv group admin permission set networkcore.mod.silent true
 lpv group admin permission set luckperms.user.parent.info true
@@ -213,6 +224,7 @@ lpv group bot meta clear
 lpv group bot meta setprefix 5 "&8[BOT] &7"
 lpv group bot parent set default
 lpv group bot permission set networklobby.build true server=lobby
+lpv group bot permission set networkcore.maintenance.bypass true
 lpv group bot permission set networklobby.fly true server=lobby
 lpv group bot permission set minecraft.command.setblock true server=lobby
 lpv group bot permission set minecraft.command.fill true server=lobby

@@ -5,6 +5,8 @@ import com.minecaftnetwork.core.velocity.chat.ChatService;
 import com.minecaftnetwork.core.velocity.chat.NetworkListener;
 import com.minecaftnetwork.core.velocity.chat.SpamGuard;
 import com.minecaftnetwork.core.velocity.command.CoreCommand;
+import com.minecaftnetwork.core.velocity.command.HubCommand;
+import com.minecaftnetwork.core.velocity.command.InfoCommands;
 import com.minecaftnetwork.core.velocity.command.MessageCommands;
 import com.minecaftnetwork.core.velocity.config.ConfigManager;
 import com.minecaftnetwork.core.velocity.data.PlayerDataStore;
@@ -13,6 +15,9 @@ import com.minecaftnetwork.core.velocity.moderation.ModerationCommands;
 import com.minecaftnetwork.core.velocity.moderation.ModerationService;
 import com.minecaftnetwork.core.velocity.moderation.PunishmentStore;
 import com.minecaftnetwork.core.velocity.moderation.StaffLogger;
+import com.minecaftnetwork.core.velocity.network.Maintenance;
+import com.minecaftnetwork.core.velocity.network.ServerListListener;
+import com.minecaftnetwork.core.velocity.network.ServerStatus;
 import com.minecaftnetwork.core.velocity.security.ConnectionGuard;
 import com.minecaftnetwork.core.velocity.util.Ranks;
 import com.velocitypowered.api.event.Subscribe;
@@ -32,7 +37,7 @@ import java.util.concurrent.TimeUnit;
         id = "networkcore",
         name = "NetworkCore",
         version = "1.0.0",
-        description = "Chat, moderación, antispam, anuncios y protección de staff para Botanica Network",
+        description = "Chat, moderación, antispam, anuncios, MOTD, mantenimiento y comandos de la network para Botanica Network",
         authors = {"Botanica Network"},
         dependencies = {
                 @Dependency(id = "luckperms")
@@ -85,6 +90,17 @@ public final class NetworkCoreVelocity {
         var cm = proxy.getCommandManager();
         cm.register(cm.metaBuilder("networkcore").aliases("ncore").plugin(this).build(),
                 new CoreCommand(proxy, chat, dataDir, this::reload));
+
+        // Lista de servidores, mantenimiento, estado de las modalidades y comandos de la network.
+        Maintenance maintenance = new Maintenance(proxy, chat, dataDir, logger);
+        ServerStatus status = new ServerStatus(this, proxy, maintenance::enabled);
+        status.start();
+        events.register(this, maintenance);
+        events.register(this, status);
+        events.register(this, new ServerListListener(proxy, configs, chat, maintenance, status));
+        cm.register(cm.metaBuilder("mantenimiento").aliases("maintenance").plugin(this).build(), maintenance);
+        cm.register(cm.metaBuilder("hub").aliases("lobby").plugin(this).build(), new HubCommand(proxy, configs, chat));
+        new InfoCommands(proxy, configs, chat, status).register(cm, this);
 
         network.startAnnouncements();
         proxy.getScheduler().buildTask(this, connections::cleanup).repeat(5, TimeUnit.MINUTES).schedule();

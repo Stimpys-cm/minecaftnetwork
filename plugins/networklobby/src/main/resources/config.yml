@@ -17,6 +17,11 @@ double-jump:
   height: 0.85
   cooldown-ms: 900
 
+# Efecto de velocidad en el lobby (cada jugador lo puede apagar en Ajustes). amplifier 0 = Velocidad I.
+speed:
+  enabled: true
+  amplifier: 0
+
 launch-pad:
   # Bloque de placa que lanza al jugador hacia donde mira.
   block: LIGHT_WEIGHTED_PRESSURE_PLATE
@@ -81,6 +86,21 @@ parkour:
     # Borra el top cuando cambia la pista (cada pista tiene su propio ganador).
     reset-records: true
 
+# Hologramas de información. location = "x,y,z" (la línea de arriba). Datos en vivo:
+# <online> total de la network, <count:servidor> jugadores y <status:servidor> en línea/apagado.
+holograms:
+  bienvenida:
+    enabled: true
+    location: "0.5,104.0,16.5"
+    lines:
+      - "<gradient:#7EB8D4:#4A8B5C><bold>BOTÁNICA NETWORK</bold></gradient>"
+      - "<color:#F5F0E6><italic>Crece, cae, vuelve a subir."
+      - ""
+      - "<gray>En la network: <color:#4A8B5C><bold><online></bold></color> <gray>jugadores"
+      - "<color:#4A8B5C>Survival</color> <status:survival>  <dark_gray>·</dark_gray>  <color:#F4C430>SkyWars</color> <status:skywars>"
+      - ""
+      - "<gray>Usa la <color:#F4C430>brújula</color> <gray>o habla con los NPCs para jugar"
+
 selector:
   title: "<color:#5C4033>❀ ¿A dónde vamos hoy?"
   rows: 3
@@ -98,6 +118,28 @@ messages:
   visibility-shown: "<green>Ahora ves a los demás jugadores."
   visibility-hidden: "<red>Ocultaste a los demás jugadores."
   parkour-item: "<color:#7B5EA7><bold>El tobogán</bold> <gray>(parkour, clic derecho)"
+  profile-item: "<color:#F4C430><bold>Mi perfil</bold> <gray>(clic derecho)"
+  profile-lore:
+    - "<gray>Tu rango, tus récords y tus ajustes."
+  cosmetics-item: "<color:#7EB8D4><bold>Cosméticos</bold> <gray>(clic derecho)"
+  cosmetics-lore:
+    - "<gray>Estelas de partículas para tu rango."
+  profile-title: "<color:#5C4033>❀ Mi perfil"
+  cosmetics-title: "<color:#5C4033>❀ Cosméticos"
+  settings-title: "<color:#5C4033>❀ Ajustes"
+  cosmetic-locked: "<red>Esa opción necesita el rango <white><rank></white>. Mira <yellow>/tienda</yellow>."
+  cosmetic-selected: "<green>Estela elegida: <name>"
+  cosmetic-removed: "<gray>Quitaste tu estela."
+  speed-on: "<green>Velocidad <bold>ON</bold>."
+  speed-off: "<red>Velocidad <bold>OFF</bold>."
+  double-jump-on: "<green>Doble salto <bold>ON</bold>."
+  double-jump-off: "<red>Doble salto <bold>OFF</bold>."
+  status-online: "<green>● en línea"
+  status-offline: "<red>● apagado"
+  status-maintenance: "<color:#F4C430>● mantenimiento"
+  status-unknown: "<gray>● ..."
+  npc-offline: "<red><bold>APAGADO"
+  npc-offline-hint: "<gray>Vuelve en un rato"
   slow-down: "<red>Espera un momento."
   build-on: "<green>Modo construcción <bold>ON</bold>: ya puedes romper y poner bloques. Usa /build otra vez para bloquear."
   build-off: "<red>Modo construcción <bold>OFF</bold>: el lobby vuelve a estar protegido."

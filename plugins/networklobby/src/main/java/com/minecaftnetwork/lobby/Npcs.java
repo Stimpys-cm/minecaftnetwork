@@ -123,7 +123,10 @@ public final class Npcs implements Listener {
             if (mode == null) {
                 continue;
             }
-            List<Component> lines = List.of(
+            Boolean online = plugin.link().online(mode.server());
+            List<Component> lines = Boolean.FALSE.equals(online)
+                    ? List.of(Msg.MM.deserialize(mode.name()), Msg.get("npc-offline"), Msg.get("npc-offline-hint"))
+                    : List.of(
                     Msg.MM.deserialize(mode.name()),
                     Msg.get("players", "count", String.valueOf(plugin.link().count(mode.server()))),
                     Msg.get("click-to-play"));

@@ -43,6 +43,10 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
     private Parkour parkour;
     private ParkourCourse course;
     private Movement movement;
+    private PlayerPrefs prefs;
+    private Cosmetics cosmetics;
+    private Menus menus;
+    private InfoHolograms infoHolograms;
     private boolean floodgate;
     private volatile boolean pasting;
 
@@ -53,6 +57,8 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
         world = createWorld();
         data = new LobbyData(getDataFolder(), getLogger());
         data.load(world);
+        prefs = new PlayerPrefs(getDataFolder(), getLogger());
+        prefs.load();
 
         link = new ServerLink(this);
         link.register();
@@ -61,6 +67,9 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
         parkour = new Parkour(this);
         course = new ParkourCourse(this);
         movement = new Movement(this);
+        cosmetics = new Cosmetics(this);
+        menus = new Menus(this);
+        infoHolograms = new InfoHolograms(this);
         floodgate = Bukkit.getPluginManager().isPluginEnabled("floodgate");
 
         var pm = Bukkit.getPluginManager();
@@ -82,6 +91,7 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
         sched.runTask(this, () -> {
             npcs.purge(world);
             npcs.spawnAll();
+            infoHolograms.spawnAll();
             course.startup();
             parkour.refreshBoard();
         });
@@ -89,6 +99,9 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
         sched.runTaskTimer(this, parkour::refreshBoard, 1200L, 1200L);
         sched.runTaskTimer(this, () -> link.poll(modes.values().stream().map(Mode::server).distinct().toList()), 40L, 60L);
         sched.runTaskTimer(this, npcs::refresh, 60L, 40L);
+        sched.runTaskTimer(this, infoHolograms::refresh, 80L, 40L);
+        sched.runTaskTimer(this, cosmetics::tick, 40L, 3L);
+        sched.runTaskTimer(this, prefs::saveIfDirty, 1200L, 1200L);
         sched.runTaskTimer(this, npcs::lookAtPlayers, 20L, 4L);
         sched.runTaskTimer(this, parkour::tick, 20L, 3L);
         sched.runTaskTimer(this, () -> lockWorld(world), 20L, 100L);
@@ -100,6 +113,12 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
     public void onDisable() {
         if (npcs != null) {
             npcs.despawnAll();
+        }
+        if (infoHolograms != null) {
+            infoHolograms.despawnAll();
+        }
+        if (prefs != null) {
+            prefs.save();
         }
         if (parkour != null) {
             parkour.shutdown();
@@ -196,6 +215,22 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
 
     public Movement movement() {
         return movement;
+    }
+
+    public PlayerPrefs prefs() {
+        return prefs;
+    }
+
+    public Cosmetics cosmetics() {
+        return cosmetics;
+    }
+
+    public Menus menus() {
+        return menus;
+    }
+
+    public InfoHolograms infoHolograms() {
+        return infoHolograms;
     }
 
     public boolean floodgate() {
@@ -295,6 +330,7 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
         builders.add(p.getUniqueId());
         p.getInventory().clear();
         p.setGameMode(GameMode.CREATIVE);
+        movement.applySpeed(p);
         return true;
     }
 
@@ -340,5 +376,7 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
         builders.remove(e.getPlayer().getUniqueId());
         flyers.remove(e.getPlayer().getUniqueId());
         npcs.forget(e.getPlayer().getUniqueId());
+        cosmetics.forget(e.getPlayer().getUniqueId());
+        prefs.saveIfDirty();
     }
 }

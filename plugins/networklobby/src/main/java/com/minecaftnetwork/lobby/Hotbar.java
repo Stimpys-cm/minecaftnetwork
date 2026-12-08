@@ -36,6 +36,8 @@ public final class Hotbar implements Listener {
     public static final String SELECTOR = "selector";
     public static final String VISIBILITY = "visibility";
     public static final String PARKOUR = "parkour";
+    public static final String PROFILE = "profile";
+    public static final String COSMETICS = "cosmetics";
     public static final String PK_CHECKPOINT = "pk_checkpoint";
     public static final String PK_RESTART = "pk_restart";
     public static final String PK_LEAVE = "pk_leave";
@@ -44,6 +46,7 @@ public final class Hotbar implements Listener {
     private final NamespacedKey key;
     private final Set<UUID> hiding = ConcurrentHashMap.newKeySet();
     private final Map<UUID, Long> cooldown = new HashMap<>();
+    private final Map<UUID, Long> menuCooldown = new HashMap<>();
 
     public Hotbar(NetworkLobby plugin) {
         this.plugin = plugin;
@@ -85,11 +88,27 @@ public final class Hotbar implements Listener {
         inv.clear();
         inv.setItem(0, item(Material.COMPASS, SELECTOR, Msg.raw("selector-item"),
                 plugin.getConfig().getStringList("messages.selector-lore")));
+        inv.setItem(1, profileItem(p));
         inv.setItem(4, item(Material.FEATHER, PARKOUR, Msg.raw("parkour-item"), null));
+        inv.setItem(7, item(Material.ENDER_CHEST, COSMETICS, Msg.raw("cosmetics-item"),
+                plugin.getConfig().getStringList("messages.cosmetics-lore")));
         boolean hidden = hiding.contains(p.getUniqueId());
         inv.setItem(8, item(hidden ? Material.GRAY_DYE : Material.LIME_DYE, VISIBILITY,
                 Msg.raw(hidden ? "visibility-off" : "visibility-on"), null));
         inv.setHeldItemSlot(0);
+    }
+
+    private ItemStack profileItem(Player p) {
+        ItemStack it = item(Material.PLAYER_HEAD, PROFILE, Msg.raw("profile-item"),
+                plugin.getConfig().getStringList("messages.profile-lore"));
+        org.bukkit.inventory.meta.SkullMeta meta = (org.bukkit.inventory.meta.SkullMeta) it.getItemMeta();
+        meta.setOwningPlayer(p);
+        it.setItemMeta(meta);
+        return it;
+    }
+
+    public boolean isHiding(Player p) {
+        return hiding.contains(p.getUniqueId());
     }
 
     public void giveParkourItems(Player p) {
@@ -99,6 +118,12 @@ public final class Hotbar implements Listener {
         inv.setItem(4, item(Material.CLOCK, PK_RESTART, Msg.raw("parkour-restart-item"), null));
         inv.setItem(5, item(Material.BARRIER, PK_LEAVE, Msg.raw("parkour-leave-item"), null));
         inv.setHeldItemSlot(4);
+    }
+
+    private boolean menuSpam(Player p) {
+        long now = System.currentTimeMillis();
+        Long last = menuCooldown.put(p.getUniqueId(), now);
+        return last != null && now - last < 200;
     }
 
     private boolean spam(Player p) {
@@ -132,8 +157,12 @@ public final class Hotbar implements Listener {
             }
             List<String> lore = new java.util.ArrayList<>(m.description());
             lore.add("");
-            lore.add(Msg.raw("players").replace("<count>", String.valueOf(plugin.link().count(m.server()))));
-            lore.add(Msg.raw("click-to-play"));
+            if (Boolean.FALSE.equals(plugin.link().online(m.server()))) {
+                lore.add(Msg.raw("npc-offline"));
+            } else {
+                lore.add(Msg.raw("players").replace("<count>", String.valueOf(plugin.link().count(m.server()))));
+                lore.add(Msg.raw("click-to-play"));
+            }
             inv.setItem(m.slot(), item(m.icon(), "mode:" + m.id(), m.name(), lore));
             holder.slots.put(m.slot(), m);
         }
@@ -141,7 +170,7 @@ public final class Hotbar implements Listener {
         p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.6f, 1.2f);
     }
 
-    private void toggleVisibility(Player p) {
+    public void toggleVisibility(Player p) {
         boolean nowHidden = !hiding.remove(p.getUniqueId());
         if (nowHidden) {
             hiding.add(p.getUniqueId());
@@ -177,6 +206,7 @@ public final class Hotbar implements Listener {
     public void onQuit(PlayerQuitEvent e) {
         hiding.remove(e.getPlayer().getUniqueId());
         cooldown.remove(e.getPlayer().getUniqueId());
+        menuCooldown.remove(e.getPlayer().getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.LOW)
@@ -197,6 +227,8 @@ public final class Hotbar implements Listener {
             case SELECTOR -> openSelector(p);
             case VISIBILITY -> toggleVisibility(p);
             case PARKOUR -> plugin.parkour().teleportToStart(p);
+            case PROFILE -> plugin.menus().openProfile(p);
+            case COSMETICS -> plugin.menus().openCosmetics(p);
             case PK_CHECKPOINT -> plugin.parkour().toCheckpoint(p);
             case PK_RESTART -> plugin.parkour().restart(p);
             case PK_LEAVE -> plugin.parkour().leave(p, true);
@@ -207,6 +239,13 @@ public final class Hotbar implements Listener {
     @EventHandler(priority = EventPriority.HIGH)
     public void onClick(InventoryClickEvent e) {
         if (!(e.getWhoClicked() instanceof Player p)) {
+            return;
+        }
+        if (e.getView().getTopInventory().getHolder() instanceof Menu menu) {
+            e.setCancelled(true);
+            if (e.getClickedInventory() == e.getView().getTopInventory() && !menuSpam(p)) {
+                menu.click(p, e.getSlot());
+            }
             return;
         }
         if (e.getView().getTopInventory().getHolder() instanceof SelectorHolder holder) {

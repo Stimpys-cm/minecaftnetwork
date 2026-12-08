@@ -1,54 +1,82 @@
-# TAB en el proxy: tabulador, orden por rango, scoreboard por modalidad y lista global de jugadores.
+# TAB 6.2.1 en el proxy (Velocity) de Botánica Network. config-version 7 completo: sin avisos al arrancar.
+# Tabulador con logo animado, orden por rango, ping con color, scoreboard por modalidad y bossbar de consejos.
 # Los datos de Paper (%mcn_...%) llegan con TAB-Bridge + PlaceholderAPI + NetworkCore-Paper.
-# Cambia la IP, Discord y web en este archivo y en plugins/networkcore/config.json.
+# La IP, el Discord y la web también están en animations.yml y en plugins/networkcore/config.json.
+# Guía: https://github.com/NEZNAMY/TAB/wiki
 
+# ---------------------------------------------------------------- tabulador: arriba y abajo
 header-footer:
   enabled: true
   designs:
     default:
       header:
         - ""
-        - "&#7EB8D4&lBOTÁNICA &#F5F0E6NETWORK"
-        - "&#F5F0E6Bienvenido al jardín, &#F4C430%player%"
+        - "%animation:logo%"
+        - "&7Bienvenido, &f%player%"
         - ""
-        - "&7Creciendo juntos: &#4A8B5C&l%online% &7jugadores"
+        - "&7Jugadores en línea: &#4A8B5C&l%online%"
         - ""
       footer:
         - ""
-        - "&7Estás en &#7EB8D4%server%  &8|  &7Ping: &a%ping%ms"
+        - "&7Estás en %condition:server%  &8┃  &7Ping: %condition:ping%"
         - ""
-        - "&7IP: &#F4C430play.botanicanetwork.com"
-        - "&#7B5EA7Discord: &fdiscord.gg/botanica  &8|  &#7EB8D4Web: &fbotanicanetwork.com"
-        - ""
-        - "&#4A8B5C❀ &#F5F0E6&oCrece, cae, vuelve a subir. &#4A8B5C❀"
+        - "%animation:links%"
+        - "&#F4C430&lplay.botanicanetwork.com"
         - ""
 
+# Prefijo y sufijo de LuckPerms en el tabulador y sobre la cabeza (ver groups.yml).
 tablist-name-formatting:
   enabled: true
+  disable-condition: "%world%=disabledworld"
 
-# Equipos del scoreboard: ordenan el tabulador por rango (y luego por nombre).
+# Equipos: ordenan el tabulador por rango y luego por nombre.
 scoreboard-teams:
   enabled: true
   enable-collision: true
   invisible-nametags: false
   sorting-types:
-    - "GROUPS:owner,admin,moderator,helper,youtuber,mvpplus,mvp,vip,default"
+    - "GROUPS:owner,admin,moderator,helper,youtuber,mvpplus,mvp,vip,default,bot"
     - "PLACEHOLDER_A_TO_Z:%player%"
   case-sensitive-sorting: false
+  can-see-friendly-invisibles: false
+  disable-condition: "%world%=disabledworld"
 
-# Todos ven a todos en el tabulador, aunque estén en otra modalidad.
-global-playerlist:
+# Número a la derecha del nombre: el ping (verde, amarillo o rojo en 1.20.3+).
+playerlist-objective:
   enabled: true
-  display-others-as-spectators: false
-  display-vanished-players-as-spectators: true
-  isolate-unlisted-servers: false
-  update-latency: true
-  server-groups:
-    network:
-      - lobby
-      - survival
-      - skywars
+  value: "%ping%"
+  fancy-value: "%condition:ping%"
+  title: "Ping"
+  render-type: INTEGER
+  disable-condition: "%world%=disabledworld"
 
+belowname-objective:
+  enabled: false
+  value: "%health%"
+  fancy-value: "&c%health%"
+  fancy-value-default: "NPC"
+  title: "&cVida"
+  disable-condition: "%world%=disabledworld"
+  view-distance: 10
+
+prevent-spectator-effect:
+  enabled: false
+
+# Barra de arriba con consejos, solo en el lobby. /barra la oculta.
+bossbar:
+  enabled: true
+  toggle-command: /barra
+  remember-toggle-choice: true
+  hidden-by-default: false
+  bars:
+    lobby-tips:
+      display-condition: "%server%=lobby"
+      style: "PROGRESS"
+      color: "BLUE"
+      progress: "100"
+      text: "%animation:tips%"
+
+# ---------------------------------------------------------------- scoreboard por modalidad (/sb lo oculta)
 scoreboard:
   enabled: true
   toggle-command: /sb
@@ -58,63 +86,223 @@ scoreboard:
   scoreboards:
     lobby:
       display-condition: "%server%=lobby"
-      title: "&#7EB8D4&lBOTÁNICA &#F5F0E6NETWORK"
+      title: "%animation:sb-title%"
       lines:
-        - "&8&m                    "
-        - "&7Jugador: &f%player%"
-        - "&7Rango: %luckperms-prefix%"
+        - "&7%date%"
         - ""
-        - "&#7EB8D4&lJARDÍN"
-        - "&7Online: &#4A8B5C%online%"
-        - "&7Estado: &a● En línea"
+        - "&fRango: %condition:rank%"
+        - "&fPing: %condition:ping%"
         - ""
-        - "&#F4C430&lMODALIDADES"
-        - "&7Lobby: &f%online_lobby%"
-        - "&7Survival: &f%online_survival%"
-        - "&7SkyWars: &f%online_skywars%"
+        - "&fJugadores: &a%online%"
         - ""
-        - "&#7B5EA7discord.gg/botanica"
+        - "&#4A8B5C▍ &fSurvival: &a%online_survival%"
+        - "&#F4C430▍ &fSkyWars: &a%online_skywars%"
+        - "&#7EB8D4▍ &fLobby: &a%online_lobby%"
+        - ""
         - "&#F4C430play.botanicanetwork.com"
     survival:
       display-condition: "%server%=survival"
-      title: "&#4A8B5C&lSURVIVAL &8· &#F5F0E6Botánica"
+      title: "%animation:sb-survival%"
       lines:
-        - "&8&m                    "
-        - "&7Jugador: &f%player%"
-        - "&7Rango: %luckperms-prefix%"
-        - "&7Balance: &6$%mcn_balance%"
+        - "&7%date%"
         - ""
-        - "&7Nivel: &a%mcn_level% &8(&7%mcn_exp%&8)"
-        - "&7Asesinatos: &c%mcn_kills%"
-        - "&7Muertes: &c%mcn_deaths%"
-        - "&7Tiempo jugado: &f%mcn_playtime%"
+        - "&fRango: %condition:rank%"
+        - "&fDinero: &6$%mcn_balance%"
+        - "&fNivel: &a%mcn_level%"
         - ""
-        - "&7Coords: &f%mcn_x%, %mcn_y%, %mcn_z%"
-        - "&7En Survival: &a%online_survival% &8| &7Total: &a%online%"
+        - "&fAsesinatos: &a%mcn_kills%"
+        - "&fMuertes: &c%mcn_deaths%"
+        - "&fK/D: &e%mcn_kdr%"
+        - "&fJugado: &b%mcn_playtime%"
+        - ""
+        - "&fEn Survival: &a%online_survival%"
         - ""
         - "&#F4C430play.botanicanetwork.com"
     skywars:
       display-condition: "%server%=skywars"
-      title: "&#F4C430&lSKYWARS &8· &#F5F0E6Botánica"
+      title: "%animation:sb-skywars%"
       lines:
-        - "&8&m                    "
-        - "&7Jugador: &f%player%"
-        - "&7Rango: %luckperms-prefix%"
+        - "&7%date%"
         - ""
-        - "&7En SkyWars: &a%online_skywars%"
-        - "&7Total network: &a%online%"
+        - "&fRango: %condition:rank%"
+        - "&fPing: %condition:ping%"
+        - ""
+        - "&fEn SkyWars: &a%online_skywars%"
+        - "&fEn la network: &a%online%"
         - ""
         - "&#F4C430play.botanicanetwork.com"
 
+layout:
+  enabled: false
+
+ping-spoof:
+  enabled: false
+  value: 0
+
+# Todos ven a todos en el tabulador, aunque estén en otra modalidad.
+global-playerlist:
+  enabled: true
+  display-others-as-spectators: false
+  display-vanished-players-as-spectators: true
+  isolate-unlisted-servers: false
+  update-latency: true
+  spy-servers: []
+  server-groups:
+    network:
+      - lobby
+      - survival
+      - skywars
+
+placeholders:
+  date-format: "dd/MM/yy"
+  time-format: "HH:mm"
+  time-offset: 0
+  register-tab-expansion: false
+  locale: es-ES
+
+placeholder-output-replacements: {}
+
+# ---------------------------------------------------------------- condiciones (%condition:<nombre>%)
+conditions:
+  # Ping con color: verde hasta 80 ms, amarillo hasta 150 ms, rojo si es más.
+  ping:
+    conditions:
+      - "%ping%<=80"
+    true: "&a%ping%ms"
+    false: "%condition:ping-high%"
+  ping-high:
+    conditions:
+      - "%ping%<=150"
+    true: "&e%ping%ms"
+    false: "&c%ping%ms"
+  # Nombre bonito del servidor.
+  server:
+    conditions:
+      - "%server%=lobby"
+    true: "&#7EB8D4Lobby"
+    false: "%condition:server-survival%"
+  server-survival:
+    conditions:
+      - "%server%=survival"
+    true: "&#4A8B5CSurvival"
+    false: "%condition:server-skywars%"
+  server-skywars:
+    conditions:
+      - "%server%=skywars"
+    true: "&#F4C430SkyWars"
+    false: "&f%server%"
+  # Rango para el scoreboard (LuckPerms da el permiso group.<rango> a cada miembro).
+  rank:
+    conditions:
+      - "permission:group.owner"
+    true: "&4&lOWNER"
+    false: "%condition:rank-admin%"
+  rank-admin:
+    conditions:
+      - "permission:group.admin"
+    true: "&cADMIN"
+    false: "%condition:rank-mod%"
+  rank-mod:
+    conditions:
+      - "permission:group.moderator"
+    true: "&2MOD"
+    false: "%condition:rank-helper%"
+  rank-helper:
+    conditions:
+      - "permission:group.helper"
+    true: "&eHELPER"
+    false: "%condition:rank-yt%"
+  rank-yt:
+    conditions:
+      - "permission:group.youtuber"
+    true: "&cYOU&fTUBER"
+    false: "%condition:rank-mvpplus%"
+  rank-mvpplus:
+    conditions:
+      - "permission:group.mvpplus"
+    true: "&6MVP&c+"
+    false: "%condition:rank-mvp%"
+  rank-mvp:
+    conditions:
+      - "permission:group.mvp"
+    true: "&bMVP"
+    false: "%condition:rank-vip%"
+  rank-vip:
+    conditions:
+      - "permission:group.vip"
+    true: "&aVIP"
+    false: "%condition:rank-bot%"
+  rank-bot:
+    conditions:
+      - "permission:group.bot"
+    true: "&8BOT"
+    false: "&7Jugador"
+
 placeholder-refresh-intervals:
   default-refresh-interval: 1000
-  "%mcn_x%": 500
-  "%mcn_y%": 500
-  "%mcn_z%": 500
   "%mcn_balance%": 2000
-  "%mcn_playtime%": 10000
+  "%mcn_level%": 2000
   "%mcn_kills%": 2000
   "%mcn_deaths%": 2000
+  "%mcn_kdr%": 2000
+  "%mcn_playtime%": 10000
 
-use-bukkit-permission-manager: false
+assign-groups-by-permissions: false
+primary-group-finding-list:
+  - owner
+  - admin
+  - moderator
+  - helper
+  - youtuber
+  - mvpplus
+  - mvp
+  - vip
+  - bot
+  - default
 permission-refresh-interval: 1000
+debug: false
+
+mysql:
+  enabled: false
+  host: 127.0.0.1
+  port: 3306
+  database: tab
+  username: user
+  password: password
+  useSSL: true
+
+# Un solo proxy: no hace falta sincronizar con otros proxies.
+proxy-support:
+  enabled: false
+  channel-name-suffix: "custom"
+  type: PLUGIN
+  plugin:
+    name: RedisBungee
+  redis:
+    url: "redis://:password@localhost:6379/0"
+  rabbitmq:
+    exchange: "plugin"
+    url: "amqp://guest:guest@localhost:5672/%2F"
+
+components:
+  minimessage-support: true
+  disable-shadow-for-heads: true
+
+# Valor interno, no cambiar.
+config-version: 7
+
+# ---------------------------------------------------------------- solo backend (no se usa en el proxy)
+per-world-playerlist:
+  enabled: false
+  allow-bypass-permission: false
+  ignore-effect-in-worlds: []
+  shared-playerlist-world-groups: {}
+
+compensate-for-packetevents-bug: false
+
+# ---------------------------------------------------------------- solo proxy
+# Los rangos se leen de LuckPerms en el proxy (la misma base de datos MariaDB).
+use-bukkit-permissions-manager: false
+use-online-uuid-in-tablist: true
+
+# Plantilla de Botánica Network, mcn-template-version: 2 (el instalador la usa para saber si actualizar).

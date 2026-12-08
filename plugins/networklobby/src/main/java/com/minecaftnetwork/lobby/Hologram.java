@@ -40,6 +40,12 @@ public final class Hologram {
                 lines.set(i, stand);
             }
             Component line = text.get(i);
+            // Una línea vacía deja el hueco pero no muestra el recuadro del nombre.
+            boolean blank = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
+                    .serialize(line).isBlank();
+            if (stand.isCustomNameVisible() == blank) {
+                stand.setCustomNameVisible(!blank);
+            }
             if (!line.equals(stand.customName())) {
                 stand.customName(line);
             }

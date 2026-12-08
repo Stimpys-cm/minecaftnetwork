@@ -55,6 +55,21 @@ public final class ConfigManager {
         loaded.messages = merged;
         this.config = loaded;
         copyResourceIfMissing("ranks.txt");
+        writeDefaults();
+    }
+
+    /**
+     * config.defaults.json: todas las opciones con su valor por defecto, para copiar a config.json las que
+     * falten. Nunca se toca config.json.
+     */
+    private void writeDefaults() {
+        try {
+            CoreConfig defaults = new CoreConfig();
+            defaults.messages = new LinkedHashMap<>(Messages.DEFAULTS);
+            Files.writeString(dataDir.resolve("config.defaults.json"), GSON.toJson(defaults), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            logger.warn("No se pudo escribir config.defaults.json: {}", e.getMessage());
+        }
     }
 
     private void copyResourceIfMissing(String name) throws IOException {

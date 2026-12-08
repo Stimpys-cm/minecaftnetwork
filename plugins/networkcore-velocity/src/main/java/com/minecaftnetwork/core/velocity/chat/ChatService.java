@@ -73,6 +73,11 @@ public final class ChatService {
         return Text.MM.deserialize(cfg().messages.getOrDefault("prefix", "") + template, Text.unparsed(pairs));
     }
 
+    /** Texto de un mensaje sin el prefijo ni placeholders. */
+    public String rawMessage(String key) {
+        return cfg().messages.getOrDefault(key, key);
+    }
+
     public void send(CommandSource to, String key, String... pairs) {
         to.sendMessage(msg(key, pairs));
     }
@@ -110,7 +115,18 @@ public final class ChatService {
                 Placeholder.unparsed("network", net.name),
                 Placeholder.unparsed("ip", net.ip),
                 Placeholder.unparsed("discord", net.discord),
-                Placeholder.unparsed("website", net.website));
+                Placeholder.unparsed("website", net.website),
+                Placeholder.unparsed("store", net.store));
+    }
+
+    /**
+     * Sustituye <network>, <ip>, <discord>, <website> y <store> como texto antes de leer MiniMessage,
+     * para que también funcionen dentro de argumentos como click:open_url.
+     */
+    public String fillNetwork(String template) {
+        CoreConfig.Network net = cfg().network;
+        return template.replace("<network>", net.name).replace("<ip>", net.ip).replace("<discord>", net.discord)
+                .replace("<website>", net.website).replace("<store>", net.store);
     }
 
     // ------------------------------------------------------------------ canales

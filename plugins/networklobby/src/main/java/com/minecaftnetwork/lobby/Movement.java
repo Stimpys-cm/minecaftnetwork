@@ -12,6 +12,8 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerToggleFlightEvent;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 
 import java.util.HashMap;
@@ -33,10 +35,29 @@ public final class Movement implements Listener {
         return plugin.getConfig().getBoolean("double-jump.enabled", true)
                 && (gm == GameMode.ADVENTURE || gm == GameMode.SURVIVAL)
                 && !plugin.isBuilder(p) && !plugin.isFlying(p) && !plugin.parkour().isRunning(p)
+                && plugin.prefs().get(p.getUniqueId()).doubleJump
                 && !p.hasPermission("networklobby.fly.keep");
     }
 
+    /** Velocidad del lobby: se quita en el parkour, en modo construcción o si el jugador la apaga. */
+    public void applySpeed(Player p) {
+        boolean want = plugin.getConfig().getBoolean("speed.enabled", true)
+                && plugin.prefs().get(p.getUniqueId()).speed
+                && !plugin.parkour().isRunning(p) && !plugin.isBuilder(p);
+        PotionEffect current = p.getPotionEffect(PotionEffectType.SPEED);
+        int amplifier = Math.max(0, plugin.getConfig().getInt("speed.amplifier", 0));
+        if (want) {
+            if (current == null || current.getAmplifier() != amplifier) {
+                p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, PotionEffect.INFINITE_DURATION, amplifier,
+                        false, false, false));
+            }
+        } else if (current != null) {
+            p.removePotionEffect(PotionEffectType.SPEED);
+        }
+    }
+
     public void prepare(Player p) {
+        applySpeed(p);
         if (plugin.isFlying(p) && !plugin.parkour().isRunning(p)) {
             p.setAllowFlight(true);
             return;

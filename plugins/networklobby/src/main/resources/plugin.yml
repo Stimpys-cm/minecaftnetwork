@@ -4,12 +4,11 @@ main: com.minecaftnetwork.lobby.NetworkLobby
 api-version: '1.21'
 description: Lobby de Botánica Network (selector de modos, NPCs, protecciones y menús para Bedrock)
 authors: [Botánica Network]
-softdepend: [floodgate, PlaceholderAPI]
+softdepend: [floodgate, PlaceholderAPI, LuckPerms]
 commands:
   lobby:
-    description: Administración del lobby
+    description: Vuelve al spawn; con networklobby.admin, administración del lobby
     aliases: [nl]
-    permission: networklobby.admin
   build:
     description: Activa o desactiva romper y construir en el lobby (modo creativo)
     aliases: [construir]
@@ -20,6 +19,7 @@ commands:
     permission: networklobby.fly
   spawn:
     description: Vuelve al spawn del lobby
+    aliases: [hub]
 permissions:
   networklobby.admin:
     default: op
@@ -29,4 +29,7 @@ permissions:
   networklobby.build:
     default: op
   networklobby.fly:
+    default: op
+  networklobby.cosmetic.*:
+    description: Todas las estelas de partículas
     default: op

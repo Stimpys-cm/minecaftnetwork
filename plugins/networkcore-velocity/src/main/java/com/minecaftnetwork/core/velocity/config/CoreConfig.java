@@ -19,6 +19,9 @@ public final class CoreConfig {
     public Announcements announcements = new Announcements();
     public Moderation moderation = new Moderation();
     public ConnectionGuard connectionGuard = new ConnectionGuard();
+    public ServerList serverList = new ServerList();
+    public Hub hub = new Hub();
+    public List<InfoCommand> infoCommands = InfoCommand.defaults();
     public Map<String, String> messages = new LinkedHashMap<>();
 
     public static final class Network {
@@ -26,6 +29,7 @@ public final class CoreConfig {
         public String ip = "play.botanicanetwork.com";
         public String discord = "discord.gg/botanica";
         public String website = "botanicanetwork.com";
+        public String store = "botanicanetwork.com/tienda";
         /** Nombre bonito de cada servidor de Velocity. */
         public Map<String, String> serverNames = new LinkedHashMap<>(Map.of(
                 "lobby", "Lobby", "survival", "Survival", "skywars", "SkyWars"));
@@ -128,5 +132,88 @@ public final class CoreConfig {
         public long loginWindowMillis = 30000;
         public int maxAccountsPerIp = 3;
         public boolean exemptLocalAddresses = true;
+    }
+
+    /** Lista de servidores del juego (MOTD, máximo de jugadores y texto al pasar el ratón). */
+    public static final class ServerList {
+        public boolean enabled = true;
+        public String line1 = "<gradient:#7EB8D4:#4A8B5C><bold>BOTÁNICA NETWORK</bold></gradient> <dark_gray>»</dark_gray> <gray>Java y Bedrock";
+        /** Segunda línea: se elige una al azar en cada ping. */
+        public List<String> line2 = new ArrayList<>(List.of(
+                "<color:#F4C430>☀ Survival</color> <dark_gray>·</dark_gray> <color:#7EB8D4>SkyWars</color> <dark_gray>·</dark_gray> <color:#7B5EA7>Parkour</color>",
+                "<color:#F5F0E6><italic>Crece, cae, vuelve a subir.</italic></color>",
+                "<color:#7B5EA7>Únete al Discord:</color> <white><discord>"));
+        public String maintenanceLine1 = "<gradient:#7EB8D4:#4A8B5C><bold>BOTÁNICA NETWORK</bold></gradient> <dark_gray>»</dark_gray> <red>En mantenimiento";
+        public String maintenanceLine2 = "<gray>Volvemos pronto. Novedades en <color:#7B5EA7><discord>";
+        /** Texto rojo que se ve en lugar del número de jugadores durante el mantenimiento. */
+        public String maintenanceVersion = "§cMantenimiento";
+        /** 0 = deja el valor de velocity.toml. */
+        public int maxPlayers = 0;
+        /** Líneas al pasar el ratón por el número de jugadores (código §). <servers> = una línea por modalidad. */
+        public List<String> hover = new ArrayList<>(List.of(
+                "§b§lBOTÁNICA NETWORK",
+                "§7",
+                "<servers>",
+                "§7",
+                "§eplay.botanicanetwork.com"));
+        public String hoverServerOnline = "§7<name>: §a<count> §7jugando";
+        public String hoverServerOffline = "§7<name>: §capagado";
+    }
+
+    /** /hub y /lobby. */
+    public static final class Hub {
+        public String server = "lobby";
+        /** Servidores que cuentan como lobby (ahí /lobby y /hub los atiende el propio lobby). */
+        public List<String> lobbyServers = new ArrayList<>(List.of("lobby"));
+    }
+
+    /** Comandos de información: /discord, /web, /tienda, /reglas, /ayuda. Se pueden añadir más. */
+    public static final class InfoCommand {
+        public String name;
+        public List<String> aliases = new ArrayList<>();
+        public List<String> lines = new ArrayList<>();
+
+        public InfoCommand() {}
+
+        InfoCommand(String name, List<String> aliases, List<String> lines) {
+            this.name = name;
+            this.aliases = new ArrayList<>(aliases);
+            this.lines = new ArrayList<>(lines);
+        }
+
+        static List<InfoCommand> defaults() {
+            String bar = "<dark_gray><strikethrough>                                        </strikethrough>";
+            return new ArrayList<>(List.of(
+                    new InfoCommand("discord", List.of("dc"), List.of(bar,
+                            "<color:#7B5EA7><bold>DISCORD</bold></color> <gray>de Botánica Network",
+                            "<gray>Anuncios, soporte, eventos y apelaciones.",
+                            "<click:open_url:'https://<discord>'><hover:show_text:'<gray>Abrir en el navegador'><color:#7B5EA7><underlined><discord></underlined></color></hover></click>",
+                            bar)),
+                    new InfoCommand("web", List.of("website", "pagina"), List.of(bar,
+                            "<color:#7EB8D4><bold>WEB</bold></color> <gray>de Botánica Network",
+                            "<click:open_url:'https://<website>'><hover:show_text:'<gray>Abrir en el navegador'><color:#7EB8D4><underlined><website></underlined></color></hover></click>",
+                            bar)),
+                    new InfoCommand("tienda", List.of("store", "shop"), List.of(bar,
+                            "<color:#F4C430><bold>TIENDA</bold></color> <gray>de Botánica Network",
+                            "<gray>Rangos y ventajas cosméticas para apoyar al servidor.",
+                            "<click:open_url:'https://<store>'><hover:show_text:'<gray>Abrir en el navegador'><color:#F4C430><underlined><store></underlined></color></hover></click>",
+                            bar)),
+                    new InfoCommand("reglas", List.of("rules", "normas"), List.of(bar,
+                            "<color:#4A8B5C><bold>REGLAS</bold></color> <gray>de Botánica Network",
+                            "<white>1.</white> <gray>Respeta a todos. Nada de insultos ni acoso.",
+                            "<white>2.</white> <gray>Prohibidos los hacks, macros y mods con ventaja.",
+                            "<white>3.</white> <gray>No hagas spam ni publicidad de otros servidores.",
+                            "<white>4.</white> <gray>No abuses de errores: repórtalos al staff.",
+                            "<white>5.</white> <gray>El staff tiene la última palabra. Apelaciones en <color:#7B5EA7><discord>",
+                            bar)),
+                    new InfoCommand("ayuda", List.of("comandos"), List.of(bar,
+                            "<color:#7EB8D4><bold>AYUDA</bold></color> <gray>de Botánica Network",
+                            "<yellow>/lobby</yellow> <gray>volver al lobby  <dark_gray>·</dark_gray>  <yellow>/online</yellow> <gray>quién está conectado",
+                            "<yellow>/msg</yellow> <gray>mensaje privado  <dark_gray>·</dark_gray>  <yellow>/r</yellow> <gray>responder",
+                            "<yellow>/global</yellow> <gray>o</gray> <yellow>/local</yellow> <gray>canal de chat  <dark_gray>·</dark_gray>  <yellow>/ping</yellow> <gray>tu conexión",
+                            "<yellow>/discord</yellow> <dark_gray>·</dark_gray> <yellow>/web</yellow> <dark_gray>·</dark_gray> <yellow>/tienda</yellow> <dark_gray>·</dark_gray> <yellow>/reglas",
+                            "<yellow>/sb</yellow> <gray>oculta el scoreboard  <dark_gray>·</dark_gray>  <yellow>/barra</yellow> <gray>oculta la barra de arriba",
+                            bar))));
+        }
     }
 }
