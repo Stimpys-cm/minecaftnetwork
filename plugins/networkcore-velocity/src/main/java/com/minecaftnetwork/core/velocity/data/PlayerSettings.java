@@ -12,4 +12,6 @@ public final class PlayerSettings {
     /** "global" o "local". Null = canal por defecto. */
     public String channel = null;
     public String lastName = "";
+    /** No recibir solicitudes de amistad (/amigos toggle). */
+    public boolean friendRequestsOff = false;
 }

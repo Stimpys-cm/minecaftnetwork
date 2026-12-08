@@ -62,6 +62,11 @@ public final class ChatService {
         this.muteCheck = check == null ? p -> false : check;
     }
 
+    /** true si está silenciado (y ya se le avisó). Lo usa el chat de party. */
+    public boolean muted(Player p) {
+        return muteCheck.test(p);
+    }
+
     private CoreConfig cfg() {
         return configs.get();
     }

@@ -19,6 +19,11 @@ import com.minecaftnetwork.core.velocity.network.Maintenance;
 import com.minecaftnetwork.core.velocity.network.ServerListListener;
 import com.minecaftnetwork.core.velocity.network.ServerStatus;
 import com.minecaftnetwork.core.velocity.security.ConnectionGuard;
+import com.minecaftnetwork.core.velocity.social.BedrockUi;
+import com.minecaftnetwork.core.velocity.social.FriendStore;
+import com.minecaftnetwork.core.velocity.social.Friends;
+import com.minecaftnetwork.core.velocity.social.Parties;
+import com.minecaftnetwork.core.velocity.social.SocialChannel;
 import com.minecaftnetwork.core.velocity.util.Ranks;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
@@ -40,7 +45,8 @@ import java.util.concurrent.TimeUnit;
         description = "Chat, moderación, antispam, anuncios, MOTD, mantenimiento y comandos de la network para Botanica Network",
         authors = {"Botanica Network"},
         dependencies = {
-                @Dependency(id = "luckperms")
+                @Dependency(id = "luckperms"),
+                @Dependency(id = "floodgate", optional = true)
         })
 public final class NetworkCoreVelocity {
 
@@ -53,6 +59,7 @@ public final class NetworkCoreVelocity {
     private StaffLogger staffLogger;
     private NetworkListener network;
     private Database database;
+    private boolean databaseReady;
 
     @Inject
     public NetworkCoreVelocity(ProxyServer proxy, Logger logger, @DataDirectory Path dataDir) {
@@ -101,6 +108,7 @@ public final class NetworkCoreVelocity {
         cm.register(cm.metaBuilder("mantenimiento").aliases("maintenance").plugin(this).build(), maintenance);
         cm.register(cm.metaBuilder("hub").aliases("lobby").plugin(this).build(), new HubCommand(proxy, configs, chat));
         new InfoCommands(proxy, configs, chat, status).register(cm, this);
+        setupSocial(chat);
 
         network.startAnnouncements();
         proxy.getScheduler().buildTask(this, connections::cleanup).repeat(5, TimeUnit.MINUTES).schedule();
@@ -116,6 +124,7 @@ public final class NetworkCoreVelocity {
                 return;
             }
             database.createTables().join();
+            databaseReady = true;
         } catch (Exception e) {
             logger.error("No se pudo conectar a MariaDB. ¿Está abierta la ventana MCN-mariadb? La moderación queda desactivada.", e);
             registerDisabledModeration(chat);
@@ -126,6 +135,39 @@ public final class NetworkCoreVelocity {
         chat.setMuteCheck(moderation::blockIfMuted);
         new ModerationCommands(proxy, configs, chat, moderation, ranks, logger).register(cm, this);
         logger.info("Moderación conectada a MariaDB.");
+    }
+
+    /** Amigos (MariaDB) y party (memoria), con formularios de Bedrock si Floodgate está en el proxy. */
+    private void setupSocial(ChatService chat) {
+        BedrockUi bedrock = BedrockUi.NONE;
+        if (proxy.getPluginManager().isLoaded("floodgate")) {
+            try {
+                bedrock = new com.minecaftnetwork.core.velocity.social.FloodgateUi();
+            } catch (LinkageError e) {
+                logger.warn("Floodgate está, pero no se pudo usar su API para los formularios: {}", e.toString());
+            }
+        }
+        FriendStore friendStore = null;
+        if (databaseReady) {
+            try {
+                friendStore = new FriendStore(database);
+                friendStore.createTables().join();
+            } catch (Exception e) {
+                logger.error("No se pudo crear la tabla de amigos; /amigos queda desactivado.", e);
+                friendStore = null;
+            }
+        }
+        var cm = proxy.getCommandManager();
+        Friends friends = new Friends(proxy, configs, chat, store, friendStore, bedrock, logger);
+        Parties parties = new Parties(proxy, configs, chat, bedrock, friends);
+        cm.register(cm.metaBuilder("amigos").aliases("amigo", "friend", "friends").plugin(this).build(), friends);
+        parties.register(cm, this);
+        proxy.getChannelRegistrar().register(SocialChannel.CHANNEL);
+        var events = proxy.getEventManager();
+        events.register(this, friends);
+        events.register(this, parties);
+        events.register(this, new SocialChannel(friends, parties));
+        logger.info("Amigos {} y party activos.", friendStore == null ? "(sin base de datos: desactivados)" : "(MariaDB)");
     }
 
     /** Sin base de datos los comandos existen igualmente, pero solo avisan al staff. */

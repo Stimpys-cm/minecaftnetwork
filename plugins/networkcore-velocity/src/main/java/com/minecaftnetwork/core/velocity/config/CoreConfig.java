@@ -21,6 +21,7 @@ public final class CoreConfig {
     public ConnectionGuard connectionGuard = new ConnectionGuard();
     public ServerList serverList = new ServerList();
     public Hub hub = new Hub();
+    public Social social = new Social();
     public List<InfoCommand> infoCommands = InfoCommand.defaults();
     public Map<String, String> messages = new LinkedHashMap<>();
 
@@ -215,5 +216,18 @@ public final class CoreConfig {
                             "<yellow>/sb</yellow> <gray>oculta el scoreboard  <dark_gray>·</dark_gray>  <yellow>/barra</yellow> <gray>oculta la barra de arriba",
                             bar))));
         }
+    }
+
+    /** Amigos y party. */
+    public static final class Social {
+        public int maxFriends = 100;
+        /** Segundos que dura una solicitud de amistad. */
+        public int friendRequestSeconds = 300;
+        /** Avisar a los amigos cuando alguien entra o sale de la network. */
+        public boolean friendJoinNotify = true;
+        public int partyMaxSize = 8;
+        public int partyInviteSeconds = 60;
+        /** Cuando el líder entra a un modo (que no sea un lobby), la party lo sigue. */
+        public boolean partyFollowLeader = true;
     }
 }
