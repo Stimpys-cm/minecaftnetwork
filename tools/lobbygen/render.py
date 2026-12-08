@@ -76,7 +76,7 @@ def color_of(name):
 MISSING = set()
 
 
-def render(W, out, flip_x=False, scale=6, crop=None, region=None, rotate=0, ymin=None):
+def render(W, out, flip_x=False, scale=6, crop=None, region=None, rotate=0, ymin=None, transparent=False, sun=False):
     g = W.grid
     if ymin is not None:
         g = g.copy()
@@ -102,14 +102,22 @@ def render(W, out, flip_x=False, scale=6, crop=None, region=None, rotate=0, ymin
     east = ~pad[ys + 1, zs + 1, xs + 2]
     vis = top | south | east | small[ids]
     ys, zs, xs, ids, top, south, east = ys[vis], zs[vis], xs[vis], ids[vis], top[vis], south[vis], east[vis]
+    shade = np.zeros(len(ys), dtype=bool)
+    if sun:   # sombra proyectada: el sol viene del noroeste y arriba
+        for k in range(1, 14):
+            yy, zz, xx = ys + k, zs - k // 2, xs - k
+            ok = (yy < sy) & (zz >= 0) & (xx >= 0)
+            hit = np.zeros(len(ys), dtype=bool)
+            hit[ok] = occ[yy[ok], zz[ok], xx[ok]]
+            shade |= hit
     order = np.argsort(xs + zs + ys * 1.0, kind="stable")
     c30, s30 = math.cos(math.radians(30)) * scale, math.sin(math.radians(30)) * scale
     width = int((sx + sz) * c30) + 40
     height = int((sx + sz) * s30 + sy * scale) + 40
-    img = Image.new("RGB", (width, height), (150, 190, 235))
+    img = Image.new("RGBA" if transparent else "RGB", (width, height), (0, 0, 0, 0) if transparent else (150, 190, 235))
     # cielo degradado
     d0 = ImageDraw.Draw(img)
-    for yy in range(height):
+    for yy in range(height if not transparent else 0):
         t = yy / height
         d0.line([(0, yy), (width, yy)], fill=(int(120 + 100 * t), int(170 + 60 * t), int(235 + 15 * t)))
     d = ImageDraw.Draw(img)
@@ -124,6 +132,8 @@ def render(W, out, flip_x=False, scale=6, crop=None, region=None, rotate=0, ymin
         x, y, z = int(xs[i]), int(ys[i]), int(zs[i])
         c = cols[ids[i]] * jitter[k]
         light = 0.75 + 0.25 * (y / sy)
+        if sun:
+            light = (0.72 if shade[i] else 1.08) * (0.92 + 0.1 * (y / sy))
         if small[ids[i]]:
             cx, cy = P(x + 0.5, y + 0.5, z + 0.5)
             r = scale * 0.35
@@ -141,6 +151,11 @@ def render(W, out, flip_x=False, scale=6, crop=None, region=None, rotate=0, ymin
             q = [P(x + 1, y + 1, z), P(x + 1, y + 1, z + 1), P(x + 1, y, z + 1), P(x + 1, y, z)]
             f = tuple(int(min(255, v * 0.62 * light)) for v in c)
             d.polygon(q, fill=f, outline=tuple(int(v * 0.86) for v in f) if scale >= 10 else None)
+    if transparent:
+        bb = img.getbbox()
+        img = img.crop((bb[0] - 30, bb[1] - 30, bb[2] + 30, bb[3] + 30))
+        img.save(out)
+        return img
     # recorta al contenido (el cielo es un degradado, así que se busca por diferencia con él)
     arr = np.asarray(img).astype(np.int16)
     sky = np.zeros_like(arr)
