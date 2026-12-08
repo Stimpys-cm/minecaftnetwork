@@ -11,8 +11,9 @@ subprojects {
     apply(plugin = "java")
 
     repositories {
-        mavenCentral()
+        // El repositorio de PaperMC también sirve las librerías de Maven Central.
         maven("https://repo.papermc.io/repository/maven-public/")
+        mavenCentral()
         maven("https://repo.extendedclip.com/releases/")
         maven("https://jitpack.io")
     }
