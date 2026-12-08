@@ -1,8 +1,0 @@
-{
-  "name": "botanica-ai",
-  "private": true,
-  "description": "BotanicaBot IA: agente con herramientas para el panel de Botánica Network",
-  "dependencies": {
-    "@anthropic-ai/sdk": "1.18.0"
-  }
-}

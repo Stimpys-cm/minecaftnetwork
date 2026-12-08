@@ -313,54 +313,37 @@ async function runAudit () {
   } finally { auditing = false }
 }
 
-// ------------------------------------------------------------------ BotanicaBot IA (API de Claude)
+// ------------------------------------------------------------------ BotanicaBot: analista y constructor (sin IA)
 
-let agent = null
-let agentError = null
-try {
-  const { createAgent } = require(path.join(ROOT, 'tools', 'ai', 'agent.js'))
-  agent = createAgent({
-    root: ROOT,
-    emit: (e) => broadcast(Object.assign({ type: 'ai' }, e)),
-    panel: {
-      config: () => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'network.config.json'), 'utf8').replace(/^\uFEFF/, '')) } catch { return CONFIG } },
-      secrets,
-      status,
-      isService: (id) => !!services[id] && services[id].kind !== 'task',
-      logLines: (id, n) => (services[id] ? services[id].log.slice(-n).map((l) => l.line) : []),
-      sendRead: (id, cmd) => auditLive.send(id, cmd, 1500),
-      async sendAndCapture (id, cmd, ms) {
-        const s = services[id]
-        const t = Date.now()
-        send(id, cmd)
-        await sleep(ms)
-        return s.log.filter((l) => l.t >= t && !l.line.startsWith('> ')).map((l) => l.line)
-      },
-      restart: async (id) => { await stop(id); await start(id) },
-      runAudit: () => runAudit(),
-      botTask: (task) => botTask(task),
-      async waitBot (id, ms) {
-        const f = path.join(BOT_DIR, 'outbox', `${id}.json`)
-        const end = Date.now() + ms
-        while (Date.now() < end) {
-          try { return JSON.parse(fs.readFileSync(f, 'utf8')) } catch {}
-          await sleep(1000)
-        }
-        return null
-      }
+const Builder = require(path.join(ROOT, 'tools', 'bot', 'lib', 'builder.js'))
+const Offline = require(path.join(ROOT, 'tools', 'bot', 'lib', 'offline.js'))
+const ANALYSIS_DIR = path.join(BOT_DIR, 'analysis')
+const safeId = (id) => String(id || '').replace(/[^\w.-]/g, '')
+
+/** Solo estas tareas llegan al bot desde el panel; los valores se comprueban aquí. */
+function botTaskFromPanel (b) {
+  switch (b.action) {
+    case 'analyze': return botTask({ action: 'analyze' })
+    case 'hud': return botTask({ action: 'hud' })
+    case 'undo': return botTask(b.build ? { action: 'undo', build: safeId(b.build) } : { action: 'undo' })
+    case 'construct': {
+      if (!Builder.TEMPLATES[b.template]) throw new Error('plantilla desconocida')
+      const n = ['x', 'y', 'z'].map((k) => Number(b[k]))
+      if (!n.every((v) => Number.isInteger(v) && Math.abs(v) < 30000000)) throw new Error('coordenadas no válidas')
+      if (n[1] < -64 || n[1] > 319) throw new Error('la altura y tiene que estar entre -64 y 319')
+      const facing = Builder.FACINGS.includes(b.facing) ? b.facing : 'north'
+      return botTask({ action: 'construct', template: b.template, x: n[0], y: n[1], z: n[2], facing, dryRun: !!b.dryRun })
     }
-  })
-} catch (e) {
-  agentError = /Cannot find module '@anthropic-ai\/sdk'/.test(e.message) ? 'Falta instalar la IA: ejecuta "Instalar / actualizar (setup)".' : e.message
+    default: throw new Error('tarea no permitida')
+  }
 }
 
-function saveApiKey (key) {
-  key = String(key || '').trim()
-  if (!/^sk-ant-[A-Za-z0-9_-]{20,}$/.test(key)) throw new Error('Eso no parece una clave de la API de Claude (empieza por sk-ant-).')
-  const f = path.join(RUNTIME, 'secrets.json')
-  const cur = secrets()
-  cur.anthropicApiKey = key
-  fs.writeFileSync(f, JSON.stringify(cur, null, 2))
+function latestAnalysis () {
+  try {
+    const { id } = JSON.parse(fs.readFileSync(path.join(ANALYSIS_DIR, 'latest.json'), 'utf8'))
+    const r = JSON.parse(fs.readFileSync(path.join(ANALYSIS_DIR, safeId(id), 'report.json'), 'utf8'))
+    return { id: r.id, time: r.time, summary: r.summary, loadedPct: r.loadedPct, stats: r.stats, findings: r.findings, suggestions: r.suggestions }
+  } catch { return null }
 }
 
 // ------------------------------------------------------------------ acciones rápidas
@@ -375,6 +358,12 @@ const ACTIONS = {
   'ranks': () => send('proxy', 'networkcore setupranks'),
   'bot-perms': () => send('proxy', `lpv user ${(CONFIG.bot && CONFIG.bot.username) || 'BotanicaBot'} parent set bot`),
   'bot-test': () => botTask({ action: 'test' }),
+  'bot-analyze': () => botTask({ action: 'analyze' }),
+  'analyze-saved': () => {
+    const r = Offline.analyzeSaved(ROOT)
+    push(services.tarea, `[panel] Análisis del lobby guardado: ${r.summary}`)
+    return r.id
+  },
   'audit': () => runAudit(),
   'setup': () => runTask('Instalar / actualizar (setup)', 'setup.ps1'),
   'backup': () => runTask('Copia de seguridad', 'backup.ps1')
@@ -444,25 +433,19 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' })
       return res.end(md)
     }
-    if (url.pathname.startsWith('/api/ai/')) {
-      if (!agent) return json(res, 200, { ok: false, error: agentError || 'IA no disponible', unavailable: true })
-      if (req.method === 'GET' && url.pathname === '/api/ai/state') return json(res, 200, Object.assign({ ok: true }, agent.state()))
-      if (req.method === 'POST') {
-        const b = await body(req)
-        if (url.pathname === '/api/ai/chat') {
-          const text = String(b.text || '').trim()
-          if (!text) throw new Error('escribe una pregunta')
-          if (agent.state().busy) throw new Error('BotanicaBot ya está trabajando en otra pregunta')
-          agent.chat(text).catch((e) => broadcast({ type: 'ai', kind: 'error', text: e.message, t: Date.now() }))
-          return json(res, 200, { ok: true })
-        }
-        if (url.pathname === '/api/ai/key') { saveApiKey(b.key); return json(res, 200, { ok: true }) }
-        if (url.pathname === '/api/ai/reset') { agent.reset(); return json(res, 200, { ok: true }) }
-        if (url.pathname === '/api/ai/approve') return json(res, 200, { ok: true, proposal: await agent.approve(Number(b.id)) })
-        if (url.pathname === '/api/ai/reject') return json(res, 200, { ok: true, proposal: agent.reject(Number(b.id)) })
-        if (url.pathname === '/api/ai/undo') return json(res, 200, { ok: true, proposal: await agent.undo(Number(b.id)) })
-      }
-      res.writeHead(404); return res.end()
+    if (req.method === 'GET' && url.pathname === '/api/bot/templates') return json(res, 200, { templates: Builder.list() })
+    if (req.method === 'GET' && url.pathname === '/api/bot/analysis') return json(res, 200, { report: latestAnalysis() })
+    if (req.method === 'GET' && (url.pathname === '/api/bot/analysis/map' || url.pathname === '/api/bot/analysis/report')) {
+      const id = safeId(url.searchParams.get('id'))
+      const isMap = url.pathname.endsWith('/map')
+      const f = path.join(ANALYSIS_DIR, id, isMap ? 'map.png' : 'report.md')
+      if (!id || !fs.existsSync(f)) { res.writeHead(404); return res.end() }
+      res.writeHead(200, { 'Content-Type': isMap ? 'image/png' : 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' })
+      return res.end(fs.readFileSync(f))
+    }
+    if (req.method === 'POST' && url.pathname === '/api/bot/task') {
+      if (!services.bot || services.bot.state === 'apagado') throw new Error('Enciende BotanicaBot primero')
+      return json(res, 200, { ok: true, id: botTaskFromPanel(await body(req)) })
     }
     if (req.method === 'GET' && url.pathname === '/api/events') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' })

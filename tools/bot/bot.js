@@ -12,6 +12,15 @@
  *   {"id":"t4","action":"inspect","x":0,"y":101,"z":0,"r":4}        lista los bloques alrededor de un punto
  *   {"id":"t5","action":"build","blocks":[[x,y,z,"minecraft:stone"]],"fills":[[x1,y1,z1,x2,y2,z2,"oak_planks"]]}
  *   {"id":"t6","action":"server","name":"survival"}                 cambia de servidor con /server
+ *   {"id":"t7","action":"analyze"}                                  analiza el lobby (luz, bloques sueltos, agujeros,
+ *                                                                   caminos, pantalla) y guarda un mapa en runtime/bot/analysis
+ *   {"id":"t8","action":"hud"}                                      lee el scoreboard, el tabulador y la bossbar
+ *   {"id":"t9","action":"templates"}                                lista las plantillas del constructor
+ *   {"id":"t10","action":"construct","template":"farola","x":0,"y":101,"z":0,"facing":"north","dryRun":true}
+ *                                                                   revisa la zona y (sin dryRun) construye, comprueba y guarda copia
+ *   {"id":"t11","action":"undo","build":"<id>"}                     deshace una construcción (o la última si no se indica)
+ *
+ * El constructor solo pone bloques sobre aire o plantas: si algo ocupa el sitio, no construye nada.
  */
 'use strict'
 
@@ -19,6 +28,10 @@ const fs = require('fs')
 const path = require('path')
 const mineflayer = require('mineflayer')
 const { Vec3 } = require('vec3')
+const Grid = require('./lib/grid.js')
+const { analyze } = require('./lib/analyze.js')
+const Builder = require('./lib/builder.js')
+const { attachHud } = require('./lib/hud.js')
 
 const ROOT = path.resolve(__dirname, '..', '..')
 const BASE = process.env.BOT_DIR || path.join(ROOT, 'runtime', 'bot')
@@ -26,7 +39,9 @@ const INBOX = path.join(BASE, 'inbox')
 const DONE = path.join(INBOX, 'done')
 const OUTBOX = path.join(BASE, 'outbox')
 const LOG = path.join(BASE, 'bot.log')
-for (const d of [BASE, INBOX, DONE, OUTBOX]) fs.mkdirSync(d, { recursive: true })
+const ANALYSIS = path.join(BASE, 'analysis')
+const BUILDS = path.join(BASE, 'builds')
+for (const d of [BASE, INBOX, DONE, OUTBOX, ANALYSIS, BUILDS]) fs.mkdirSync(d, { recursive: true })
 
 const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8'))
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -38,6 +53,7 @@ function log (...a) {
 }
 
 let bot = null
+let hud = null
 let connected = false
 let currentServer = 'lobby'
 let abilities = { flags: 0 }
@@ -57,6 +73,7 @@ function connect () {
     auth: 'offline',
     hideErrors: false
   })
+  hud = attachHud(bot)
   bot.once('login', () => log('Sesión iniciada.'))
   bot.on('spawn', () => { connected = true; spawnedAt = Date.now(); log(`Apareció en ${fmt(bot.entity.position)} (modo ${bot.game.gameMode}).`) })
   bot.on('messagestr', (m, pos) => {
@@ -309,7 +326,110 @@ async function build (t) {
   return { summary: `${cmds.length} comandos enviados, ${errors.length} con error`, errors, chat: messagesSince(t0).slice(-40) }
 }
 
+// ------------------------------------------------------------------ analista y constructor (sin IA)
+
+/** Bloque con sus estados ("minecraft:lantern[hanging=true,...]") o null si ese chunk no está cargado. */
+function stateAt (x, y, z) {
+  const b = bot.blockAt(new Vec3(x, y, z))
+  if (!b) return null
+  let props = ''
+  try {
+    const p = b.getProperties()
+    const keys = Object.keys(p).sort()
+    if (keys.length) props = '[' + keys.map((k) => `${k}=${p[k]}`).join(',') + ']'
+  } catch {}
+  return `minecraft:${b.name}${props}`
+}
+
+function needLobby () {
+  if (currentServer !== 'lobby') throw new Error(`el bot está en ${currentServer}; el analista y el constructor solo trabajan en el lobby`)
+}
+
+async function goNear (x, y, z) {
+  if (bot.entity.position.distanceTo(new Vec3(x, y, z)) <= 40) return
+  await run(`/tp ${cfg.username} ${x} ${y + 3} ${z}`, 2500)
+  await sleep(1500)
+}
+
+function lobbyPoints () {
+  const l = cfg.lobby || {}
+  const pts = {}
+  if (l.spawn) pts.spawn = l.spawn
+  if (l.parkourStart) pts.parkour = l.parkourStart
+  for (const [k, v] of Object.entries(l.npcs || {})) pts[`NPC ${k}`] = v
+  return pts
+}
+
+async function analyzeTask (t) {
+  needLobby()
+  const box = t.box || (cfg.lobby && cfg.lobby.analysisBox) || { x1: -90, y1: 20, z1: -90, x2: 90, y2: 150, z2: 125 }
+  const t0 = Date.now()
+  const grid = Grid.fromBot(bot, box)
+  const known = grid.data.reduce((n, v) => n + (v === Grid.UNKNOWN ? 0 : 1), 0)
+  const r = analyze(grid, { points: lobbyPoints() })
+  const snap = hud.snapshot()
+  const screen = hud.check(snap, currentServer)
+  const findings = screen.concat(r.findings)
+  const loadedPct = Math.round(100 * known / grid.data.length)
+  if (loadedPct < 70) {
+    findings.unshift({ sev: 'MEDIO', kind: 'vista', title: `El bot solo ve el ${loadedPct}% de la zona`, detail: 'Lo que está lejos no está cargado. Acerca el bot al centro (tarea tp) o sube view-distance del lobby y repite.' })
+  }
+  const dir = path.join(ANALYSIS, t.id)
+  fs.mkdirSync(dir, { recursive: true })
+  fs.writeFileSync(path.join(dir, 'map.png'), r.map.png)
+  const report = { id: t.id, time: new Date().toISOString(), server: currentServer, position: fmt(bot.entity.position),
+    summary: r.summary, loadedPct, stats: r.stats, findings, suggestions: r.suggestions, screen: snap, ms: Date.now() - t0 }
+  fs.writeFileSync(path.join(dir, 'report.json'), JSON.stringify(report, null, 2))
+  fs.writeFileSync(path.join(dir, 'report.md'), analysisMarkdown(report))
+  fs.writeFileSync(path.join(ANALYSIS, 'latest.json'), JSON.stringify({ id: t.id, time: report.time }))
+  const count = { ALTO: 0, MEDIO: 0, BAJO: 0 }
+  for (const f of findings) count[f.sev] = (count[f.sev] || 0) + 1
+  return { summary: `${r.summary} Pantalla: ${screen.length} problema(s).`, count, folder: `runtime/bot/analysis/${t.id}`,
+    findings: findings.slice(0, 25), suggestions: r.suggestions }
+}
+
+function analysisMarkdown (r) {
+  let md = `# Análisis del lobby ${r.id}\n\n${r.time} · bot en ${r.position} · ve el ${r.loadedPct}% de la zona\n\n**${r.summary}**\n\n`
+  md += `![mapa](map.png)\n\nEn el mapa: puntos rojos = zonas oscuras, círculos morados = bloques sueltos, negros = agujeros, naranjas = puntos sin camino; amarillo = spawn, cian = NPCs, violeta = parkour.\n\n## Hallazgos\n\n`
+  for (const f of r.findings) md += `- **${f.sev}** ${f.title}. ${f.detail}\n`
+  if (!r.findings.length) md += 'Nada que corregir.\n'
+  md += '\n## Sugerencias del constructor\n\n'
+  for (const s of r.suggestions) md += `- ${s.template} en ${s.x}, ${s.y}, ${s.z}: ${s.reason}\n`
+  if (!r.suggestions.length) md += 'Ninguna.\n'
+  const sc = r.screen
+  md += '\n## Lo que se ve en pantalla\n\n'
+  md += sc.sidebar ? `Scoreboard "${sc.sidebar.title}":\n\n` + sc.sidebar.lines.map((l) => `    ${l}`).join('\n') + '\n\n' : 'Sin scoreboard.\n\n'
+  md += `Tabulador arriba: ${sc.tab.header.replace(/\n/g, ' / ') || '(vacío)'}\n\nTabulador abajo: ${sc.tab.footer.replace(/\n/g, ' / ') || '(vacío)'}\n\n`
+  md += `Bossbar: ${sc.bossbars.map((b) => b.title).join(' | ') || '(ninguna)'}\n`
+  return md
+}
+
+// El constructor vive en lib/builder.js; aquí solo se le da acceso al mundo y al chat.
+const builderWorld = () => ({
+  read: stateAt,
+  async send (cmd) {
+    const s = Date.now()
+    bot.chat(cmd)
+    await sleep(cfg.commandDelayMs || 120)
+    return messagesSince(s).filter((m) => /permiso|unknown|desconocido|error|incorrect|could not|no se pudo/i.test(m))
+  },
+  sleep,
+  goNear,
+  dir: BUILDS
+})
+
+async function construct (t) {
+  needLobby()
+  return Builder.construct(t, builderWorld())
+}
+
+async function undo (t) {
+  needLobby()
+  return Builder.undo(t, builderWorld())
+}
+
 async function handle (t) {
+  if (t.action === 'templates') return { summary: `${Builder.list().length} plantillas`, templates: Builder.list() }
   if (!connected) throw new Error('el bot no está conectado')
   switch (t.action) {
     case 'test': return testSuite()
@@ -321,6 +441,11 @@ async function handle (t) {
     }
     case 'inspect': return inspect(t)
     case 'build': return build(t)
+    case 'analyze': return analyzeTask(t)
+    case 'hud': { const snap = hud.snapshot(); const f = hud.check(snap, currentServer); return { summary: `${f.length} problema(s) en pantalla`, findings: f, screen: snap } }
+    case 'templates': return { summary: `${Builder.list().length} plantillas`, templates: Builder.list() }
+    case 'construct': return construct(t)
+    case 'undo': return undo(t)
     case 'server': {
       const sw = waitServerSwitch(10000)
       bot.chat(`/server ${t.name}`)
@@ -336,6 +461,10 @@ function writeResult (id, res) {
   fs.writeFileSync(path.join(OUTBOX, `${id}.json`), JSON.stringify(res, null, 2))
   let md = `# Resultado ${id} (${res.action})\n\n${res.ok ? '' : '**ERROR:** ' + res.error + '\n\n'}`
   if (res.result && res.result.summary) md += `**${res.result.summary}**\n\n`
+  if (res.result && res.result.findings) {
+    for (const f of res.result.findings) md += `- **${f.sev}** ${f.title}. ${f.detail}\n`
+  }
+  if (res.result && res.result.problems) for (const p of res.result.problems) md += `- ${p}\n`
   if (res.result && res.result.steps) {
     for (const s of res.result.steps) md += `- ${s.ok ? '✅' : '❌'} ${s.name}${s.detail ? ' — ' + s.detail : ''}\n`
   }

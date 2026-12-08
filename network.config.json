@@ -92,12 +92,5 @@
   "bot": {
     "node": "26.14.0",
     "username": "BotanicaBot"
-  },
-  "ai": {
-    "model": "claude-opus-5-5",
-    "effort": "medium",
-    "dailyBudgetUSD": 1,
-    "maxStepsPerQuestion": 12,
-    "maxTokens": 16000
   }
 }

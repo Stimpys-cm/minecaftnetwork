@@ -100,7 +100,7 @@ El informe se guarda en `runtime/audit/reports/<fecha>.md` y `.json`, y se compa
 **Pendientes (por orden):**
 1. Pruebas formales del bot con el mismo formato de prueba que la auditoría: rangos, TAB, scoreboard, chat, cambio de servidor y comandos de Survival.
 2. Recetas de reparación nivel 2 con respaldo, prueba y vuelta atrás. La primera: completar `config.yml` de TAB.
-3. Constructor seguro con vista previa y respaldo, usando `//schem` de WorldEdit y la copia previa de la zona.
+3. ~~Constructor seguro con vista previa y respaldo~~: hecho sin WorldEdit, con plantillas, copia y comprobación (sección 5).
 4. Recomendaciones de experiencia de usuario: necesitan capturas o recorridos del bot y revisión de Claude.
 5. Pruebas Bedrock:
    - Opción A: cliente `bedrock-protocol` (npm). Requiere comprobar que sea compatible con la versión Bedrock que acepta Geyser 2.12.1.
@@ -108,50 +108,38 @@ El informe se guarda en `runtime/audit/reports/<fecha>.md` y `.json`, y se compa
 6. Auditoría programada, por ejemplo cada hora mientras el panel está abierto.
 
 **Limitaciones reales:**
-- El bot no razona: ejecuta pruebas y recoge datos. La investigación y las decisiones las hace Claude cuando se lo pides.
+- El bot no razona como una persona: aplica reglas fijas (luz, caminos, bloques sueltos, placeholders) y plantillas. Lo que no está en esas reglas no lo detecta.
 - Claude no ve tu Windows en tiempo real: trabaja con lo que el panel y el bot dejan en la carpeta.
 - Nada se considera compatible con Bedrock hasta probarlo desde Bedrock.
 - Sin el panel (servidores abiertos con `start-all`), la auditoría no puede leer TPS ni MSPT.
 
-## 5. Fase IA: BotanicaBot con la API de Claude (implementada; probada con una API simulada)
+## 5. Analista y constructor sin IA (implementado; probado con el lobby guardado)
 
-Panel → sección **BotanicaBot IA**. Pegas tu clave de la API una vez y se guarda solo en `runtime\secrets.json`. Después le escribes como en un chat.
+La versión con la API de Claude se retiró a petición de Moises (no le gustó cómo trabajaba y no quiere depender de una API de pago). Todo lo que sigue funciona sin internet y sin claves: son cálculos fijos sobre los bloques, así que el mismo mapa da siempre el mismo resultado.
 
-**Cómo funciona.** `tools/ai/agent.js` llama a la Messages API con el modelo `claude-opus-5-5` y esfuerzo `medium`. El modelo decide qué herramienta usar, el panel la ejecuta en tu PC y le devuelve el resultado. Se usa la Messages API en lugar de Managed Agents porque las herramientas tienen que correr en tu PC, cada cambio necesita tu botón de aprobación y así no hay cobro extra por tiempo de sesión.
+**Qué ve el bot.** `tools/bot/lib/grid.js` copia los chunks que el bot tiene cargados a una cuadrícula (bloque y estados). La misma cuadrícula sale de un `.mcnmap`, por eso el análisis se puede probar sin servidor con el lobby guardado por `/lobby save`. `tools/bot/lib/hud.js` lee los paquetes del scoreboard lateral (también el moderno de 1.20.3+ que usa TAB), el tabulador, la lista de jugadores, las bossbars y los títulos.
 
-| Herramienta | Nivel | Qué hace |
-|---|---|---|
-| `estado_network`, `leer_log`, `auditoria`, `leer_archivo`, `listar_carpeta` | 1 | Leen el estado de la network. Los secretos se ocultan (`secrets.json`, `forwarding.secret` y las líneas con password, secret, token o key) y no puede salir de la carpeta de la network. |
-| `consola_lectura` | 1 | Solo puede usar `tps`, `mspt`, `list`, `plugins` y `version`. |
-| `bot` | 1 | `test`, `inspect` y `tp`. No modifican el mundo. |
-| `web_search` | 1 | Busca documentación, como máximo 3 búsquedas por pregunta. |
-| `proponer_cambio` | 2 | Puede editar un archivo, mandar un comando de consola, reiniciar un servicio o construir. **No se aplica hasta que pulsas Aprobar.** Antes de aplicar guarda una copia del archivo o de la zona, y después aparece el botón **Deshacer**. El resultado se le pasa a la IA en tu siguiente mensaje para que lo compruebe. |
-| — | 3 | No existe ninguna herramienta para esto. Además, `stop`/`end`/`op`/`deop`/`reload` y los borrados de LuckPerms se rechazan aunque los proponga. Las construcciones grandes (más de 33×33×33) también se rechazan. |
+**Qué analiza** (`tools/bot/lib/analyze.js`):
+- Luz: calcula la luz del cielo y de antorchas, faroles, glowstone, etc. como Minecraft (baja 1 por bloque y más al cruzar hojas o agua) y marca dónde camina la gente con luz menor que 8.
+- Sitios pisables y caminos: desde el spawn, caminando (sube 1 bloque, baja hasta 3, sin doble salto). Avisa si a un NPC o al parkour no se llega caminando.
+- Bloques sueltos: grupos de 1 a 3 bloques que no tocan nada, ni en diagonal (por ejemplo un farol colgando de nada).
+- Agujeros al vacío rodeados de suelo.
+- Pantalla: placeholders sin resolver (`%algo%`), scoreboard o tabulador vacíos, líneas largas que Bedrock corta, bossbar ausente en el lobby.
+- Deja `runtime/bot/analysis/<id>/map.png` (mapa desde arriba con todo marcado), `report.md` y `report.json`.
 
-**Control de gasto** (en `network.config.json` → `ai`):
-- `dailyBudgetUSD` (1 dólar al día por defecto). Al llegar al límite deja de llamar a la API. El gasto se calcula con los precios publicados y se ve en el panel.
-- `maxStepsPerQuestion` (12). Corta la pregunta si la IA da demasiadas vueltas.
-- Caché del prompt: las instrucciones y herramientas se cobran a ~10 % desde la segunda llamada.
-- Las salidas de las herramientas se recortan.
-- **Nueva**: empieza de cero. Úsalo al cambiar de tema, porque cada mensaje reenvía la conversación entera.
-- Si quieres gastar menos, cambia `model` a `claude-sonnet-5-5` o `claude-haiku-5-5`. Son más baratos, pero también menos capaces para diagnosticar.
-- Recomendado: pon también un límite de gasto mensual en console.anthropic.com. Es la protección definitiva.
+**Qué construye** (`tools/bot/lib/builder.js` y `templates.js`): farola, farol colgante, banco, jardinera, fuente, podio y seto, girados al norte, este, sur u oeste.
+1. Revisa la zona: si algún bloque no es aire o planta, o falta suelo firme, no construye nada y dice qué estorba.
+2. Guarda en `runtime/bot/builds/<id>.json` el bloque exacto (con estados) que había antes de tocar nada.
+3. Pone los bloques con `/setblock` (el rango BOT tiene ese permiso solo en el lobby).
+4. Vuelve a leer cada bloque del mundo y solo dice "construido y comprobado" si todos están como debían.
+5. Deshacer restaura la copia, pero solo en los bloques que siguen como los dejó el bot; si alguien los cambió después, los respeta y lo dice.
 
-**Pruebas hechas** (con un servidor que imita la API, sin gastar saldo):
-- Llamada con caché, effort, `fallbacks` y herramientas `strict`.
-- Ejecución de varias herramientas en paralelo.
-- Bloqueo de la lectura de `secrets.json`.
-- Rechazo de la propuesta `stop`.
-- Propuesta de edición: aprobar, copia, deshacer.
-- Propuesta de construcción con un bot simulado: guardar zona, construir, deshacer.
-- Rechazo de construcciones demasiado grandes o con nombres de bloque inyectados.
-- Rechazo de rutas fuera de la carpeta.
-- Aviso a la IA de lo que aprobaste.
-- Corte por límite diario: no se hizo ninguna llamada.
+**Pruebas hechas aquí** con el lobby que guardaste (169×120×204, 380.935 bloques), en 0,7 s:
+- Análisis: 5 zonas oscuras (la mayor, 197 bloques dentro del salón del norte), 2 faroles colgando de nada en la plaza (−4, 108, 0 y 4, 108, 0), 0 agujeros, NPCs y parkour accesibles caminando.
+- Ciclo completo en un mundo simulado: aplicar las 5 sugerencias (4 faroles colgantes y 1 farola) → las zonas oscuras bajan de 5 a 1 → deshacer las 5 → el análisis vuelve exactamente al resultado inicial.
+- Seguridad: pedir una fuente en el centro de la plaza se rechaza sin enviar ningún comando.
+- Lectura de pantalla con paquetes simulados: detecta un `%mcn_balance%` sin resolver.
 
-**No probado todavía:**
-- Una conversación real con la API.
-- Que el modelo use bien las herramientas en tu network.
-- La construcción con el bot real.
+**Falta probar en tu PC:** el bot dentro del lobby real (lectura de chunks y de la pantalla con TAB de verdad), `/setblock` con el rango BOT y todo desde Bedrock.
 
-**Límite conocido:** al deshacer una construcción se restauran los tipos de bloque, pero no su orientación ni el contenido de cofres o carteles.
+**Seguridad:** el panel solo acepta estas tareas (analizar, leer pantalla, construir una plantilla conocida con coordenadas válidas, deshacer). Nada del juego ni del chat puede mandarle tareas al bot, y el bot no ejecuta comandos del sistema.

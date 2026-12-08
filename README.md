@@ -138,9 +138,19 @@ Construye el mapa en el mundo `mcn_lobby` y coloca spawn, NPCs, parkour y el top
 | Ocultar jugadores (tinte) | ✔ | ✔ |
 | Doble salto y launch pads | ✔ | ✔ (por probar) |
 | Parkour con checkpoints, tiempo y top 10 | ✔ | ✔ (por probar) |
+| Mi perfil (cabeza): rango, plataforma, tiempo jugado, récord y puesto del parkour | Menú de cofre | Formulario (por probar) |
+| Cosméticos (cofre de ender): 10 estelas de partículas según el rango | Menú de cofre | Formulario (por probar) |
+| Ajustes: velocidad, doble salto, ver jugadores y vuelo | Menú de cofre | Interruptores nativos (por probar) |
+| Holograma de bienvenida con jugadores y estado de cada modalidad en vivo | ✔ | ✔ (por probar) |
+| NPCs y selector muestran "APAGADO" si una modalidad no responde | ✔ | ✔ (por probar) |
+
+Estelas por rango: VIP corazones y notas; MVP además felicidad, nubes y llamas; MVP+, YouTuber y staff todas
+(cerezo, magia, estrellas, nieve y almas). El vuelo en el lobby es para MVP y staff. Los ajustes de cada jugador
+se guardan en `plugins/NetworkLobby/players.yml`.
 
 Comandos (ADMIN+ en el lobby): `/lobby build`, `/lobby setspawn`, `/lobby npc add <modo> [skin]`, `/lobby npc remove`,
-`/lobby parkour start|checkpoint|end|leaderboard|clear`, `/lobby reload`, `/build` (modo construcción). Todos: `/spawn`.
+`/lobby parkour start|checkpoint|end|leaderboard|clear`, `/lobby reload`, `/build` (modo construcción).
+Todos: `/spawn`, `/lobby` y `/hub` (en el lobby llevan al spawn; desde otra modalidad, de vuelta al lobby).
 Configuración: `runtime/lobby/plugins/NetworkLobby/config.yml`.
 
 ## Chat
@@ -162,23 +172,41 @@ se ve el rango y el servidor; al hacer clic se prepara un `/msg`.
   bloqueadas. El staff MODERATOR+ no tiene esas limitaciones.
 - Anuncios automáticos cada 5 minutos y mensajes de entrada/salida de la network.
 - Todo se configura en `runtime/proxy/plugins/networkcore/config.json` (luego `networkcore reload`).
+  Las opciones nuevas que no estén en tu archivo usan su valor por defecto; la lista completa está en
+  `config.defaults.json` (se escribe en cada arranque, nunca toca tu `config.json`).
+
+## Comandos de la network (NetworkCore)
+
+| Comando | Quién | Qué hace |
+|---|---|---|
+| `/hub`, `/lobby` | Todos | Vuelve al lobby desde cualquier modalidad. |
+| `/online` (`/jugadores`) | Todos | Jugadores conectados por modalidad; marca las que están apagadas. |
+| `/ping [jugador]` | Todos | Ping en verde, amarillo o rojo. |
+| `/discord`, `/web`, `/tienda`, `/reglas`, `/ayuda` | Todos | Información con enlaces que se abren con un clic. Se editan en `infoCommands`. |
+| `/mantenimiento on\|off\|estado` | ADMIN+ | Cierra la network: expulsa y no deja entrar a quien no tenga `networkcore.maintenance.bypass` (staff y bot). Sobrevive a reinicios. |
+
+**Lista de servidores (MOTD):** dos líneas con degradado, la segunda cambia en cada ping. Al pasar el ratón por
+el número de jugadores se ve cuántos hay en cada modalidad y cuáles están apagadas. En mantenimiento sale
+"Mantenimiento" en rojo. Se cambia en `serverList` del `config.json`.
 
 ## Scoreboard y tabulador (TAB)
 
-- **Tabulador**: encabezado con nombre, bienvenida y jugadores; pie con IP, Discord y web.
-  Muestra a los jugadores de **todos** los servidores, ordenados OWNER → DEFAULT.
-- **Scoreboard** distinta por modalidad:
-  - Lobby: jugador, rango, online total y por modalidad, estado, Discord e IP.
-  - Survival: rango, balance, nivel, asesinatos, muertes, tiempo jugado, coordenadas y jugadores.
-  - SkyWars: jugador, rango y jugadores. Las estadísticas de partida (mapa, kills, victorias, K/D, tiempo)
-    se agregan cuando hagamos el plugin de SkyWars en el paso 3, para no mostrar datos que todavía no existen.
-- `/sb` oculta o muestra la scoreboard.
-- Se configura en `runtime/proxy/plugins/tab/config.yml` (luego `/btab reload` en el proxy).
+- **Tabulador**: logo BOTÁNICA NETWORK con un brillo que lo recorre, bienvenida y jugadores en línea; abajo el
+  servidor donde estás, tu ping con color, Discord, web y tienda rotando, y la IP.
+  Muestra a los jugadores de **todos** los servidores, ordenados OWNER → DEFAULT → BOT, con el ping a la derecha.
+- **Scoreboard** distinta por modalidad, con el título animado:
+  - Lobby: fecha, rango, ping, jugadores totales y por modalidad, IP.
+  - Survival: rango, dinero, nivel, asesinatos, muertes, K/D, tiempo jugado y jugadores.
+  - SkyWars: rango, ping y jugadores. Las estadísticas de partida se agregan con el plugin de SkyWars.
+- **Bossbar** en el lobby con consejos que cambian cada 7 segundos.
+- `/sb` oculta o muestra la scoreboard y `/barra` la bossbar.
+- Archivos: `runtime/proxy/plugins/tab/config.yml`, `animations.yml` y `groups.yml` (luego `/btab reload` en el proxy).
+  El instalador los actualiza solo si no son la versión 2 de la plantilla y guarda el anterior como `.bak-<fecha>`.
 
 ## Cambiar IP, Discord y web
 
-Edita `network` en `runtime/proxy/plugins/networkcore/config.json` y los textos de
-`runtime/proxy/plugins/tab/config.yml`.
+Edita `network` en `runtime/proxy/plugins/networkcore/config.json` (MOTD, /discord, /web, /tienda) y los textos de
+`runtime/proxy/plugins/tab/config.yml` y `animations.yml` (pie del tabulador y bossbar).
 
 ## Al pasar a un hosting
 
@@ -254,6 +282,14 @@ El bot es Java (Mineflayer): **no prueba Bedrock**. Lo de Bedrock se sigue proba
 
 Botón **Auditar la network** en el panel, o `runtime\node\node.exe tools\audit\audit.js`. Revisa servicios, logs, plugins, seguridad, permisos y rendimiento sin cambiar nada, y deja el informe en `runtime\audit\latest.md` con historial en `runtime\audit\reports\`. Diseño y estado: [docs/botanicabot-asistente.md](docs/botanicabot-asistente.md).
 
-## BotanicaBot IA
+## BotanicaBot: analista y constructor (sin IA, sin API)
 
-Sección **BotanicaBot IA** del panel: chat con un asistente (API de Claude) que lee estado, logs, auditorías y archivos, prueba con el bot y **propone** cambios que tú apruebas, con copia y botón Deshacer. Necesita una clave de console.anthropic.com. El gasto diario está limitado en `network.config.json` → `ai.dailyBudgetUSD`. Detalles: [docs/botanicabot-asistente.md](docs/botanicabot-asistente.md).
+Sección **BotanicaBot · analista y constructor** del panel (con el bot encendido y dentro del lobby):
+
+- **Analizar el lobby**: el bot copia los bloques que tiene cargados y calcula, sin internet ni API, las zonas oscuras donde camina la gente, los bloques sueltos flotando, los agujeros al vacío, si se llega caminando a los NPCs y al parkour, y lee lo que ve en pantalla (scoreboard, tabulador y bossbar) buscando placeholders sin resolver. Deja un mapa visto desde arriba y un informe en `runtime\bot\analysis\`.
+- **Analizar el lobby guardado**: lo mismo pero con el último `lobby save`, sin encender la network ni el bot (no incluye la pantalla). También desde una terminal: `node tools\bot\lib\offline.js`.
+- **Construir una plantilla** (farola, farol colgante, banco, jardinera, fuente, podio, seto): primero revisa la zona y si algo que no sea aire o plantas ocupa el sitio no construye nada. Guarda una copia de cada bloque, construye con `/setblock` y vuelve a leer cada bloque para comprobarlo. **Vista previa** no cambia nada.
+- **Deshacer la última construcción**: restaura solo los bloques que siguen como los dejó el bot.
+- Las sugerencias del análisis (por ejemplo, un farol en una zona oscura) rellenan el formulario con un clic.
+
+Detalles: [docs/botanicabot-asistente.md](docs/botanicabot-asistente.md).
