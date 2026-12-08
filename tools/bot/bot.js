@@ -58,7 +58,7 @@ function connect () {
     hideErrors: false
   })
   bot.once('login', () => log('Sesión iniciada.'))
-  bot.on('spawn', () => { connected = true; log(`Apareció en ${fmt(bot.entity.position)} (modo ${bot.game.gameMode}).`) })
+  bot.on('spawn', () => { connected = true; spawnedAt = Date.now(); log(`Apareció en ${fmt(bot.entity.position)} (modo ${bot.game.gameMode}).`) })
   bot.on('messagestr', (m, pos) => {
     if (!m || !m.trim()) return
     chatBuffer.push({ t: Date.now(), text: m, pos })
@@ -101,10 +101,26 @@ async function run (text, waitMs = 1500) {
   return messagesSince(t)
 }
 
+function plainName (n) {
+  if (!n) return ''
+  if (typeof n === 'string') {
+    try { return plainName(JSON.parse(n)) } catch { return n }
+  }
+  if (Array.isArray(n)) return n.map(plainName).join('')
+  if (typeof n === 'object') {
+    if (n.value !== undefined && n.type) return plainName(n.value)
+    let t = typeof n.text === 'string' ? n.text : plainName(n.text || n[''] || '')
+    if (n.extra) t += plainName(n.extra)
+    if (!t) { try { const s = n.toString(); if (s && s !== '[object Object]') return s } catch {} }
+    return t
+  }
+  return String(n)
+}
+
 function itemName (it) {
   if (!it) return null
   let custom = ''
-  try { custom = it.customName ? textOf(JSON.parse(it.customName).text || it.customName) : '' } catch { custom = String(it.customName || '') }
+  custom = plainName(it.customName)
   return custom ? `${it.name} "${custom}"` : it.name
 }
 
@@ -318,8 +334,10 @@ function writeResult (id, res) {
 }
 
 let busy = false
+let spawnedAt = 0
 async function pollInbox () {
-  if (busy) return
+  // Las tareas esperan en la bandeja hasta que el bot esté dentro del servidor.
+  if (busy || !connected || Date.now() - spawnedAt < 3000) return
   busy = true
   try {
     const files = fs.readdirSync(INBOX).filter((f) => f.endsWith('.json')).sort()
