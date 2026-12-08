@@ -1,5 +1,6 @@
 {
   "minecraftVersion": "26.1.2",
+  "velocityVersion": "auto",
   "database": {
     "mariadbSeries": "11.8",
     "port": 3306
@@ -8,26 +9,78 @@
     "port": 25565,
     "memory": "768M",
     "plugins": {
-      "modrinth": ["viaversion", "viabackwards", "luckperms", "libertybans", "signedvelocity", "tab-was-taken"],
-      "geyser": ["geyser", "floodgate"],
-      "github": ["NEZNAMY/VelocityScoreboardAPI"]
+      "modrinth": [
+        "luckperms",
+        "libertybans",
+        "signedvelocity",
+        "tab-was-taken"
+      ],
+      "geyser": [
+        "geyser",
+        "floodgate"
+      ],
+      "github": [
+        "NEZNAMY/VelocityScoreboardAPI"
+      ]
     }
   },
   "servers": {
     "lobby": {
       "port": 25566,
       "memory": "1G",
-      "plugins": { "modrinth": ["luckperms", "signedvelocity", "placeholderapi", "tab-bridge"] }
+      "plugins": {
+        "modrinth": [
+          "viaversion",
+          "viabackwards",
+          "luckperms",
+          "signedvelocity",
+          "placeholderapi",
+          "tab-bridge"
+        ],
+        "geyser": [
+          "floodgate"
+        ]
+      }
     },
     "survival": {
       "port": 25567,
       "memory": "3G",
-      "plugins": { "modrinth": ["luckperms", "signedvelocity", "placeholderapi", "tab-bridge", "vaultunlocked", "essentialsx", "griefprevention"] }
+      "plugins": {
+        "modrinth": [
+          "viaversion",
+          "viabackwards",
+          "luckperms",
+          "signedvelocity",
+          "placeholderapi",
+          "tab-bridge",
+          "vaultunlocked",
+          "essentialsx",
+          "griefprevention"
+        ],
+        "geyser": [
+          "floodgate"
+        ]
+      }
     },
     "skywars": {
       "port": 25568,
       "memory": "2G",
-      "plugins": { "modrinth": ["luckperms", "signedvelocity", "placeholderapi", "tab-bridge"] }
+      "plugins": {
+        "modrinth": [
+          "viaversion",
+          "viabackwards",
+          "luckperms",
+          "signedvelocity",
+          "placeholderapi",
+          "tab-bridge"
+        ],
+        "geyser": [
+          "floodgate"
+        ]
+      }
     }
+  },
+  "backups": {
+    "keepDays": 7
   }
 }

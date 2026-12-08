@@ -1,23 +1,22 @@
 ﻿<#
 .SYNOPSIS
-  Descarga e instala la network (Velocity + Lobby + Survival + SkyWars) en la carpeta runtime\.
+  Instala la network (MariaDB + Velocity + Lobby + Survival + SkyWars) en la carpeta runtime\.
 
 .DESCRIPTION
-  - Descarga Velocity y Paper (última build estable) desde la API oficial de PaperMC.
-  - Descarga Geyser y Floodgate desde la API oficial de GeyserMC.
-  - Descarga los plugins de Modrinth compatibles con la versión de Minecraft elegida.
-  - Genera el secreto de reenvío de Velocity y lo pone en cada servidor Paper.
-  - Instala MariaDB portátil (base de datos compartida para LuckPerms).
-  - Compila los plugins propios (NetworkCore) con Gradle.
-  - Copia las plantillas de configuración (solo la primera vez, o siempre con -Force).
+  Las versiones exactas de Velocity, Paper y cada plugin están fijadas en versions.lock.json
+  (con su hash). El instalador SOLO usa esas versiones, así una actualización externa no rompe la network.
 
-  Se puede ejecutar de nuevo cuando quieras para actualizar jars y plugins.
+  - Si versions.lock.json no existe, se resuelve una vez y se guarda.
+  - Para actualizar a propósito: setup.bat -UpdateVersions (después hay que volver a probar).
+  - Con -ResolveOnly solo se calcula versions.lock.json, sin instalar nada.
 
 .PARAMETER Force
   Vuelve a copiar las plantillas aunque ya existan (sobrescribe tus cambios en esos archivos).
 #>
 param(
-    [switch]$Force
+    [switch]$Force,
+    [switch]$UpdateVersions,
+    [switch]$ResolveOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -28,8 +27,9 @@ $Root      = Split-Path -Parent $PSScriptRoot
 $Runtime   = Join-Path $Root 'runtime'
 $Templates = Join-Path $Root 'templates'
 $Config    = Get-Content (Join-Path $Root 'network.config.json') -Raw | ConvertFrom-Json
+$LockFile  = Join-Path $Root 'versions.lock.json'
 $McVersion = $Config.minecraftVersion
-$UserAgent = 'MinecaftNetworkSetup/1.0 (https://github.com/Stimpys-cm/minecaftnetwork)'
+$UserAgent = 'MinecaftNetworkSetup/1.1 (https://github.com/Stimpys-cm/minecaftnetwork)'
 $Headers   = @{ 'User-Agent' = $UserAgent }
 
 function Write-Step($msg) { Write-Host "`n==> $msg" -ForegroundColor Cyan }
@@ -48,80 +48,150 @@ function Save-File($url, $dest) {
     Move-Item -Force $tmp $dest
 }
 
-# Borra jars viejos del mismo plugin/proyecto antes de guardar el nuevo.
-function Save-Jar($url, $dir, $fileName, $prefix) {
-    New-Item -ItemType Directory -Force -Path $dir | Out-Null
-    $dest = Join-Path $dir $fileName
-    if (Test-Path $dest) { Write-Ok "$fileName (ya estaba)"; return }
-    Get-ChildItem $dir -Filter "$prefix*.jar" -ErrorAction SilentlyContinue | Remove-Item -Force
-    Save-File $url $dest
-    Write-Ok $fileName
+# ================================================================ versions.lock.json
+$Lock = @{}
+if ((Test-Path $LockFile) -and -not $UpdateVersions) {
+    $raw = Get-Content $LockFile -Raw | ConvertFrom-Json
+    foreach ($p in $raw.artifacts.PSObject.Properties) { $Lock[$p.Name] = $p.Value }
+    if ($raw.minecraftVersion -ne $McVersion) {
+        throw "versions.lock.json es para Minecraft $($raw.minecraftVersion) pero network.config.json pide $McVersion. Usa -UpdateVersions."
+    }
+}
+$LockChanged = $false
+
+# Devuelve el artefacto fijado; si no existe (o -UpdateVersions), lo resuelve y lo agrega al lock.
+function Get-Pinned($key, [scriptblock]$resolver) {
+    if ($Lock.ContainsKey($key)) { return $Lock[$key] }
+    $entry = & $resolver
+    if ($null -eq $entry) { return $null }
+    $Lock[$key] = $entry
+    $script:LockChanged = $true
+    Write-Ok "Versión fijada: $key = $($entry.version)"
+    return $entry
 }
 
-# ---------- PaperMC (Paper y Velocity) ----------
-function Get-PaperMcBuild($project, $version) {
+function Save-Lock {
+    $ordered = [ordered]@{}
+    foreach ($k in ($Lock.Keys | Sort-Object)) { $ordered[$k] = $Lock[$k] }
+    $doc = [ordered]@{
+        minecraftVersion = $McVersion
+        generated        = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
+        note             = 'Versiones exactas probadas. No editar a mano; usar setup.bat -UpdateVersions.'
+        artifacts        = $ordered
+    }
+    $json = $doc | ConvertTo-Json -Depth 6
+    [IO.File]::WriteAllText($LockFile, $json + "`n", (New-Object Text.UTF8Encoding($false)))
+    Write-Ok 'versions.lock.json guardado'
+}
+
+# ---------- Resolución (solo cuando falta en el lock) ----------
+function Resolve-PaperMc($project, $version) {
     $raw    = Get-Json "https://fill.papermc.io/v3/projects/$project/versions/$version/builds"
     $builds = $raw | Sort-Object id -Descending
-    $stable = $builds | Where-Object { $_.channel -eq 'STABLE' } | Select-Object -First 1
-    if (-not $stable) {
-        Write-Warn2 "$project $version no tiene builds estables; uso la más reciente."
-        $stable = $builds | Select-Object -First 1
-    }
-    $stable.downloads.'server:default'
+    $build  = $builds | Where-Object { $_.channel -eq 'STABLE' } | Select-Object -First 1
+    if (-not $build) { throw "$project $version no tiene builds estables." }
+    $dl = $build.downloads.'server:default'
+    [pscustomobject]@{ version = "$version-$($build.id)"; file = $dl.name; url = $dl.url; sha256 = $dl.checksums.sha256 }
 }
 
-function Get-LatestVelocityVersion {
+function Resolve-VelocityVersion {
+    if ($Config.velocityVersion -and $Config.velocityVersion -ne 'auto') { return $Config.velocityVersion }
     $project = Get-Json 'https://fill.papermc.io/v3/projects/velocity'
-    # 'versions' agrupa por familia, de la más nueva a la más vieja.
-    foreach ($group in $project.versions.PSObject.Properties) {
-        foreach ($v in $group.Value) {
-            $builds = Get-Json "https://fill.papermc.io/v3/projects/velocity/versions/$v/builds"
-            if ($builds | Where-Object { $_.channel -eq 'STABLE' }) { return $v }
-        }
+    $all = foreach ($group in $project.versions.PSObject.Properties) { $group.Value }
+    foreach ($v in $all) {
+        $builds = Get-Json "https://fill.papermc.io/v3/projects/velocity/versions/$v/builds"
+        if ($builds | Where-Object { $_.channel -eq 'STABLE' }) { return $v }
     }
     throw 'No se encontró ninguna versión estable de Velocity.'
 }
 
-# ---------- GeyserMC (Geyser y Floodgate) ----------
-function Install-GeyserProject($project, $platform, $dir) {
-    $build = Get-Json "https://download.geysermc.org/v2/projects/$project/versions/latest/builds/latest"
-    $name  = "$project-$platform-$($build.version)-b$($build.build).jar"
-    $url   = "https://download.geysermc.org/v2/projects/$project/versions/latest/builds/latest/downloads/$platform"
-    Save-Jar $url $dir $name "$project-$platform"
+function Resolve-Geyser($project, $platform) {
+    $b = Get-Json "https://download.geysermc.org/v2/projects/$project/versions/latest/builds/latest"
+    $d = $b.downloads.$platform
+    if (-not $d) { throw "GeyserMC no tiene descarga '$platform' para $project." }
+    [pscustomobject]@{
+        version = "$($b.version)-b$($b.build)"
+        file    = $d.name
+        url     = "https://download.geysermc.org/v2/projects/$project/versions/$($b.version)/builds/$($b.build)/downloads/$platform"
+        sha256  = $d.sha256
+    }
 }
 
-# ---------- Modrinth ----------
-function Install-ModrinthPlugin($slug, $loader, $dir) {
-    $loaders = [uri]::EscapeDataString("[`"$loader`"]")
-    $url     = "https://api.modrinth.com/v2/project/$slug/version?loaders=$loaders"
-    # Los plugins de Paper deben ser compatibles con la versión de Minecraft; los del proxy no dependen de ella.
-    if ($loader -eq 'paper') {
-        $url += '&game_versions=' + [uri]::EscapeDataString("[`"$McVersion`"]")
-    }
-    try {
-        $versions = Get-Json $url
-    } catch {
-        Write-Warn2 "No se encontró '$slug' en Modrinth. Revisa el nombre en network.config.json."
-        return
-    }
+function Resolve-Modrinth($slug, $loader) {
+    $url = "https://api.modrinth.com/v2/project/$slug/version?loaders=" + [uri]::EscapeDataString("[`"$loader`"]")
+    if ($loader -eq 'paper') { $url += '&game_versions=' + [uri]::EscapeDataString("[`"$McVersion`"]") }
+    $versions = Get-Json $url
     $v = $versions | Where-Object { $_.version_type -eq 'release' } | Select-Object -First 1
     if (-not $v) { $v = $versions | Select-Object -First 1 }
-    if (-not $v) {
-        Write-Warn2 "'$slug' no tiene versión para $loader (Minecraft $McVersion). Se omite."
-        return
-    }
+    if (-not $v) { Write-Warn2 "'$slug' no tiene versión para $loader (Minecraft $McVersion)."; return $null }
     $file = $v.files | Where-Object { $_.primary } | Select-Object -First 1
     if (-not $file) { $file = $v.files | Select-Object -First 1 }
-    Save-Jar $file.url $dir "modrinth-$slug-$($file.filename)" "modrinth-$slug-"
+    [pscustomobject]@{ version = $v.version_number; file = $file.filename; url = $file.url; sha512 = $file.hashes.sha512 }
 }
 
-# ---------- GitHub releases ----------
-function Install-GitHubRelease($repo, $dir) {
-    $release = Get-Json "https://api.github.com/repos/$repo/releases/latest"
-    $asset = $release.assets | Where-Object { $_.name -like '*.jar' -and $_.name -notmatch 'sources|javadoc' } | Select-Object -First 1
-    if (-not $asset) { Write-Warn2 "No se encontró un .jar en la última versión de $repo."; return }
-    $prefix = 'github-' + ($repo -replace '[/\\]', '-') + '-'
-    Save-Jar $asset.browser_download_url $dir "$prefix$($asset.name)" $prefix
+function Resolve-GitHub($repo) {
+    $r = Get-Json "https://api.github.com/repos/$repo/releases/latest"
+    $a = $r.assets | Where-Object { $_.name -like '*.jar' -and $_.name -notmatch 'sources|javadoc' } | Select-Object -First 1
+    if (-not $a) { Write-Warn2 "No hay .jar en la última versión de $repo."; return $null }
+    $sha = $null
+    if ($a.digest -and $a.digest -like 'sha256:*') { $sha = $a.digest.Substring(7) }
+    [pscustomobject]@{ version = $r.tag_name; file = $a.name; url = $a.browser_download_url; sha256 = $sha }
+}
+
+# ---------- Descarga con verificación ----------
+function Test-Hash($path, $entry) {
+    if ($entry.sha256) { return (Get-FileHash $path -Algorithm SHA256).Hash -eq $entry.sha256.ToUpper() }
+    if ($entry.sha512) { return (Get-FileHash $path -Algorithm SHA512).Hash -eq $entry.sha512.ToUpper() }
+    return $true
+}
+
+# Guarda el jar como "<id>__<archivo>.jar" y borra otras versiones del mismo id.
+function Install-Pinned($entry, $dir, $id) {
+    if ($null -eq $entry) { return $null }
+    New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    $name = "$id`__$($entry.file)"
+    $dest = Join-Path $dir $name
+    if ((Test-Path $dest) -and (Test-Hash $dest $entry)) { Write-Ok "$name"; return $name }
+    Get-ChildItem $dir -Filter "$id`__*.jar" -ErrorAction SilentlyContinue | Remove-Item -Force
+    Save-File $entry.url $dest
+    if (-not (Test-Hash $dest $entry)) {
+        Remove-Item -Force $dest
+        throw "El hash de $($entry.file) no coincide. Descarga corrupta o alterada; no se instala."
+    }
+    Write-Ok "$name (descargado y verificado)"
+    return $name
+}
+
+# Quita jars administrados que ya no están en la configuración (por ejemplo ViaVersion del proxy)
+# y los nombres viejos de instalaciones anteriores.
+function Remove-UnmanagedJars($dir, $keep) {
+    if (-not (Test-Path $dir)) { return }
+    foreach ($jar in Get-ChildItem $dir -Filter '*.jar') {
+        $managed = $jar.Name -like '*__*' -or $jar.Name -like 'modrinth-*' -or $jar.Name -like 'github-*' `
+            -or $jar.Name -like 'geyser-velocity-*' -or $jar.Name -like 'floodgate-velocity-*'
+        if ($managed -and ($keep -notcontains $jar.Name)) {
+            Remove-Item -Force $jar.FullName
+            Write-Ok "Quitado: $($jar.Name)"
+        }
+    }
+}
+
+function Install-PluginSet($plugins, $loader, $geyserPlatform, $dir) {
+    $kept = @()
+    foreach ($slug in $plugins.modrinth) {
+        $e = Get-Pinned "modrinth/$loader/$slug" { Resolve-Modrinth $slug $loader }
+        if (-not $ResolveOnly) { $kept += Install-Pinned $e $dir "modrinth-$slug" }
+    }
+    foreach ($p in $plugins.geyser) {
+        $e = Get-Pinned "geysermc/$geyserPlatform/$p" { Resolve-Geyser $p $geyserPlatform }
+        if (-not $ResolveOnly) { $kept += Install-Pinned $e $dir "geysermc-$p" }
+    }
+    foreach ($repo in $plugins.github) {
+        $e = Get-Pinned "github/$repo" { Resolve-GitHub $repo }
+        $id = 'github-' + ($repo -replace '[/\\]', '-')
+        if (-not $ResolveOnly) { $kept += Install-Pinned $e $dir $id }
+    }
+    return $kept
 }
 
 function Copy-Template($src, $dest, [hashtable]$Replace = @{}) {
@@ -206,6 +276,7 @@ function Install-MariaDB($secrets) {
 }
 
 # ---------- Plugins propios ----------
+# ---------- Plugins propios ----------
 function Build-OwnPlugins {
     $pluginsSrc = Join-Path $Root 'plugins'
     Push-Location $pluginsSrc
@@ -223,7 +294,20 @@ function Build-OwnPlugins {
     }
 }
 
-# ================================================================
+# ================================================================ Solo resolver versiones
+if ($ResolveOnly) {
+    Write-Step "Resolviendo versiones para Minecraft $McVersion"
+    $null = Get-Pinned 'velocity' { Resolve-PaperMc 'velocity' (Resolve-VelocityVersion) }
+    $null = Get-Pinned 'paper' { Resolve-PaperMc 'paper' $McVersion }
+    $null = Install-PluginSet $Config.proxy.plugins 'velocity' 'velocity' $null
+    foreach ($entry in $Config.servers.PSObject.Properties) {
+        $null = Install-PluginSet $entry.Value.plugins 'paper' 'spigot' $null
+    }
+    Save-Lock
+    return
+}
+
+# ================================================================ Instalación
 Write-Step 'Revisando Java'
 if (-not (Get-Command java -ErrorAction SilentlyContinue)) {
     throw 'No se encontró Java. Instala Java 25 (Eclipse Temurin JDK) desde https://adoptium.net y vuelve a correr este script.'
@@ -232,6 +316,11 @@ $ErrorActionPreference = 'Continue'
 $javaOut = (& java -version 2>&1 | Out-String)
 $ErrorActionPreference = 'Stop'
 Write-Ok ($javaOut -split "`n")[0].Trim()
+
+if ($Root -match 'OneDrive') {
+    Write-Warn2 'La network está dentro de OneDrive. OneDrive puede bloquear archivos de mundos y de la base de datos.'
+    Write-Warn2 'Recomendado: mover la carpeta fuera de OneDrive o pausar la sincronización mientras juegas.'
+}
 
 New-Item -ItemType Directory -Force -Path $Runtime | Out-Null
 Push-Location $Root
@@ -269,7 +358,7 @@ try {
     # ---------- Base de datos ----------
     Write-Step 'Base de datos (MariaDB)'
     Install-MariaDB $secrets
-    $lpReplace = @{ '__DB_PORT__' = $Config.database.port; '__DB_PASSWORD__' = $secrets.dbPassword }
+    $dbReplace = @{ '__DB_PORT__' = $Config.database.port; '__DB_PASSWORD__' = $secrets.dbPassword }
 
     # ---------- Plugins propios ----------
     Write-Step 'Compilando plugins propios (NetworkCore)'
@@ -277,38 +366,36 @@ try {
 
     # ---------- Proxy ----------
     Write-Step 'Proxy (Velocity)'
-    $velocityVersion = Get-LatestVelocityVersion
-    $dl = Get-PaperMcBuild 'velocity' $velocityVersion
-    Save-Jar $dl.url $proxyDir $dl.name 'velocity-'
-    Copy-Item -Force (Join-Path $proxyDir $dl.name) (Join-Path $proxyDir 'server.jar')
-    Write-Ok "Velocity $velocityVersion ($($dl.name))"
+    $vel = Get-Pinned 'velocity' { Resolve-PaperMc 'velocity' (Resolve-VelocityVersion) }
+    $null = Install-Pinned $vel $proxyDir 'velocity'
+    Copy-Item -Force (Join-Path $proxyDir "velocity__$($vel.file)") (Join-Path $proxyDir 'server.jar')
+    Write-Ok "Velocity $($vel.version)"
 
     Copy-Template (Join-Path $Templates 'proxy\velocity.toml') (Join-Path $proxyDir 'velocity.toml')
-    Copy-Template (Join-Path $Templates 'shared\luckperms.yml') (Join-Path $proxyDir 'plugins\luckperms\config.yml') ($lpReplace + @{ '__SERVER__' = 'proxy' })
+    Copy-Template (Join-Path $Templates 'shared\luckperms.yml') (Join-Path $proxyDir 'plugins\luckperms\config.yml') ($dbReplace + @{ '__SERVER__' = 'proxy' })
     Copy-Template (Join-Path $Templates 'proxy\tab\config.yml') (Join-Path $proxyDir 'plugins\tab\config.yml')
     Copy-Template (Join-Path $Templates 'proxy\tab\groups.yml') (Join-Path $proxyDir 'plugins\tab\groups.yml')
     $proxyPlugins = Join-Path $proxyDir 'plugins'
-    foreach ($p in $Config.proxy.plugins.geyser)   { Install-GeyserProject $p 'velocity' $proxyPlugins }
-    foreach ($p in $Config.proxy.plugins.modrinth) { Install-ModrinthPlugin $p 'velocity' $proxyPlugins }
-    foreach ($p in $Config.proxy.plugins.github)   { Install-GitHubRelease $p $proxyPlugins }
+    $kept = Install-PluginSet $Config.proxy.plugins 'velocity' 'velocity' $proxyPlugins
+    Remove-UnmanagedJars $proxyPlugins $kept
     Copy-Item -Force $own.velocity (Join-Path $proxyPlugins 'NetworkCore-Velocity.jar')
     Write-Ok 'NetworkCore-Velocity.jar'
 
     # ---------- Servidores Paper ----------
-    $paper = Get-PaperMcBuild 'paper' $McVersion
+    $paper = Get-Pinned 'paper' { Resolve-PaperMc 'paper' $McVersion }
     foreach ($entry in $Config.servers.PSObject.Properties) {
         $name = $entry.Name
         $srv  = $entry.Value
-        Write-Step "Servidor $name (Paper $McVersion)"
+        Write-Step "Servidor $name (Paper $($paper.version))"
         $dir = Join-Path $Runtime $name
         New-Item -ItemType Directory -Force -Path $dir | Out-Null
-
-        Save-Jar $paper.url $dir $paper.name 'paper-'
-        Copy-Item -Force (Join-Path $dir $paper.name) (Join-Path $dir 'server.jar')
+        Get-ChildItem $dir -Filter 'paper-*.jar' -ErrorAction SilentlyContinue | Remove-Item -Force   # nombres viejos
+        $null = Install-Pinned $paper $dir 'paper'
+        Copy-Item -Force (Join-Path $dir "paper__$($paper.file)") (Join-Path $dir 'server.jar')
 
         Set-Content (Join-Path $dir 'eula.txt') 'eula=true'
         Copy-Template (Join-Path $Templates "$name\server.properties") (Join-Path $dir 'server.properties')
-        Copy-Template (Join-Path $Templates 'shared\luckperms.yml') (Join-Path $dir 'plugins\LuckPerms\config.yml') ($lpReplace + @{ '__SERVER__' = $name })
+        Copy-Template (Join-Path $Templates 'shared\luckperms.yml') (Join-Path $dir 'plugins\LuckPerms\config.yml') ($dbReplace + @{ '__SERVER__' = $name })
 
         # Primera vez: Paper genera sus archivos de configuración y se cierra.
         $paperGlobal = Join-Path $dir 'config\paper-global.yml'
@@ -331,10 +418,13 @@ try {
         Set-Content (Join-Path $dir 'ops.json') '[]'
 
         $pluginDir = Join-Path $dir 'plugins'
-        foreach ($p in $srv.plugins.modrinth) { Install-ModrinthPlugin $p 'paper' $pluginDir }
+        $kept = Install-PluginSet $srv.plugins 'paper' 'spigot' $pluginDir
+        Remove-UnmanagedJars $pluginDir $kept
         Copy-Item -Force $own.paper (Join-Path $pluginDir 'NetworkCore-Paper.jar')
         Write-Ok 'NetworkCore-Paper.jar'
     }
+
+    if ($LockChanged) { Save-Lock }
 
     Write-Step 'Listo'
     Write-Host '    1. Ejecuta scripts\start-all.bat para encender la network.' -ForegroundColor Green

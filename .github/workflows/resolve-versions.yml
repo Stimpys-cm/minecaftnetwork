@@ -1,0 +1,26 @@
+name: Resolver versiones (versions.lock.json)
+
+# Calcula las versiones exactas y sus hashes con el mismo script del instalador.
+# El resultado se revisa y se sube a mano al repositorio; nunca se actualiza solo.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "network.config.json"
+      - "scripts/setup.ps1"
+      - ".github/workflows/resolve-versions.yml"
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolver
+        shell: pwsh
+        run: ./scripts/setup.ps1 -ResolveOnly -UpdateVersions
+      - name: Mostrar resultado
+        run: cat versions.lock.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: versions-lock
+          path: versions.lock.json
