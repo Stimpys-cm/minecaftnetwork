@@ -10,7 +10,7 @@ Por ahora todo se construye y se prueba en tu PC. Subirlo a un hosting será un 
 | Parte | Software y plugins | Puerto | RAM |
 |---|---|---|---|
 | Base de datos | MariaDB portátil (rangos compartidos) | 3306 (solo local) | ~200 MB |
-| Proxy | Velocity, Geyser, Floodgate, LuckPerms, LibertyBans, TAB, VelocityScoreboardAPI, SignedVelocity, **NetworkCore** | 25565 (Java), 19132 (Bedrock) | 768 MB |
+| Proxy | Velocity, Geyser, Floodgate, LuckPerms, TAB, VelocityScoreboardAPI, SignedVelocity, **NetworkCore** | 25565 (Java), 19132 (Bedrock) | 768 MB |
 | Lobby | Paper, ViaVersion, ViaBackwards, Floodgate, LuckPerms, PlaceholderAPI, TAB-Bridge, SignedVelocity, **NetworkCore** | 25566 (interno) | 1 GB |
 | Survival | Lo del Lobby + EssentialsX, VaultUnlocked, GriefPrevention | 25567 (interno) | 3 GB |
 | SkyWars | Lo del Lobby | 25568 (interno) | 2 GB |
@@ -91,23 +91,33 @@ El segundo te da OWNER. **No uses OP**: los servidores arrancan con `ops.json` v
   solo OWNER puede dar ADMIN u OWNER.
 - Para cambiar prefijos o permisos, edita `ranks.txt` y vuelve a ejecutar `networkcore setupranks`.
 
-## Moderación (LibertyBans + NetworkCore)
+## Moderación (NetworkCore + MariaDB)
+
+Sintaxis: `/<comando> <jugador> [-s] [tiempo|perm] [motivo]`. `-s` = silencioso (solo lo ve el staff, ADMIN+).
+Tiempos: `30s`, `10m`, `12h`, `7d`, `2w`, `1mo`, `1y` o `perm`.
 
 | Comando | Quién |
 |---|---|
-| `/warn <jugador> <motivo>`, `/kick`, `/history`, `/warns`, `/mutelist` | HELPER+ |
+| `/warn`, `/kick`, `/history` (`/hist`), `/warns`, `/check` | HELPER+ |
 | `/mute <jugador> <tiempo> <motivo>` | HELPER (máx. 1d), MODERATOR (máx. 30d), ADMIN+ sin límite |
-| `/ban <jugador> <tiempo> <motivo>`, `/unban`, `/unmute`, `/banlist`, `/alts` | MODERATOR (máx. 30d), ADMIN+ sin límite |
-| `/ipban`, `/ipmute`, sanciones permanentes | ADMIN+ |
+| `/ban <jugador> <tiempo> <motivo>`, `/unban`, `/unmute`, `/unwarn <id>`, `/banlist`, `/mutelist`, `/alts` | MODERATOR (máx. 30d), ADMIN+ sin límite |
+| `/ipban`, `/ipmute`, sanciones permanentes, `-s` | ADMIN+ |
 | `/staffchat` (`/sc`) chat privado del staff | HELPER+ |
 | `/socialspy` ver mensajes privados | MODERATOR+ |
 
-Protecciones de NetworkCore encima de LibertyBans:
+Cómo protege:
 - El staff con límite **tiene** que poner duración (`7d`, `12h`) y no puede pasar su máximo.
-- Nadie puede sancionar a alguien de rango igual o superior.
+- Nadie puede sancionar a alguien de rango igual o superior, ni a sí mismo.
+- Un ban se revisa al entrar a la network (por cuenta y por IP); vale igual desde Java y Bedrock. Una cuenta
+  Bedrock vinculada a Java usa el UUID de Java, así que la sanción cubre las dos.
+- Un jugador silenciado no puede escribir en el chat, mandar privados ni usar los comandos de
+  `mutedBlockedCommands` (también los de los servidores Paper).
+- `/alts` muestra las cuentas que entraron desde la misma IP y si están baneadas.
 - Todo comando del staff queda en `runtime/proxy/plugins/networkcore/logs/staff-actions.log`.
 - Límite de conexiones por IP y de cuentas por IP contra bots (las IP de tu casa no cuentan).
-- Las sanciones se guardan en LibertyBans (`runtime/proxy/plugins/libertybans/`).
+- Las sanciones se guardan en MariaDB (tablas `mcn_punishments`, `mcn_players`, `mcn_player_ips`).
+  `setup.bat` escribe las credenciales en `runtime/proxy/plugins/networkcore/database.json`.
+  Si MariaDB no está abierta al iniciar el proxy, los comandos responden que la moderación está desactivada.
 
 ## Chat
 
@@ -150,7 +160,7 @@ Edita `network` en `runtime/proxy/plugins/networkcore/config.json` y los textos 
 
 La base de datos ya es MariaDB, así que solo hay que copiar `runtime/mariadb/data` o usar la base de datos
 del hosting: cambia `address`, `username` y `password` en el `config.yml` de LuckPerms de cada servidor.
-LibertyBans usa su base de datos interna en el proxy; para moverla a MariaDB se edita su `sql.yml`.
+Para la moderación cambia los mismos datos en `runtime/proxy/plugins/networkcore/database.json`.
 
 ## Copias de seguridad y firewall
 

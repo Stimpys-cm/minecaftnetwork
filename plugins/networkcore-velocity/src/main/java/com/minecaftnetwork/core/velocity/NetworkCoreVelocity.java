@@ -8,7 +8,10 @@ import com.minecaftnetwork.core.velocity.command.CoreCommand;
 import com.minecaftnetwork.core.velocity.command.MessageCommands;
 import com.minecaftnetwork.core.velocity.config.ConfigManager;
 import com.minecaftnetwork.core.velocity.data.PlayerDataStore;
-import com.minecaftnetwork.core.velocity.moderation.PunishmentGuard;
+import com.minecaftnetwork.core.velocity.db.Database;
+import com.minecaftnetwork.core.velocity.moderation.ModerationCommands;
+import com.minecaftnetwork.core.velocity.moderation.ModerationService;
+import com.minecaftnetwork.core.velocity.moderation.PunishmentStore;
 import com.minecaftnetwork.core.velocity.moderation.StaffLogger;
 import com.minecaftnetwork.core.velocity.security.ConnectionGuard;
 import com.minecaftnetwork.core.velocity.util.Ranks;
@@ -29,11 +32,10 @@ import java.util.concurrent.TimeUnit;
         id = "networkcore",
         name = "NetworkCore",
         version = "1.0.0",
-        description = "Chat global, mensajes privados, antispam, anuncios y protección de staff para Minecaft Network",
+        description = "Chat, moderación, antispam, anuncios y protección de staff para Minecaft Network",
         authors = {"Minecaft Network"},
         dependencies = {
-                @Dependency(id = "luckperms"),
-                @Dependency(id = "libertybans", optional = true)
+                @Dependency(id = "luckperms")
         })
 public final class NetworkCoreVelocity {
 
@@ -45,6 +47,7 @@ public final class NetworkCoreVelocity {
     private PlayerDataStore store;
     private StaffLogger staffLogger;
     private NetworkListener network;
+    private Database database;
 
     @Inject
     public NetworkCoreVelocity(ProxyServer proxy, Logger logger, @DataDirectory Path dataDir) {
@@ -74,7 +77,7 @@ public final class NetworkCoreVelocity {
         proxy.getChannelRegistrar().register(NetworkListener.CHAT_CHANNEL);
         var events = proxy.getEventManager();
         events.register(this, network);
-        events.register(this, new PunishmentGuard(configs, chat, ranks, logger));
+        setupModeration(chat, ranks);
         events.register(this, staffLogger);
         events.register(this, connections);
 
@@ -86,6 +89,47 @@ public final class NetworkCoreVelocity {
         network.startAnnouncements();
         proxy.getScheduler().buildTask(this, connections::cleanup).repeat(5, TimeUnit.MINUTES).schedule();
         logger.info("NetworkCore activo.");
+    }
+
+    private void setupModeration(ChatService chat, Ranks ranks) {
+        var cm = proxy.getCommandManager();
+        database = new Database(logger);
+        try {
+            if (!database.load(dataDir)) {
+                registerDisabledModeration(chat);
+                return;
+            }
+            database.createTables().join();
+        } catch (Exception e) {
+            logger.error("No se pudo conectar a MariaDB. ¿Está abierta la ventana MCN-mariadb? La moderación queda desactivada.", e);
+            registerDisabledModeration(chat);
+            return;
+        }
+        ModerationService moderation = new ModerationService(proxy, configs, chat, new PunishmentStore(database), logger);
+        proxy.getEventManager().register(this, moderation);
+        chat.setMuteCheck(moderation::blockIfMuted);
+        new ModerationCommands(proxy, configs, chat, moderation, ranks, logger).register(cm, this);
+        logger.info("Moderación conectada a MariaDB.");
+    }
+
+    /** Sin base de datos los comandos existen igualmente, pero solo avisan al staff. */
+    private void registerDisabledModeration(ChatService chat) {
+        var cm = proxy.getCommandManager();
+        com.velocitypowered.api.command.SimpleCommand off = inv -> chat.send(inv.source(), "mod-disabled");
+        for (String name : new String[]{"ban", "ipban", "mute", "ipmute", "warn", "kick", "unban", "unmute",
+                "unwarn", "history", "warns", "check", "banlist", "mutelist", "alts"}) {
+            cm.register(cm.metaBuilder(name).plugin(this).build(), new com.velocitypowered.api.command.SimpleCommand() {
+                @Override
+                public void execute(Invocation inv) {
+                    off.execute(inv);
+                }
+
+                @Override
+                public boolean hasPermission(Invocation inv) {
+                    return inv.source().hasPermission("networkcore.mod." + name) || inv.source().hasPermission("networkcore.mod.history");
+                }
+            });
+        }
     }
 
     private void reload() {
@@ -104,6 +148,9 @@ public final class NetworkCoreVelocity {
         }
         if (staffLogger != null) {
             staffLogger.shutdown();
+        }
+        if (database != null) {
+            database.shutdown();
         }
     }
 }

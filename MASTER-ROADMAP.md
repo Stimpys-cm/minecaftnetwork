@@ -34,7 +34,7 @@ y modalidades independientes sobre servicios compartidos.
 | Backends solo en `127.0.0.1` y `online-mode=false` | Configurado | `templates/*/server.properties` |
 | LuckPerms en MariaDB compartida, 9 rangos, `ranks.txt` | Configurado, sin probar | `templates/shared/luckperms.yml`, `ranks.txt` |
 | NetworkCore (chat global/local, /msg, /ignore, socialspy, staffchat, antispam, anuncios, antibots, guardián de sanciones, log de staff) | **Compila** (GitHub Actions), sin probar en juego | `plugins/` |
-| LibertyBans (sanciones) en el proxy | Se descarga, configuración por defecto | `network.config.json` |
+| Moderación propia (NetworkCore) en el proxy | Sanciones en MariaDB, reemplaza a LibertyBans (2026-12-08) | `plugins/networkcore-velocity` |
 | TAB en el proxy (tabulador global, scoreboard por modalidad) | Configurado, sin probar | `templates/proxy/tab/` |
 | Survival: EssentialsX, VaultUnlocked, GriefPrevention | Se descargan, **sin configurar** (kits, economía) | `network.config.json` |
 | SkyWars | Solo servidor vacío | — |
@@ -47,8 +47,8 @@ y modalidades independientes sobre servicios compartidos.
 | P2 | **Geyser emula un cliente Java 26.3**, pero los backends son 26.1.2. Geyser pide ViaVersion **en los backends** que no son 26.3. Hoy ViaVersion está solo en el proxy. | Alto (Bedrock podría no entrar) | Mover ViaVersion + ViaBackwards a cada backend Paper y quitarlos del proxy. |
 | P3 | ViaBackwards 5.12.3 declara soporte de Velocity solo hasta **4.2.1**, y el instalador baja Velocity 4.3.x. | Alto | Con P2 resuelto, Via ya no depende de la versión de Velocity. Además, fijar Velocity a la versión que soporten **todos** los plugins del proxy. |
 | P4 | Floodgate solo está en el proxy. Sin Floodgate en los backends no se puede saber quién es Bedrock ni mostrarle menús nativos (formularios). | Medio | Floodgate también en backends, con la misma `key.pem` y `send-floodgate-data: true` en el proxy. |
-| P5 | Los permisos de duración de LibertyBans no están activados; solo los limita NetworkCore. | Medio | Activar los permisos de duración de LibertyBans además del guardián (doble capa). |
-| P6 | LibertyBans debe bloquear /msg, /r, /global, /local a jugadores silenciados; no está verificado. | Medio | Revisar su lista de comandos bloqueados y probar. |
+| P5 | ✅ Resuelto: los límites de duración los aplica directamente la moderación de NetworkCore. | Medio | Probar con HELPER y MODERATOR en Fase 2. |
+| P6 | ✅ En código: el mute bloquea chat, privados y `mutedBlockedCommands`. | Medio | Probar desde Java y Bedrock. |
 | P7 | No hay copias de seguridad ni guía de firewall. | Alto al publicar | Fase 1: backups automáticos (MariaDB + mundos) y reglas de firewall. |
 | P8 | El clic en el nombre del chat (abre /msg) no existe en Bedrock. | Bajo | Ya existe /msg; agregar menú de jugador en Bedrock (Fase 3). |
 | P9 | La scoreboard de TAB usa colores hex; Bedrock los aproxima. | Bajo | Validar en Bedrock; usar colores básicos donde se vea mal. |
@@ -62,13 +62,13 @@ Estado de las correcciones (Fase 1):
 | P2 | ✅ Implementado: ViaVersion y ViaBackwards en cada Paper; el instalador los quita del proxy. |
 | P3 | ✅ Resuelto por P2. Velocity fijada en 4.3.1-45; falta comprobar que todos los plugins del proxy funcionan con ella. |
 | P4 | ✅ Implementado: Floodgate en backends; `start-all` copia la `key.pem` del proxy y activa `send-floodgate-data`. |
-| P11 | ❌ LibertyBans 1.1.4 no es compatible con Velocity 4.3.1. Pendiente de decisión: moderación propia en NetworkCore o bajar Velocity. |
+| P11 | ✅ Decidido 2026-12-08: moderación propia en NetworkCore con MariaDB. LibertyBans se quitó del proyecto. |
 | P12 | ✅ Corregido: Velocity 4 no acepta `--nogui` y Java 25 no acepta `G1RSetUpdatingPauseIntervalPercent`. |
-| P5, P6 | ⏳ Se revisan en las pruebas de Fase 2 (hay que ver la configuración que genera LibertyBans). |
+| P5, P6 | 🟠 Hecho en código con la moderación propia; falta probar en Java y Bedrock. |
 | P7 | ✅ Implementado: `backup.bat`, `schedule-backup.bat` y `firewall.bat`. |
 | P8, P9 | ⏳ Fase 3. |
 | P10 | ✅ El instalador avisa si la carpeta está en OneDrive. Falta mover la carpeta (decisión del dueño). |
-| LibertyBans en MariaDB | ⏳ Pospuesto: su `sql.yml` se genera al primer arranque; se configura con ese archivo a la vista. |
+| Sanciones en MariaDB | ✅ En código: NetworkCore guarda las sanciones en MariaDB (`database.json` lo escribe setup). |
 
 ---
 
@@ -82,7 +82,7 @@ Estado de las correcciones (Fase 1):
    ┌─────────────────────────────────────┐
    │ VELOCITY (único punto público)      │
    │ Geyser · Floodgate · LuckPerms      │
-   │ LibertyBans · TAB · VSA · SignedVel │
+   │ NetworkCore · TAB · VSA · SignedVel │
    │ NetworkCore-Velocity                │
    └──────────────┬──────────────────────┘
                   │ 127.0.0.1 (modern forwarding + secreto)
@@ -108,7 +108,7 @@ Estado de las correcciones (Fase 1):
 | ViaVersion / ViaBackwards | ❌ | ✅ | Geyser y clientes nuevos necesitan Via donde el servidor no es la versión del cliente (P2, P3). |
 | ViaRewind (1.8–1.12) | ❌ | ❌ por ahora | Alto costo de CPU y mecánicas distintas; se evalúa después. |
 | LuckPerms | ✅ | ✅ | Comandos en proxy, permisos en cada backend; misma base de datos. |
-| LibertyBans | ✅ | ❌ | Las sanciones aplican al entrar a la network. |
+| Moderación NetworkCore | ✅ | ❌ | Las sanciones aplican al entrar a la network. |
 | SignedVelocity | ✅ | ✅ | Necesario para que los mutes funcionen con chat firmado. |
 | TAB | ✅ | ❌ | Tabulador global. TAB no debe instalarse en proxy y backend a la vez. |
 | TAB-Bridge + PlaceholderAPI | ❌ | ✅ | Llevan datos del backend (economía, stats) a TAB. |
@@ -148,13 +148,14 @@ Estado: ✅ comprobado con prueba real · 📄 documentado por el proyecto, falt
 | Componente | Versión fijada | Dónde | Necesita | Estado |
 |---|---|---|---|---|
 | Paper | 26.1.2 build 74 | Backends | Java 25 | 📄 |
-| Velocity | 4.3.1 build 45 | Proxy | Java 25 | ✅ arranca (2026-12-07). LuckPerms, Geyser, Floodgate, TAB, VSA, SignedVelocity y NetworkCore cargan; LibertyBans no |
+| Velocity | 4.3.1 build 45 | Proxy | Java 25 | ✅ arranca (2026-12-07). LuckPerms, Geyser, Floodgate, TAB, VSA, SignedVelocity y NetworkCore cargan |
 | Geyser | 2.12.1 b1321 (Java 26.3 / Bedrock 26.40–26.66) | Proxy | ViaVersion en backends | 📄 |
 | Floodgate | 2.2.5 b141 | Proxy + backends | misma key.pem | 📄 |
 | ViaVersion | 5.12.3 | Backends | — | 📄 (Paper 1.10–26.3) |
 | ViaBackwards | 5.12.3 | Backends | ViaVersion | 📄 (Paper 1.10–26.3) |
 | LuckPerms | 5.5.71 | Proxy + backends | MariaDB | ✅ proxy conectado a MariaDB y `setupranks` creó los 9 rangos (2026-12-07) · ⏳ backends |
-| LibertyBans | 1.1.4 | Proxy | SignedVelocity | ❌ **Probado 2026-12-07: falla al iniciar en Velocity 4.3.1** (`NoSuchMethodError TextComponent.ofChildren`, usa Adventure 4 y Velocity 4.3 trae Adventure 5) |
+| ~~LibertyBans~~ | 1.1.4 | — | — | ❌ Probado 2026-12-07: falla en Velocity 4.3.1 (`NoSuchMethodError TextComponent.ofChildren`). **Retirado**: lo reemplaza la moderación de NetworkCore |
+| NetworkCore moderación | 1.0.0 | Proxy | MariaDB 11.8, LuckPerms | ⏳ Compila; falta probar ban/mute/warn/kick desde Java y Bedrock |
 | SignedVelocity | 1.5.0 | Proxy + backends | — | 📄 (≥ 1.3.0 requerido) |
 | TAB | 6.2.1 | Proxy | VelocityScoreboardAPI 2.1.1 | ⏳ |
 | TAB-Bridge | 6.2.3 | Backends | PlaceholderAPI 2.12.3 | ⏳ |
@@ -184,7 +185,7 @@ Ninguna versión se marca ✅ hasta probarla con un cliente real.
 | Vinculación | **Global linking de Floodgate** activado: si una persona vincula sus cuentas, Bedrock entra con su UUID de Java y comparte rangos, stats, sanciones y progreso. |
 | Clave de datos | Todo se guarda por UUID efectivo (el de Java si está vinculado). Nunca por nombre. |
 | Evitar duplicar recompensas | Recompensas diarias y códigos se marcan por UUID **y** por cuenta vinculada; se revisa XUID/IP en recompensas de alto valor. |
-| Evitar evasión de sanciones | Bans de alto nivel por IP (ADMIN+), `/alts` de LibertyBans para ver cuentas relacionadas, y sanción a la cuenta vinculada. |
+| Evitar evasión de sanciones | Bans de alto nivel por IP (ADMIN+), `/alts` de NetworkCore para ver cuentas relacionadas, y sanción a la cuenta vinculada. |
 
 ---
 
@@ -210,7 +211,7 @@ Ninguna versión se marca ✅ hasta probarla con un cliente real.
 | Sistema | Alcance | Dónde vive |
 |---|---|---|
 | Rangos y permisos | Global (permisos por modalidad con contexto `server=`) | MariaDB (LuckPerms) |
-| Sanciones | Global | LibertyBans (pasar a MariaDB en Fase 1) |
+| Sanciones | Global | NetworkCore en MariaDB |
 | Chat global, privados, ignore | Global | NetworkCore (proxy) |
 | Perfiles, amigos, party, clanes | Global | MariaDB (NetworkCore, Fase 6) |
 | Notificaciones | Global | MariaDB + mensajería (Redis si hace falta) |
@@ -252,7 +253,7 @@ Cada fase se cierra solo cuando pasa la **matriz de pruebas** (sección 10) en *
 | Fase | Contenido | Estado |
 |---|---|---|
 | **0** | Auditoría de versiones y arquitectura (este documento) | ✅ Aprobada |
-| **1** | Infraestructura, seguridad y sincronización: fijar versiones (P1, P3), Via a backends (P2), Floodgate en backends (P4), global linking, backups, firewall, LibertyBans en MariaDB | 🟠 Hecho en código (menos LibertyBans→MariaDB), falta probar |
+| **1** | Infraestructura, seguridad y sincronización: fijar versiones (P1, P3), Via a backends (P2), Floodgate en backends (P4), global linking, backups, firewall, sanciones en MariaDB | 🟠 Hecho en código, falta probar |
 | **2** | LuckPerms, rangos y administración (P5, P6) | 🟠 Hecho en código, falta probar |
 | **3** | Chat, scoreboard, TAB y Lobby (selector de modalidades Java + formulario Bedrock, NPCs, hologramas) | 🟠 Chat/TAB hechos, falta Lobby y pruebas |
 | **4** | Survival (kits, economía, tiendas, subastas, protecciones) y SkyWars (plugin propio, mapas, estadísticas) | ⏳ |
@@ -318,7 +319,7 @@ Cómo se prueba: cada caso se marca con la versión del cliente, el dispositivo,
 5. **Java 1.8–1.20.4 excluido** por ahora (rango Java: 1.20.5 a 26.3).
 6. **Consolas** mediante MCXboxBroadcast.
 7. **Redis** queda para cuando haya varios proxies o party/amigos en tiempo real.
-8. **LibertyBans** pasa a MariaDB en Fase 1.
+8. **Sanciones**: moderación propia en NetworkCore sobre MariaDB (decidido 2026-12-08, reemplaza a LibertyBans).
 
 ---
 

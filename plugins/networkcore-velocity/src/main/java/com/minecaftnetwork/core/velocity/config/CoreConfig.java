@@ -88,17 +88,19 @@ public final class CoreConfig {
     }
 
     public static final class Moderation {
-        /** Comandos de sanción que revisa el guardián (sin barra). */
-        public List<String> banCommands = new ArrayList<>(List.of("ban", "ipban"));
-        public List<String> muteCommands = new ArrayList<>(List.of("mute", "ipmute"));
-        public List<String> otherTargetCommands = new ArrayList<>(List.of("warn", "ipwarn", "kick", "ipkick"));
         /**
          * Límites de duración por permiso, del más alto al más bajo. El primero que tenga el staff se aplica.
-         * Quien tiene networkcore.punish.unlimited no tiene límite.
+         * Quien tiene networkcore.punish.unlimited no tiene límite. "0" = no puede aplicar ese tipo.
          */
         public List<Limit> limits = new ArrayList<>(List.of(
                 new Limit("networkcore.punish.limit.moderator", "30d", "30d"),
                 new Limit("networkcore.punish.limit.helper", "0", "1d")));
+        /** Anunciar a todos los jugadores las sanciones no silenciosas (-s). El staff siempre se entera. */
+        public boolean broadcastPunishments = true;
+        /** Comandos bloqueados a jugadores silenciados (sin barra). */
+        public List<String> mutedBlockedCommands = new ArrayList<>(List.of(
+                "msg", "tell", "w", "whisper", "reply", "r", "global", "g", "local", "l", "me", "say",
+                "mail", "m", "t", "pm", "emsg", "etell", "ewhisper", "er", "ereply", "nick", "broadcast"));
         /** Registrar en logs/staff-actions.log los comandos que ejecuta el staff. */
         public boolean logStaffCommands = true;
     }

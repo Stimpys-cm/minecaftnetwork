@@ -375,6 +375,11 @@ try {
     Copy-Template (Join-Path $Templates 'shared\luckperms.yml') (Join-Path $proxyDir 'plugins\luckperms\config.yml') ($dbReplace + @{ '__SERVER__' = 'proxy' })
     Copy-Template (Join-Path $Templates 'proxy\tab\config.yml') (Join-Path $proxyDir 'plugins\tab\config.yml')
     Copy-Template (Join-Path $Templates 'proxy\tab\groups.yml') (Join-Path $proxyDir 'plugins\tab\groups.yml')
+    # Credenciales de MariaDB para la moderación de NetworkCore (se reescribe siempre; JSON sin BOM).
+    $ncDir = Join-Path $proxyDir 'plugins\networkcore'
+    New-Item -ItemType Directory -Force -Path $ncDir | Out-Null
+    $ncDb = [ordered]@{ host = '127.0.0.1'; port = [int]$Config.database.port; database = 'minecaft_network'; user = 'mcn'; password = $secrets.dbPassword }
+    [IO.File]::WriteAllText((Join-Path $ncDir 'database.json'), ($ncDb | ConvertTo-Json), (New-Object Text.UTF8Encoding($false)))
     $proxyPlugins = Join-Path $proxyDir 'plugins'
     $kept = Install-PluginSet $Config.proxy.plugins 'velocity' 'velocity' $proxyPlugins
     Remove-UnmanagedJars $proxyPlugins $kept

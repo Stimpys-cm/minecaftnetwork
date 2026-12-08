@@ -45,6 +45,7 @@ public final class ChatService {
     private final Ranks ranks;
     private final Map<UUID, UUID> replyTo = new ConcurrentHashMap<>();
     private final Set<UUID> staffChatToggled = ConcurrentHashMap.newKeySet();
+    private java.util.function.Predicate<Player> muteCheck = p -> false;
 
     public ChatService(ProxyServer proxy, Logger logger, ConfigManager configs, PlayerDataStore store,
                        SpamGuard spam, Ranks ranks) {
@@ -54,6 +55,11 @@ public final class ChatService {
         this.store = store;
         this.spam = spam;
         this.ranks = ranks;
+    }
+
+    /** La moderación indica aquí si un jugador está silenciado (devuelve true y ya avisó al jugador). */
+    public void setMuteCheck(java.util.function.Predicate<Player> check) {
+        this.muteCheck = check == null ? p -> false : check;
     }
 
     private CoreConfig cfg() {
@@ -158,6 +164,9 @@ public final class ChatService {
         if (channel == Channel.GLOBAL && isLocalOnly(serverName(sender))) {
             channel = Channel.LOCAL;
         }
+        if (channel != Channel.STAFF && muteCheck.test(sender)) {
+            return;
+        }
         SpamGuard.Result check = spam.check(sender.getUniqueId(), sender.hasPermission(SpamGuard.BYPASS), raw);
         if (!check.allowed()) {
             if (check.denyKey() != null) {
@@ -230,6 +239,9 @@ public final class ChatService {
     public void privateMessage(Player from, Player to, String raw) {
         if (from.equals(to)) {
             send(from, "msg-self");
+            return;
+        }
+        if (muteCheck.test(from)) {
             return;
         }
         PlayerSettings fromS = store.get(from.getUniqueId());

@@ -133,16 +133,12 @@ lpv group helper permission set networkcore.staffchat true
 lpv group helper permission set networkcore.ignore.exempt true
 lpv group helper permission set networkcore.chat.color true
 lpv group helper permission set networkcore.punish.limit.helper true
-lpv group helper permission set libertybans.commands true
-lpv group helper permission set libertybans.mute.do.target.uuid true
-lpv group helper permission set libertybans.mute.do.notify true
-lpv group helper permission set libertybans.warn.do.target.uuid true
-lpv group helper permission set libertybans.warn.do.notify true
-lpv group helper permission set libertybans.kick.do.target.uuid true
-lpv group helper permission set libertybans.kick.do.notify true
-lpv group helper permission set libertybans.list.history true
-lpv group helper permission set libertybans.list.warns true
-lpv group helper permission set libertybans.list.mutelist true
+lpv group helper permission set networkcore.mod.notify true
+lpv group helper permission set networkcore.mod.warn true
+lpv group helper permission set networkcore.mod.kick true
+lpv group helper permission set networkcore.mod.mute true
+lpv group helper permission set networkcore.mod.history true
+lpv group helper permission set networkcore.mod.check true
 lpv group helper permission set luckperms.user.info true
 
 # ---------- MODERATOR (staff) ----------
@@ -150,16 +146,12 @@ lpv group moderator permission set networkcore.punish.limit.moderator true
 lpv group moderator permission set networkcore.socialspy true
 lpv group moderator permission set networkcore.msg.bypass true
 lpv group moderator permission set networkcore.chat.bypass true
-lpv group moderator permission set libertybans.ban.do.target.uuid true
-lpv group moderator permission set libertybans.ban.do.notify true
-lpv group moderator permission set libertybans.ban.undo.target.uuid true
-lpv group moderator permission set libertybans.ban.undo.notify true
-lpv group moderator permission set libertybans.mute.undo.target.uuid true
-lpv group moderator permission set libertybans.mute.undo.notify true
-lpv group moderator permission set libertybans.warn.undo.target.uuid true
-lpv group moderator permission set libertybans.list.banlist true
-lpv group moderator permission set libertybans.list.blame true
-lpv group moderator permission set libertybans.alts.command true
+lpv group moderator permission set networkcore.mod.ban true
+lpv group moderator permission set networkcore.mod.unban true
+lpv group moderator permission set networkcore.mod.unmute true
+lpv group moderator permission set networkcore.mod.unwarn true
+lpv group moderator permission set networkcore.mod.list true
+lpv group moderator permission set networkcore.mod.alts true
 lpv group moderator permission set velocity.command.send true
 lpv group moderator permission set essentials.tp true server=survival
 lpv group moderator permission set essentials.tphere true server=survival
@@ -169,16 +161,8 @@ lpv group moderator permission set essentials.fly true server=survival
 
 # ---------- ADMIN (staff) ----------
 lpv group admin permission set networkcore.punish.unlimited true
-lpv group admin permission set libertybans.ban.do.target.ip true
-lpv group admin permission set libertybans.ban.do.target.both true
-lpv group admin permission set libertybans.ban.do.silent true
-lpv group admin permission set libertybans.ban.undo.target.ip true
-lpv group admin permission set libertybans.ban.undo.target.both true
-lpv group admin permission set libertybans.mute.do.target.ip true
-lpv group admin permission set libertybans.mute.do.target.both true
-lpv group admin permission set libertybans.mute.undo.target.ip true
-lpv group admin permission set libertybans.alts.autoshow true
-lpv group admin permission set libertybans.alts.accounthistory.list true
+lpv group admin permission set networkcore.mod.ip true
+lpv group admin permission set networkcore.mod.silent true
 lpv group admin permission set luckperms.user.parent.info true
 lpv group admin permission set luckperms.group.info true
 lpv group admin permission set luckperms.group.list true
