@@ -2,8 +2,8 @@ name: NetworkLobby
 version: '${version}'
 main: com.minecaftnetwork.lobby.NetworkLobby
 api-version: '1.21'
-description: Lobby de Minecaft Network (selector de modos, NPCs, protecciones y menús para Bedrock)
-authors: [Minecaft Network]
+description: Lobby de Botánica Network (selector de modos, NPCs, protecciones y menús para Bedrock)
+authors: [Botánica Network]
 softdepend: [floodgate, PlaceholderAPI]
 commands:
   lobby:

@@ -7,7 +7,7 @@ config-version = "2.7"
 bind = "0.0.0.0:25565"
 
 # Mensaje del día (formato MiniMessage).
-motd = "<gradient:#3fa9f5:#7ee081><bold>Minecaft Network</bold></gradient><newline><gray>Lobby · Survival · SkyWars"
+motd = "<bold><color:#7EB8D4>Botánica</color></bold> <color:#F5F0E6>Network</color> <dark_gray>—</dark_gray> <gray>creciendo juntos</gray><newline><color:#F4C430>No pedí permiso</color> <dark_gray>·</dark_gray> <color:#4A8B5C>Lobby · Survival · SkyWars</color>"
 
 show-max-players = 60
 

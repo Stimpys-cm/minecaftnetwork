@@ -10,6 +10,11 @@ sys.path.insert(0, os.path.dirname(__file__))
 import gen  # noqa: E402
 
 COLORS = [
+    ("dark_oak", (66, 44, 30)), ("birch_log", (215, 210, 195)), ("birch_leaves", (110, 150, 60)),
+    ("purpur", (165, 120, 165)), ("purple_terracotta", (120, 70, 88)), ("purple_concrete", (100, 32, 156)),
+    ("purple_wool", (122, 42, 173)), ("purple_carpet", (122, 42, 173)), ("yellow_terracotta", (186, 133, 35)),
+    ("red_concrete", (200, 30, 30)), ("green_concrete", (73, 91, 36)), ("waxed_oxidized_cut_copper", (80, 160, 140)),
+    ("sunflower", (245, 200, 40)), ("ladder", (125, 95, 55)),
     ("grass_block", (96, 160, 64)), ("short_grass", (90, 150, 55)), ("tall_grass", (90, 150, 55)), ("fern", (70, 130, 50)),
     ("jungle_leaves", (48, 140, 40)), ("azalea_leaves", (95, 135, 45)), ("flowering_azalea", (180, 120, 170)),
     ("oak_leaves", (60, 125, 40)), ("moss", (90, 120, 45)), ("vine", (60, 110, 35)), ("cocoa", (140, 90, 40)),
@@ -136,3 +141,4 @@ if __name__ == "__main__":
     print(render(W, os.path.join(outdir, "2-vista-lateral.png"), scale=8, rotate=1))
     print(render(W, os.path.join(outdir, "3-plaza-y-salon.png"), scale=16, region=(-30, -62, 30, 22)))
     print(render(W, os.path.join(outdir, "4-parkour.png"), scale=14, region=(-8, 40, 40, 80), rotate=3))
+    print(render(W, os.path.join(outdir, "5-parque.png"), scale=26, region=(-13, -12, 13, 12)))

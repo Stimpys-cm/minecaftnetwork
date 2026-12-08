@@ -8,19 +8,19 @@ header-footer:
     default:
       header:
         - ""
-        - "&#3FA9F5&lMINECAFT &#7EE081&lNETWORK"
-        - "&7¡Bienvenido, &f%player%&7!"
+        - "&#7EB8D4&lBOTÁNICA &#F5F0E6NETWORK"
+        - "&#F5F0E6Bienvenido al jardín, &#F4C430%player%"
         - ""
-        - "&7Jugadores conectados: &a%online%"
+        - "&7Creciendo juntos: &#4A8B5C&l%online% &7jugadores"
         - ""
       footer:
         - ""
-        - "&7Estás en &b%server%  &8|  &7Ping: &a%ping%ms"
+        - "&7Estás en &#7EB8D4%server%  &8|  &7Ping: &a%ping%ms"
         - ""
-        - "&7IP: &fplay.minecaftnetwork.com"
-        - "&9Discord: &fdiscord.gg/minecaftnetwork  &8|  &bWeb: &fminecaftnetwork.com"
+        - "&7IP: &#F4C430play.botanicanetwork.com"
+        - "&#7B5EA7Discord: &fdiscord.gg/botanica  &8|  &#7EB8D4Web: &fbotanicanetwork.com"
         - ""
-        - "&6✦ &eEventos y novedades en nuestro Discord &6✦"
+        - "&#4A8B5C❀ &#F5F0E6&oCrece, cae, vuelve a subir. &#4A8B5C❀"
         - ""
 
 tablist-name-formatting:
@@ -58,26 +58,26 @@ scoreboard:
   scoreboards:
     lobby:
       display-condition: "%server%=lobby"
-      title: "&#3FA9F5&lMINECAFT &#7EE081&lNETWORK"
+      title: "&#7EB8D4&lBOTÁNICA &#F5F0E6NETWORK"
       lines:
         - "&8&m                    "
         - "&7Jugador: &f%player%"
         - "&7Rango: %luckperms-prefix%"
         - ""
-        - "&b&lNETWORK"
-        - "&7Online: &a%online%"
+        - "&#7EB8D4&lJARDÍN"
+        - "&7Online: &#4A8B5C%online%"
         - "&7Estado: &a● En línea"
         - ""
-        - "&b&lMODALIDADES"
+        - "&#F4C430&lMODALIDADES"
         - "&7Lobby: &f%online_lobby%"
         - "&7Survival: &f%online_survival%"
         - "&7SkyWars: &f%online_skywars%"
         - ""
-        - "&9discord.gg/minecaftnetwork"
-        - "&eplay.minecaftnetwork.com"
+        - "&#7B5EA7discord.gg/botanica"
+        - "&#F4C430play.botanicanetwork.com"
     survival:
       display-condition: "%server%=survival"
-      title: "&#7EE081&lSURVIVAL"
+      title: "&#4A8B5C&lSURVIVAL &8· &#F5F0E6Botánica"
       lines:
         - "&8&m                    "
         - "&7Jugador: &f%player%"
@@ -92,10 +92,10 @@ scoreboard:
         - "&7Coords: &f%mcn_x%, %mcn_y%, %mcn_z%"
         - "&7En Survival: &a%online_survival% &8| &7Total: &a%online%"
         - ""
-        - "&eplay.minecaftnetwork.com"
+        - "&#F4C430play.botanicanetwork.com"
     skywars:
       display-condition: "%server%=skywars"
-      title: "&#FFD166&lSKYWARS"
+      title: "&#F4C430&lSKYWARS &8· &#F5F0E6Botánica"
       lines:
         - "&8&m                    "
         - "&7Jugador: &f%player%"
@@ -104,7 +104,7 @@ scoreboard:
         - "&7En SkyWars: &a%online_skywars%"
         - "&7Total network: &a%online%"
         - ""
-        - "&eplay.minecaftnetwork.com"
+        - "&#F4C430play.botanicanetwork.com"
 
 placeholder-refresh-intervals:
   default-refresh-interval: 1000

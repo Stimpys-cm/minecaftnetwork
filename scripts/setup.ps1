@@ -373,6 +373,10 @@ try {
     Write-Ok "Velocity $($vel.version)"
 
     Copy-Template (Join-Path $Templates 'proxy\velocity.toml') (Join-Path $proxyDir 'velocity.toml')
+    $icon = Join-Path $Root 'branding\server-icon.png'
+    if ((Test-Path $icon) -and -not (Test-Path (Join-Path $proxyDir 'server-icon.png'))) {
+        Copy-Item $icon (Join-Path $proxyDir 'server-icon.png')
+    }
     Copy-Template (Join-Path $Templates 'shared\luckperms.yml') (Join-Path $proxyDir 'plugins\luckperms\config.yml') ($dbReplace + @{ '__SERVER__' = 'proxy' })
     Copy-Template (Join-Path $Templates 'proxy\tab\config.yml') (Join-Path $proxyDir 'plugins\tab\config.yml')
     Copy-Template (Join-Path $Templates 'proxy\tab\groups.yml') (Join-Path $proxyDir 'plugins\tab\groups.yml')

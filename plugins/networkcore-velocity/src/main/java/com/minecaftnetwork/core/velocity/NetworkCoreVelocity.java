@@ -32,8 +32,8 @@ import java.util.concurrent.TimeUnit;
         id = "networkcore",
         name = "NetworkCore",
         version = "1.0.0",
-        description = "Chat, moderación, antispam, anuncios y protección de staff para Minecaft Network",
-        authors = {"Minecaft Network"},
+        description = "Chat, moderación, antispam, anuncios y protección de staff para Botanica Network",
+        authors = {"Botanica Network"},
         dependencies = {
                 @Dependency(id = "luckperms")
         })

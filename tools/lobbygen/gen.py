@@ -1,5 +1,5 @@
 """
-Genera el mapa del lobby de Minecaft Network: isla flotante tropical con plaza, fuente, salón principal,
+Genera el mapa del lobby de Botánica Network: isla flotante (el jardín) con plaza, fuente, salón principal,
 pabellones de Survival y SkyWars, mercado, árboles, cascadas, islas pequeñas y un parkour sobre el vacío.
 
 Uso:  python tools/lobbygen/gen.py   -> escribe plugins/networklobby/src/main/resources/map/lobby.mcnmap
@@ -19,6 +19,11 @@ GROUND = 100          # bloque del suelo; los jugadores pisan en y=101
 
 FACE = {"north": (0, -1), "south": (0, 1), "east": (1, 0), "west": (-1, 0)}
 OPP = {"north": "south", "south": "north", "east": "west", "west": "east"}
+
+
+def full_of(mat):
+    return {"purpur": "purpur_block", "waxed_oxidized_cut_copper": "waxed_oxidized_cut_copper",
+            "red_nether_brick": "red_nether_bricks"}.get(mat, mat + "_planks")
 
 
 def leaves(kind="oak"):
@@ -300,14 +305,14 @@ def main_hall():
             W.set(x, GROUND + 2, z, "barrel[facing=up]")
     W.fill(-4, GROUND + 2, z1 + 1, 4, GROUND + 4, z1 + 1, "bookshelf")
     # tejado principal y tejado del porche
-    gable_roof_x(x1, x2, z1, z2, GROUND + 9, "red_nether_brick", "red_nether_bricks", "spruce")
+    gable_roof_x(x1, x2, z1, z2, GROUND + 9, "dark_oak", "dark_oak_planks", "spruce")
     px1, px2 = -5, 5
     for (px, pz) in ((px1, z2 + 4), (px2, z2 + 4)):
         W.fill(px, GROUND + 1, pz, px, GROUND + 7, pz, "stripped_spruce_log[axis=y]")
     W.fill(px1, GROUND + 1, z2 + 1, px2, GROUND + 1, z2 + 4, "stone_bricks")
     for o in range(px1, px2 + 1):
         W.set(o, GROUND + 1, z2 + 5, stairs("stone_brick", "north"))
-    gable_roof_z(px1, px2, z2 - 2, z2 + 4, GROUND + 8, "red_nether_brick", "red_nether_bricks", "spruce")
+    gable_roof_z(px1, px2, z2 - 2, z2 + 4, GROUND + 8, "dark_oak", "dark_oak_planks", "spruce")
     W.set(px1, GROUND + 7, z2 + 4, "lantern[hanging=false]")
     W.set(0, GROUND + 7, z2 + 3, "lantern[hanging=true]")
     W.set(0, GROUND + 8, z2 + 3, "iron_chain[axis=y]")
@@ -348,7 +353,7 @@ def tower(cx, cz, r, top):
             for z in range(cz - r - 2, cz + r + 3):
                 d = math.hypot(x - cx, z - cz)
                 if rr - 1 < d <= rr:
-                    W.set(x, top + 1 + k, z, "red_nether_bricks" if k % 2 == 0 else "nether_bricks")
+                    W.set(x, top + 1 + k, z, "purpur_block" if k % 2 == 0 else "purple_terracotta")
     W.set(cx, top - 1, cz, "lantern[hanging=true]")
 
 
@@ -399,7 +404,7 @@ def survival_pavilion():
 def skywars_pavilion():
     cx, cz = -40, 0
     pavilion(cx, cz, "east", ("smooth_quartz", "quartz_bricks", "quartz"),
-             "quartz_pillar[axis=y]", "dark_prismarine", "dark_prismarine", "sea_lantern")
+             "quartz_pillar[axis=y]", "waxed_oxidized_cut_copper", "waxed_oxidized_cut_copper", "sea_lantern")
     # islas en miniatura flotando dentro y alrededor
     for (ix, iy, iz, r) in ((cx - 3, GROUND + 3, cz - 3, 1), (cx - 3, GROUND + 4, cz + 3, 1)):
         mini_island(ix, iy, iz, r, deco=False)
@@ -418,7 +423,7 @@ def mini_island(cx, cy, cz, r, deco=True):
             for y in range(cy - depth, cy + 1):
                 W.set(x, y, z, "grass_block" if y == cy else ("dirt" if y >= cy - 1 else "stone"))
     if deco and r >= 4:
-        palm(cx, cy + 1, cz, rnd.randint(6, 8))
+        apple_tree(cx, cy + 1, cz, small=True)
         for _ in range(r * 2):
             x, z = cx + rnd.randint(-r + 1, r - 1), cz + rnd.randint(-r + 1, r - 1)
             if W.get(x, cy, z) == "minecraft:grass_block" and W.is_air(x, cy + 1, z):
@@ -436,28 +441,20 @@ def plaza():
             ang = (math.degrees(math.atan2(z, x)) + 360) % 360
             if d > 15.5:
                 b = pick([("stone_bricks", 4), ("mossy_stone_bricks", 2), ("cracked_stone_bricks", 1)])
-            elif abs(((ang + 11.25) % 45) - 11.25) < 4.5 and d > 7:
-                b = "orange_terracotta" if int(d) % 2 else "white_terracotta"
-            elif int(d) % 4 == 0:
-                b = "cut_sandstone"
+            elif d > 13.5:
+                b = pick([("smooth_sandstone", 5), ("cut_sandstone", 2), ("white_terracotta", 1)])   # Cream Nostalgia
             else:
-                b = pick([("smooth_sandstone", 6), ("sandstone", 2), ("chiseled_sandstone", 1)])
+                b = "grass_block"
             W.set(x, GROUND, z, b)
             for y in range(GROUND + 1, GROUND + 12):
                 W.set(x, y, z, "air")
-    fountain()
+    playground()
     # faroles alrededor
     for k in range(8):
         a = math.radians(22.5 + 45 * k)
         lantern_post(round(15 * math.cos(a)), round(15 * math.sin(a)), h=3)
-    # bancos mirando a la fuente
-    for k in range(8):
-        a = math.radians(22.5 + 45 * k)
-        bx, bz = round(10 * math.cos(a)), round(10 * math.sin(a))
-        facing = ("east" if bx > 0 else "west") if abs(bx) > abs(bz) else ("south" if bz > 0 else "north")
-        W.set(bx, GROUND + 1, bz, stairs("spruce", facing))
-    # jardineras
-    for (x, z) in ((7, 7), (-7, 7), (7, -7), (-7, -7)):
+    # jardineras con flores y girasoles (el sol nostálgico)
+    for (x, z) in ((12, 9), (-12, 9), (12, -9), (-12, -9)):
         W.fill(x - 1, GROUND, z - 1, x + 1, GROUND, z + 1, "moss_block")
         W.set(x, GROUND + 1, z, "flowering_azalea")
         for (ox, oz) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
@@ -525,9 +522,9 @@ def cottage(cx, cz, facing, roof):
     c = cx if along_x else cz
     timber_walls(x1, x2, z1, z2, GROUND + 2, GROUND + 6, door=(facing, c, 1, 3))
     if along_x:
-        gable_roof_x(x1, x2, z1, z2, GROUND + 7, roof, roof + "s" if roof.endswith("brick") else roof + "_planks", "spruce")
+        gable_roof_x(x1, x2, z1, z2, GROUND + 7, roof, full_of(roof), "spruce")
     else:
-        gable_roof_z(x1, x2, z1, z2, GROUND + 7, roof, roof + "s" if roof.endswith("brick") else roof + "_planks", "spruce")
+        gable_roof_z(x1, x2, z1, z2, GROUND + 7, roof, full_of(roof), "spruce")
     dx, dz = FACE[facing]
     door_x = cx + dx * (hw + 1) if not along_x else cx
     door_z = cz + dz * (hd + 1) if along_x else cz
@@ -606,6 +603,148 @@ def big_tree(x, y, z):
                         W.set(xx, yy, zz, b, only_air=True)
 
 
+def canopy(cx, cy, cz, r, mix, apples=0.0):
+    for xx in range(int(cx - r - 1), int(cx + r + 2)):
+        for yy in range(int(cy - r * 0.8 - 1), int(cy + r * 0.9 + 2)):
+            for zz in range(int(cz - r - 1), int(cz + r + 2)):
+                d = math.sqrt((xx + 0.5 - cx) ** 2 + ((yy + 0.5 - cy) / 0.8) ** 2 + (zz + 0.5 - cz) ** 2)
+                lim = r * (0.85 + 0.25 * noise2(xx * 3 + yy, zz * 3, 2, 13))
+                if d <= lim:
+                    outer = d > lim - 1.2
+                    if apples and outer and rnd.random() < apples:
+                        W.set(xx, yy, zz, "red_concrete", only_air=True)   # manzanas
+                    else:
+                        W.set(xx, yy, zz, pick(mix), only_air=True)
+
+
+def apple_tree(x, y, z, small=False):
+    """Manzano: tronco corto y torcido, copa redonda con manzanas rojas."""
+    h = rnd.randint(3, 4) if small else rnd.randint(4, 6)
+    cx, cz = x, z
+    for i in range(h):
+        W.set(cx, y + i, cz, "oak_log[axis=y]")
+        if i == h - 2 and not small:
+            dx, dz = rnd.choice(list(FACE.values()))
+            W.set(cx + dx, y + i, cz + dz, f"oak_log[axis={'x' if dx else 'z'}]")
+    r = 2.6 if small else rnd.uniform(3.4, 4.3)
+    mix = [(leaves("oak"), 6), (leaves("azalea"), 2), (leaves("flowering_azalea"), 1)]
+    canopy(cx + 0.5, y + h + 0.5, cz + 0.5, r, mix, apples=0.12)
+    for _ in range(rnd.randint(0, 3)):
+        ax, az = x + rnd.randint(-3, 3), z + rnd.randint(-3, 3)
+        if W.is_air(ax, y, az) and not W.is_air(ax, y - 1, az):
+            W.set(ax, y, az, "red_carpet")    # manzanas caídas
+
+
+def birch(x, y, z):
+    h = rnd.randint(6, 8)
+    W.column(x, z, y, y + h - 1, "birch_log[axis=y]")
+    canopy(x + 0.5, y + h, z + 0.5, rnd.uniform(2.4, 3.0), [(leaves("birch"), 5), (leaves("oak"), 1)])
+
+
+def playground():
+    """El parque de la portada: estructura de madera, tobogán amarillo, tobogán morado, columpios y arenero."""
+    # arenero / suelo del parque
+    for x in range(-11, 12):
+        for z in range(-9, 10):
+            if (x / 11.5) ** 2 + (z / 9.5) ** 2 <= 1:
+                W.set(x, GROUND, z, "sand" if noise2(x, z, 3, 51) > 0.25 else "suspicious_sand" if False else "sand")
+    # torre central de madera (Wood Deep) con plataforma a 4 bloques
+    P = GROUND + 4
+    for (px, pz) in ((-3, -3), (3, -3), (-3, 3), (3, 3)):
+        W.fill(px, GROUND + 1, pz, px, P + 4, pz, "stripped_dark_oak_log[axis=y]")
+    W.fill(-3, P, -3, 3, P, 3, "dark_oak_planks")
+    # barandas
+    for x in range(-3, 4):
+        for z in (-3, 3):
+            if abs(x) < 3:
+                W.set(x, P + 1, z, "dark_oak_fence[east=true,west=true]")
+    for z in range(-2, 3):
+        for x in (-3, 3):
+            W.set(x, P + 1, z, "dark_oak_fence[north=true,south=true]")
+    # techo de cuatro aguas de madera clara con remate amarillo (Yellow Slide)
+    hip_roof(-2, 2, -2, 2, P + 5, "spruce", "spruce_planks", "yellow_concrete")
+    W.set(0, P + 4, 0, "lantern[hanging=true]")
+    # escalera de mano por el sur (lado del spawn)
+    W.set(0, P, 3, "air")
+    W.set(0, P + 1, 3, "air")
+    for y in range(GROUND + 1, P + 1):
+        W.set(0, y, 4, "ladder[facing=south]")
+    W.set(0, GROUND, 4, "dark_oak_planks")
+    W.fill(0, GROUND + 1, 3, 0, P, 3, "dark_oak_planks")
+    # tobogán amarillo hacia el este (bajada de 4 en 4 bloques + salida plana)
+    W.set(3, P + 1, 0, "air")
+    for i in range(5):
+        y = P - i
+        for zz in (-1, 0, 1):
+            W.set(4 + i, y, zz, "yellow_concrete" if zz == 0 else "yellow_terracotta")
+        W.set(4 + i, y + 1, -1, "yellow_concrete")
+        W.set(4 + i, y + 1, 1, "yellow_concrete")
+        if i < 4:
+            W.fill(4 + i, GROUND + 1, 1, 4 + i, y - 1, 1, "air")
+    W.set(9, GROUND + 1, 0, "yellow_concrete")
+    # tobogán morado hacia el oeste (en espiral simple)
+    W.set(-3, P + 1, 0, "air")
+    path_pts = [(-4, 0), (-5, 0), (-6, -1), (-6, -2), (-5, -3), (-4, -4)]
+    for i, (sx, sz) in enumerate(path_pts):
+        y = P - min(i, 4)
+        W.set(sx, y, sz, "purple_concrete")
+        for (ox, oz) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            if (sx + ox, sz + oz) not in path_pts and not (abs(sx + ox) <= 3 and abs(sz + oz) <= 3):
+                W.set(sx + ox, y + 1, sz + oz, "purple_terracotta", only_air=True)
+    # columpios al noreste: marco de madera, cadenas y asientos
+    sx, sz = 6, -8
+    W.fill(sx - 3, GROUND + 1, sz, sx - 3, GROUND + 5, sz, "stripped_dark_oak_log[axis=y]")
+    W.fill(sx + 3, GROUND + 1, sz, sx + 3, GROUND + 5, sz, "stripped_dark_oak_log[axis=y]")
+    W.fill(sx - 3, GROUND + 6, sz, sx + 3, GROUND + 6, sz, "stripped_dark_oak_log[axis=x]")
+    for seat in (sx - 1, sx + 1):
+        W.fill(seat, GROUND + 3, sz, seat, GROUND + 5, sz, "iron_chain[axis=y]")
+        W.set(seat, GROUND + 2, sz, "purple_wool" if seat < sx else "yellow_wool")
+    # sube y baja (balancín) al suroeste
+    W.fill(-8, GROUND + 1, 6, -4, GROUND + 1, 6, "dark_oak_slab[type=bottom]")
+    W.set(-6, GROUND + 1, 6, "dark_oak_fence")
+    W.set(-8, GROUND + 2, 6, "yellow_carpet")
+    W.set(-4, GROUND + 2, 6, "purple_carpet")
+    # banquitos alrededor del arenero
+    for (bx, bz, f) in ((-10, -2, "west"), (-10, 2, "west"), (10, -4, "east"), (10, 4, "east")):
+        W.set(bx, GROUND + 1, bz, stairs("dark_oak", f))
+
+
+FONT = {
+    "B": ["1110", "1001", "1001", "1110", "1001", "1001", "1110"],
+    "O": ["0110", "1001", "1001", "1001", "1001", "1001", "0110"],
+    "T": ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
+    "A": ["0110", "1001", "1001", "1111", "1001", "1001", "1001"],
+    "N": ["1001", "1101", "1101", "1011", "1011", "1001", "1001"],
+    "I": ["111", "010", "010", "010", "010", "010", "111"],
+    "C": ["0111", "1000", "1000", "1000", "1000", "1000", "0111"],
+}
+
+
+def sign(text, cz, base_y, colors, scale=2):
+    """Letras gigantes de bloques (como un cartel en la colina), vistas desde el spawn."""
+    widths = [len(FONT[c][0]) for c in text]
+    total = sum(w + 1 for w in widths) - 1
+    x = -(total * scale) // 2
+    for i, c in enumerate(text):
+        rows = FONT[c]
+        color = colors[i % len(colors)]
+        for r, row in enumerate(rows):
+            for col, bit in enumerate(row):
+                if bit == "1":
+                    for sx_ in range(scale):
+                        for sy_ in range(scale):
+                            W.set(x + col * scale + sx_, base_y + (6 - r) * scale + sy_, cz, color)
+                            W.set(x + col * scale + sx_, base_y + (6 - r) * scale + sy_, cz - 1, "dark_oak_planks")
+        # patas de madera hasta el suelo (solo si hay suelo debajo)
+        for lx in (x + scale, x + (len(rows[0]) - 1) * scale):
+            y = base_y - 1
+            while y > GROUND - 5 and W.is_air(lx, y, cz - 1):
+                y -= 1
+            if y > GROUND - 5:
+                W.fill(lx, y + 1, cz - 1, lx, base_y - 1, cz - 1, "dark_oak_fence")
+        x += (len(rows[0]) + 1) * scale
+
+
 def rock(x, y, z, r):
     for xx in range(x - r, x + r + 1):
         for yy in range(y - 1, y + r):
@@ -627,6 +766,9 @@ def decorate(tops):
         elif r < 0.30:
             W.set(x, top + 1, z, pick([("poppy", 1), ("dandelion", 1), ("azure_bluet", 1), ("oxeye_daisy", 1),
                                        ("cornflower", 1), ("allium", 1), ("lily_of_the_valley", 1)]))
+        elif r < 0.305:
+            W.set(x, top + 1, z, "sunflower[half=lower]")
+            W.set(x, top + 2, z, "sunflower[half=upper]")
         elif r < 0.31:
             W.set(x, top + 1, z, "tall_grass[half=lower]")
             W.set(x, top + 2, z, "tall_grass[half=upper]")
@@ -696,8 +838,7 @@ def parkour():
     for (ox, oz) in ((-2, -2), (2, -2)):
         lantern_post(sx + ox, sz + oz, h=2)
     start = [sx, GROUND + 1, sz, 0]
-    colors = ["white_concrete", "light_blue_concrete", "lime_concrete", "yellow_concrete", "orange_concrete",
-              "pink_concrete", "cyan_concrete", "magenta_concrete"]
+    colors = ["yellow_concrete", "purple_concrete", "light_blue_concrete", "green_concrete", "white_concrete"]
     segments = [
         [(0, 0, 3), (0, 1, 3), (1, 0, 3), (0, 1, 3), (-1, 0, 3)],
         [(3, 0, 1), (3, 1, 0), (3, 0, -1), (2, 1, 2), (3, 0, 0)],
@@ -744,9 +885,9 @@ def main():
     FLAT.append((-49, -9, -31, 9))
     for (x1, z1) in ((19, 19), (-19, 19), (19, -19), (-19, -19)):
         FLAT.append((x1 - 4, z1 - 4, x1 + 4, z1 + 4))
-    COTTAGES = [(-12, -27, "east", "red_nether_brick"), (12, -27, "west", "mangrove"),
-                (27, -11, "south", "acacia"), (27, 11, "north", "red_nether_brick"),
-                (-27, -11, "south", "mangrove"), (-27, 11, "north", "acacia")]
+    COTTAGES = [(-12, -27, "east", "purpur"), (12, -27, "west", "dark_oak"),
+                (27, -11, "south", "acacia"), (27, 11, "north", "purpur"),
+                (-27, -11, "south", "dark_oak"), (-27, 11, "north", "acacia")]
     for (cx, cz, f, _) in COTTAGES:
         FLAT.append((cx - 6, cz - 6, cx + 6, cz + 6))
     tops = build_island()
@@ -760,8 +901,8 @@ def main():
     sky = skywars_pavilion()
     for (cx, cz, f, roof) in COTTAGES:
         cottage(cx, cz, f, roof)
-    market_stall(20, 20, "north", "red_wool")
-    market_stall(-20, 20, "north", "yellow_wool")
+    market_stall(20, 20, "north", "yellow_wool")
+    market_stall(-20, 20, "north", "purple_wool")
     market_stall(20, -20, "south", "lime_wool")
     market_stall(-20, -20, "south", "light_blue_wool")
     # launch pads hacia los pabellones
@@ -776,7 +917,7 @@ def main():
             x, z = round(hx + d * math.cos(a)), round(hz + d * math.sin(a))
             top = tops.get((x, z))
             if top and W.get(x, top, z) == "minecraft:grass_block":
-                palm(x, top + 1, z, rnd.randint(8, 12))
+                apple_tree(x, top + 1, z)
     placed = 0
     attempts = 0
     TREES = []
@@ -795,10 +936,13 @@ def main():
         if any(abs(x - px) + abs(z - pz) < 7 for (px, pz) in TREES):
             continue
         TREES.append((x, z))
-        if rnd.random() < 0.6:
-            palm(x, top + 1, z, rnd.randint(7, 11))
-        else:
+        r = rnd.random()
+        if r < 0.5:
+            apple_tree(x, top + 1, z)
+        elif r < 0.75:
             big_tree(x, top + 1, z)
+        else:
+            birch(x, top + 1, z)
         placed += 1
     for _ in range(26):
         a = rnd.uniform(0, math.tau)
@@ -815,9 +959,11 @@ def main():
     waterfall(math.radians(320), tops)
     for (ix, iy, iz, r) in ((64, 104, -42, 6), (-63, 96, -40, 5), (-62, 110, 38, 6), (66, 94, 30, 5)):
         mini_island(ix, iy, iz, r)
+    sign("BOTANICA", -58, GROUND + 21,
+         ["light_blue_concrete", "green_concrete", "yellow_concrete", "purple_concrete"])
     start, cps, end, board = parkour()
     W.markers = {
-        "spawn": [0.5, GROUND + 1, 11.5, 180],
+        "spawn": [0.5, GROUND + 1, 15.5, 180],
         "npcs": [
             {"mode": "survival", "pos": [surv[0], surv[1], surv[2], surv[3]]},
             {"mode": "skywars", "pos": [sky[0], sky[1], sky[2], sky[3]]},

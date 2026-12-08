@@ -22,10 +22,10 @@ public final class CoreConfig {
     public Map<String, String> messages = new LinkedHashMap<>();
 
     public static final class Network {
-        public String name = "MINECAFT NETWORK";
-        public String ip = "play.minecaftnetwork.com";
-        public String discord = "discord.gg/minecaftnetwork";
-        public String website = "minecaftnetwork.com";
+        public String name = "BOTÁNICA NETWORK";
+        public String ip = "play.botanicanetwork.com";
+        public String discord = "discord.gg/botanica";
+        public String website = "botanicanetwork.com";
         /** Nombre bonito de cada servidor de Velocity. */
         public Map<String, String> serverNames = new LinkedHashMap<>(Map.of(
                 "lobby", "Lobby", "survival", "Survival", "skywars", "SkyWars"));
@@ -54,7 +54,7 @@ public final class CoreConfig {
         public double capsMaxRatio = 0.7;
         public int maxRepeatedChars = 4;
         public boolean blockLinks = true;
-        public List<String> allowedDomains = new ArrayList<>(List.of("minecaftnetwork.com", "discord.gg", "youtube.com", "youtu.be"));
+        public List<String> allowedDomains = new ArrayList<>(List.of("botanicanetwork.com", "discord.gg", "youtube.com", "youtu.be"));
         public List<String> blockedWords = new ArrayList<>();
     }
 
@@ -66,23 +66,25 @@ public final class CoreConfig {
 
     public static final class JoinQuit {
         public boolean enabled = true;
-        public String join = "<dark_gray>[<green>+</green>]</dark_gray> <prefix><name>";
-        public String quit = "<dark_gray>[<red>-</red>]</dark_gray> <prefix><name>";
+        public String join = "<dark_gray>[<color:#4A8B5C>❀</color>]</dark_gray> <prefix><name> <gray>llegó al jardín";
+        public String quit = "<dark_gray>[<color:#7B5EA7>❀</color>]</dark_gray> <prefix><name> <gray>se fue de vez en cuando";
         public List<String> welcome = new ArrayList<>(List.of(
                 "",
-                "<gradient:#3fa9f5:#7ee081><bold>  MINECAFT NETWORK</bold></gradient>",
-                "<gray>  ¡Bienvenido, <white><name></white>!",
-                "<gray>  Discord: <aqua><discord></aqua>  <dark_gray>|</dark_gray>  Web: <aqua><website></aqua>",
+                "<bold><color:#7EB8D4>  BOTÁNICA</color></bold> <color:#F5F0E6>NETWORK</color>",
+                "<color:#F5F0E6>  Bienvenido al jardín, <color:#F4C430><name></color>.",
+                "<gray><italic>  Botánica Network — donde la infancia nunca se fue del todo.</italic>",
+                "<gray>  Discord: <color:#7B5EA7><discord></color>  <dark_gray>|</dark_gray>  Web: <color:#7EB8D4><website></color>",
                 ""));
     }
 
     public static final class Announcements {
         public boolean enabled = true;
         public int intervalSeconds = 300;
-        public String prefix = "<dark_gray>[<gold>✦</gold>]</dark_gray> ";
+        public String prefix = "<dark_gray>[<color:#F4C430>☀</color>]</dark_gray> ";
         public List<String> messages = new ArrayList<>(List.of(
-                "<gray>Únete a nuestro Discord: <aqua><discord></aqua>",
-                "<gray>Visita nuestra web: <aqua><website></aqua>",
+                "<color:#F5F0E6><italic>Crece, cae, vuelve a subir.</italic> <gray>Prueba el parkour del lobby.",
+                "<gray>De vez en cuando aparece alguien que se queda. Únete al Discord: <color:#7B5EA7><discord></color>",
+                "<gray>Visita nuestra web: <color:#7EB8D4><website></color>",
                 "<gray>Usa <yellow>/local</yellow> para hablar solo en tu servidor y <yellow>/global</yellow> para toda la network.",
                 "<gray>¿Problemas con un jugador? Avisa al staff en el chat o en Discord."));
     }

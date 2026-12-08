@@ -9,7 +9,7 @@ public final class Messages {
     public static final Map<String, String> DEFAULTS = new LinkedHashMap<>();
 
     static {
-        put("prefix", "<dark_gray>[<gradient:#3fa9f5:#7ee081>MCN</gradient>]</dark_gray> ");
+        put("prefix", "<dark_gray>[<color:#4A8B5C>❀</color> <color:#7EB8D4>Botánica</color>]</dark_gray> ");
         put("no-permission", "<red>No tienes permiso para hacer eso.");
         put("player-only", "<red>Este comando solo lo pueden usar jugadores.");
         put("player-not-found", "<red>El jugador <white><target></white> no está conectado.");
