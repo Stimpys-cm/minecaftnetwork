@@ -54,7 +54,8 @@
   .results .r { border-top: 1px solid var(--line); padding: 8px 0; }
   .results .r:first-child { border-top: 0; }
   .results ul { margin: 6px 0 0; padding-left: 18px; }
-  .ok { color: var(--grass); } .bad { color: var(--red); }
+  .ok { color: #6fcf8a; } .bad { color: var(--red); } span.warn, li.warn { color: var(--yellow); }
+  a { color: var(--sky); } #audit ul { margin: 8px 0; padding-left: 18px; }
 </style>
 </head>
 <body>
@@ -88,7 +89,7 @@
         </div>
       </div>
       <div class="group"><b>Bot</b>
-        <div class="row"><button data-a="bot-test">Probar todo el lobby</button></div>
+        <div class="row"><button data-a="bot-test">Probar todo el lobby</button><button data-a="audit">Auditar la network</button></div>
       </div>
       <div class="group"><b>Mantenimiento</b>
         <div class="row">
@@ -96,6 +97,10 @@
           <button data-a="backup">Copia de seguridad</button>
         </div>
       </div>
+    </section>
+    <section>
+      <h2>Auditoría · último informe</h2>
+      <div id="audit" class="note">Sin auditorías todavía. Pulsa "Auditar la network" (mejor con todo encendido).</div>
     </section>
     <section>
       <h2>Bot · últimos resultados</h2>
@@ -175,6 +180,22 @@ async function refreshBot () {
   } catch {}
 }
 
+const sevCls = { 'CRÍTICO': 'bad', ALTO: 'bad', MEDIO: 'warn', BAJO: 'note', MEJORA: 'ok' }
+async function refreshAudit () {
+  try {
+    const j = await api('/api/audit')
+    const r = j.report
+    if (!r) { if (j.running) $('#audit').textContent = 'Auditoría en curso…'; return }
+    const when = new Date(r.started).toLocaleString()
+    $('#audit').innerHTML = `${j.running ? '<b>Auditoría en curso…</b><br>' : ''}<b class="${r.overall === 'ESTABLE' ? 'ok' : 'bad'}">${esc(r.overall)}</b> · ${esc(when)}${r.live ? '' : ' · <span class="note">sin consolas</span>'}<br>
+      ${Object.entries(r.count).map(([k, v]) => `<span class="${sevCls[k]}">${k} ${v}</span>`).join(' · ')}<br>
+      Pruebas: ${r.tcount.aprobado} ✔ · ${r.tcount.fallido} ✘ · ${r.tcount['no verificable']} sin verificar
+      ${r.diff ? `<br><span class="note">Desde la anterior: ${r.diff.nuevos.length} nuevos, ${r.diff.resueltos.length} resueltos</span>` : ''}
+      <ul>${r.findings.slice(0, 8).map((f) => `<li class="${sevCls[f.sev]}" title="${esc(f.detail || '')}">[${f.sev}] ${esc(f.title)}</li>`).join('')}</ul>
+      <a href="/api/audit/report?k=${K}" target="_blank">Abrir informe completo</a>`
+  } catch {}
+}
+
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('button')
   if (!b) return
@@ -186,6 +207,7 @@ document.addEventListener('click', async (e) => {
       await api('/api/action', { action: b.dataset.a }); toast('Enviado: ' + b.textContent)
       if (['setup', 'backup'].includes(b.dataset.a)) { current = 'tarea'; renderServices(); await loadLog('tarea') }
       if (b.dataset.a === 'bot-test') setTimeout(refreshBot, 2000)
+      if (b.dataset.a === 'audit') { $('#audit').textContent = 'Auditoría en curso…'; current = 'tarea'; renderServices(); await loadLog('tarea') }
       return
     }
   } catch (err) { toast(err.message) }
@@ -206,10 +228,12 @@ ev.onmessage = (m) => {
     (logs[d.id] = logs[d.id] || []).push(d)
     if (logs[d.id].length > 1500) logs[d.id].shift()
     if (d.id === current) renderConsole()
+  } else if (d.type === 'audit') { refreshAudit()
   } else if (d.type === 'state') { const s = svcs.find((x) => x.id === d.id); if (s) { s.state = d.state; renderServices() } }
 }
 refresh().then(() => loadLog(current))
 refreshBot()
+refreshAudit()
 setInterval(refresh, 5000)
 setInterval(refreshBot, 7000)
 </script>

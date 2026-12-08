@@ -249,3 +249,7 @@ El bot es Java (Mineflayer): **no prueba Bedrock**. Lo de Bedrock se sigue proba
 - Al cerrar la ventana del panel se apagan los servidores que encendió (manda `stop`/`end` para guardar los mundos).
 
 `start-all.bat` sigue funcionando igual si prefieres las ventanas separadas (no uses los dos a la vez).
+
+## Auditoría (BotanicaBot, solo lectura)
+
+Botón **Auditar la network** en el panel, o `runtime\node\node.exe tools\audit\audit.js`. Revisa servicios, logs, plugins, seguridad, permisos y rendimiento sin cambiar nada, y deja el informe en `runtime\audit\latest.md` con historial en `runtime\audit\reports\`. Diseño y estado: [docs/botanicabot-asistente.md](docs/botanicabot-asistente.md).

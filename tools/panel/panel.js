@@ -273,6 +273,46 @@ function botResults () {
   }).filter(Boolean)
 }
 
+// ------------------------------------------------------------------ auditoría (BotanicaBot, nivel 1: solo lectura)
+
+const audit = require(path.join(ROOT, 'tools', 'audit', 'audit.js'))
+let auditing = false
+// Comandos de consola que la auditoría puede usar: solo lectura. Cualquier otro se rechaza.
+const AUDIT_COMMANDS = new Set(['tps', 'mspt', 'list', 'plugins', 'version'])
+const auditLive = {
+  managed: (id) => !!(services[id] && services[id].proc),
+  async send (id, cmd, waitMs) {
+    if (!AUDIT_COMMANDS.has(cmd)) throw new Error(`comando no permitido para la auditoría: ${cmd}`)
+    const s = services[id]
+    const t = Date.now()
+    send(id, cmd)
+    await sleep(waitMs || 1500)
+    return s.log.filter((l) => l.t >= t && !l.line.startsWith('> ')).map((l) => l.line)
+  },
+  procMem (id) {
+    const s = services[id]
+    if (!IS_WIN || !s || !s.proc) return Promise.resolve(null)
+    return new Promise((resolve) => {
+      exec(`tasklist /FI "PID eq ${s.proc.pid}" /FO CSV /NH`, { windowsHide: true }, (err, out) => {
+        const m = !err && String(out).match(/"([\d.,\s]+) K"/)
+        resolve(m ? Number(m[1].replace(/[^\d]/g, '')) * 1024 : null)
+      })
+    })
+  }
+}
+async function runAudit () {
+  if (auditing) throw new Error('ya hay una auditoría en curso')
+  auditing = true
+  push(services.tarea, '[panel] Auditoría (solo lectura) en curso...')
+  try {
+    const r = await audit.runAudit({ root: ROOT, live: auditLive })
+    const { id } = audit.save(ROOT, r)
+    push(services.tarea, `[panel] Auditoría ${id}: ${r.overall}. CRÍTICO ${r.count['CRÍTICO']}, ALTO ${r.count.ALTO}, MEDIO ${r.count.MEDIO}, BAJO ${r.count.BAJO}. ` +
+      `Pruebas: ${r.tcount.aprobado} aprobadas, ${r.tcount.fallido} fallidas, ${r.tcount['no verificable']} no verificables. Informe: runtime/audit/reports/${id}.md`)
+    broadcast({ type: 'audit' })
+  } finally { auditing = false }
+}
+
 // ------------------------------------------------------------------ acciones rápidas
 
 const ACTIONS = {
@@ -285,6 +325,7 @@ const ACTIONS = {
   'ranks': () => send('proxy', 'networkcore setupranks'),
   'bot-perms': () => send('proxy', `lpv user ${(CONFIG.bot && CONFIG.bot.username) || 'BotanicaBot'} parent set bot`),
   'bot-test': () => botTask({ action: 'test' }),
+  'audit': () => runAudit(),
   'setup': () => runTask('Instalar / actualizar (setup)', 'setup.ps1'),
   'backup': () => runTask('Copia de seguridad', 'backup.ps1')
 }
@@ -339,6 +380,19 @@ const server = http.createServer(async (req, res) => {
       let st = null
       try { st = JSON.parse(fs.readFileSync(path.join(BOT_DIR, 'status.json'), 'utf8')) } catch {}
       return json(res, 200, { status: st, results: botResults() })
+    }
+    if (req.method === 'GET' && url.pathname === '/api/audit') {
+      let r = null
+      try { r = JSON.parse(fs.readFileSync(path.join(RUNTIME, 'audit', 'latest.json'), 'utf8')) } catch {}
+      if (!r) return json(res, 200, { report: null, running: auditing })
+      return json(res, 200, { running: auditing, report: { started: r.started, overall: r.overall, count: r.count, tcount: r.tcount, live: r.live, diff: r.diff,
+        findings: r.findings.map((f) => ({ sev: f.sev, title: f.title, detail: f.detail, fix: f.fix })) } })
+    }
+    if (req.method === 'GET' && url.pathname === '/api/audit/report') {
+      let md = 'Todavía no hay auditorías.'
+      try { md = fs.readFileSync(path.join(RUNTIME, 'audit', 'latest.md'), 'utf8') } catch {}
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' })
+      return res.end(md)
     }
     if (req.method === 'GET' && url.pathname === '/api/events') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' })
