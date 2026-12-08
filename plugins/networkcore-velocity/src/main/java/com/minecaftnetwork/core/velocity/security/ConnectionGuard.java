@@ -2,7 +2,6 @@ package com.minecaftnetwork.core.velocity.security;
 
 import com.minecaftnetwork.core.velocity.config.ConfigManager;
 import com.minecaftnetwork.core.velocity.config.CoreConfig;
-import com.velocitypowered.api.event.PostOrder;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.PreLoginEvent;
 import com.velocitypowered.api.proxy.Player;
@@ -30,7 +29,7 @@ public final class ConnectionGuard {
         this.configs = configs;
     }
 
-    @Subscribe(order = PostOrder.FIRST)
+    @Subscribe(priority = Short.MAX_VALUE)
     public void onPreLogin(PreLoginEvent event) {
         CoreConfig.ConnectionGuard cfg = configs.get().connectionGuard;
         if (!cfg.enabled) {

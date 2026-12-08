@@ -6,7 +6,6 @@ import com.minecaftnetwork.core.velocity.config.CoreConfig;
 import com.minecaftnetwork.core.velocity.util.Durations;
 import com.minecaftnetwork.core.velocity.util.Ranks;
 import com.velocitypowered.api.event.EventTask;
-import com.velocitypowered.api.event.PostOrder;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.command.CommandExecuteEvent;
 import com.velocitypowered.api.proxy.Player;
@@ -40,7 +39,7 @@ public final class PunishmentGuard {
         this.logger = logger;
     }
 
-    @Subscribe(order = PostOrder.FIRST)
+    @Subscribe(priority = Short.MAX_VALUE)
     public EventTask onCommand(CommandExecuteEvent event) {
         if (!(event.getCommandSource() instanceof Player staff)) {
             return null;

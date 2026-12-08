@@ -1,7 +1,6 @@
 package com.minecaftnetwork.core.velocity.moderation;
 
 import com.minecaftnetwork.core.velocity.config.ConfigManager;
-import com.velocitypowered.api.event.PostOrder;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.command.CommandExecuteEvent;
 import com.velocitypowered.api.proxy.Player;
@@ -38,7 +37,7 @@ public final class StaffLogger {
         this.logger = logger;
     }
 
-    @Subscribe(order = PostOrder.LAST)
+    @Subscribe(priority = Short.MIN_VALUE)
     public void onCommand(CommandExecuteEvent event) {
         if (!configs.get().moderation.logStaffCommands) {
             return;

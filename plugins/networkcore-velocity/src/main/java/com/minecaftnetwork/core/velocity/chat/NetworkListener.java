@@ -2,7 +2,6 @@ package com.minecaftnetwork.core.velocity.chat;
 
 import com.minecaftnetwork.core.velocity.config.ConfigManager;
 import com.minecaftnetwork.core.velocity.config.CoreConfig;
-import com.velocitypowered.api.event.PostOrder;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.DisconnectEvent;
 import com.velocitypowered.api.event.connection.PluginMessageEvent;
@@ -70,7 +69,7 @@ public final class NetworkListener {
 
     // ------------------------------------------------------------------ entrar / salir
 
-    @Subscribe(order = PostOrder.LAST)
+    @Subscribe(priority = Short.MIN_VALUE)
     public void onServerConnected(ServerPostConnectEvent event) {
         if (event.getPreviousServer() != null) {
             return; // Solo la primera conexión: cambiar de servidor no es "entrar a la network".

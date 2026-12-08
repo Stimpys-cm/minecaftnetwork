@@ -42,7 +42,7 @@ public final class MessageCommands {
     }
 
     private final class Msg extends BaseCommand {
-        Msg() { super(proxy); }
+        Msg() { super(MessageCommands.this.proxy); }
 
         @Override
         public void execute(Invocation inv) {
@@ -65,7 +65,7 @@ public final class MessageCommands {
     }
 
     private final class Reply extends BaseCommand {
-        Reply() { super(proxy); }
+        Reply() { super(MessageCommands.this.proxy); }
 
         @Override
         public void execute(Invocation inv) {
@@ -92,7 +92,7 @@ public final class MessageCommands {
     }
 
     private final class Ignore extends BaseCommand {
-        Ignore() { super(proxy); }
+        Ignore() { super(MessageCommands.this.proxy); }
 
         @Override
         public void execute(Invocation inv) {
