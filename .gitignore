@@ -11,3 +11,4 @@ plugins/*/build/
 backups/
 __pycache__/
 tools/bot/node_modules/
+tools/ai/node_modules/

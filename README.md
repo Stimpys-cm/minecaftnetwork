@@ -253,3 +253,7 @@ El bot es Java (Mineflayer): **no prueba Bedrock**. Lo de Bedrock se sigue proba
 ## Auditoría (BotanicaBot, solo lectura)
 
 Botón **Auditar la network** en el panel, o `runtime\node\node.exe tools\audit\audit.js`. Revisa servicios, logs, plugins, seguridad, permisos y rendimiento sin cambiar nada, y deja el informe en `runtime\audit\latest.md` con historial en `runtime\audit\reports\`. Diseño y estado: [docs/botanicabot-asistente.md](docs/botanicabot-asistente.md).
+
+## BotanicaBot IA
+
+Sección **BotanicaBot IA** del panel: chat con un asistente (API de Claude) que lee estado, logs, auditorías y archivos, prueba con el bot y **propone** cambios que tú apruebas, con copia y botón Deshacer. Necesita una clave de console.anthropic.com. El gasto diario está limitado en `network.config.json` → `ai.dailyBudgetUSD`. Detalles: [docs/botanicabot-asistente.md](docs/botanicabot-asistente.md).

@@ -306,17 +306,18 @@ function Install-Node {
         Set-Content $marker $entry.version
     }
     Write-Ok "Node.js $($entry.version) (runtime\node)"
-    $botDir = Join-Path $Root 'tools\bot'
-    Push-Location $botDir
-    try {
-        $env:Path = "$nodeDir;$env:Path"
-        $ErrorActionPreference = 'Continue'
-        & (Join-Path $nodeDir 'npm.cmd') ci --no-audit --no-fund --loglevel=error
-        $code = $LASTEXITCODE
-        $ErrorActionPreference = 'Stop'
-        if ($code -ne 0) { throw 'npm ci falló en tools\bot.' }
-    } finally { Pop-Location }
-    Write-Ok 'Dependencias del bot instaladas (versiones fijadas en package-lock.json)'
+    $env:Path = "$nodeDir;$env:Path"
+    foreach ($sub in @('tools\bot', 'tools\ai')) {
+        Push-Location (Join-Path $Root $sub)
+        try {
+            $ErrorActionPreference = 'Continue'
+            & (Join-Path $nodeDir 'npm.cmd') ci --no-audit --no-fund --loglevel=error
+            $code = $LASTEXITCODE
+            $ErrorActionPreference = 'Stop'
+            if ($code -ne 0) { throw "npm ci falló en $sub." }
+        } finally { Pop-Location }
+    }
+    Write-Ok 'Dependencias del bot y de la IA instaladas (versiones fijadas en package-lock.json)'
 }
 
 # ---------- Plugins propios ----------

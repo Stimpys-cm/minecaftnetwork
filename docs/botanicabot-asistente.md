@@ -112,3 +112,46 @@ El informe se guarda en `runtime/audit/reports/<fecha>.md` y `.json`, y se compa
 - Claude no ve tu Windows en tiempo real: trabaja con lo que el panel y el bot dejan en la carpeta.
 - Nada se considera compatible con Bedrock hasta probarlo desde Bedrock.
 - Sin el panel (servidores abiertos con `start-all`), la auditoría no puede leer TPS ni MSPT.
+
+## 5. Fase IA: BotanicaBot con la API de Claude (implementada; probada con una API simulada)
+
+Panel → sección **BotanicaBot IA**. Pegas tu clave de la API una vez y se guarda solo en `runtime\secrets.json`. Después le escribes como en un chat.
+
+**Cómo funciona.** `tools/ai/agent.js` llama a la Messages API con el modelo `claude-opus-5-5` y esfuerzo `medium`. El modelo decide qué herramienta usar, el panel la ejecuta en tu PC y le devuelve el resultado. Se usa la Messages API en lugar de Managed Agents porque las herramientas tienen que correr en tu PC, cada cambio necesita tu botón de aprobación y así no hay cobro extra por tiempo de sesión.
+
+| Herramienta | Nivel | Qué hace |
+|---|---|---|
+| `estado_network`, `leer_log`, `auditoria`, `leer_archivo`, `listar_carpeta` | 1 | Leen el estado de la network. Los secretos se ocultan (`secrets.json`, `forwarding.secret` y las líneas con password, secret, token o key) y no puede salir de la carpeta de la network. |
+| `consola_lectura` | 1 | Solo puede usar `tps`, `mspt`, `list`, `plugins` y `version`. |
+| `bot` | 1 | `test`, `inspect` y `tp`. No modifican el mundo. |
+| `web_search` | 1 | Busca documentación, como máximo 3 búsquedas por pregunta. |
+| `proponer_cambio` | 2 | Puede editar un archivo, mandar un comando de consola, reiniciar un servicio o construir. **No se aplica hasta que pulsas Aprobar.** Antes de aplicar guarda una copia del archivo o de la zona, y después aparece el botón **Deshacer**. El resultado se le pasa a la IA en tu siguiente mensaje para que lo compruebe. |
+| — | 3 | No existe ninguna herramienta para esto. Además, `stop`/`end`/`op`/`deop`/`reload` y los borrados de LuckPerms se rechazan aunque los proponga. Las construcciones grandes (más de 33×33×33) también se rechazan. |
+
+**Control de gasto** (en `network.config.json` → `ai`):
+- `dailyBudgetUSD` (1 dólar al día por defecto). Al llegar al límite deja de llamar a la API. El gasto se calcula con los precios publicados y se ve en el panel.
+- `maxStepsPerQuestion` (12). Corta la pregunta si la IA da demasiadas vueltas.
+- Caché del prompt: las instrucciones y herramientas se cobran a ~10 % desde la segunda llamada.
+- Las salidas de las herramientas se recortan.
+- **Nueva**: empieza de cero. Úsalo al cambiar de tema, porque cada mensaje reenvía la conversación entera.
+- Si quieres gastar menos, cambia `model` a `claude-sonnet-5-5` o `claude-haiku-5-5`. Son más baratos, pero también menos capaces para diagnosticar.
+- Recomendado: pon también un límite de gasto mensual en console.anthropic.com. Es la protección definitiva.
+
+**Pruebas hechas** (con un servidor que imita la API, sin gastar saldo):
+- Llamada con caché, effort, `fallbacks` y herramientas `strict`.
+- Ejecución de varias herramientas en paralelo.
+- Bloqueo de la lectura de `secrets.json`.
+- Rechazo de la propuesta `stop`.
+- Propuesta de edición: aprobar, copia, deshacer.
+- Propuesta de construcción con un bot simulado: guardar zona, construir, deshacer.
+- Rechazo de construcciones demasiado grandes o con nombres de bloque inyectados.
+- Rechazo de rutas fuera de la carpeta.
+- Aviso a la IA de lo que aprobaste.
+- Corte por límite diario: no se hizo ninguna llamada.
+
+**No probado todavía:**
+- Una conversación real con la API.
+- Que el modelo use bien las herramientas en tu network.
+- La construcción con el bot real.
+
+**Límite conocido:** al deshacer una construcción se restauran los tipos de bloque, pero no su orientación ni el contenido de cofres o carteles.

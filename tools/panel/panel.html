@@ -55,6 +55,19 @@
   .results .r:first-child { border-top: 0; }
   .results ul { margin: 6px 0 0; padding-left: 18px; }
   .ok { color: #6fcf8a; } .bad { color: var(--red); } span.warn, li.warn { color: var(--yellow); }
+  #aiLog { max-height: 46vh; overflow: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+  #aiLog .m { padding: 8px 11px; border-radius: 8px; white-space: pre-wrap; line-height: 1.45; }
+  #aiLog .tu { background: #20365a; align-self: flex-end; max-width: 85%; }
+  #aiLog .bot { background: var(--btn); border: 1px solid var(--line); }
+  #aiLog .herramienta { color: var(--muted); font: 12px ui-monospace, Consolas, monospace; padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #aiLog .aviso, #aiLog .resultado { color: var(--yellow); font-size: 13px; padding: 0 4px; }
+  #aiLog .error { color: var(--red); font-size: 13px; padding: 0 4px; }
+  #aiLog .trabajando { color: var(--muted); font-style: italic; padding: 0 4px; }
+  .prop { border: 1px solid var(--yellow); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; }
+  .prop pre { background: #08101c; padding: 8px; border-radius: 6px; white-space: pre-wrap; font-size: 12px; max-height: 200px; overflow: auto; margin: 6px 0; }
+  .prop.aplicada { border-color: var(--grass); } .prop.rechazada, .prop.deshecha { opacity: .6; border-color: var(--line); } .prop.fallida { border-color: var(--red); }
+  #aiForm, #aiKeyForm { display: flex; gap: 8px; }
+  #aiForm input, #aiKeyForm input { flex: 1; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; background: #08101c; color: var(--ink); }
   a { color: var(--sky); } #audit ul { margin: 8px 0; padding-left: 18px; }
 </style>
 </head>
@@ -114,6 +127,16 @@
       <div class="tabs" id="tabs"></div>
       <pre id="console"></pre>
       <form id="cmd"><input id="cmdInput" autocomplete="off" placeholder="Escribe un comando para esta consola (sin /) y pulsa Enter"><button class="primary">Enviar</button></form>
+    </section>
+    <section id="ai">
+      <h2>BotanicaBot IA <span id="aiMeta" class="note"></span></h2>
+      <div id="aiSetup" style="display:none">
+        <p class="note">Pega tu clave de la API de Claude (console.anthropic.com → API Keys). Se guarda solo en tu PC, en runtime\secrets.json. Pon también un límite de gasto en la consola de Anthropic.</p>
+        <form id="aiKeyForm" class="row"><input id="aiKey" type="password" autocomplete="off" placeholder="sk-ant-..." style="flex:1"><button class="primary">Guardar clave</button></form>
+      </div>
+      <div id="aiLog"></div>
+      <div id="aiProps"></div>
+      <form id="aiForm"><input id="aiInput" autocomplete="off" placeholder="Pregúntale algo: ¿por qué hay lag?, revisa los logs del proxy, mejora el spawn..."><button class="primary" id="aiSend">Preguntar</button><button type="button" id="aiReset" title="Empieza de cero (ahorra dinero: cada mensaje reenvía la conversación)">Nueva</button></form>
     </section>
   </div>
 </main>
@@ -196,10 +219,56 @@ async function refreshAudit () {
   } catch {}
 }
 
+let ai = { transcript: [], proposals: [] }
+function aiMsg (e) {
+  const cls = { tu: 'tu', bot: 'bot', herramienta: 'herramienta', aviso: 'aviso', resultado: 'resultado', error: 'error', propuesta: 'aviso' }[e.kind] || 'aviso'
+  const text = e.kind === 'herramienta' ? '⚙ ' + e.text : e.kind === 'propuesta' ? '📝 Propuesta ' + e.text : e.text
+  return `<div class="m ${cls}">${esc(text)}</div>`
+}
+function renderAi () {
+  $('#aiSetup').style.display = ai.configured || ai.unavailable ? 'none' : ''
+  $('#aiMeta').textContent = ai.unavailable ? '· ' + (ai.error || 'no disponible') : `· ${ai.model || ''} · hoy $${(ai.today || 0).toFixed(3)} de $${ai.budget}`
+  const log = $('#aiLog')
+  const stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 30
+  log.innerHTML = ai.transcript.map(aiMsg).join('') + (ai.busy ? '<div class="m trabajando">BotanicaBot está investigando…</div>' : '')
+  if (stick) log.scrollTop = log.scrollHeight
+  $('#aiSend').disabled = !!ai.busy || !ai.configured
+  $('#aiProps').innerHTML = ai.proposals.filter((p) => p.estado === 'pendiente' || p.deshacer || p.estado === 'aplicando').map((p) => `
+    <div class="prop ${p.estado}"><b>Propuesta #${p.id} · ${esc(p.tipo.replace('_', ' '))}</b> <span class="note">${esc(p.estado)}</span>
+      <div>${esc(p.motivo)}</div>${p.detalle ? `<pre>${esc(p.detalle)}</pre>` : ''}${p.resultado ? `<div class="note">${esc(p.resultado)}</div>` : ''}
+      <div class="row">${p.estado === 'pendiente' ? `<button class="primary" data-ai="approve" data-id="${p.id}">Aprobar</button><button class="warn" data-ai="reject" data-id="${p.id}">Rechazar</button>` : ''}
+      ${p.deshacer ? `<button data-ai="undo" data-id="${p.id}">Deshacer</button>` : ''}</div>
+    </div>`).join('')
+}
+async function refreshAi () {
+  try {
+    const j = await fetch('/api/ai/state?k=' + K, { headers: H }).then((r) => r.json())
+    if (j.unavailable) { ai = { transcript: [], proposals: [], unavailable: true, error: j.error }; return renderAi() }
+    ai = j; renderAi()
+  } catch {}
+}
+$('#aiForm').onsubmit = async (e) => {
+  e.preventDefault()
+  const v = $('#aiInput').value.trim()
+  if (!v) return
+  try { await api('/api/ai/chat', { text: v }); $('#aiInput').value = ''; ai.busy = true; renderAi() } catch (err) { toast(err.message) }
+}
+$('#aiKeyForm').onsubmit = async (e) => {
+  e.preventDefault()
+  try { await api('/api/ai/key', { key: $('#aiKey').value }); $('#aiKey').value = ''; toast('Clave guardada'); refreshAi() } catch (err) { toast(err.message) }
+}
+$('#aiReset').onclick = async () => { try { await api('/api/ai/reset', {}); refreshAi() } catch (err) { toast(err.message) } }
+
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('button')
   if (!b) return
   try {
+    if (b.dataset.ai) {
+      if (b.dataset.ai === 'approve' && !confirm('¿Aplicar la propuesta #' + b.dataset.id + '? Se guarda una copia antes.')) return
+      b.disabled = true
+      await api('/api/ai/' + b.dataset.ai, { id: Number(b.dataset.id) })
+      refreshAi(); return
+    }
     if (b.dataset.tab) { current = b.dataset.tab; renderServices(); await loadLog(current); return }
     if (b.dataset.op) { await api('/api/service', { op: b.dataset.op, id: b.dataset.id }); current = b.dataset.id; await loadLog(current); toast('Hecho'); setTimeout(refresh, 600); return }
     if (b.dataset.a) {
@@ -228,12 +297,15 @@ ev.onmessage = (m) => {
     (logs[d.id] = logs[d.id] || []).push(d)
     if (logs[d.id].length > 1500) logs[d.id].shift()
     if (d.id === current) renderConsole()
+  } else if (d.type === 'ai') {
+    if (d.kind === 'gasto') { ai.today = d.today; renderAi() } else if (d.kind === 'listo') { refreshAi() } else if (d.kind) { ai.transcript.push(d); if (d.proposal) refreshAi(); else renderAi() }
   } else if (d.type === 'audit') { refreshAudit()
   } else if (d.type === 'state') { const s = svcs.find((x) => x.id === d.id); if (s) { s.state = d.state; renderServices() } }
 }
 refresh().then(() => loadLog(current))
 refreshBot()
 refreshAudit()
+refreshAi()
 setInterval(refresh, 5000)
 setInterval(refreshBot, 7000)
 </script>
