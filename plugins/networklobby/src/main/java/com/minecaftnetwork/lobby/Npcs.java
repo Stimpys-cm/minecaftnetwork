@@ -202,6 +202,10 @@ public final class Npcs implements Listener {
             plugin.rewards().claim(p);
             return;
         }
+        if ("boxes".equals(id)) {
+            plugin.boxes().openMenu(p);
+            return;
+        }
         Mode mode = plugin.mode(id);
         if (mode != null) {
             plugin.join(p, mode);

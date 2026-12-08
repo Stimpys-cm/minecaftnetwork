@@ -114,10 +114,16 @@ public final class LobbySaver {
         Msg.send(who, "save-start");
         // en el hilo principal: fotos de los chunks (rápido); el resto en segundo plano
         Map<Long, ChunkSnapshot> snaps = new HashMap<>();
-        for (int cx = ox >> 4; cx <= (ox + sx - 1) >> 4; cx++) {
-            for (int cz = oz >> 4; cz <= (oz + sz - 1) >> 4; cz++) {
-                snaps.put(((long) cx << 32) | (cz & 0xFFFFFFFFL), w.getChunkAt(cx, cz).getChunkSnapshot(false, false, false));
+        // la decoración de Navidad no se guarda en el mapa: se quita para la foto y se vuelve a poner
+        plugin.christmas().suspend();
+        try {
+            for (int cx = ox >> 4; cx <= (ox + sx - 1) >> 4; cx++) {
+                for (int cz = oz >> 4; cz <= (oz + sz - 1) >> 4; cz++) {
+                    snaps.put(((long) cx << 32) | (cz & 0xFFFFFFFFL), w.getChunkAt(cx, cz).getChunkSnapshot(false, false, false));
+                }
             }
+        } finally {
+            plugin.christmas().resume();
         }
         Set<Long> course = plugin.course().courseKeys();
         JsonObject markers = markers(plugin.data());

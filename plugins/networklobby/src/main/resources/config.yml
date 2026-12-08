@@ -109,6 +109,8 @@ rewards:
   per-day: 10
   max-streak-days: 7
   week-bonus: 150
+  # Cajas misteriosas extra cada 7 días seguidos (0 = ninguna).
+  week-boxes: 1
   # Porcentaje extra según el grupo de LuckPerms (se usa el mayor).
   rank-bonus:
     vip: 25
@@ -159,6 +161,98 @@ pvp:
   enabled: true
   slot: 5
   hold-seconds: 3
+
+# Cajas misteriosas: se ganan con misiones, logros, la racha, la guía y la Navidad, o se compran con pétalos.
+# Al abrirlas sale un premio al azar según weights (la suma no tiene que ser 100).
+boxes:
+  enabled: true
+  # Precio en pétalos (0 = no se venden, solo se ganan).
+  price: 400
+  weights:
+    comun: 60
+    raro: 25
+    epico: 12
+    legendario: 3
+  # Común: pétalos entre min y max.
+  common-petals:
+    min: 50
+    max: 150
+  # Raro/Épico dan un cosmético VIP/MVP que no tengas; si ya los tienes todos, estos pétalos.
+  duplicate-petals:
+    raro: 300
+    epico: 600
+  # Legendario: pétalos y cajas extra.
+  legendary-petals: 1000
+  legendary-boxes: 1
+  # NPC de las cajas: "x,y,z,yaw" (vacío = sin NPC). También con /lobby cajas npc donde estés.
+  npc:
+    location: "5.5,101,18.5,59"
+    skin: ""
+    lines:
+      - "<color:#B57EDC><bold>CAJAS MISTERIOSAS"
+      - "<gray>Cosméticos y pétalos al azar"
+      - "<yellow><bold>¡CLIC PARA ABRIR!"
+
+# Misiones diarias: per-day misiones al azar cada día (cambian a medianoche, como la recompensa).
+# Cada una da pétalos; hacerlas todas da bonus-boxes cajas misteriosas.
+missions:
+  enabled: true
+  per-day: 3
+  bonus-boxes: 1
+
+# Logros: se consiguen una sola vez y dan pétalos (algunos, cajas). Se ven en /misiones logros.
+achievements:
+  enabled: true
+
+# Evento de Navidad: árboles, nieve, copos cayendo y regalos escondidos.
+# enabled: auto (solo entre start y end, formato mes-día), true (siempre) o false (nunca).
+# /lobby navidad on|off|auto manda sobre esto sin tocar este archivo.
+# Solo se ponen bloques donde hay aire y se quitan al apagar el servidor o al terminar el evento.
+christmas:
+  enabled: auto
+  start: "12-01"
+  end: "01-06"
+  decorations: true
+  snow-particles: true
+  # Radio de la nieve alrededor de cada árbol.
+  snow-radius: 6
+  # Árboles: "x,y,z" del primer bloque del tronco (encima del suelo).
+  trees:
+    - "-7,101,13"
+    - "7,101,13"
+  # Pétalos por cada regalo encontrado.
+  gift-petals: 25
+  # Premio por encontrarlos todos.
+  complete:
+    petals: 500
+    boxes: 2
+    trail: navidad
+  # Regalos escondidos ("x,y,z" del bloque donde va el regalo). Solo se usa la primera vez:
+  # después se cambian con /lobby navidad regalo agregar|quitar (se guardan en christmas.yml).
+  gifts:
+    - "42,105,25"
+    - "42,101,5"
+    - "-5,101,2"
+    - "-38,101,38"
+    - "25,101,33"
+    - "24,101,-19"
+    - "20,101,16"
+    - "-16,101,-34"
+    - "-21,101,16"
+    - "-27,101,-19"
+    - "-45,103,-19"
+    - "-51,101,27"
+    - "46,101,-21"
+    - "26,102,-38"
+    - "15,103,-55"
+
+# Guía para nuevos: la primera vez que alguien entra, unos pasos cortos que le enseñan el lobby.
+# Al terminarla (o saltarla) recibe el regalo de bienvenida una vez. Se repite con /guia.
+tutorial:
+  enabled: true
+  step-seconds: 5
+  petals: 100
+  boxes: 1
 
 selector:
   title: "<color:#5C4033>❀ ¿A dónde vamos hoy?"
@@ -282,3 +376,52 @@ messages:
   leaderboard-line: "<color:#F4C430>#<rank> <white><name> <gray>- <color:#7EB8D4><time>"
   leaderboard-course: "<gray>Pista <white>#<number></white> · cambia en <color:#7EB8D4><minutes> min"
   leaderboard-empty: "<gray><italic>Aquí nadie pidió permiso. Sé el primero."
+  # --- cajas misteriosas
+  box-title: "<color:#5C4033>❀ Cajas misteriosas"
+  box-received: "<color:#B57EDC>+<amount> caja misteriosa. <gray>Tienes <white><total></white>. Ábrelas en tu perfil o con <yellow>/cajas</yellow>."
+  box-disabled: "<red>Las cajas misteriosas están desactivadas."
+  box-not-for-sale: "<red>Las cajas no se venden: gánalas con misiones, logros y la racha diaria."
+  box-bought: "<green>Compraste una caja por <color:#F4B6C8><price> pétalos</color>. <gray>Tienes <white><total></white>."
+  box-none: "<red>No tienes cajas. <gray>Gánalas con <yellow>/misiones</yellow> o cómpralas por <color:#F4B6C8><price> pétalos</color>."
+  box-rolling: "<color:#B57EDC><bold>Abriendo..."
+  box-prize: "<gray>Tu caja: <rarity></bold> <dark_gray>»</dark_gray> <prize>"
+  box-prize-cosmetic: "<gray>Ya está en tus <color:#7EB8D4>cosméticos</color>: actívalo desde el cofre de la barra."
+  box-announce: "<white><player></white> <gray>sacó <rarity></bold> <gray>en una caja:</gray> <prize>"
+  box-npc-placed: "<green>NPC de las cajas colocado aquí."
+  box-npc-removed: "<red>NPC de las cajas quitado."
+  # --- misiones y logros
+  missions-title: "<color:#5C4033>❀ Misiones de hoy"
+  achievements-title: "<color:#5C4033>❀ Logros"
+  mission-progress: "<color:#F4C430><mission> <dark_gray>» <white><value>/<target>"
+  mission-done: "<color:#F4C430><bold>¡Misión cumplida!</bold> <white><mission></white> <gray>· <color:#F4B6C8>+<petals> pétalos"
+  missions-all-done: "<color:#B57EDC><bold>¡Hiciste todas las misiones de hoy!</bold> <gray>Premio: <white><boxes></white> caja misteriosa. Vuelve mañana."
+  missions-reminder: "<gray>Tienes <white><pending></white> misiones pendientes hoy. <click:run_command:'/misiones'><yellow><u>Ver misiones</u></yellow></click>"
+  achievement-unlocked: "<color:#F4C430><bold>¡Logro!</bold> <white><achievement></white> <dark_gray>(<description>)</dark_gray> <color:#F4B6C8>+<petals> pétalos<boxes>"
+  # --- Navidad
+  christmas-join: "<gradient:#E04848:#4A8B5C><bold>¡Llegó la Navidad!</bold></gradient> <gray>Hay regalos escondidos por el lobby: llevas <white><found>/<total></white>. Tócalos para abrirlos."
+  christmas-join-done: "<gradient:#E04848:#4A8B5C><bold>¡Feliz Navidad!</bold></gradient> <gray>Ya encontraste los <white><total></white> regalos."
+  gift-found: "<color:#E04848>🎁 <bold>¡Regalo!</bold></color> <white><found>/<total></white> <gray>· <color:#F4B6C8>+<petals> pétalos"
+  gift-already: "<gray>Ya abriste este regalo. Llevas <white><found>/<total></white>: busca los demás."
+  gift-decoration: "<gray>Ese regalo es de adorno. Los de verdad están escondidos por el lobby (<white><found>/<total></white>)."
+  gift-complete: "<gradient:#E04848:#4A8B5C><bold>¡Encontraste todos los regalos!</bold></gradient> <color:#F4B6C8>+<petals> pétalos</color>, <color:#B57EDC><boxes> cajas</color><prize>"
+  gift-complete-announce: "<white><player></white> <gray>encontró todos los regalos de Navidad del lobby."
+  cosmetic-event-locked: "<red>Esa estela es el premio del evento de Navidad: encuentra todos los regalos escondidos."
+  christmas-status: "<gray>Navidad: modo <white><mode></white>, <white><state></white>. Regalos puestos: <white><gifts></white> de <white><total></white>."
+  christmas-mode: "<green>Navidad en modo <white><mode></white>: ahora está <white><state></white>."
+  christmas-redecorated: "<green>Decoración colocada de nuevo: <white><blocks></white> bloques, <white><gifts></white> regalos."
+  christmas-gift-added: "<green>Regalo #<number> colocado en <white><where></white>."
+  christmas-gift-removed: "<red>Regalo de <white><where></white> quitado."
+  christmas-gift-none: "<red>No hay ningún regalo a menos de 3 bloques."
+  christmas-gift-blocked: "<red>Ponte en un sitio libre con suelo debajo (el regalo va donde están tus pies)."
+  # --- guía para nuevos
+  tutorial-welcome: "<color:#4A8B5C><bold>¡Hola, <player>!</bold></color> <gray>Bienvenido a BOTÁNICA NETWORK. Te enseño lo básico en medio minuto."
+  tutorial-skip-hint: "<dark_gray>  » <click:run_command:'/guia saltar'><gray><u>Saltar la guía</u></gray></click> <dark_gray>(puedes verla otra vez con <gray>/guia</gray>)"
+  tutorial-compass: "<color:#7EB8D4>Brújula</color> <gray>(primera casilla): elige <white>Survival</white> o <white>SkyWars</white>. También puedes hablar con los NPCs."
+  tutorial-profile: "<color:#F4C430>Tu perfil</color> <gray>(segunda casilla): recompensa diaria, <white>misiones</white>, <white>cajas misteriosas</white>, amigos y party."
+  tutorial-cosmetics: "<color:#7EB8D4>Cosméticos</color> <gray>(el cofre): estelas, sombreros, mascotas y gadgets. Se compran con <color:#F4B6C8>pétalos</color>."
+  tutorial-games: "<color:#7B5EA7>Tobogán</color> <gray>(la pluma) para el parkour, y la espada para el PvP del lobby. ¡Doble salto con espacio dos veces!"
+  tutorial-reward: "<color:#F4C430>Recompensa diaria</color><gray>: sigue las chispas verdes hasta el NPC. Cada día seguido da más pétalos."
+  tutorial-done: "<color:#4A8B5C><bold>¡Listo!</bold></color> <gray>Haz tus <yellow>/misiones</yellow> diarias para ganar pétalos y cajas. ¡Que lo disfrutes!"
+  tutorial-gift: "<color:#B57EDC>Regalo de bienvenida:</color> <color:#F4B6C8>+<petals> pétalos</color> <gray>y <white><boxes></white> caja misteriosa."
+  tutorial-skipped: "<gray>Guía saltada. Puedes verla cuando quieras con <yellow>/guia</yellow>."
+  tutorial-disabled: "<red>La guía está desactivada."

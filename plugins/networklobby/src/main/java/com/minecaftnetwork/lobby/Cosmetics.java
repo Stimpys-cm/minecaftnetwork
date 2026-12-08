@@ -51,7 +51,7 @@ public final class Cosmetics {
         }
     }
 
-    /** Un cosmético. tier: "" (gratis), "VIP", "MVP" o "MVP+". */
+    /** Un cosmético. tier: "" (gratis), "VIP", "MVP", "MVP+" o "Navidad" (premio del evento). */
     public record Item(String id, Category category, String name, Material icon, String tier, String description) {
         public String key() {
             return category.key + ":" + id;
@@ -69,6 +69,9 @@ public final class Cosmetics {
     /** Partículas de una estela. */
     public record TrailFx(Particle particle, int count, double spread, double speed) {}
 
+    /** Nivel de los cosméticos que solo se ganan en el evento de Navidad (no se venden ni vienen con rango). */
+    public static final String EVENT_TIER = "Navidad";
+
     private static final Map<String, Item> ITEMS = new LinkedHashMap<>();
     private static final Map<String, TrailFx> FX = new HashMap<>();
 
@@ -83,6 +86,8 @@ public final class Cosmetics {
         trail("estrellas", "<color:#F5F0E6>Estrellas", Material.END_ROD, "MVP+", Particle.END_ROD, 2, 0.2, 0.01);
         trail("nieve", "<color:#BFE6FF>Copos de nieve", Material.SNOWBALL, "MVP+", Particle.SNOWFLAKE, 3, 0.3, 0.01);
         trail("almas", "<color:#5FD7E0>Fuego de almas", Material.SOUL_LANTERN, "MVP+", Particle.SOUL_FIRE_FLAME, 3, 0.15, 0.01);
+        trail("navidad", "<gradient:#E04848:#4A8B5C>Espíritu navideño</gradient>", Material.SPRUCE_SAPLING, EVENT_TIER,
+                Particle.TOTEM_OF_UNDYING, 3, 0.3, 0.05);
 
         add("calabaza", Category.HAT, "<color:#F4A030>Calabaza", Material.CARVED_PUMPKIN, "", "Un clásico de otoño.");
         add("creeper", Category.HAT, "<color:#4A8B5C>Cabeza de creeper", Material.CREEPER_HEAD, "", "Sssss...");

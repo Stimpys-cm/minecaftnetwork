@@ -5,7 +5,8 @@ import org.bukkit.OfflinePlayer;
 
 /**
  * Placeholders %lobby_<dato>% para el scoreboard de TAB y otros plugins:
- * petals, streak, best_streak, reward (¡Lista! o el tiempo que falta), pvp_kills, pvp_deaths.
+ * petals, streak, best_streak, reward (¡Lista! o el tiempo que falta), pvp_kills, pvp_deaths,
+ * boxes, missions (hechas/de hoy), missions_total, achievements (conseguidos/total) y gifts (regalos de Navidad).
  * Solo se carga si PlaceholderAPI está instalado.
  */
 final class LobbyPlaceholders extends PlaceholderExpansion {
@@ -56,6 +57,16 @@ final class LobbyPlaceholders extends PlaceholderExpansion {
             }
             case "pvp_kills" -> String.valueOf(p.pvpKills);
             case "pvp_deaths" -> String.valueOf(p.pvpDeaths);
+            case "boxes", "cajas" -> String.valueOf(p.boxes);
+            case "missions", "misiones" -> java.time.LocalDate.now().toString().equals(p.missionsDay)
+                    ? p.missionsDone.size() + "/" + p.missionProgress.size() : "0/3";
+            case "missions_total" -> String.valueOf(p.missionsTotal);
+            case "achievements", "logros" -> p.achievements.size() + "/" + plugin.achievements().total();
+            case "gifts", "regalos" -> {
+                var online = player.getPlayer();
+                yield online == null || !plugin.christmas().active() ? "-"
+                        : plugin.christmas().found(online) + "/" + plugin.christmas().total();
+            }
             default -> null;
         };
     }

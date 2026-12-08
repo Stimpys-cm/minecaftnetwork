@@ -183,6 +183,17 @@ public final class Menus {
             pl.closeInventory();
             plugin.parkour().teleportToStart(pl);
         });
+        m.set(12, item(Material.CLOCK, "<color:#F4C430><bold>Misiones y logros", List.of(
+                "<gray>Misiones de hoy: <white>" + plugin.missions().summary(p),
+                "<gray>Logros: <white>" + plugin.achievements().unlockedCount(p) + "/" + plugin.achievements().total(),
+                "<gray>Dan pétalos y cajas misteriosas.",
+                "",
+                "<yellow>Clic para ver"), false), pl -> plugin.missions().open(pl));
+        m.set(14, item(Material.CHEST, "<color:#B57EDC><bold>Cajas misteriosas", List.of(
+                "<gray>Tienes: <white>" + pr.boxes,
+                "<gray>Pueden traer pétalos o cosméticos.",
+                "",
+                "<yellow>Clic para abrir"), pr.boxes > 0), pl -> plugin.boxes().openMenu(pl));
         m.set(15, item(Material.ENDER_CHEST, "<color:#7EB8D4><bold>Cosméticos", List.of(
                 "<gray>Estelas, sombreros, mascotas y gadgets.",
                 "<gray>Pétalos: <color:#F4B6C8>" + pr.petals + " ❀",
@@ -279,6 +290,9 @@ public final class Menus {
                 lore.add("<gray>Precio: <color:#F4B6C8>" + price + " pétalos ❀");
                 lore.add("<gray>o con el rango <white>" + it.tier() + " <gray>en <color:#F4C430>/tienda");
                 lore.add("<yellow>Clic para comprar");
+            } else if (Cosmetics.EVENT_TIER.equals(it.tier())) {
+                lore.add("<red>Premio del evento de Navidad");
+                lore.add("<gray>Encuentra todos los regalos escondidos.");
             } else {
                 lore.add("<red>Exclusivo del rango <white>" + it.tier());
                 lore.add("<gray>Rangos en <color:#F4C430>/tienda");
@@ -324,6 +338,9 @@ public final class Menus {
         if (!plugin.cosmetics().unlocked(p, it)) {
             if (plugin.cosmetics().price(it) > 0) {
                 confirmBuy(p, it);
+            } else if (Cosmetics.EVENT_TIER.equals(it.tier())) {
+                Msg.send(p, "cosmetic-event-locked");
+                p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.6f, 1.0f);
             } else {
                 Msg.send(p, "cosmetic-locked", "rank", it.tier());
                 p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.6f, 1.0f);

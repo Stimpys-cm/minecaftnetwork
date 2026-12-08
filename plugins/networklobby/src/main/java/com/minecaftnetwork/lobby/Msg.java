@@ -31,6 +31,31 @@ public final class Msg {
         return b.build();
     }
 
+    /**
+     * Valores con MiniMessage propio (nombres de cosméticos, rarezas). Solo para textos del plugin,
+     * nunca para lo que escribe un jugador. "player" y "name" se insertan siempre como texto.
+     */
+    public static TagResolver richTags(String... pairs) {
+        TagResolver.Builder b = TagResolver.builder();
+        for (int i = 0; i + 1 < pairs.length; i += 2) {
+            String v = pairs[i + 1] == null ? "" : pairs[i + 1];
+            b.resolver("player".equals(pairs[i]) || "name".equals(pairs[i])
+                    ? Placeholder.unparsed(pairs[i], v) : Placeholder.parsed(pairs[i], v));
+        }
+        return b.build();
+    }
+
+    /** Mensaje con prefijo y valores con formato (ver richTags). */
+    public static Component rich(String key, String... pairs) {
+        return MM.deserialize(raw("prefix") + raw(key), richTags(pairs));
+    }
+
+    public static void sendRich(CommandSender to, String key, String... pairs) {
+        if (!raw(key).isEmpty()) {
+            to.sendMessage(rich(key, pairs));
+        }
+    }
+
     public static String raw(String key) {
         String v = messages == null ? null : messages.getString(key);
         return v == null ? "<red>" + key : v;

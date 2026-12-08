@@ -2,7 +2,7 @@ name: NetworkLobby
 version: '${version}'
 main: com.minecaftnetwork.lobby.NetworkLobby
 api-version: '1.21'
-description: Lobby de Botánica Network (selector, NPCs, recompensas, cosméticos, mascotas, gadgets, PvP y menús para Bedrock)
+description: Lobby de Botánica Network (selector, NPCs, recompensas, cajas, misiones, logros, Navidad, guía, cosméticos, mascotas, gadgets, PvP y menús para Bedrock)
 authors: [Botánica Network]
 softdepend: [floodgate, PlaceholderAPI, LuckPerms]
 commands:
@@ -23,6 +23,15 @@ commands:
   recompensa:
     description: Reclama la recompensa diaria (pétalos)
     aliases: [daily, reward, recompensas]
+  cajas:
+    description: Abre el menú de cajas misteriosas
+    aliases: [caja, boxes, crates]
+  misiones:
+    description: Misiones diarias y logros (/misiones logros)
+    aliases: [mision, missions, logros, quests]
+  guia:
+    description: Repite la guía del lobby (/guia saltar para saltarla)
+    aliases: [tutorial]
 permissions:
   networklobby.admin:
     default: op

@@ -51,6 +51,37 @@ public final class LobbyCommand implements CommandExecutor, TabCompleter {
                 }
                 return true;
             }
+            case "cajas" -> {
+                if (sender instanceof Player p) {
+                    plugin.boxes().openMenu(p);
+                }
+                return true;
+            }
+            case "misiones" -> {
+                if (sender instanceof Player p) {
+                    if (label.equalsIgnoreCase("logros")
+                            || (args.length > 0 && (args[0].equalsIgnoreCase("logros") || args[0].equalsIgnoreCase("achievements")))) {
+                        plugin.achievements().open(p);
+                    } else {
+                        plugin.missions().open(p);
+                    }
+                }
+                return true;
+            }
+            case "guia" -> {
+                if (sender instanceof Player p) {
+                    if (args.length > 0 && (args[0].equalsIgnoreCase("saltar") || args[0].equalsIgnoreCase("skip"))) {
+                        if (plugin.tutorial().isRunning(p) || !plugin.prefs().get(p.getUniqueId()).tutorialDone) {
+                            plugin.tutorial().finish(p, true);
+                        }
+                    } else if (!plugin.tutorial().enabled()) {
+                        Msg.send(p, "tutorial-disabled");
+                    } else {
+                        plugin.tutorial().start(p);
+                    }
+                }
+                return true;
+            }
             default -> {
                 return lobby(sender, args);
             }
@@ -79,8 +110,10 @@ public final class LobbyCommand implements CommandExecutor, TabCompleter {
                 plugin.npcs().spawnAll();
                 plugin.infoHolograms().spawnAll();
                 plugin.rewards().spawnNpc();
+                plugin.boxes().spawnNpc();
                 plugin.leaderboards().spawnAll();
                 plugin.parkour().refreshBoard();
+                plugin.christmas().apply();
                 s.sendMessage(Msg.MM.deserialize("<green>NetworkLobby recargado."));
             }
             case "build", "buildmap" -> {
@@ -105,6 +138,8 @@ public final class LobbyCommand implements CommandExecutor, TabCompleter {
             case "top" -> top(s, p, a);
             case "petalos", "pétalos" -> petals(s, a);
             case "recompensa" -> rewardNpc(s, p, a);
+            case "cajas" -> boxes(s, p, a);
+            case "navidad", "christmas" -> plugin.christmas().command(s, p, a);
             case "parkour" -> parkour(s, p, a);
             case "tp" -> {
                 if (p != null) {
@@ -128,6 +163,12 @@ public final class LobbyCommand implements CommandExecutor, TabCompleter {
                 <yellow>/lobby top <racha|pvp|petalos> [quitar]</yellow> <gray>holograma del top donde estás
                 <yellow>/lobby recompensa npc [quitar]</yellow> <gray>pone el NPC de la recompensa diaria donde estás
                 <yellow>/lobby petalos <jugador> <cantidad></yellow> <gray>da (o quita con -) pétalos
+                <yellow>/lobby cajas <jugador> <cantidad></yellow> <gray>da (o quita con -) cajas misteriosas
+                <yellow>/lobby cajas npc [quitar]</yellow> <gray>pone el NPC de las cajas donde estás
+                <yellow>/lobby navidad [on|off|auto]</yellow> <gray>estado del evento o encenderlo/apagarlo
+                <yellow>/lobby navidad regalos</yellow> <gray>lista de regalos escondidos (clic para ir)
+                <yellow>/lobby navidad regalo agregar|quitar</yellow> <gray>pone o quita un regalo donde estás
+                <yellow>/lobby navidad recolocar</yellow> <gray>vuelve a poner la decoración (tras cambiar el mapa)
                 <yellow>/lobby reload</yellow> <gray>recarga config.yml y data.yml
                 <yellow>/build</yellow> <gray>activa/desactiva romper y construir (modo creativo)
                 <yellow>/fly</yellow> <gray>activa/desactiva el vuelo"""));
@@ -145,9 +186,11 @@ public final class LobbyCommand implements CommandExecutor, TabCompleter {
             }
             MapPaster.MapFile map = MapPaster.read(in, plugin.getLogger());
             plugin.npcs().despawnAll();
+            plugin.christmas().suspend();
             MapPaster.paste(plugin, plugin.world(), map, s, () -> {
                 MapPaster.applyMarkers(plugin, plugin.world(), map.markers());
                 plugin.npcs().spawnAll();
+                plugin.christmas().resume();
                 if (plugin.course().enabled()) {
                     plugin.course().regenerate(false);
                 }
@@ -234,6 +277,49 @@ public final class LobbyCommand implements CommandExecutor, TabCompleter {
         Msg.send(p, remove ? "reward-npc-removed" : "reward-npc-placed");
     }
 
+    /** /lobby cajas <jugador> <n> o /lobby cajas npc [quitar]. */
+    private void boxes(CommandSender s, Player p, String[] a) {
+        if (a.length >= 2 && a[1].equalsIgnoreCase("npc")) {
+            if (p == null) {
+                return;
+            }
+            boolean remove = a.length > 2 && (a[2].equalsIgnoreCase("quitar") || a[2].equalsIgnoreCase("remove"));
+            Location l = p.getLocation();
+            plugin.getConfig().set("boxes.npc.location", remove ? "" : String.format(java.util.Locale.ROOT,
+                    "%.1f,%.1f,%.1f,%.0f", l.getBlockX() + 0.5, (double) l.getBlockY(), l.getBlockZ() + 0.5, l.getYaw()));
+            plugin.saveConfig();
+            plugin.boxes().spawnNpc();
+            Msg.send(p, remove ? "box-npc-removed" : "box-npc-placed");
+            return;
+        }
+        if (a.length < 3) {
+            s.sendMessage(Msg.MM.deserialize("<gray>Uso: <yellow>/lobby cajas <jugador> <cantidad></yellow> <gray>o <yellow>/lobby cajas npc [quitar]"));
+            return;
+        }
+        Player target = org.bukkit.Bukkit.getPlayerExact(a[1]);
+        org.bukkit.OfflinePlayer off = target != null ? target : org.bukkit.Bukkit.getOfflinePlayerIfCached(a[1]);
+        if (off == null) {
+            s.sendMessage(Msg.MM.deserialize("<red>No conozco a " + a[1] + "."));
+            return;
+        }
+        int amount;
+        try {
+            amount = Integer.parseInt(a[2]);
+        } catch (NumberFormatException e) {
+            s.sendMessage(Msg.MM.deserialize("<red>Cantidad no válida."));
+            return;
+        }
+        if (target != null) {
+            plugin.boxes().give(target, amount, true);
+        } else {
+            PlayerPrefs.Prefs pr = plugin.prefs().get(off.getUniqueId());
+            pr.boxes = Math.max(0, pr.boxes + amount);
+            plugin.prefs().changed();
+        }
+        s.sendMessage(Msg.MM.deserialize("<green>" + off.getName() + " tiene ahora "
+                + plugin.prefs().get(off.getUniqueId()).boxes + " cajas misteriosas."));
+    }
+
     private void petals(CommandSender s, String[] a) {
         if (a.length < 3) {
             s.sendMessage(Msg.MM.deserialize("<gray>Uso: <yellow>/lobby petalos <jugador> <cantidad>"));
@@ -297,11 +383,34 @@ public final class LobbyCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender s, Command c, String label, String[] a) {
+        if (c.getName().equalsIgnoreCase("guia")) {
+            return a.length == 1 ? List.of("saltar") : List.of();
+        }
+        if (c.getName().equalsIgnoreCase("misiones")) {
+            return a.length == 1 ? List.of("logros") : List.of();
+        }
         if (!c.getName().equalsIgnoreCase("lobby") || !s.hasPermission("networklobby.admin")) {
             return List.of();
         }
         if (a.length == 1) {
-            return List.of("save", "build", "setspawn", "npc", "parkour", "top", "recompensa", "petalos", "reload", "tp");
+            return List.of("save", "build", "setspawn", "npc", "parkour", "top", "recompensa", "petalos", "cajas", "navidad", "reload", "tp");
+        }
+        if (a.length == 2 && a[0].equalsIgnoreCase("cajas")) {
+            List<String> out = new java.util.ArrayList<>(List.of("npc"));
+            plugin.getServer().getOnlinePlayers().forEach(pl -> out.add(pl.getName()));
+            return out;
+        }
+        if (a.length == 3 && a[0].equalsIgnoreCase("cajas") && a[1].equalsIgnoreCase("npc")) {
+            return List.of("quitar");
+        }
+        if (a.length == 2 && a[0].equalsIgnoreCase("navidad")) {
+            return List.of("on", "off", "auto", "regalos", "regalo", "recolocar");
+        }
+        if (a.length == 3 && a[0].equalsIgnoreCase("navidad") && a[1].equalsIgnoreCase("regalo")) {
+            return List.of("agregar", "quitar");
+        }
+        if (a.length == 3 && a[0].equalsIgnoreCase("navidad") && a[1].equalsIgnoreCase("ir")) {
+            return plugin.christmas().spotsForTab();
         }
         if (a.length == 2 && a[0].equalsIgnoreCase("build")) {
             return List.of("confirm");

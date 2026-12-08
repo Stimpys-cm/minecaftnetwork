@@ -199,6 +199,8 @@ public final class Pvp implements Listener {
         Msg.send(victim, "pvp-died", "killer", killer.getName());
         Msg.send(killer, "pvp-killed", "victim", victim.getName(), "kills", String.valueOf(k.pvpKills));
         killer.playSound(killer.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.6f);
+        plugin.missions().progress(killer, "pvp", 1);
+        plugin.achievements().check(killer);
         for (Player near : killer.getWorld().getPlayers()) {
             if (inPvp(near) && !near.equals(killer)) {
                 Msg.send(near, "pvp-broadcast", "killer", killer.getName(), "victim", victim.getName());

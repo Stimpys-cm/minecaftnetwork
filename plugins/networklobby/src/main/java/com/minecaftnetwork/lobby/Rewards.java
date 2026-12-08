@@ -136,6 +136,10 @@ public final class Rewards {
         }
         if (streak % 7 == 0) {
             Msg.send(p, "reward-week", "petals", String.valueOf(num("week-bonus", 150)));
+            int weekBoxes = (int) Math.max(0, num("week-boxes", 1));
+            if (weekBoxes > 0) {
+                plugin.boxes().give(p, weekBoxes, true);
+            }
         } else {
             Msg.send(p, "reward-next", "days", String.valueOf(7 - streak % 7));
         }
@@ -145,6 +149,8 @@ public final class Rewards {
         p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.6f, 1.2f);
         p.getWorld().spawnParticle(Particle.CHERRY_LEAVES, p.getLocation().add(0, 1.2, 0), 40, 0.6, 0.6, 0.6, 0);
         p.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, p.getLocation().add(0, 1, 0), 30, 0.4, 0.6, 0.4, 0.3);
+        plugin.missions().progress(p, "reward", 1);
+        plugin.achievements().check(p);
     }
 
     /** Aviso al entrar si tiene la recompensa lista. */
@@ -166,7 +172,7 @@ public final class Rewards {
         if (!enabled() || s == null) {
             return;
         }
-        Location at = parse(s.getString("npc.location", ""));
+        Location at = parse(plugin, s.getString("npc.location", ""));
         if (at == null) {
             return;
         }
@@ -191,7 +197,11 @@ public final class Rewards {
         }
     }
 
-    private Location parse(String s) {
+    /** "x,y,z[,yaw]" en el mundo del lobby, o null si no es válido. */
+    static Location parse(NetworkLobby plugin, String s) {
+        if (s == null) {
+            return null;
+        }
         String[] p = s.split(",");
         if (p.length < 3) {
             return null;

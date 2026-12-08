@@ -52,6 +52,11 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
     private Pets pets;
     private Gadgets gadgets;
     private Pvp pvp;
+    private MysteryBoxes boxes;
+    private Missions missions;
+    private Achievements achievements;
+    private Christmas christmas;
+    private Tutorial tutorial;
     private boolean floodgate;
     private volatile boolean pasting;
 
@@ -80,6 +85,12 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
         pets = new Pets(this);
         gadgets = new Gadgets(this);
         pvp = new Pvp(this);
+        boxes = new MysteryBoxes(this);
+        missions = new Missions(this);
+        achievements = new Achievements(this);
+        christmas = new Christmas(this);
+        christmas.load();
+        tutorial = new Tutorial(this);
         floodgate = Bukkit.getPluginManager().isPluginEnabled("floodgate");
 
         var pm = Bukkit.getPluginManager();
@@ -91,6 +102,7 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
         pm.registerEvents(new Protection(this), this);
         pm.registerEvents(gadgets, this);
         pm.registerEvents(pvp, this);
+        pm.registerEvents(christmas, this);
         if (pm.isPluginEnabled("PlaceholderAPI")) {
             try {
                 new LobbyPlaceholders(this).register();
@@ -106,6 +118,10 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
         getCommand("spawn").setExecutor(cmd);
         getCommand("fly").setExecutor(cmd);
         getCommand("recompensa").setExecutor(cmd);
+        getCommand("cajas").setExecutor(cmd);
+        getCommand("misiones").setExecutor(cmd);
+        getCommand("guia").setExecutor(cmd);
+        getCommand("guia").setTabCompleter(cmd);
 
         var sched = Bukkit.getScheduler();
         sched.runTask(this, () -> {
@@ -113,9 +129,11 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
             npcs.spawnAll();
             infoHolograms.spawnAll();
             rewards.spawnNpc();
+            boxes.spawnNpc();
             leaderboards.spawnAll();
             course.startup();
             parkour.refreshBoard();
+            christmas.startup();
         });
         sched.runTaskTimer(this, course::tick, 100L, 20L);
         sched.runTaskTimer(this, parkour::refreshBoard, 1200L, 1200L);
@@ -129,6 +147,10 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
         sched.runTaskTimer(this, npcs::lookAtPlayers, 20L, 4L);
         sched.runTaskTimer(this, parkour::tick, 20L, 3L);
         sched.runTaskTimer(this, () -> lockWorld(world), 20L, 100L);
+        sched.runTaskTimer(this, missions::tickMinute, 1200L, 1200L);
+        sched.runTaskTimer(this, christmas::apply, 1200L, 1200L);
+        sched.runTaskTimer(this, christmas::tickSnow, 60L, 5L);
+        sched.runTaskTimer(this, christmas::tickHints, 60L, 20L);
         getLogger().info("NetworkLobby activo en el mundo " + world.getName()
                 + (floodgate ? " (menús Bedrock con Floodgate)" : " (sin Floodgate: solo menús Java)"));
     }
@@ -149,6 +171,16 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
         }
         if (rewards != null) {
             rewards.despawnNpc();
+        }
+        if (boxes != null) {
+            boxes.shutdown();
+        }
+        if (tutorial != null) {
+            tutorial.shutdown();
+        }
+        if (christmas != null) {
+            // quita la decoración para que el mundo se guarde limpio (vuelve a ponerse al arrancar)
+            christmas.shutdown();
         }
         if (leaderboards != null) {
             leaderboards.despawnAll();
@@ -292,6 +324,26 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
         return gadgets;
     }
 
+    public MysteryBoxes boxes() {
+        return boxes;
+    }
+
+    public Missions missions() {
+        return missions;
+    }
+
+    public Achievements achievements() {
+        return achievements;
+    }
+
+    public Christmas christmas() {
+        return christmas;
+    }
+
+    public Tutorial tutorial() {
+        return tutorial;
+    }
+
     public Pvp pvp() {
         return pvp;
     }
@@ -352,6 +404,7 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
     }
 
     public void join(Player p, Mode m) {
+        missions.progress(p, "play", 1);
         p.sendActionBar(Msg.get("connecting", "server", Msg.legacy(m.name())));
         p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_PORTAL_TRIGGER, 0.25f, 1.8f);
         link.connect(p, m.server());
@@ -433,6 +486,14 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
             }
         }, 20L);
         rewards.remind(p);
+        missions.remind(p);
+        christmas.onJoin(p);
+        tutorial.onJoin(p);
+        Bukkit.getScheduler().runTaskLater(this, () -> {
+            if (p.isOnline()) {
+                achievements.check(p);
+            }
+        }, 200L);
         p.showTitle(Title.title(
                 Msg.MM.deserialize(getConfig().getString("join.title", "")),
                 Msg.MM.deserialize(getConfig().getString("join.subtitle", ""), Msg.tags("player", p.getName())),
@@ -457,6 +518,8 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
         cosmetics.forget(e.getPlayer().getUniqueId());
         gadgets.forget(e.getPlayer().getUniqueId());
         pets.remove(e.getPlayer().getUniqueId());
+        boxes.forget(e.getPlayer().getUniqueId());
+        tutorial.forget(e.getPlayer().getUniqueId());
         prefs.saveIfDirty();
     }
 }

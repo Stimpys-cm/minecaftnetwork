@@ -67,6 +67,14 @@ public final class Gadgets implements Listener {
             return false;
         }
         cooldowns.put(key, now + ms);
+        // cada uso cuenta para la misión y el logro de gadgets
+        PlayerPrefs.Prefs pr = plugin.prefs().get(p.getUniqueId());
+        pr.gadgetUses++;
+        plugin.prefs().changed();
+        plugin.missions().progress(p, "gadget", 1);
+        if (pr.gadgetUses % 10 == 0) {
+            plugin.achievements().check(p);
+        }
         return true;
     }
 

@@ -115,6 +115,11 @@ public final class Parkour implements Listener {
         long time = System.currentTimeMillis() - r.started;
         runs.remove(p.getUniqueId());
         Msg.send(p, "parkour-finish", "time", format(time));
+        PlayerPrefs.Prefs pr = plugin.prefs().get(p.getUniqueId());
+        pr.parkourRuns++;
+        plugin.prefs().changed();
+        plugin.missions().progress(p, "parkour", 1);
+        plugin.achievements().check(p);
         LobbyData.Record old = plugin.data().records.get(p.getUniqueId());
         if (old == null || time < old.millis()) {
             plugin.data().records.put(p.getUniqueId(), new LobbyData.Record(p.getUniqueId(), p.getName(), time));

@@ -95,6 +95,7 @@ public final class Movement implements Listener {
         p.setVelocity(v);
         p.playSound(p.getLocation(), Sound.ENTITY_BAT_TAKEOFF, 0.5f, 1.4f);
         p.getWorld().spawnParticle(Particle.CLOUD, p.getLocation(), 12, 0.3, 0.05, 0.3, 0.02);
+        plugin.missions().progress(p, "jump", 1);
     }
 
     @EventHandler(ignoreCancelled = true)
