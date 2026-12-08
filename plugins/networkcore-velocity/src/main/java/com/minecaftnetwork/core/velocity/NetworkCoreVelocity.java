@@ -14,6 +14,8 @@ import com.minecaftnetwork.core.velocity.db.Database;
 import com.minecaftnetwork.core.velocity.moderation.ModerationCommands;
 import com.minecaftnetwork.core.velocity.moderation.ModerationService;
 import com.minecaftnetwork.core.velocity.moderation.PunishmentStore;
+import com.minecaftnetwork.core.velocity.moderation.ReportStore;
+import com.minecaftnetwork.core.velocity.moderation.Reports;
 import com.minecaftnetwork.core.velocity.moderation.StaffLogger;
 import com.minecaftnetwork.core.velocity.network.Maintenance;
 import com.minecaftnetwork.core.velocity.network.ServerListListener;
@@ -112,6 +114,7 @@ public final class NetworkCoreVelocity {
         new InfoCommands(proxy, configs, chat, status).register(cm, this);
         BedrockUi bedrock = createBedrockUi();
         setupSocial(chat, bedrock);
+        setupReports(chat, bedrock);
 
         // Paquete de recursos con las insignias de rango (solo Java; Bedrock sigue con el prefijo de texto).
         resourcePack = new ResourcePackService(proxy, logger, configs, bedrock);
@@ -181,6 +184,23 @@ public final class NetworkCoreVelocity {
         events.register(this, parties);
         events.register(this, new SocialChannel(friends, parties));
         logger.info("Amigos {} y party activos.", friendStore == null ? "(sin base de datos: desactivados)" : "(MariaDB)");
+    }
+
+    /** /reportar y /reportes: en MariaDB si está conectada; si no, en memoria hasta reiniciar el proxy. */
+    private void setupReports(ChatService chat, BedrockUi bedrock) {
+        ReportStore reportStore = new ReportStore(databaseReady ? database : null);
+        if (databaseReady) {
+            try {
+                reportStore.createTables().join();
+            } catch (Exception e) {
+                logger.error("No se pudo crear la tabla de reportes; se guardan en memoria.", e);
+                reportStore = new ReportStore(null);
+            }
+        }
+        Reports reports = new Reports(this, proxy, configs, chat, reportStore, bedrock, logger);
+        reports.register(proxy.getCommandManager());
+        proxy.getEventManager().register(this, reports);
+        logger.info("Reportes activos ({}).", reportStore.persistent() ? "MariaDB" : "en memoria");
     }
 
     /** Sin base de datos los comandos existen igualmente, pero solo avisan al staff. */

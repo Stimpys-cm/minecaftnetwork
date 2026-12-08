@@ -24,6 +24,7 @@ public final class CoreConfig {
     public Social social = new Social();
     public ResourcePack resourcePack = new ResourcePack();
     public Badges badges = new Badges();
+    public Reports reports = new Reports();
     public List<InfoCommand> infoCommands = InfoCommand.defaults();
     public Map<String, String> messages = new LinkedHashMap<>();
 
@@ -231,6 +232,17 @@ public final class CoreConfig {
         public int partyInviteSeconds = 60;
         /** Cuando el líder entra a un modo (que no sea un lobby), la party lo sigue. */
         public boolean partyFollowLeader = true;
+    }
+
+    /** /reportar para jugadores y /reportes para el staff (networkcore.staff). */
+    public static final class Reports {
+        public boolean enabled = true;
+        /** Segundos entre dos reportes del mismo jugador (el staff no tiene espera). */
+        public int cooldownSeconds = 60;
+        public int maxReasonLength = 100;
+        /** Motivos que salen como botones (Java) o en el formulario (Bedrock). También se puede escribir otro. */
+        public List<String> reasons = new ArrayList<>(List.of(
+                "Hacks", "Lenguaje ofensivo", "Spam", "Molestar a otros", "Nombre o skin inapropiada", "Otro"));
     }
 
     /** Paquete de recursos opcional (solo Java) con las insignias de rango. Se ofrece al entrar a la network. */
