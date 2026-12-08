@@ -544,9 +544,11 @@ def casa_botanica():
         for z in range(z1 + 1, z2):
             W.set(x, y1 + 5, z, "dark_oak_planks")
     # gran entrada con arco y escalinata
-    for y in range(y1, y1 + 5):
+    for y in range(y1 - 1, y1 + 5):
         for x in range(-2, 3):
-            W.set(x, y, z2, "air")
+            if y >= y1:
+                W.set(x, y, z2, "air")
+            W.set(x, y, z2 + 1, "air")   # quita contraventanas y macetas que quedaban delante de la entrada
     for x in (-3, 3):
         for y in range(y1, y1 + 6):
             W.set(x, y, z2, "polished_andesite" if y < y1 + 5 else "chiseled_stone_bricks")
