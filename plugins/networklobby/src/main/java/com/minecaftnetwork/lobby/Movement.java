@@ -35,6 +35,7 @@ public final class Movement implements Listener {
         return plugin.getConfig().getBoolean("double-jump.enabled", true)
                 && (gm == GameMode.ADVENTURE || gm == GameMode.SURVIVAL)
                 && !plugin.isBuilder(p) && !plugin.isFlying(p) && !plugin.parkour().isRunning(p)
+                && !plugin.pvp().inPvp(p)
                 && plugin.prefs().get(p.getUniqueId()).doubleJump
                 && !p.hasPermission("networklobby.fly.keep");
     }

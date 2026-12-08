@@ -19,6 +19,8 @@ public final class ServerLink implements PluginMessageListener {
     public static final String CHANNEL = "BungeeCord";
     /** Estado de los servidores que envía NetworkCore desde el proxy. */
     public static final String STATUS_CHANNEL = "mcn:status";
+    /** Abrir amigos o party (los lleva NetworkCore en el proxy). */
+    public static final String SOCIAL_CHANNEL = "mcn:social";
 
     private final NetworkLobby plugin;
     private final Map<String, Integer> counts = new ConcurrentHashMap<>();
@@ -34,6 +36,19 @@ public final class ServerLink implements PluginMessageListener {
         Bukkit.getMessenger().registerOutgoingPluginChannel(plugin, CHANNEL);
         Bukkit.getMessenger().registerIncomingPluginChannel(plugin, CHANNEL, this);
         Bukkit.getMessenger().registerIncomingPluginChannel(plugin, STATUS_CHANNEL, this);
+        Bukkit.getMessenger().registerOutgoingPluginChannel(plugin, SOCIAL_CHANNEL);
+    }
+
+    /** Pide al proxy que muestre amigos ("friends") o party ("party") a este jugador. */
+    public void social(Player p, String action) {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (DataOutputStream out = new DataOutputStream(bytes)) {
+            out.writeByte(1);
+            out.writeUTF(action);
+        } catch (IOException ignored) {
+            return;
+        }
+        p.sendPluginMessage(plugin, SOCIAL_CHANNEL, bytes.toByteArray());
     }
 
     /** true/false según el último aviso del proxy (hace menos de 1 minuto); null si no se sabe. */

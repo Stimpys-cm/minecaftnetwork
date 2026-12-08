@@ -65,6 +65,9 @@ public final class Parkour implements Listener {
     }
 
     private void start(Player p) {
+        if (plugin.pvp().inPvp(p)) {
+            plugin.pvp().leave(p, true);
+        }
         boolean was = runs.containsKey(p.getUniqueId());
         runs.put(p.getUniqueId(), new Run());
         p.setFlying(false);

@@ -47,6 +47,11 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
     private Cosmetics cosmetics;
     private Menus menus;
     private InfoHolograms infoHolograms;
+    private Rewards rewards;
+    private Leaderboards leaderboards;
+    private Pets pets;
+    private Gadgets gadgets;
+    private Pvp pvp;
     private boolean floodgate;
     private volatile boolean pasting;
 
@@ -70,6 +75,11 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
         cosmetics = new Cosmetics(this);
         menus = new Menus(this);
         infoHolograms = new InfoHolograms(this);
+        rewards = new Rewards(this);
+        leaderboards = new Leaderboards(this);
+        pets = new Pets(this);
+        gadgets = new Gadgets(this);
+        pvp = new Pvp(this);
         floodgate = Bukkit.getPluginManager().isPluginEnabled("floodgate");
 
         var pm = Bukkit.getPluginManager();
@@ -79,6 +89,15 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
         pm.registerEvents(parkour, this);
         pm.registerEvents(movement, this);
         pm.registerEvents(new Protection(this), this);
+        pm.registerEvents(gadgets, this);
+        pm.registerEvents(pvp, this);
+        if (pm.isPluginEnabled("PlaceholderAPI")) {
+            try {
+                new LobbyPlaceholders(this).register();
+            } catch (RuntimeException | LinkageError e) {
+                getLogger().warning("No se pudieron registrar los placeholders %lobby_...%: " + e);
+            }
+        }
 
         LobbyCommand cmd = new LobbyCommand(this);
         getCommand("lobby").setExecutor(cmd);
@@ -86,12 +105,15 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
         getCommand("build").setExecutor(cmd);
         getCommand("spawn").setExecutor(cmd);
         getCommand("fly").setExecutor(cmd);
+        getCommand("recompensa").setExecutor(cmd);
 
         var sched = Bukkit.getScheduler();
         sched.runTask(this, () -> {
             npcs.purge(world);
             npcs.spawnAll();
             infoHolograms.spawnAll();
+            rewards.spawnNpc();
+            leaderboards.spawnAll();
             course.startup();
             parkour.refreshBoard();
         });
@@ -102,6 +124,8 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
         sched.runTaskTimer(this, infoHolograms::refresh, 80L, 40L);
         sched.runTaskTimer(this, cosmetics::tick, 40L, 3L);
         sched.runTaskTimer(this, prefs::saveIfDirty, 1200L, 1200L);
+        sched.runTaskTimer(this, pets::tick, 40L, 10L);
+        sched.runTaskTimer(this, leaderboards::refresh, 200L, 1200L);
         sched.runTaskTimer(this, npcs::lookAtPlayers, 20L, 4L);
         sched.runTaskTimer(this, parkour::tick, 20L, 3L);
         sched.runTaskTimer(this, () -> lockWorld(world), 20L, 100L);
@@ -116,6 +140,18 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
         }
         if (infoHolograms != null) {
             infoHolograms.despawnAll();
+        }
+        if (pvp != null) {
+            pvp.shutdown();
+        }
+        if (pets != null) {
+            pets.removeAll();
+        }
+        if (rewards != null) {
+            rewards.despawnNpc();
+        }
+        if (leaderboards != null) {
+            leaderboards.despawnAll();
         }
         if (prefs != null) {
             prefs.save();
@@ -155,6 +191,13 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
         setRule(w, false, "doMobSpawning", "spawn_mobs");
         setRule(w, false, "doFireTick", "spread_fire");
         setRule(w, false, "announceAdvancements", "show_advancement_messages");
+        // PvP del lobby: el mundo lo permite, pero NetworkLobby solo deja pegar a quien activó la espada.
+        setRule(w, true, "pvp");
+        try {
+            w.setPVP(true);
+        } catch (RuntimeException ignored) {
+            // en versiones nuevas basta con la regla
+        }
         lockWorld(w);
         return w;
     }
@@ -233,6 +276,26 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
         return infoHolograms;
     }
 
+    public Rewards rewards() {
+        return rewards;
+    }
+
+    public Leaderboards leaderboards() {
+        return leaderboards;
+    }
+
+    public Pets pets() {
+        return pets;
+    }
+
+    public Gadgets gadgets() {
+        return gadgets;
+    }
+
+    public Pvp pvp() {
+        return pvp;
+    }
+
     public boolean floodgate() {
         return floodgate;
     }
@@ -309,6 +372,7 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
             return false;
         }
         parkour.leave(p, false);
+        pvp.leave(p, true);
         flyers.add(p.getUniqueId());
         p.setAllowFlight(true);
         p.setFlying(true);
@@ -320,6 +384,7 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
             p.setGameMode(GameMode.ADVENTURE);
             hotbar.giveLobbyItems(p);
             movement.prepare(p);
+            pets.update(p);
             if (isFlying(p)) {
                 p.setAllowFlight(true);
                 p.setFlying(true);
@@ -327,7 +392,9 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
             return false;
         }
         parkour.leave(p, false);
+        pvp.leave(p, false);
         builders.add(p.getUniqueId());
+        pets.update(p);
         p.getInventory().clear();
         p.setGameMode(GameMode.CREATIVE);
         movement.applySpeed(p);
@@ -353,8 +420,19 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
     @EventHandler(priority = EventPriority.HIGH)
     public void onJoin(PlayerJoinEvent e) {
         Player p = e.getPlayer();
+        PlayerPrefs.Prefs pr = prefs.get(p.getUniqueId());
+        if (!p.getName().equals(pr.name)) {
+            pr.name = p.getName();
+            prefs.changed();
+        }
         toSpawn(p);
         prepare(p);
+        Bukkit.getScheduler().runTaskLater(this, () -> {
+            if (p.isOnline()) {
+                pets.update(p);
+            }
+        }, 20L);
+        rewards.remind(p);
         p.showTitle(Title.title(
                 Msg.MM.deserialize(getConfig().getString("join.title", "")),
                 Msg.MM.deserialize(getConfig().getString("join.subtitle", ""), Msg.tags("player", p.getName())),
@@ -377,6 +455,8 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
         flyers.remove(e.getPlayer().getUniqueId());
         npcs.forget(e.getPlayer().getUniqueId());
         cosmetics.forget(e.getPlayer().getUniqueId());
+        gadgets.forget(e.getPlayer().getUniqueId());
+        pets.remove(e.getPlayer().getUniqueId());
         prefs.saveIfDirty();
     }
 }

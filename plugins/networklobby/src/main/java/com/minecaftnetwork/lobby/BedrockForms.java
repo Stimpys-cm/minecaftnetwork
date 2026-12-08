@@ -3,6 +3,7 @@ package com.minecaftnetwork.lobby;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.geysermc.cumulus.form.CustomForm;
+import org.geysermc.cumulus.form.ModalForm;
 import org.geysermc.cumulus.form.SimpleForm;
 import org.geysermc.cumulus.util.FormImage;
 import org.geysermc.floodgate.api.FloodgateApi;
@@ -44,28 +45,38 @@ final class BedrockForms {
         FloodgateApi.getInstance().sendForm(p.getUniqueId(), form.build());
     }
 
-    /** Perfil: información en el texto y botones a cosméticos, ajustes y parkour. */
+    /** Perfil: información en el texto y botones a recompensa, cosméticos, ajustes, parkour, amigos y party. */
     static void profile(NetworkLobby plugin, Player p) {
         Menus menus = plugin.menus();
+        PlayerPrefs.Prefs pr = plugin.prefs().get(p.getUniqueId());
         String[] pk = menus.parkour(p);
-        Cosmetics.Trail trail = plugin.cosmetics().active(p);
         String content = Msg.legacy("<gray>Rango: " + menus.rank(p)) + "\n"
                 + Msg.legacy("<gray>Plataforma: <white>Bedrock") + "\n"
                 + Msg.legacy("<gray>Tiempo jugado: <white>" + menus.playtime(p)) + "\n"
+                + Msg.legacy("<gray>Pétalos: <light_purple>" + pr.petals) + "\n"
+                + Msg.legacy("<gray>Racha diaria: <white>" + plugin.rewards().currentStreak(pr) + " <gray>(mejor " + pr.bestStreak + ")") + "\n"
+                + Msg.legacy("<gray>Recompensa: " + menus.rewardState(p)) + "\n"
                 + Msg.legacy("<gray>Parkour: <white>" + (pk == null ? "sin terminar" : pk[0] + " (#" + pk[1] + ")")) + "\n"
-                + Msg.legacy("<gray>Estela: " + (trail == null ? "<white>ninguna" : trail.name())) + "\n"
+                + Msg.legacy("<gray>PvP del lobby: <white>" + pr.pvpKills + " bajas / " + pr.pvpDeaths + " muertes") + "\n"
                 + Msg.legacy("<gray>En la network: <green>" + plugin.link().total() + " <gray>jugadores");
         SimpleForm form = SimpleForm.builder()
                 .title(Msg.legacy("<color:#F4C430>" + p.getName()))
                 .content(content)
+                .button(Msg.legacy("<color:#F4C430>Recompensa diaria") + "\n" + Msg.legacy(menus.rewardState(p)),
+                        FormImage.Type.PATH, "textures/items/minecart_chest")
                 .button(Msg.legacy("<color:#7EB8D4>Cosméticos"), FormImage.Type.PATH, "textures/blocks/ender_chest_front")
                 .button(Msg.legacy("<color:#F4C430>Ajustes"), FormImage.Type.PATH, "textures/items/comparator")
                 .button(Msg.legacy("<color:#7B5EA7>Ir al parkour"), FormImage.Type.PATH, "textures/items/feather")
+                .button(Msg.legacy("<color:#4A8B5C>Amigos"), FormImage.Type.PATH, "textures/items/book_writable")
+                .button(Msg.legacy("<color:#FF6B8B>Party"), FormImage.Type.PATH, "textures/items/cake")
                 .validResultHandler(response -> Bukkit.getScheduler().runTask(plugin, () -> {
                     switch (response.clickedButtonId()) {
-                        case 0 -> cosmetics(plugin, p);
-                        case 1 -> settings(plugin, p);
-                        case 2 -> plugin.parkour().teleportToStart(p);
+                        case 0 -> plugin.rewards().claim(p);
+                        case 1 -> cosmetics(plugin, p);
+                        case 2 -> settings(plugin, p);
+                        case 3 -> plugin.parkour().teleportToStart(p);
+                        case 4 -> plugin.link().social(p, "friends");
+                        case 5 -> plugin.link().social(p, "party");
                         default -> { }
                     }
                 }))
@@ -73,28 +84,69 @@ final class BedrockForms {
         FloodgateApi.getInstance().sendForm(p.getUniqueId(), form);
     }
 
-    /** Estelas: un botón por estela (en uso, disponible o bloqueada) y otro para quitarla. */
+    /** Categorías de cosméticos. */
     static void cosmetics(NetworkLobby plugin, Player p) {
-        List<Cosmetics.Trail> trails = Cosmetics.all();
-        Cosmetics.Trail active = plugin.cosmetics().active(p);
+        Cosmetics.Category[] cats = Cosmetics.Category.values();
         SimpleForm.Builder form = SimpleForm.builder()
                 .title(Msg.legacy("<color:#7EB8D4>Cosméticos"))
-                .content(Msg.legacy("<gray>Elige una estela de partículas. Los rangos desbloquean más en <yellow>/tienda"));
-        for (Cosmetics.Trail t : trails) {
-            String state = t.equals(active) ? "<green>EN USO"
-                    : plugin.cosmetics().unlocked(p, t) ? "<gray>Toca para usarla" : "<red>Bloqueada: " + t.rank();
-            form.button(Msg.legacy(t.name()) + "\n" + Msg.legacy(state));
+                .content(Msg.legacy("<gray>Pétalos: <light_purple>" + plugin.prefs().get(p.getUniqueId()).petals
+                        + "\n<gray>Gánalos con la recompensa diaria. Los rangos tienen todo en <yellow>/tienda"));
+        for (Cosmetics.Category c : cats) {
+            Cosmetics.Item active = plugin.cosmetics().active(p, c);
+            form.button(Msg.legacy(c.color + c.title) + "\n" + Msg.legacy(active == null ? "<gray>ninguno" : "<gray>En uso: " + active.name()));
         }
-        form.button(Msg.legacy("<red>Quitar estela"));
         form.validResultHandler(response -> Bukkit.getScheduler().runTask(plugin, () -> {
             int id = response.clickedButtonId();
-            if (id >= 0 && id < trails.size()) {
-                plugin.menus().chooseTrail(p, trails.get(id));
-            } else if (id == trails.size()) {
-                plugin.menus().chooseTrail(p, null);
+            if (id >= 0 && id < cats.length) {
+                category(plugin, p, cats[id]);
             }
         }));
         FloodgateApi.getInstance().sendForm(p.getUniqueId(), form.build());
+    }
+
+    /** Un botón por cosmético (en uso, disponible, a la venta o bloqueado) y otro para quitar. */
+    static void category(NetworkLobby plugin, Player p, Cosmetics.Category c) {
+        List<Cosmetics.Item> items = Cosmetics.all(c);
+        Cosmetics.Item active = plugin.cosmetics().active(p, c);
+        SimpleForm.Builder form = SimpleForm.builder()
+                .title(Msg.legacy(c.color + c.title))
+                .content(Msg.legacy("<gray>Pétalos: <light_purple>" + plugin.prefs().get(p.getUniqueId()).petals));
+        for (Cosmetics.Item it : items) {
+            long price = plugin.cosmetics().price(it);
+            String state = it.equals(active) ? "<green>EN USO"
+                    : plugin.cosmetics().unlocked(p, it) ? "<gray>Toca para usarlo"
+                    : price > 0 ? "<light_purple>" + price + " pétalos <gray>o " + it.tier()
+                    : "<red>Solo " + it.tier();
+            form.button(Msg.legacy(it.name()) + "\n" + Msg.legacy(state));
+        }
+        form.button(Msg.legacy("<red>Quitar"));
+        form.validResultHandler(response -> Bukkit.getScheduler().runTask(plugin, () -> {
+            int id = response.clickedButtonId();
+            if (id >= 0 && id < items.size()) {
+                plugin.menus().choose(p, items.get(id));
+            } else if (id == items.size()) {
+                plugin.menus().remove(p, c);
+            }
+        }));
+        FloodgateApi.getInstance().sendForm(p.getUniqueId(), form.build());
+    }
+
+    static void confirmBuy(NetworkLobby plugin, Player p, Cosmetics.Item it) {
+        long price = plugin.cosmetics().price(it);
+        ModalForm form = ModalForm.builder()
+                .title(Msg.legacy("<color:#F4C430>Comprar"))
+                .content(Msg.legacy(it.name()) + "\n" + Msg.legacy("<gray>" + it.description()) + "\n\n"
+                        + Msg.legacy("<gray>Precio: <light_purple>" + price + " pétalos") + "\n"
+                        + Msg.legacy("<gray>Tienes: <white>" + plugin.prefs().get(p.getUniqueId()).petals))
+                .button1(Msg.legacy("<green>Comprar"))
+                .button2(Msg.legacy("<red>Cancelar"))
+                .validResultHandler(response -> Bukkit.getScheduler().runTask(plugin, () -> {
+                    if (response.clickedFirst()) {
+                        plugin.menus().buy(p, it);
+                    }
+                }))
+                .build();
+        FloodgateApi.getInstance().sendForm(p.getUniqueId(), form);
     }
 
     /** Ajustes con interruptores nativos de Bedrock. */

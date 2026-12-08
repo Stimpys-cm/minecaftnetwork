@@ -45,6 +45,12 @@ public final class LobbyCommand implements CommandExecutor, TabCompleter {
                 }
                 return true;
             }
+            case "recompensa" -> {
+                if (sender instanceof Player p) {
+                    plugin.rewards().claim(p);
+                }
+                return true;
+            }
             default -> {
                 return lobby(sender, args);
             }
@@ -72,6 +78,8 @@ public final class LobbyCommand implements CommandExecutor, TabCompleter {
                 plugin.data().load(plugin.world());
                 plugin.npcs().spawnAll();
                 plugin.infoHolograms().spawnAll();
+                plugin.rewards().spawnNpc();
+                plugin.leaderboards().spawnAll();
                 plugin.parkour().refreshBoard();
                 s.sendMessage(Msg.MM.deserialize("<green>NetworkLobby recargado."));
             }
@@ -94,6 +102,9 @@ public final class LobbyCommand implements CommandExecutor, TabCompleter {
                 Msg.send(p, "spawn-set");
             }
             case "npc" -> npc(s, p, a);
+            case "top" -> top(s, p, a);
+            case "petalos", "pétalos" -> petals(s, a);
+            case "recompensa" -> rewardNpc(s, p, a);
             case "parkour" -> parkour(s, p, a);
             case "tp" -> {
                 if (p != null) {
@@ -114,6 +125,9 @@ public final class LobbyCommand implements CommandExecutor, TabCompleter {
                 <yellow>/lobby npc add <modo> [skin]</yellow> <gray>/ <yellow>npc remove</yellow> <gray>/ <yellow>npc list</yellow>
                 <yellow>/lobby parkour regenerate</yellow> <gray>cambia la pista ya
                 <yellow>/lobby parkour start|checkpoint|end|leaderboard|clear</yellow>
+                <yellow>/lobby top <racha|pvp|petalos> [quitar]</yellow> <gray>holograma del top donde estás
+                <yellow>/lobby recompensa npc [quitar]</yellow> <gray>pone el NPC de la recompensa diaria donde estás
+                <yellow>/lobby petalos <jugador> <cantidad></yellow> <gray>da (o quita con -) pétalos
                 <yellow>/lobby reload</yellow> <gray>recarga config.yml y data.yml
                 <yellow>/build</yellow> <gray>activa/desactiva romper y construir (modo creativo)
                 <yellow>/fly</yellow> <gray>activa/desactiva el vuelo"""));
@@ -195,6 +209,64 @@ public final class LobbyCommand implements CommandExecutor, TabCompleter {
         }
     }
 
+    private void top(CommandSender s, Player p, String[] a) {
+        Leaderboards.Type t = a.length > 1 ? Leaderboards.type(a[1]) : null;
+        if (p == null || t == null) {
+            s.sendMessage(Msg.MM.deserialize("<gray>Uso: <yellow>/lobby top <racha|pvp|petalos> [quitar]"));
+            return;
+        }
+        boolean remove = a.length > 2 && (a[2].equalsIgnoreCase("quitar") || a[2].equalsIgnoreCase("remove"));
+        plugin.leaderboards().place(t, remove ? null : p.getLocation().add(0, 2.4, 0));
+        Msg.send(p, remove ? "top-removed" : "top-placed", "type", t.id());
+    }
+
+    private void rewardNpc(CommandSender s, Player p, String[] a) {
+        if (p == null || a.length < 2 || !a[1].equalsIgnoreCase("npc")) {
+            s.sendMessage(Msg.MM.deserialize("<gray>Uso: <yellow>/lobby recompensa npc [quitar]"));
+            return;
+        }
+        boolean remove = a.length > 2 && (a[2].equalsIgnoreCase("quitar") || a[2].equalsIgnoreCase("remove"));
+        Location l = p.getLocation();
+        plugin.getConfig().set("rewards.npc.location", remove ? "" : String.format(java.util.Locale.ROOT,
+                "%.1f,%.1f,%.1f,%.0f", l.getBlockX() + 0.5, (double) l.getBlockY(), l.getBlockZ() + 0.5, l.getYaw()));
+        plugin.saveConfig();
+        plugin.rewards().spawnNpc();
+        Msg.send(p, remove ? "reward-npc-removed" : "reward-npc-placed");
+    }
+
+    private void petals(CommandSender s, String[] a) {
+        if (a.length < 3) {
+            s.sendMessage(Msg.MM.deserialize("<gray>Uso: <yellow>/lobby petalos <jugador> <cantidad>"));
+            return;
+        }
+        org.bukkit.OfflinePlayer target = org.bukkit.Bukkit.getOfflinePlayerIfCached(a[1]);
+        if (target == null) {
+            Player online = org.bukkit.Bukkit.getPlayerExact(a[1]);
+            target = online;
+        }
+        if (target == null) {
+            s.sendMessage(Msg.MM.deserialize("<red>No conozco a " + a[1] + "."));
+            return;
+        }
+        long amount;
+        try {
+            amount = Long.parseLong(a[2]);
+        } catch (NumberFormatException e) {
+            s.sendMessage(Msg.MM.deserialize("<red>Cantidad no válida."));
+            return;
+        }
+        PlayerPrefs.Prefs pr = plugin.prefs().get(target.getUniqueId());
+        pr.petals = Math.max(0, pr.petals + amount);
+        if (amount > 0) {
+            pr.petalsEarned += amount;
+        }
+        if (target.getName() != null) {
+            pr.name = target.getName();
+        }
+        plugin.prefs().changed();
+        s.sendMessage(Msg.MM.deserialize("<green>" + target.getName() + " tiene ahora " + pr.petals + " pétalos."));
+    }
+
     private void parkour(CommandSender s, Player p, String[] a) {
         if (p == null || a.length < 2) {
             help(s);
@@ -229,13 +301,28 @@ public final class LobbyCommand implements CommandExecutor, TabCompleter {
             return List.of();
         }
         if (a.length == 1) {
-            return List.of("save", "build", "setspawn", "npc", "parkour", "reload", "tp");
+            return List.of("save", "build", "setspawn", "npc", "parkour", "top", "recompensa", "petalos", "reload", "tp");
         }
         if (a.length == 2 && a[0].equalsIgnoreCase("build")) {
             return List.of("confirm");
         }
         if (a.length == 2 && a[0].equalsIgnoreCase("npc")) {
             return List.of("add", "remove", "list");
+        }
+        if (a.length == 2 && a[0].equalsIgnoreCase("top")) {
+            return Leaderboards.TYPES.stream().map(Leaderboards.Type::id).toList();
+        }
+        if (a.length == 3 && a[0].equalsIgnoreCase("top")) {
+            return List.of("quitar");
+        }
+        if (a.length == 2 && a[0].equalsIgnoreCase("recompensa")) {
+            return List.of("npc");
+        }
+        if (a.length == 3 && a[0].equalsIgnoreCase("recompensa")) {
+            return List.of("quitar");
+        }
+        if (a.length == 2 && a[0].equalsIgnoreCase("petalos")) {
+            return null;
         }
         if (a.length == 2 && a[0].equalsIgnoreCase("parkour")) {
             return List.of("regenerate", "start", "checkpoint", "end", "leaderboard", "clear");

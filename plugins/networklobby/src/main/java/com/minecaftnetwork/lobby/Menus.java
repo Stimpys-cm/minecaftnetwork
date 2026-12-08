@@ -19,7 +19,6 @@ public final class Menus {
 
     private static final LegacyComponentSerializer AMP = LegacyComponentSerializer.builder()
             .character('&').hexColors().build();
-    private static final int[] TRAIL_SLOTS = {11, 12, 13, 14, 15, 20, 21, 22, 23, 24};
 
     private final NetworkLobby plugin;
     private Method papiSet;
@@ -124,11 +123,20 @@ public final class Menus {
 
     // ------------------------------------------------------------------ perfil
 
+    public String rewardState(Player p) {
+        Rewards r = plugin.rewards();
+        if (!r.enabled()) {
+            return "<gray>desactivada";
+        }
+        return r.canClaim(p) ? "<green><bold>¡LISTA!" : "<gray>vuelve en <white>" + r.timeLeft();
+    }
+
     public void openProfile(Player p) {
         if (bedrock(p)) {
             BedrockForms.profile(plugin, p);
             return;
         }
+        PlayerPrefs.Prefs pr = plugin.prefs().get(p.getUniqueId());
         Menu m = new Menu(3, Msg.raw("profile-title")).fill(glass());
         ItemStack head = new ItemStack(Material.PLAYER_HEAD);
         SkullMeta sm = (SkullMeta) head.getItemMeta();
@@ -139,9 +147,24 @@ public final class Menus {
                 "<gray>Plataforma: <white>" + (bedrock(p) ? "Bedrock" : "Java"),
                 "<gray>Tiempo jugado: <white>" + playtime(p),
                 "",
+                "<gray>Pétalos: <color:#F4B6C8>" + pr.petals + " ❀",
+                "<gray>Racha diaria: <white>" + plugin.rewards().currentStreak(pr) + " <dark_gray>(mejor: " + pr.bestStreak + ")",
+                "<gray>PvP del lobby: <white>" + pr.pvpKills + " <gray>bajas, <white>" + pr.pvpDeaths + " <gray>muertes",
+                "",
                 "<gray>En la network: <color:#4A8B5C>" + plugin.link().total() + " <gray>jugadores")));
         head.setItemMeta(sm);
         m.set(13, head, null);
+
+        boolean ready = plugin.rewards().canClaim(p);
+        m.set(10, item(ready ? Material.CHEST_MINECART : Material.MINECART, "<color:#F4C430><bold>Recompensa diaria", List.of(
+                "<gray>Estado: " + rewardState(p),
+                "<gray>Racha: <white>" + plugin.rewards().currentStreak(pr) + " días",
+                "<gray>Cada 7 días seguidos: <color:#F4B6C8>premio extra",
+                "",
+                ready ? "<yellow>Clic para reclamar" : "<dark_gray>Ya la reclamaste hoy"), ready), pl -> {
+            plugin.rewards().claim(pl);
+            openProfile(pl);
+        });
 
         String[] pk = parkour(p);
         List<String> pkLore = new ArrayList<>();
@@ -160,20 +183,37 @@ public final class Menus {
             pl.closeInventory();
             plugin.parkour().teleportToStart(pl);
         });
-        Cosmetics.Trail active = plugin.cosmetics().active(p);
         m.set(15, item(Material.ENDER_CHEST, "<color:#7EB8D4><bold>Cosméticos", List.of(
-                "<gray>Estela: " + (active == null ? "<white>ninguna" : active.name()),
+                "<gray>Estelas, sombreros, mascotas y gadgets.",
+                "<gray>Pétalos: <color:#F4B6C8>" + pr.petals + " ❀",
                 "",
-                "<yellow>Clic para elegir"), false), pl -> {
+                "<yellow>Clic para abrir"), false), pl -> {
             click(pl);
             openCosmetics(pl);
         });
-        m.set(22, item(Material.COMPARATOR, "<color:#F4C430><bold>Ajustes", List.of(
+        m.set(16, item(Material.WRITABLE_BOOK, "<color:#4A8B5C><bold>Amigos", List.of(
+                "<gray>Tu lista de amigos y dónde juegan.",
+                "<gray>Comando: <white>/amigos",
+                "",
+                "<yellow>Clic para ver"), false), pl -> {
+            pl.closeInventory();
+            plugin.link().social(pl, "friends");
+        });
+        m.set(21, item(Material.COMPARATOR, "<color:#F4C430><bold>Ajustes", List.of(
                 "<gray>Velocidad, doble salto, jugadores y vuelo.",
                 "",
                 "<yellow>Clic para abrir"), false), pl -> {
             click(pl);
             openSettings(pl);
+        });
+        m.set(23, item(Material.CAKE, "<color:#FF6B8B><bold>Party", List.of(
+                "<gray>Juega con tus amigos: el líder entra",
+                "<gray>a un modo y la party lo sigue.",
+                "<gray>Comando: <white>/party",
+                "",
+                "<yellow>Clic para ver"), false), pl -> {
+            pl.closeInventory();
+            plugin.link().social(pl, "party");
         });
         p.openInventory(m.getInventory());
         click(p);
@@ -181,61 +221,167 @@ public final class Menus {
 
     // ------------------------------------------------------------------ cosméticos
 
+    private static final int[] CATEGORY_SLOTS = {10, 12, 14, 16};
+    private static final int[] ITEM_SLOTS = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34};
+
+    private ItemStack petalsItem(Player p) {
+        PlayerPrefs.Prefs pr = plugin.prefs().get(p.getUniqueId());
+        return item(Material.PINK_PETALS, "<color:#F4B6C8><bold>" + pr.petals + " pétalos ❀", List.of(
+                "<gray>Gánalos con la <color:#F4C430>recompensa diaria",
+                "<gray>y úsalos para comprar cosméticos.",
+                "<gray>Los rangos los tienen todos en <color:#F4C430>/tienda"), false);
+    }
+
     public void openCosmetics(Player p) {
         if (bedrock(p)) {
             BedrockForms.cosmetics(plugin, p);
             return;
         }
-        Menu m = new Menu(4, Msg.raw("cosmetics-title")).fill(glass());
-        List<Cosmetics.Trail> trails = Cosmetics.all();
-        Cosmetics.Trail active = plugin.cosmetics().active(p);
-        for (int i = 0; i < trails.size() && i < TRAIL_SLOTS.length; i++) {
-            Cosmetics.Trail t = trails.get(i);
-            boolean unlocked = plugin.cosmetics().unlocked(p, t);
-            boolean using = t.equals(active);
-            List<String> lore = new ArrayList<>();
-            lore.add("<gray>Estela de partículas al caminar.");
-            lore.add("");
-            if (!unlocked) {
-                lore.add("<red>Bloqueada: <gray>necesitas <white>" + t.rank());
-                lore.add("<gray>Rangos en <color:#F4C430>/tienda");
-            } else if (using) {
-                lore.add("<green><bold>EN USO");
-                lore.add("<yellow>Clic para quitarla");
-            } else {
-                lore.add("<yellow>Clic para usarla");
-            }
-            m.set(TRAIL_SLOTS[i], item(unlocked ? t.icon() : Material.GRAY_DYE, t.name(), lore, using), pl -> {
-                chooseTrail(pl, t);
-                openCosmetics(pl);
+        Menu m = new Menu(3, Msg.raw("cosmetics-title")).fill(glass());
+        Cosmetics.Category[] cats = Cosmetics.Category.values();
+        for (int i = 0; i < cats.length && i < CATEGORY_SLOTS.length; i++) {
+            Cosmetics.Category c = cats[i];
+            Cosmetics.Item active = plugin.cosmetics().active(p, c);
+            List<Cosmetics.Item> all = Cosmetics.all(c);
+            long have = all.stream().filter(it -> plugin.cosmetics().unlocked(p, it)).count();
+            m.set(CATEGORY_SLOTS[i], item(c.icon, c.color + "<bold>" + c.title, List.of(
+                    "<gray>Desbloqueados: <white>" + have + "/" + all.size(),
+                    "<gray>En uso: " + (active == null ? "<white>ninguno" : active.name()),
+                    "",
+                    "<yellow>Clic para abrir"), active != null), pl -> {
+                click(pl);
+                openCategory(pl, c);
             });
         }
-        m.set(31, item(Material.BARRIER, "<red><bold>Quitar estela", null, false), pl -> {
-            chooseTrail(pl, null);
-            openCosmetics(pl);
-        });
-        m.set(27, item(Material.ARROW, "<gray>Volver", null, false), pl -> {
+        m.set(22, petalsItem(p), null);
+        m.set(18, item(Material.ARROW, "<gray>Volver", null, false), pl -> {
             click(pl);
             openProfile(pl);
         });
         p.openInventory(m.getInventory());
     }
 
-    /** Elige (o quita, si ya la usaba o es null) una estela. */
-    public void chooseTrail(Player p, Cosmetics.Trail t) {
-        if (t != null && !plugin.cosmetics().unlocked(p, t)) {
-            Msg.send(p, "cosmetic-locked", "rank", t.rank());
-            p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.6f, 1.0f);
+    public List<String> itemLore(Player p, Cosmetics.Item it) {
+        boolean unlocked = plugin.cosmetics().unlocked(p, it);
+        boolean using = it.equals(plugin.cosmetics().active(p, it.category()));
+        List<String> lore = new ArrayList<>();
+        lore.add("<gray>" + it.description());
+        lore.add("<gray>Nivel: " + (it.free() ? "<green>gratis" : "<white>" + it.tier()));
+        lore.add("");
+        if (using) {
+            lore.add("<green><bold>EN USO");
+            lore.add("<yellow>Clic para quitarlo");
+        } else if (unlocked) {
+            lore.add("<yellow>Clic para usarlo");
+        } else {
+            long price = plugin.cosmetics().price(it);
+            if (price > 0) {
+                lore.add("<gray>Precio: <color:#F4B6C8>" + price + " pétalos ❀");
+                lore.add("<gray>o con el rango <white>" + it.tier() + " <gray>en <color:#F4C430>/tienda");
+                lore.add("<yellow>Clic para comprar");
+            } else {
+                lore.add("<red>Exclusivo del rango <white>" + it.tier());
+                lore.add("<gray>Rangos en <color:#F4C430>/tienda");
+            }
+        }
+        return lore;
+    }
+
+    public void openCategory(Player p, Cosmetics.Category c) {
+        if (bedrock(p)) {
+            BedrockForms.category(plugin, p, c);
             return;
         }
-        if (t == null || t.equals(plugin.cosmetics().active(p))) {
-            plugin.cosmetics().select(p, null);
-            Msg.send(p, "cosmetic-removed");
-        } else {
-            plugin.cosmetics().select(p, t);
-            Msg.send(p, "cosmetic-selected", "name", Msg.legacy(t.name()));
+        Menu m = new Menu(5, Msg.raw("cosmetics-title") + " <dark_gray>» " + c.title).fill(glass());
+        List<Cosmetics.Item> items = Cosmetics.all(c);
+        Cosmetics.Item active = plugin.cosmetics().active(p, c);
+        for (int i = 0; i < items.size() && i < ITEM_SLOTS.length; i++) {
+            Cosmetics.Item it = items.get(i);
+            boolean unlocked = plugin.cosmetics().unlocked(p, it);
+            m.set(ITEM_SLOTS[i], item(unlocked ? it.icon() : Material.GRAY_DYE, it.name(), itemLore(p, it), it.equals(active)), pl -> {
+                if (!plugin.cosmetics().unlocked(pl, it) && plugin.cosmetics().price(it) > 0) {
+                    confirmBuy(pl, it);
+                    return;
+                }
+                choose(pl, it);
+                openCategory(pl, c);
+            });
         }
+        m.set(40, item(Material.BARRIER, "<red><bold>Quitar", null, false), pl -> {
+            remove(pl, c);
+            openCategory(pl, c);
+        });
+        m.set(44, petalsItem(p), null);
+        m.set(36, item(Material.ARROW, "<gray>Volver", null, false), pl -> {
+            click(pl);
+            openCosmetics(pl);
+        });
+        p.openInventory(m.getInventory());
+    }
+
+    /** Usar, quitar o (si está bloqueado y se vende) abrir la compra. */
+    public void choose(Player p, Cosmetics.Item it) {
+        if (!plugin.cosmetics().unlocked(p, it)) {
+            if (plugin.cosmetics().price(it) > 0) {
+                confirmBuy(p, it);
+            } else {
+                Msg.send(p, "cosmetic-locked", "rank", it.tier());
+                p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.6f, 1.0f);
+            }
+            return;
+        }
+        if (it.equals(plugin.cosmetics().active(p, it.category()))) {
+            remove(p, it.category());
+            return;
+        }
+        plugin.cosmetics().select(p, it.category(), it);
+        Msg.send(p, "cosmetic-selected", "name", Msg.legacy(it.name()));
         p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_CHIME, 0.6f, 1.4f);
+    }
+
+    public void remove(Player p, Cosmetics.Category c) {
+        plugin.cosmetics().select(p, c, null);
+        Msg.send(p, "cosmetic-removed", "category", c.title.toLowerCase());
+        p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_CHIME, 0.6f, 0.9f);
+    }
+
+    public void confirmBuy(Player p, Cosmetics.Item it) {
+        if (bedrock(p)) {
+            BedrockForms.confirmBuy(plugin, p, it);
+            return;
+        }
+        long price = plugin.cosmetics().price(it);
+        Menu m = new Menu(3, Msg.raw("buy-title")).fill(glass());
+        m.set(13, item(it.icon(), it.name(), List.of("<gray>" + it.description(), "",
+                "<gray>Precio: <color:#F4B6C8>" + price + " pétalos ❀",
+                "<gray>Tienes: <white>" + plugin.prefs().get(p.getUniqueId()).petals), false), null);
+        m.set(11, item(Material.LIME_CONCRETE, "<green><bold>Comprar por " + price + " pétalos", null, false), pl -> {
+            buy(pl, it);
+            openCategory(pl, it.category());
+        });
+        m.set(15, item(Material.RED_CONCRETE, "<red><bold>Cancelar", null, false), pl -> {
+            click(pl);
+            openCategory(pl, it.category());
+        });
+        p.openInventory(m.getInventory());
+    }
+
+    public void buy(Player p, Cosmetics.Item it) {
+        switch (plugin.cosmetics().buy(p, it)) {
+            case OK -> {
+                Msg.send(p, "buy-ok", "name", Msg.legacy(it.name()), "petals",
+                        String.valueOf(plugin.prefs().get(p.getUniqueId()).petals));
+                p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.4f);
+                plugin.cosmetics().select(p, it.category(), it);
+            }
+            case ALREADY -> Msg.send(p, "buy-already");
+            case NOT_FOR_SALE -> Msg.send(p, "cosmetic-locked", "rank", it.tier());
+            case NO_PETALS -> {
+                Msg.send(p, "buy-no-petals", "price", String.valueOf(plugin.cosmetics().price(it)),
+                        "petals", String.valueOf(plugin.prefs().get(p.getUniqueId()).petals));
+                p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.6f, 1.0f);
+            }
+        }
     }
 
     // ------------------------------------------------------------------ ajustes

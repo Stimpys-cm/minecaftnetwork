@@ -81,6 +81,11 @@ public final class Npcs implements Listener {
     }
 
     private LivingEntity spawnEntity(LobbyData.Npc n, Mode mode) {
+        return spawnBody(n.location(), mode.id(), n.skin() != null ? n.skin() : mode.skin());
+    }
+
+    /** Un NPC quieto e invulnerable (Mannequin con skin o el tipo de npc.entity). id = qué hace al tocarlo. */
+    public LivingEntity spawnBody(Location at, String id, String skin) {
         EntityType type;
         try {
             type = EntityType.valueOf(plugin.getConfig().getString("npc.entity", "MANNEQUIN").toUpperCase());
@@ -91,11 +96,11 @@ public final class Npcs implements Listener {
         if (cls == null || !LivingEntity.class.isAssignableFrom(cls)) {
             cls = Mannequin.class;
         }
-        Entity e = n.location().getWorld().spawn(n.location(), cls, ent -> {
+        Entity e = at.getWorld().spawn(at, cls, ent -> {
             ent.setPersistent(false);
             ent.setInvulnerable(true);
             ent.setSilent(true);
-            ent.getPersistentDataContainer().set(tag, PersistentDataType.STRING, mode.id());
+            ent.getPersistentDataContainer().set(tag, PersistentDataType.STRING, id);
             if (ent instanceof LivingEntity le) {
                 le.setAI(false);
                 le.setCollidable(false);
@@ -104,7 +109,6 @@ public final class Npcs implements Listener {
             if (ent instanceof Mannequin m) {
                 m.setImmovable(true);
                 m.setDescription(null);
-                String skin = n.skin() != null ? n.skin() : mode.skin();
                 if (skin != null && !skin.isBlank()) {
                     m.setProfile(ResolvableProfile.resolvableProfile().name(skin).build());
                 }
@@ -186,12 +190,16 @@ public final class Npcs implements Listener {
 
     private void use(Player p, Entity clicked) {
         String id = clicked.getPersistentDataContainer().get(tag, PersistentDataType.STRING);
-        if (id == null || "hologram".equals(id)) {
+        if (id == null || "hologram".equals(id) || "pet".equals(id)) {
             return;
         }
         long now = System.currentTimeMillis();
         Long last = clicks.put(p.getUniqueId(), now);
         if (last != null && now - last < 700) {
+            return;
+        }
+        if ("reward".equals(id)) {
+            plugin.rewards().claim(p);
             return;
         }
         Mode mode = plugin.mode(id);

@@ -38,6 +38,8 @@ public final class Hotbar implements Listener {
     public static final String PARKOUR = "parkour";
     public static final String PROFILE = "profile";
     public static final String COSMETICS = "cosmetics";
+    public static final String GADGET = "gadget";
+    public static final String PVP = "pvp";
     public static final String PK_CHECKPOINT = "pk_checkpoint";
     public static final String PK_RESTART = "pk_restart";
     public static final String PK_LEAVE = "pk_leave";
@@ -95,7 +97,36 @@ public final class Hotbar implements Listener {
         boolean hidden = hiding.contains(p.getUniqueId());
         inv.setItem(8, item(hidden ? Material.GRAY_DYE : Material.LIME_DYE, VISIBILITY,
                 Msg.raw(hidden ? "visibility-off" : "visibility-on"), null));
+        if (plugin.pvp().enabled()) {
+            ItemStack sword = item(Material.IRON_SWORD, PVP, Msg.raw("pvp-item"),
+                    plugin.getConfig().getStringList("messages.pvp-lore"));
+            ItemMeta sm = sword.getItemMeta();
+            sm.setUnbreakable(true);
+            sm.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_UNBREAKABLE, org.bukkit.inventory.ItemFlag.HIDE_ATTRIBUTES);
+            sword.setItemMeta(sm);
+            inv.setItem(plugin.pvp().slot(), sword);
+        }
+        giveGadget(p);
+        plugin.cosmetics().applyHat(p);
         inv.setHeldItemSlot(0);
+    }
+
+    /** Casilla 3: el gadget elegido (o nada). */
+    public void giveGadget(Player p) {
+        if (plugin.isBuilder(p) || plugin.parkour().isRunning(p)) {
+            return;
+        }
+        Cosmetics.Item g = plugin.cosmetics().active(p, Cosmetics.Category.GADGET);
+        if (g == null) {
+            p.getInventory().setItem(2, null);
+            return;
+        }
+        ItemStack it = item(g.icon(), GADGET, g.name() + " <gray>(clic derecho)", List.of("<gray>" + g.description()));
+        ItemMeta meta = it.getItemMeta();
+        meta.setUnbreakable(true);
+        meta.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_UNBREAKABLE, org.bukkit.inventory.ItemFlag.HIDE_ATTRIBUTES);
+        it.setItemMeta(meta);
+        p.getInventory().setItem(2, it);
     }
 
     private ItemStack profileItem(Player p) {
@@ -189,6 +220,7 @@ public final class Hotbar implements Listener {
         p.getInventory().setItem(8, item(nowHidden ? Material.GRAY_DYE : Material.LIME_DYE, VISIBILITY,
                 Msg.raw(nowHidden ? "visibility-off" : "visibility-on"), null));
         p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.6f, nowHidden ? 0.8f : 1.6f);
+        plugin.pets().refreshVisibility(p);
     }
 
     @EventHandler
@@ -218,9 +250,14 @@ public final class Hotbar implements Listener {
         if (id == null) {
             return;
         }
-        e.setCancelled(true);
         Player p = e.getPlayer();
-        if (spam(p)) {
+        if (GADGET.equals(id) && plugin.gadgets().usesVanillaItem(p)) {
+            // El gancho es una caña: se deja lanzar y recoger normalmente.
+            e.setUseInteractedBlock(org.bukkit.event.Event.Result.DENY);
+            return;
+        }
+        e.setCancelled(true);
+        if (PVP.equals(id) || (!GADGET.equals(id) && spam(p))) {
             return;
         }
         switch (id) {
@@ -232,6 +269,7 @@ public final class Hotbar implements Listener {
             case PK_CHECKPOINT -> plugin.parkour().toCheckpoint(p);
             case PK_RESTART -> plugin.parkour().restart(p);
             case PK_LEAVE -> plugin.parkour().leave(p, true);
+            case GADGET -> plugin.gadgets().use(p);
             default -> { }
         }
     }

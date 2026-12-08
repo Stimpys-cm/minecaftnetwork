@@ -101,6 +101,65 @@ holograms:
       - ""
       - "<gray>Usa la <color:#F4C430>brújula</color> <gray>o habla con los NPCs para jugar"
 
+# Recompensa diaria: pétalos (la moneda del lobby) una vez al día, con /recompensa, el perfil o el NPC.
+# Pétalos = base + per-day por cada día de racha (hasta max-streak-days). Cada 7 días seguidos: week-bonus.
+rewards:
+  enabled: true
+  base: 50
+  per-day: 10
+  max-streak-days: 7
+  week-bonus: 150
+  # Porcentaje extra según el grupo de LuckPerms (se usa el mayor).
+  rank-bonus:
+    vip: 25
+    mvp: 50
+    mvpplus: 100
+  # NPC del cartero: "x,y,z,yaw" (vacío = sin NPC). También con /lobby recompensa npc donde estés.
+  npc:
+    location: "-4.5,101,18.5,-59"
+    skin: ""
+    lines:
+      - "<color:#F4C430><bold>RECOMPENSA DIARIA"
+      - "<gray>Pétalos gratis cada día"
+      - "<yellow><bold>¡CLIC PARA RECLAMAR!"
+
+# Precio en pétalos de los cosméticos según su nivel. 0 = solo con el rango (no se vende).
+shop:
+  prices:
+    vip: 300
+    mvp: 800
+    mvpplus: 0
+
+# Hologramas con el top 10. location = "x,y,z" (la línea de arriba), o /lobby top <tipo> donde estés.
+leaderboards:
+  size: 10
+  racha:
+    enabled: true
+    location: "-11.5,104.3,21.5"
+  pvp:
+    enabled: true
+    location: "12.5,104.3,21.5"
+  petalos:
+    enabled: false
+    location: ""
+
+gadgets:
+  cooldown-ms:
+    petalos: 3000
+    pintura: 400
+    gancho: 1500
+    fuegos: 5000
+  hook-power: 2.4
+  # Segundos que dura la pintura (solo se ve, el mapa no cambia).
+  paint-seconds: 4
+
+# PvP opcional: mantener la espada en la mano hold-seconds segundos lo activa (con armadura de hierro).
+# Solo se pegan quienes lo tienen activo; al "morir" se vuelve al spawn sin perder nada.
+pvp:
+  enabled: true
+  slot: 5
+  hold-seconds: 3
+
 selector:
   title: "<color:#5C4033>❀ ¿A dónde vamos hoy?"
   rows: 3
@@ -120,16 +179,57 @@ messages:
   parkour-item: "<color:#7B5EA7><bold>El tobogán</bold> <gray>(parkour, clic derecho)"
   profile-item: "<color:#F4C430><bold>Mi perfil</bold> <gray>(clic derecho)"
   profile-lore:
-    - "<gray>Tu rango, tus récords y tus ajustes."
+    - "<gray>Recompensa diaria, récords, amigos,"
+    - "<gray>party y ajustes."
   cosmetics-item: "<color:#7EB8D4><bold>Cosméticos</bold> <gray>(clic derecho)"
   cosmetics-lore:
-    - "<gray>Estelas de partículas para tu rango."
+    - "<gray>Estelas, sombreros, mascotas y gadgets."
+  pvp-item: "<red><bold>Espada de PvP</bold> <gray>(mantenla en la mano)"
+  pvp-lore:
+    - "<gray>Mantenla 3 segundos en la mano para"
+    - "<gray>activar el PvP. Solo pelean quienes"
+    - "<gray>lo tienen activo. Cambia de ítem para salir."
   profile-title: "<color:#5C4033>❀ Mi perfil"
   cosmetics-title: "<color:#5C4033>❀ Cosméticos"
   settings-title: "<color:#5C4033>❀ Ajustes"
   cosmetic-locked: "<red>Esa opción necesita el rango <white><rank></white>. Mira <yellow>/tienda</yellow>."
   cosmetic-selected: "<green>Estela elegida: <name>"
-  cosmetic-removed: "<gray>Quitaste tu estela."
+  cosmetic-removed: "<gray>Quitaste tus <category>."
+  buy-title: "<color:#5C4033>❀ Confirmar compra"
+  buy-ok: "<green>¡Compraste <name>! <gray>Te quedan <color:#F4B6C8><petals></color> pétalos."
+  buy-already: "<gray>Ya lo tienes."
+  buy-no-petals: "<red>Te faltan pétalos: cuesta <white><price></white> y tienes <white><petals></white>. Reclama la <yellow>/recompensa</yellow> cada día."
+  pet-name: "<pet> <gray>de <owner>"
+  gadget-cooldown: "<gray>Espera <white><seconds>s</white> para usarlo otra vez."
+  reward-ready: "<color:#F4C430><bold>¡Tu recompensa diaria está lista!</bold> <gray>Racha: <white><streak></white>. Usa <click:run_command:/recompensa><yellow><u>/recompensa</u></yellow></click> <gray>o habla con el cartero."
+  reward-claimed: "<green>Recibiste <color:#F4B6C8><bold><petals> pétalos</bold></color>. <gray>Racha: <white><streak> días</white> · Total: <color:#F4B6C8><total></color>"
+  reward-rank-bonus: "<gray>Tu rango te dio <color:#F4C430>+<bonus>%</color> extra."
+  reward-week: "<color:#F4C430><bold>¡Semana completa!</bold> <gray>Premio extra de <color:#F4B6C8><petals> pétalos</color> incluido."
+  reward-next: "<gray>Faltan <white><days></white> días seguidos para el premio semanal."
+  reward-already: "<gray>Ya reclamaste la recompensa de hoy. Vuelve en <white><time></white> <gray>(racha: <white><streak></white>)."
+  reward-disabled: "<red>La recompensa diaria está desactivada."
+  reward-title: "<color:#F4C430><bold>RECOMPENSA"
+  reward-subtitle: "<color:#F4B6C8>+<petals> pétalos <gray>· racha <white><streak>"
+  reward-placeholder-ready: "&a¡Lista!"
+  reward-placeholder-wait: "&7<time>"
+  reward-npc-placed: "<green>NPC de la recompensa diaria colocado aquí."
+  reward-npc-removed: "<red>NPC de la recompensa diaria quitado."
+  top-placed: "<green>Top de <type> colocado aquí."
+  top-removed: "<red>Top de <type> quitado."
+  top-empty: "<gray><italic>Nadie todavía. ¡Sé el primero!"
+  top-streak-title: "<color:#F4C430><bold>TOP RACHA DIARIA"
+  top-streak-line: "<color:#F4C430>#<rank> <white><name> <gray>- <color:#7EB8D4><value> días"
+  top-pvp-title: "<red><bold>TOP PvP DEL LOBBY"
+  top-pvp-line: "<color:#F4C430>#<rank> <white><name> <gray>- <red><value> bajas"
+  top-petals-title: "<color:#F4B6C8><bold>TOP PÉTALOS"
+  top-petals-line: "<color:#F4C430>#<rank> <white><name> <gray>- <color:#F4B6C8><value> ❀"
+  pvp-entering: "<red>Entrando al PvP en <white><seconds></white>..."
+  pvp-leaving: "<gray>Saliendo del PvP en <white><seconds></white>..."
+  pvp-on: "<red><bold>PvP activado.</bold> <gray>Solo te pueden pegar quienes también lo tengan. Cambia de ítem para salir."
+  pvp-off: "<green>PvP desactivado."
+  pvp-died: "<red><killer></red> <gray>te ganó. Vuelves al spawn sin perder nada."
+  pvp-killed: "<green>Venciste a <white><victim></white>. <gray>Bajas: <white><kills>"
+  pvp-broadcast: "<red><killer></red> <gray>venció a <white><victim></white>."
   speed-on: "<green>Velocidad <bold>ON</bold>."
   speed-off: "<red>Velocidad <bold>OFF</bold>."
   double-jump-on: "<green>Doble salto <bold>ON</bold>."
