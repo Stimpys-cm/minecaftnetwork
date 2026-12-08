@@ -1,0 +1,26 @@
+# LuckPerms de Minecaft Network (lo escribe scripts/setup.ps1; no edites los valores entre __ __).
+# Todos los servidores usan la MISMA base de datos, así los rangos son iguales en toda la network.
+# "server" es el nombre de este servidor: permite dar permisos solo en una modalidad (server=survival).
+
+server: __SERVER__
+
+storage-method: MariaDB
+data:
+  address: 127.0.0.1:__DB_PORT__
+  database: minecaft_network
+  username: mcn
+  password: '__DB_PASSWORD__'
+  table-prefix: 'luckperms_'
+  pool-settings:
+    maximum-pool-size: 6
+    minimum-idle: 2
+
+# Avisa a los demás servidores cuando cambia un rango (sin plugins extra).
+messaging-service: sql
+sync-minutes: 3
+
+# Permite dar permisos como luckperms.user.parent.add.vip (el ADMIN solo puede dar ciertos rangos).
+argument-based-command-permissions: true
+
+apply-wildcards: true
+apply-sponge-implicit-wildcards: false

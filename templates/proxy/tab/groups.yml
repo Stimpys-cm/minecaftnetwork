@@ -1,0 +1,4 @@
+# El prefijo del tabulador viene de LuckPerms (el mismo que se ve en el chat).
+_DEFAULT_:
+  tabprefix: "%luckperms-prefix%"
+  tabsuffix: "%luckperms-suffix%"

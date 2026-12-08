@@ -1,0 +1,120 @@
+# TAB en el proxy: tabulador, orden por rango, scoreboard por modalidad y lista global de jugadores.
+# Los datos de Paper (%mcn_...%) llegan con TAB-Bridge + PlaceholderAPI + NetworkCore-Paper.
+# Cambia la IP, Discord y web en este archivo y en plugins/networkcore/config.json.
+
+header-footer:
+  enabled: true
+  designs:
+    default:
+      header:
+        - ""
+        - "&#3FA9F5&lMINECAFT &#7EE081&lNETWORK"
+        - "&7¡Bienvenido, &f%player%&7!"
+        - ""
+        - "&7Jugadores conectados: &a%online%"
+        - ""
+      footer:
+        - ""
+        - "&7Estás en &b%server%  &8|  &7Ping: &a%ping%ms"
+        - ""
+        - "&7IP: &fplay.minecaftnetwork.com"
+        - "&9Discord: &fdiscord.gg/minecaftnetwork  &8|  &bWeb: &fminecaftnetwork.com"
+        - ""
+        - "&6✦ &eEventos y novedades en nuestro Discord &6✦"
+        - ""
+
+tablist-name-formatting:
+  enabled: true
+
+# Equipos del scoreboard: ordenan el tabulador por rango (y luego por nombre).
+scoreboard-teams:
+  enabled: true
+  enable-collision: true
+  invisible-nametags: false
+  sorting-types:
+    - "GROUPS:owner,admin,moderator,helper,youtuber,mvpplus,mvp,vip,default"
+    - "PLACEHOLDER_A_TO_Z:%player%"
+  case-sensitive-sorting: false
+
+# Todos ven a todos en el tabulador, aunque estén en otra modalidad.
+global-playerlist:
+  enabled: true
+  display-others-as-spectators: false
+  display-vanished-players-as-spectators: true
+  isolate-unlisted-servers: false
+  update-latency: true
+  server-groups:
+    network:
+      - lobby
+      - survival
+      - skywars
+
+scoreboard:
+  enabled: true
+  toggle-command: /sb
+  remember-toggle-choice: true
+  hidden-by-default: false
+  delay-on-join-milliseconds: 500
+  scoreboards:
+    lobby:
+      display-condition: "%server%=lobby"
+      title: "&#3FA9F5&lMINECAFT &#7EE081&lNETWORK"
+      lines:
+        - "&8&m                    "
+        - "&7Jugador: &f%player%"
+        - "&7Rango: %luckperms-prefix%"
+        - ""
+        - "&b&lNETWORK"
+        - "&7Online: &a%online%"
+        - "&7Estado: &a● En línea"
+        - ""
+        - "&b&lMODALIDADES"
+        - "&7Lobby: &f%online_lobby%"
+        - "&7Survival: &f%online_survival%"
+        - "&7SkyWars: &f%online_skywars%"
+        - ""
+        - "&9discord.gg/minecaftnetwork"
+        - "&eplay.minecaftnetwork.com"
+    survival:
+      display-condition: "%server%=survival"
+      title: "&#7EE081&lSURVIVAL"
+      lines:
+        - "&8&m                    "
+        - "&7Jugador: &f%player%"
+        - "&7Rango: %luckperms-prefix%"
+        - "&7Balance: &6$%mcn_balance%"
+        - ""
+        - "&7Nivel: &a%mcn_level% &8(&7%mcn_exp%&8)"
+        - "&7Asesinatos: &c%mcn_kills%"
+        - "&7Muertes: &c%mcn_deaths%"
+        - "&7Tiempo jugado: &f%mcn_playtime%"
+        - ""
+        - "&7Coords: &f%mcn_x%, %mcn_y%, %mcn_z%"
+        - "&7En Survival: &a%online_survival% &8| &7Total: &a%online%"
+        - ""
+        - "&eplay.minecaftnetwork.com"
+    skywars:
+      display-condition: "%server%=skywars"
+      title: "&#FFD166&lSKYWARS"
+      lines:
+        - "&8&m                    "
+        - "&7Jugador: &f%player%"
+        - "&7Rango: %luckperms-prefix%"
+        - ""
+        - "&7En SkyWars: &a%online_skywars%"
+        - "&7Total network: &a%online%"
+        - ""
+        - "&eplay.minecaftnetwork.com"
+
+placeholder-refresh-intervals:
+  default-refresh-interval: 1000
+  "%mcn_x%": 500
+  "%mcn_y%": 500
+  "%mcn_z%": 500
+  "%mcn_balance%": 2000
+  "%mcn_playtime%": 10000
+  "%mcn_kills%": 2000
+  "%mcn_deaths%": 2000
+
+use-bukkit-permission-manager: false
+permission-refresh-interval: 1000
