@@ -62,6 +62,8 @@ Estado de las correcciones (Fase 1):
 | P2 | ✅ Implementado: ViaVersion y ViaBackwards en cada Paper; el instalador los quita del proxy. |
 | P3 | ✅ Resuelto por P2. Velocity fijada en 4.3.1-45; falta comprobar que todos los plugins del proxy funcionan con ella. |
 | P4 | ✅ Implementado: Floodgate en backends; `start-all` copia la `key.pem` del proxy y activa `send-floodgate-data`. |
+| P11 | ❌ LibertyBans 1.1.4 no es compatible con Velocity 4.3.1. Pendiente de decisión: moderación propia en NetworkCore o bajar Velocity. |
+| P12 | ✅ Corregido: Velocity 4 no acepta `--nogui` y Java 25 no acepta `G1RSetUpdatingPauseIntervalPercent`. |
 | P5, P6 | ⏳ Se revisan en las pruebas de Fase 2 (hay que ver la configuración que genera LibertyBans). |
 | P7 | ✅ Implementado: `backup.bat`, `schedule-backup.bat` y `firewall.bat`. |
 | P8, P9 | ⏳ Fase 3. |
@@ -146,19 +148,19 @@ Estado: ✅ comprobado con prueba real · 📄 documentado por el proyecto, falt
 | Componente | Versión fijada | Dónde | Necesita | Estado |
 |---|---|---|---|---|
 | Paper | 26.1.2 build 74 | Backends | Java 25 | 📄 |
-| Velocity | 4.3.1 build 45 | Proxy | Java 25 | ⏳ comprobar plugins del proxy |
+| Velocity | 4.3.1 build 45 | Proxy | Java 25 | ✅ arranca (2026-12-07). LuckPerms, Geyser, Floodgate, TAB, VSA, SignedVelocity y NetworkCore cargan; LibertyBans no |
 | Geyser | 2.12.1 b1321 (Java 26.3 / Bedrock 26.40–26.66) | Proxy | ViaVersion en backends | 📄 |
 | Floodgate | 2.2.5 b141 | Proxy + backends | misma key.pem | 📄 |
 | ViaVersion | 5.12.3 | Backends | — | 📄 (Paper 1.10–26.3) |
 | ViaBackwards | 5.12.3 | Backends | ViaVersion | 📄 (Paper 1.10–26.3) |
-| LuckPerms | 5.5.71 | Proxy + backends | MariaDB | ⏳ |
-| LibertyBans | 1.1.4 | Proxy | SignedVelocity | 📄 (Velocity 3–4) |
+| LuckPerms | 5.5.71 | Proxy + backends | MariaDB | ✅ proxy conectado a MariaDB y `setupranks` creó los 9 rangos (2026-12-07) · ⏳ backends |
+| LibertyBans | 1.1.4 | Proxy | SignedVelocity | ❌ **Probado 2026-12-07: falla al iniciar en Velocity 4.3.1** (`NoSuchMethodError TextComponent.ofChildren`, usa Adventure 4 y Velocity 4.3 trae Adventure 5) |
 | SignedVelocity | 1.5.0 | Proxy + backends | — | 📄 (≥ 1.3.0 requerido) |
 | TAB | 6.2.1 | Proxy | VelocityScoreboardAPI 2.1.1 | ⏳ |
 | TAB-Bridge | 6.2.3 | Backends | PlaceholderAPI 2.12.3 | ⏳ |
 | EssentialsX | 2.22.0 | Survival | VaultUnlocked 2.20.3 | 📄 (Paper 26.1.2) |
 | GriefPrevention | 16.18.7 | Survival | — | 📄 |
-| NetworkCore | 1.0.0 | Proxy + backends | Paper API 26.1.2, Velocity API 4.3.1 | ✅ compila · ⏳ en juego |
+| NetworkCore | 1.0.0 | Proxy + backends | Paper API 26.1.2, Velocity API 4.3.1 | ✅ compila y carga en el proxy · ⏳ en juego |
 
 ### 4.3 Versiones de cliente admitidas
 
