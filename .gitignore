@@ -7,3 +7,5 @@ forwarding.secret
 plugins/.gradle/
 plugins/build/
 plugins/*/build/
+# Copias de seguridad
+backups/

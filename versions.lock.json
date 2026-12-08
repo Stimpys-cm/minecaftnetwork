@@ -1,0 +1,121 @@
+{
+  "minecraftVersion": "26.1.2",
+  "generated": "2026-12-08 03:27:00",
+  "note": "Versiones exactas probadas. No editar a mano; usar setup.bat -UpdateVersions.",
+  "artifacts": {
+    "geysermc/spigot/floodgate": {
+      "version": "2.2.5-b141",
+      "file": "floodgate-spigot.jar",
+      "url": "https://download.geysermc.org/v2/projects/floodgate/versions/2.2.5/builds/141/downloads/spigot",
+      "sha256": "21570aff9ce17d6983928e8552777760e1ede5050026b04c686b0ae112e6fd7e"
+    },
+    "geysermc/velocity/floodgate": {
+      "version": "2.2.5-b141",
+      "file": "floodgate-velocity.jar",
+      "url": "https://download.geysermc.org/v2/projects/floodgate/versions/2.2.5/builds/141/downloads/velocity",
+      "sha256": "649835022de37ff09255fc626d4bfe7bc2a3b926d07b0dfaf1f51e12bf37001d"
+    },
+    "geysermc/velocity/geyser": {
+      "version": "2.12.1-b1321",
+      "file": "Geyser-Velocity.jar",
+      "url": "https://download.geysermc.org/v2/projects/geyser/versions/2.12.1/builds/1321/downloads/velocity",
+      "sha256": "378dbe2f48e49838042aa005fe66b335dae30d379c5aa22ab4c3eee3890ad727"
+    },
+    "github/NEZNAMY/VelocityScoreboardAPI": {
+      "version": "2.1.1",
+      "file": "VelocityScoreboardAPIv.2.1.1.jar",
+      "url": "https://github.com/NEZNAMY/VelocityScoreboardAPI/releases/download/2.1.1/VelocityScoreboardAPIv.2.1.1.jar",
+      "sha256": "1235ec12f52796ea14520c4d7781c32532ddf9e8ee2ef0e39333b162eda560ce"
+    },
+    "modrinth/paper/essentialsx": {
+      "version": "2.22.0",
+      "file": "EssentialsX-2.22.0.jar",
+      "url": "https://cdn.modrinth.com/data/hXiIvTyT/versions/nY6VN1XH/EssentialsX-2.22.0.jar",
+      "sha512": "472ecf71924801723643ca6e1f9931297de5aa0874a544f8a719e2e2f7c81af81ef7bcbd38b6e43f0260a9dae6abe42c97907e70e2430e326ff8cff12ebd61cf"
+    },
+    "modrinth/paper/griefprevention": {
+      "version": "16.18.7",
+      "file": "GriefPrevention.jar",
+      "url": "https://cdn.modrinth.com/data/O4o4mKaq/versions/dGfCZHqk/GriefPrevention.jar",
+      "sha512": "c9bc692253ba3860327e5c38767ce3dc66c798264fe650a08b4ae888337ff75bc16e9bd1db7b39a514a275bf2cc2a3f1f8cd95cf080b89ae42a0f684fc2bfc66"
+    },
+    "modrinth/paper/luckperms": {
+      "version": "v5.5.71-bukkit",
+      "file": "LuckPerms-Bukkit-5.5.71.jar",
+      "url": "https://cdn.modrinth.com/data/Vebnzrzj/versions/b0mk8uS6/LuckPerms-Bukkit-5.5.71.jar",
+      "sha512": "188a91f0a543d23bfda32385fca6db63d61e49c8a422bd452a260bd9cbc6a7d7fe45071199e9fca8f3ce43c2b41ee84fd315bd15464577028ff3951a7d4fab27"
+    },
+    "modrinth/paper/placeholderapi": {
+      "version": "2.12.3",
+      "file": "PlaceholderAPI-2.12.3.jar",
+      "url": "https://cdn.modrinth.com/data/lKEzGugV/versions/pIvQcXW8/PlaceholderAPI-2.12.3.jar",
+      "sha512": "f048d55b633fd816c08e2e4472bd54a75fc4d13534682e6e7745408253d2f393706efdc389d12ca2cf28d4dc035a9afdda3eed9ecde51c7e332831391d9b6479"
+    },
+    "modrinth/paper/signedvelocity": {
+      "version": "1.5.0",
+      "file": "SignedVelocity-Paper-1.5.0.jar",
+      "url": "https://cdn.modrinth.com/data/7IbzD4Zm/versions/oEqZsNvv/SignedVelocity-Paper-1.5.0.jar",
+      "sha512": "1e7e7d82cf5b64a504e04d2a1614753c5dcf66cd2c70d5b4feb71c41893261186b01a78b82f54ab1a0f6d2795edb6b7806095d22d00a98ec8141877e3f3e72b5"
+    },
+    "modrinth/paper/tab-bridge": {
+      "version": "6.2.3",
+      "file": "TAB-Bridge v6.2.3 - Bukkit.jar",
+      "url": "https://cdn.modrinth.com/data/kG3hVbBX/versions/gFxQoURR/TAB-Bridge%20v6.2.3%20-%20Bukkit.jar",
+      "sha512": "d0449d1fdb36b95c5c5d3d85febefd53193f474252cbbca7b2e10840add7f4c1a33442a106c52740674abe8007c7c31491686e60c1138c64796426eb69f993d7"
+    },
+    "modrinth/paper/vaultunlocked": {
+      "version": "2.20.3",
+      "file": "VaultUnlocked-2.20.3.jar",
+      "url": "https://cdn.modrinth.com/data/ayRaM8J7/versions/qZgRzoYs/VaultUnlocked-2.20.3.jar",
+      "sha512": "0eedea1591459e7e327315b43afa834a173c8c2ae31b3b235586d31963df29a4a6c0ef4b8f3fdc746e15afd47ee50c1ff93584543b5c2ef7c2a80135dba1136a"
+    },
+    "modrinth/paper/viabackwards": {
+      "version": "5.12.3",
+      "file": "ViaBackwards-5.12.3.jar",
+      "url": "https://cdn.modrinth.com/data/NpvuJQoq/versions/Z5xofDU6/ViaBackwards-5.12.3.jar",
+      "sha512": "b12ab40b131cef51458548bbd462a0c1322c66367749bb667ba869c0c8ccd17ad02633a6374356e420ff4ab7fe04086d865a9ab30fad6091588c988c0108fd7e"
+    },
+    "modrinth/paper/viaversion": {
+      "version": "5.12.3",
+      "file": "ViaVersion-5.12.3.jar",
+      "url": "https://cdn.modrinth.com/data/P1OZGk5p/versions/MBRBVfoZ/ViaVersion-5.12.3.jar",
+      "sha512": "9255b7d27e4753b4f1c276136f238cb62f6e72205b84179f9968b1334188f9adb4ed88e7db8f3784008434cfcbaf3ccdacd0bc4267b0c5da7aaa227b4bde65fe"
+    },
+    "modrinth/velocity/libertybans": {
+      "version": "1.1.4",
+      "file": "LibertyBans_Release-1.1.4.jar",
+      "url": "https://cdn.modrinth.com/data/PgXAUxLZ/versions/7WLjonzv/LibertyBans_Release-1.1.4.jar",
+      "sha512": "1943587f73a8ad6e3f1f8ef4bab037437f381e8ccd5811474dda4ea03c029b307c367061954b2751d9c945d6742731eaeb44f1e0ad4c3f2b740319c78ccc50ec"
+    },
+    "modrinth/velocity/luckperms": {
+      "version": "v5.5.71-velocity",
+      "file": "LuckPerms-Velocity-5.5.71.jar",
+      "url": "https://cdn.modrinth.com/data/Vebnzrzj/versions/tamnmXad/LuckPerms-Velocity-5.5.71.jar",
+      "sha512": "a619da8804727bed7b2b2ee5383974329a3c09181a67745484fdffd0f4b6c5b13c44aa88e0d2b30d13f3068d9b0f3e26863abba9855f80a7eb5f9455ca6c40d4"
+    },
+    "modrinth/velocity/signedvelocity": {
+      "version": "1.5.0",
+      "file": "SignedVelocity-Proxy-1.5.0.jar",
+      "url": "https://cdn.modrinth.com/data/7IbzD4Zm/versions/OxMy0xf6/SignedVelocity-Proxy-1.5.0.jar",
+      "sha512": "f9fc0baa3de67305e376951f9dfe97011553b6f6d1fdee1c1fe7520cc75e645ff5853a9f69e36a2bff01ee6d7d641207d98203cd1c2e5c88f6921b1592fbccf5"
+    },
+    "modrinth/velocity/tab-was-taken": {
+      "version": "6.2.1",
+      "file": "TAB v6.2.1.jar",
+      "url": "https://cdn.modrinth.com/data/gG7VFbG0/versions/HlsRTW5F/TAB%20v6.2.1.jar",
+      "sha512": "146fff1d94506459b32532d707f11e544da448b7dbfcb16c7a9a4fb91db7be8be272b275f3315e4c2122529a3ac30ccc344654fc013303615679d6a90207b41c"
+    },
+    "paper": {
+      "version": "26.1.2-74",
+      "file": "paper-26.1.2-74.jar",
+      "url": "https://fill-data.papermc.io/v1/objects/1d70b1dab9cf4a6de615209a536f3a45a2186240253c428213ce2188ab95e5f7/paper-26.1.2-74.jar",
+      "sha256": "1d70b1dab9cf4a6de615209a536f3a45a2186240253c428213ce2188ab95e5f7"
+    },
+    "velocity": {
+      "version": "4.3.1-45",
+      "file": "velocity-4.3.1-45.jar",
+      "url": "https://fill-data.papermc.io/v1/objects/0844bcabdcdb4f5b875906fd4c3365bc1bb76918e42bc595ed88ad195258dd75/velocity-4.3.1-45.jar",
+      "sha256": "0844bcabdcdb4f5b875906fd4c3365bc1bb76918e42bc595ed88ad195258dd75"
+    }
+  }
+}

@@ -25,6 +25,28 @@ if (Test-Path $geyserConfig) {
     }
 }
 
+# Floodgate: el proxy manda los datos de Bedrock a los servidores y todos usan la misma clave.
+# key.pem y config.yml aparecen después del primer arranque del proxy; por eso se revisa en cada inicio.
+$floodgateProxy = Join-Path $Runtime 'proxy\plugins\floodgate'
+$floodgateConfig = Join-Path $floodgateProxy 'config.yml'
+if (Test-Path $floodgateConfig) {
+    $yml = Get-Content $floodgateConfig -Raw
+    $new = [regex]::Replace($yml, '(?m)^(\s*)send-floodgate-data:\s*\S+', '${1}send-floodgate-data: true')
+    if ($new -ne $yml) {
+        [IO.File]::WriteAllText($floodgateConfig, $new)
+        Write-Host 'Floodgate del proxy: send-floodgate-data activado.' -ForegroundColor Green
+    }
+}
+$floodgateKey = Join-Path $floodgateProxy 'key.pem'
+$firstRun = -not (Test-Path $floodgateKey)
+if (-not $firstRun) {
+    foreach ($entry in $Config.servers.PSObject.Properties) {
+        $dest = Join-Path $Runtime "$($entry.Name)\plugins\floodgate"
+        New-Item -ItemType Directory -Force -Path $dest | Out-Null
+        Copy-Item -Force $floodgateKey (Join-Path $dest 'key.pem')
+    }
+}
+
 # Banderas recomendadas por PaperMC (Aikar's flags).
 $aikar = '-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions ' +
          '-XX:+DisableExplicitGC -XX:+AlwaysPreTouch -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 ' +
@@ -66,3 +88,9 @@ Start-Server 'MCN-proxy' (Join-Path $Runtime 'proxy') $Config.proxy.memory '-XX:
 Write-Host ''
 Write-Host "Java:    conéctate a localhost:$($Config.proxy.port)" -ForegroundColor Green
 Write-Host 'Bedrock: conéctate a la IP de tu PC, puerto 19132' -ForegroundColor Green
+
+if ($firstRun) {
+    Write-Host ''
+    Write-Host 'PRIMER ARRANQUE: cuando todo termine de cargar, apaga todos los servidores y vuelve a ejecutar start-all.bat.' -ForegroundColor Yellow
+    Write-Host 'Así Geyser y Floodgate quedan configurados y los servidores comparten la clave de Floodgate.' -ForegroundColor Yellow
+}

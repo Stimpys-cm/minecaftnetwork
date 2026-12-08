@@ -1,0 +1,25 @@
+name: Revisar scripts de PowerShell
+
+on:
+  push:
+    paths:
+      - "scripts/**"
+      - ".github/workflows/check-scripts.yml"
+  workflow_dispatch:
+
+jobs:
+  parse:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Revisar sintaxis con Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          $failed = $false
+          foreach ($f in Get-ChildItem scripts -Filter *.ps1) {
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$null, [ref]$errors) | Out-Null
+            if ($errors) { $failed = $true; $errors | ForEach-Object { Write-Host "$($f.Name): $($_.Extent.StartLineNumber): $($_.Message)" } }
+            else { Write-Host "OK $($f.Name)" }
+          }
+          if ($failed) { exit 1 }
