@@ -275,7 +275,50 @@ function Install-MariaDB($secrets) {
     }
 }
 
-# ---------- Plugins propios ----------
+# ---------- Node.js portátil (para el bot de pruebas) ----------
+function Resolve-Node {
+    $idx = Get-Json 'https://nodejs.org/dist/index.json'
+    $v = $idx | Where-Object { $_.lts -and $_.version -like "v$($Config.bot.node.Split('.')[0]).*" } | Select-Object -First 1
+    if (-not $v) { throw 'No se encontró Node.js LTS.' }
+    $file = "node-$($v.version)-win-x64.zip"
+    $sums = (Invoke-WebRequest -UseBasicParsing -Uri "https://nodejs.org/dist/$($v.version)/SHASUMS256.txt" -Headers $Headers).Content
+    $line = ($sums -split "`n") | Where-Object { $_ -like "*  $file" } | Select-Object -First 1
+    [pscustomobject]@{ version = $v.version.TrimStart('v'); file = $file; url = "https://nodejs.org/dist/$($v.version)/$file"; sha256 = ($line -split '\s+')[0] }
+}
+
+function Install-Node {
+    $entry = Get-Pinned 'nodejs/win-x64' { Resolve-Node }
+    $nodeDir = Join-Path $Runtime 'node'
+    $marker = Join-Path $nodeDir "VERSION-$($entry.version)"
+    if (-not (Test-Path $marker)) {
+        New-Item -ItemType Directory -Force -Path $Runtime | Out-Null
+        $zip = Join-Path $Runtime $entry.file
+        Write-Host "    Descargando Node.js $($entry.version) (unos 35 MB)..."
+        Save-File $entry.url $zip
+        if (-not (Test-Hash $zip $entry)) { Remove-Item -Force $zip; throw 'El hash de Node.js no coincide; no se instala.' }
+        $extract = Join-Path $Runtime 'node-extract'
+        if (Test-Path $extract) { Remove-Item -Recurse -Force $extract }
+        Expand-Archive -Path $zip -DestinationPath $extract
+        if (Test-Path $nodeDir) { Remove-Item -Recurse -Force $nodeDir }
+        Move-Item (Get-ChildItem $extract -Directory | Select-Object -First 1).FullName $nodeDir
+        Remove-Item -Recurse -Force $extract
+        Remove-Item -Force $zip
+        Set-Content $marker $entry.version
+    }
+    Write-Ok "Node.js $($entry.version) (runtime\node)"
+    $botDir = Join-Path $Root 'tools\bot'
+    Push-Location $botDir
+    try {
+        $env:Path = "$nodeDir;$env:Path"
+        $ErrorActionPreference = 'Continue'
+        & (Join-Path $nodeDir 'npm.cmd') ci --no-audit --no-fund --loglevel=error
+        $code = $LASTEXITCODE
+        $ErrorActionPreference = 'Stop'
+        if ($code -ne 0) { throw 'npm ci falló en tools\bot.' }
+    } finally { Pop-Location }
+    Write-Ok 'Dependencias del bot instaladas (versiones fijadas en package-lock.json)'
+}
+
 # ---------- Plugins propios ----------
 function Build-OwnPlugins {
     $pluginsSrc = Join-Path $Root 'plugins'
@@ -391,6 +434,34 @@ try {
     Copy-Item -Force $own.velocity (Join-Path $proxyPlugins 'NetworkCore-Velocity.jar')
     Write-Ok 'NetworkCore-Velocity.jar'
 
+    # ---------- Proxy de pruebas (solo local, para el bot) ----------
+    if ($Config.testProxy -and $Config.testProxy.enabled) {
+        Write-Step 'Proxy de pruebas para el bot (solo 127.0.0.1, sin cuenta)'
+        $testDir = Join-Path $Runtime 'proxy-test'
+        New-Item -ItemType Directory -Force -Path (Join-Path $testDir 'plugins') | Out-Null
+        Copy-Item -Force (Join-Path $proxyDir 'server.jar') (Join-Path $testDir 'server.jar')
+        Copy-Item -Force $secretFile (Join-Path $testDir 'forwarding.secret')
+        # Se reescribe siempre: este proxy nunca debe escuchar fuera de la PC.
+        $toml = [IO.File]::ReadAllText((Join-Path $Templates 'proxy\velocity.toml'))
+        $toml = $toml.Replace('bind = "0.0.0.0:25565"', "bind = `"127.0.0.1:$($Config.testProxy.port)`"")
+        $toml = $toml.Replace('online-mode = true', 'online-mode = false')
+        $toml = $toml.Replace('force-key-authentication = true', 'force-key-authentication = false')
+        $toml = [regex]::Replace($toml, '(?m)^motd = .*$', 'motd = "<gray>Botánica Network - proxy de pruebas (solo local)"')
+        [IO.File]::WriteAllText((Join-Path $testDir 'velocity.toml'), $toml, (New-Object Text.UTF8Encoding($false)))
+        # Solo LuckPerms y NetworkCore (sin Geyser, para no chocar con el puerto de Bedrock).
+        Get-ChildItem (Join-Path $testDir 'plugins') -Filter '*.jar' | Remove-Item -Force
+        Get-ChildItem $proxyPlugins -Filter 'modrinth-luckperms__*.jar' | Copy-Item -Destination (Join-Path $testDir 'plugins') -Force
+        Copy-Item -Force $own.velocity (Join-Path $testDir 'plugins\NetworkCore-Velocity.jar')
+        Copy-Template (Join-Path $Templates 'shared\luckperms.yml') (Join-Path $testDir 'plugins\luckperms\config.yml') ($dbReplace + @{ '__SERVER__' = 'proxy' })
+        $ncTest = Join-Path $testDir 'plugins\networkcore'
+        New-Item -ItemType Directory -Force -Path $ncTest | Out-Null
+        Copy-Item -Force (Join-Path $ncDir 'database.json') (Join-Path $ncTest 'database.json')
+        Write-Ok "Proxy de pruebas en 127.0.0.1:$($Config.testProxy.port)"
+
+        Write-Step 'Bot de pruebas (Node.js portátil + Mineflayer)'
+        Install-Node
+    }
+
     # ---------- Servidores Paper ----------
     $paper = Get-Pinned 'paper' { Resolve-PaperMc 'paper' $McVersion }
     foreach ($entry in $Config.servers.PSObject.Properties) {
@@ -443,6 +514,7 @@ try {
     Write-Host '    1. Ejecuta scripts\start-all.bat para encender la network.' -ForegroundColor Green
     Write-Host '    2. La primera vez, en la ventana MCN-proxy escribe:  networkcore setupranks' -ForegroundColor Green
     Write-Host '    3. Date OWNER:  lpv user TuNombre parent set owner' -ForegroundColor Green
+    Write-Host '    4. Bot de pruebas: scripts\start-bot.bat (después de start-all.bat).' -ForegroundColor Green
 }
 finally {
     Pop-Location

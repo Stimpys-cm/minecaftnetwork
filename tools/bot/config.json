@@ -1,0 +1,12 @@
+{
+  "host": "127.0.0.1",
+  "port": 25600,
+  "username": "BotanicaBot",
+  "version": "26.1",
+  "commandDelayMs": 120,
+  "lobby": {
+    "spawn": [0.5, 101, 21.5],
+    "parkourStart": [0, 101, 50],
+    "npcs": { "survival": [38.5, 101, 0.5], "skywars": [-41.5, 102, 0.5] }
+  }
+}

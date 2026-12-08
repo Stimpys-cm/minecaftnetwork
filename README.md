@@ -214,3 +214,25 @@ ejecuta `scripts\setup.bat -Force` (sobrescribe esos archivos en `runtime/`).
    kits de venta, tiendas y subastas.
 4. **Página web**, probada en local.
 5. Después: subir todo a un hosting o VPS.
+
+## Bot de pruebas (BotanicaBot)
+
+Un bot de Mineflayer que entra a la network, prueba el lobby y construye por comandos.
+
+- Entra por un **proxy de pruebas solo local** (`127.0.0.1:25600`, sin cuenta de Microsoft). Ese proxy no se abre a internet; el proxy principal no cambia.
+- `setup.bat` instala Node.js portátil (versión fijada con hash) y las dependencias del bot (`tools/bot/package-lock.json`).
+- `start-all.bat` también enciende el proxy de pruebas. Después: `scripts\start-bot.bat`.
+- La primera vez, cuando el bot ya entró: en la consola del proxy `networkcore setupranks` y luego `lpv user BotanicaBot parent set bot`.
+
+Se controla con archivos JSON en `runtime\bot\inbox\` (resultados en `runtime\bot\outbox\`, estado en `runtime\bot\status.json`):
+
+| Tarea | Ejemplo |
+|---|---|
+| Pruebas completas | `{"id":"t1","action":"test"}` |
+| Comando o chat | `{"id":"t2","action":"command","text":"/spawn"}` |
+| Teletransporte | `{"id":"t3","action":"tp","x":0,"y":101,"z":0}` |
+| Ver bloques | `{"id":"t4","action":"inspect","x":0,"y":101,"z":0,"r":4}` |
+| Construir | `{"id":"t5","action":"build","blocks":[[0,101,0,"stone"]],"fills":[[0,101,0,2,103,2,"oak_planks"]]}` |
+| Cambiar de servidor | `{"id":"t6","action":"server","name":"survival"}` |
+
+El bot es Java (Mineflayer): **no prueba Bedrock**. Lo de Bedrock se sigue probando a mano.

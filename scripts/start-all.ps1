@@ -85,6 +85,13 @@ foreach ($entry in $Config.servers.PSObject.Properties) {
 Start-Sleep -Seconds 5
 Start-Server 'MCN-proxy' (Join-Path $Runtime 'proxy') $Config.proxy.memory '-XX:+UseG1GC -XX:G1HeapRegionSize=4M -XX:+UnlockExperimentalVMOptions -XX:+ParallelRefProcEnabled -XX:+AlwaysPreTouch' ''
 
+# 4) Proxy de pruebas del bot (solo escucha en 127.0.0.1, nadie de fuera puede entrar por aquí).
+$testDir = Join-Path $Runtime 'proxy-test'
+if ($Config.testProxy -and $Config.testProxy.enabled -and (Test-Path (Join-Path $testDir 'server.jar'))) {
+    Start-Server 'MCN-proxy-test' $testDir $Config.testProxy.memory '-XX:+UseG1GC' ''
+    Write-Host "Bot:     scripts\start-bot.bat (entra por 127.0.0.1:$($Config.testProxy.port))" -ForegroundColor Green
+}
+
 Write-Host ''
 Write-Host "Java:    conéctate a localhost:$($Config.proxy.port)" -ForegroundColor Green
 Write-Host 'Bedrock: conéctate a la IP de tu PC, puerto 19132' -ForegroundColor Green

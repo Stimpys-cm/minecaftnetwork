@@ -99,6 +99,12 @@
       "url": "https://cdn.modrinth.com/data/gG7VFbG0/versions/HlsRTW5F/TAB%20v6.2.1.jar",
       "sha512": "146fff1d94506459b32532d707f11e544da448b7dbfcb16c7a9a4fb91db7be8be272b275f3315e4c2122529a3ac30ccc344654fc013303615679d6a90207b41c"
     },
+    "nodejs/win-x64": {
+      "version": "26.14.0",
+      "file": "node-v26.14.0-win-x64.zip",
+      "url": "https://nodejs.org/dist/v26.14.0/node-v26.14.0-win-x64.zip",
+      "sha256": "3a86e25cddbf8d669289f91130c59ba6b0d4a0f4726a5a1d85f26ea50806920c"
+    },
     "paper": {
       "version": "26.1.2-74",
       "file": "paper-26.1.2-74.jar",

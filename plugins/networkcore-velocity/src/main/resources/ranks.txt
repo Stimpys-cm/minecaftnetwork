@@ -204,4 +204,20 @@ lpv group admin permission set minecraft.command.teleport true server=skywars
 lpv group owner permission set * true
 lpv group owner permission set networkcore.admin true
 
+# ---------- BOT (BotanicaBot, solo entra por el proxy de pruebas local) ----------
+lpv creategroup bot
+lpv group bot setweight 5
+lpv group bot setdisplayname BOT
+lpv group bot meta clear
+lpv group bot meta setprefix 5 "&8[BOT] &7"
+lpv group bot parent set default
+lpv group bot permission set networklobby.build true server=lobby
+lpv group bot permission set networklobby.fly true server=lobby
+lpv group bot permission set minecraft.command.setblock true server=lobby
+lpv group bot permission set minecraft.command.fill true server=lobby
+lpv group bot permission set minecraft.command.clone true server=lobby
+lpv group bot permission set minecraft.command.teleport true server=lobby
+lpv group bot permission set minecraft.command.gamemode true server=lobby
+lpv group bot permission set velocity.command.server true
+
 lpv sync

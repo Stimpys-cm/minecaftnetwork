@@ -1,0 +1,14 @@
+{
+  "name": "botanica-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bot de pruebas y construcción para Botánica Network (Mineflayer). Se controla con archivos en runtime/bot/inbox.",
+  "main": "bot.js",
+  "scripts": {
+    "start": "node bot.js"
+  },
+  "dependencies": {
+    "mineflayer": "4.39.0",
+    "vec3": "0.1.10"
+  }
+}

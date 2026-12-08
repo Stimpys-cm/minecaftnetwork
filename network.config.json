@@ -81,5 +81,15 @@
   },
   "backups": {
     "keepDays": 7
+  },
+  "testProxy": {
+    "_comment": "Proxy de pruebas para el bot: solo escucha en 127.0.0.1 y no pide cuenta. No se abre a internet.",
+    "enabled": true,
+    "port": 25600,
+    "memory": "384M"
+  },
+  "bot": {
+    "node": "26.14.0",
+    "username": "BotanicaBot"
   }
 }

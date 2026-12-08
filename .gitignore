@@ -10,3 +10,4 @@ plugins/*/build/
 # Copias de seguridad
 backups/
 __pycache__/
+tools/bot/node_modules/
