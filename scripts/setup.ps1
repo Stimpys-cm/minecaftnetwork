@@ -397,21 +397,20 @@ try {
         Copy-Template (Join-Path $Templates "$name\server.properties") (Join-Path $dir 'server.properties')
         Copy-Template (Join-Path $Templates 'shared\luckperms.yml') (Join-Path $dir 'plugins\LuckPerms\config.yml') ($dbReplace + @{ '__SERVER__' = $name })
 
-        # Primera vez: Paper genera sus archivos de configuración y se cierra.
+        # Reenvío de Velocity con el secreto compartido (config\paper-global.yml).
+        # Paper no crea este archivo con --initSettings: si no existe, escribimos solo la sección de proxies
+        # y Paper completa el resto de opciones con sus valores por defecto al primer arranque.
         $paperGlobal = Join-Path $dir 'config\paper-global.yml'
         if (-not (Test-Path $paperGlobal)) {
-            Write-Host '    Generando configuración inicial de Paper (tarda un poco la primera vez)...'
-            Push-Location $dir
-            try { & java -jar server.jar --initSettings --nogui | Out-Null } finally { Pop-Location }
+            New-Item -ItemType Directory -Force -Path (Split-Path $paperGlobal) | Out-Null
+            $yml = "proxies:`n  velocity:`n    enabled: true`n    online-mode: true`n    secret: '$secret'`n"
+        } else {
+            $yml = Get-Content $paperGlobal -Raw
+            $yml = [regex]::Replace($yml, '(?ms)(^\s*velocity:\s*\r?\n\s*enabled:\s*)\S+', '${1}true')
+            $yml = [regex]::Replace($yml, '(?ms)(^\s*velocity:.*?^\s*online-mode:\s*)\S+', '${1}true')
+            $yml = [regex]::Replace($yml, "(?ms)(^\s*velocity:.*?^\s*secret:\s*)\S*", "`${1}'$secret'")
         }
-        if (-not (Test-Path $paperGlobal)) { throw "Paper no generó $paperGlobal. Revisa la versión de Java." }
-
-        # Activa el reenvío de Velocity con el secreto compartido.
-        $yml = Get-Content $paperGlobal -Raw
-        $yml = [regex]::Replace($yml, '(?ms)(^\s*velocity:\s*\r?\n\s*enabled:\s*)\S+', '${1}true')
-        $yml = [regex]::Replace($yml, '(?ms)(^\s*velocity:.*?^\s*online-mode:\s*)\S+', '${1}true')
-        $yml = [regex]::Replace($yml, "(?ms)(^\s*velocity:.*?^\s*secret:\s*)\S*", "`${1}'$secret'")
-        [IO.File]::WriteAllText($paperGlobal, $yml)
+        [IO.File]::WriteAllText($paperGlobal, $yml, (New-Object Text.UTF8Encoding($false)))
         Write-Ok 'Reenvío de Velocity activado'
 
         # Sin OP: la administración se hace con rangos de LuckPerms.
