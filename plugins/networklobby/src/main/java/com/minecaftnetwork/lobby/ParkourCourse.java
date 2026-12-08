@@ -434,6 +434,19 @@ public final class ParkourCourse {
         return ((long) (x & 0x3FFFFFF) << 38) | ((long) (z & 0x3FFFFFF) << 12) | (y & 0xFFF);
     }
 
+    /** Bloques de la pista actual (para que /lobby save no los guarde en el mapa). */
+    public Set<Long> courseKeys() {
+        Set<Long> out = new HashSet<>();
+        for (int[] b : placed) {
+            out.add(key(b[0], b[1], b[2]));
+        }
+        return out;
+    }
+
+    public static long blockKey(int x, int y, int z) {
+        return key(x, y, z);
+    }
+
     /** Datos para el holograma del top. */
     public Map<String, String> info() {
         Map<String, String> m = new LinkedHashMap<>();

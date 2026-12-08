@@ -65,7 +65,16 @@ public final class LobbyCommand implements CommandExecutor, TabCompleter {
                 plugin.parkour().refreshBoard();
                 s.sendMessage(Msg.MM.deserialize("<green>NetworkLobby recargado."));
             }
-            case "build", "buildmap" -> buildMap(s);
+            case "build", "buildmap" -> {
+                // protege lo construido a mano: pide confirmación
+                if (a.length < 2 || !a[1].equalsIgnoreCase("confirm")) {
+                    boolean custom = new File(plugin.getDataFolder(), "lobby.mcnmap").exists();
+                    Msg.send(s, "build-confirm", "source", custom ? "tu versión guardada (lobby save)" : "el mapa de fábrica");
+                    return true;
+                }
+                buildMap(s);
+            }
+            case "save" -> LobbySaver.save(plugin, s);
             case "setspawn" -> {
                 if (p == null) {
                     return true;
@@ -89,7 +98,8 @@ public final class LobbyCommand implements CommandExecutor, TabCompleter {
     private void help(CommandSender s) {
         s.sendMessage(Msg.MM.deserialize("""
                 <gold><bold>NetworkLobby</bold></gold>
-                <yellow>/lobby build</yellow> <gray>construye el mapa del lobby (y coloca spawn, NPCs y parkour)
+                <yellow>/lobby save</yellow> <gray>guarda el lobby como está ahora (lo construido a mano)
+                <yellow>/lobby build confirm</yellow> <gray>reconstruye el lobby desde la última versión guardada
                 <yellow>/lobby setspawn</yellow> <gray>guarda el spawn donde estás
                 <yellow>/lobby npc add <modo> [skin]</yellow> <gray>/ <yellow>npc remove</yellow> <gray>/ <yellow>npc list</yellow>
                 <yellow>/lobby parkour regenerate</yellow> <gray>cambia la pista ya
@@ -209,7 +219,10 @@ public final class LobbyCommand implements CommandExecutor, TabCompleter {
             return List.of();
         }
         if (a.length == 1) {
-            return List.of("build", "setspawn", "npc", "parkour", "reload", "tp");
+            return List.of("save", "build", "setspawn", "npc", "parkour", "reload", "tp");
+        }
+        if (a.length == 2 && a[0].equalsIgnoreCase("build")) {
+            return List.of("confirm");
         }
         if (a.length == 2 && a[0].equalsIgnoreCase("npc")) {
             return List.of("add", "remove", "list");
