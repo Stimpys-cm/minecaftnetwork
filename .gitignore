@@ -9,3 +9,4 @@ plugins/build/
 plugins/*/build/
 # Copias de seguridad
 backups/
+__pycache__/
