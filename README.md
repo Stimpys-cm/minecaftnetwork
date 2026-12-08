@@ -173,6 +173,17 @@ Configuración: `runtime/lobby/plugins/NetworkLobby/config.yml`.
 Formato: `[OWNER] Moises » mensaje`, con prefijo y color tomados de LuckPerms. Al pasar el mouse por el nombre
 se ve el rango y el servidor; al hacer clic se prepara un `/msg`.
 
+**Insignias de rango (Java):** al entrar, la network ofrece un paquete de recursos pequeño y opcional. Quien lo
+acepta ve el rango como una insignia dibujada (color, ícono y texto) en vez de `[OWNER]`, en el chat, los
+privados y los avisos de entrada y salida. Quien lo rechaza, y todos los de Bedrock, siguen viendo el prefijo de
+texto. Vista previa: `resourcepack/preview.png`.
+
+- El paquete se genera con `python tools/resourcepack/build_pack.py` (dibuja las insignias, sin programas extra
+  aparte de Pillow) y queda en `resourcepack/botanica-pack.zip`.
+- El proxy lo descarga al arrancar desde `resourcePack.url` del `config.json` para calcular su huella; por defecto
+  apunta a ese archivo en GitHub. Si no lo puede descargar, avisa en la consola y el chat sigue con texto.
+- `resourcePack.force: true` lo vuelve obligatorio. `badges.glyphs` dice qué insignia lleva cada grupo de LuckPerms.
+
 | Comando | Qué hace |
 |---|---|
 | `/global` (`/g`) | Habla en toda la network. Con mensaje (`/g hola`) envía uno solo. |
@@ -212,9 +223,16 @@ el número de jugadores se ve cuántos hay en cada modalidad y cuáles están ap
 
 ## Scoreboard y tabulador (TAB)
 
-- **Tabulador**: logo BOTÁNICA NETWORK con un brillo que lo recorre, bienvenida y jugadores en línea; abajo el
-  servidor donde estás, tu ping con color, Discord, web y tienda rotando, y la IP.
-  Muestra a los jugadores de **todos** los servidores, ordenados OWNER → DEFAULT → BOT, con el ping a la derecha.
+- **Tabulador en 4 columnas (Java)**: arriba el logo, tu ping, la fecha y los TPS del servidor.
+  - Columna 1: tu perfil (nombre, rango, modalidad) y tus estadísticas. En el lobby: pétalos, racha, recompensa,
+    PvP y tiempo jugado. En Survival y SkyWars: dinero, tiempo jugado, vida, kills, muertes y nivel. Abajo, la
+    tienda y el Discord.
+  - Columna 2: el staff en línea (quien tiene `tab.staff`: HELPER y superiores) y después los jugadores, que
+    siguen en las columnas 3 y 4, ordenados OWNER → DEFAULT → BOT.
+  - Los títulos llevan íconos de ítems de Minecraft (necesitan Java 1.21.11 o más nuevo).
+  - **Bedrock** no tiene columnas: ve la lista normal con logo, ping y fecha arriba, y abajo el servidor, la IP y
+    los enlaces.
+  - Las casillas se cambian en `layout` de `config.yml` (formato `NÚMERO|TEXTO`, del 1 al 80 columna por columna).
 - **Scoreboard** distinta por modalidad, con el título animado:
   - Lobby: fecha, rango, pétalos, si la recompensa diaria está lista, jugadores totales y por modalidad, ping, IP.
   - Survival: rango, dinero, nivel, asesinatos, muertes, K/D, tiempo jugado y jugadores.
@@ -222,7 +240,8 @@ el número de jugadores se ve cuántos hay en cada modalidad y cuáles están ap
 - **Bossbar** en el lobby con consejos que cambian cada 7 segundos.
 - `/sb` oculta o muestra la scoreboard y `/barra` la bossbar.
 - Archivos: `runtime/proxy/plugins/tab/config.yml`, `animations.yml` y `groups.yml` (luego `/btab reload` en el proxy).
-  El instalador los actualiza solo si no son la versión 2 de la plantilla y guarda el anterior como `.bak-<fecha>`.
+  El instalador los actualiza solo si no son la versión actual de la plantilla (config.yml: versión 3) y guarda el
+  anterior como `.bak-<fecha>`.
 
 ## Cambiar IP, Discord y web
 
@@ -248,6 +267,7 @@ Para la moderación cambia los mismos datos en `runtime/proxy/plugins/networkcor
 network.config.json   Versión de Minecraft, puertos, RAM y plugins de cada servidor
 scripts/              setup y start-all (Windows)
 plugins/              Código de NetworkCore (Java, Gradle)
+resourcepack/         Paquete de recursos de las insignias de rango (zip y vista previa)
 templates/            Configuración base de Velocity, LuckPerms, TAB y cada servidor
 runtime/              (se crea al instalar; no se sube a GitHub) jars, mundos y logs
 ```
