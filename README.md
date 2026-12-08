@@ -224,6 +224,8 @@ Un bot de Mineflayer que entra a la network, prueba el lobby y construye por com
 - `start-all.bat` también enciende el proxy de pruebas. Después: `scripts\start-bot.bat`.
 - La primera vez, cuando el bot ya entró: en la consola del proxy `networkcore setupranks` y luego `lpv user BotanicaBot parent set bot`.
 
+WorldEdit está instalado en el lobby (`worldedit.*` para admin y bot; OWNER ya lo tiene). El bot puede usarlo con `{"action":"command","text":"//set stone"}`.
+
 Se controla con archivos JSON en `runtime\bot\inbox\` (resultados en `runtime\bot\outbox\`, estado en `runtime\bot\status.json`):
 
 | Tarea | Ejemplo |

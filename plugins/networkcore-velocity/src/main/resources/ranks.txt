@@ -197,6 +197,7 @@ lpv group admin permission set griefprevention.transferclaim true server=surviva
 lpv group admin permission set minecraft.command.gamemode true server=lobby
 lpv group admin permission set minecraft.command.teleport true server=lobby
 lpv group admin permission set networklobby.admin true server=lobby
+lpv group admin permission set worldedit.* true server=lobby
 lpv group admin permission set minecraft.command.gamemode true server=skywars
 lpv group admin permission set minecraft.command.teleport true server=skywars
 
@@ -218,6 +219,7 @@ lpv group bot permission set minecraft.command.fill true server=lobby
 lpv group bot permission set minecraft.command.clone true server=lobby
 lpv group bot permission set minecraft.command.teleport true server=lobby
 lpv group bot permission set minecraft.command.gamemode true server=lobby
+lpv group bot permission set worldedit.* true server=lobby
 lpv group bot permission set velocity.command.server true
 
 lpv sync

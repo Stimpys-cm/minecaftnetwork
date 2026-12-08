@@ -34,7 +34,8 @@
           "luckperms",
           "signedvelocity",
           "placeholderapi",
-          "tab-bridge"
+          "tab-bridge",
+          "worldedit"
         ],
         "geyser": [
           "floodgate"
