@@ -39,6 +39,12 @@ public final class LobbyCommand implements CommandExecutor, TabCompleter {
                 }
                 return true;
             }
+            case "fly" -> {
+                if (sender instanceof Player p) {
+                    Msg.send(p, plugin.toggleFly(p) ? "fly-on" : "fly-off");
+                }
+                return true;
+            }
             default -> {
                 return lobby(sender, args);
             }
@@ -89,7 +95,8 @@ public final class LobbyCommand implements CommandExecutor, TabCompleter {
                 <yellow>/lobby parkour regenerate</yellow> <gray>cambia la pista ya
                 <yellow>/lobby parkour start|checkpoint|end|leaderboard|clear</yellow>
                 <yellow>/lobby reload</yellow> <gray>recarga config.yml y data.yml
-                <yellow>/build</yellow> <gray>modo construcción"""));
+                <yellow>/build</yellow> <gray>activa/desactiva romper y construir (modo creativo)
+                <yellow>/fly</yellow> <gray>activa/desactiva el vuelo"""));
     }
 
     private void buildMap(CommandSender s) {

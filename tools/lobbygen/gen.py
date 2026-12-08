@@ -54,7 +54,7 @@ PATH_CENTER = ["dirt_path"] * 6 + ["coarse_dirt", "packed_mud", "rooted_dirt"]
 PATH_EDGE = ["coarse_dirt", "gravel", "rooted_dirt", "moss_block", "packed_mud", "grass_block"]
 STONE_BASE = ["stone_bricks", "stone_bricks", "mossy_stone_bricks", "cracked_stone_bricks", "cobblestone",
               "mossy_cobblestone", "andesite"]
-PLASTER = ["white_terracotta", "white_terracotta", "white_terracotta", "smooth_sandstone", "calcite"]
+PLASTER = ["calcite", "calcite", "calcite", "calcite", "smooth_sandstone", "calcite", "smooth_sandstone"]
 CREAM_PAVE = ["smooth_sandstone", "smooth_sandstone", "cut_sandstone", "sandstone", "birch_planks", "smooth_sandstone"]
 
 
@@ -378,7 +378,9 @@ def walls(x1, z1, x2, z2, y1, y2, frame="stripped_dark_oak_log", plaster=None, b
                 ox, oz = FACE[out]
                 for s in (-1, 1):
                     sx, sz = (x + s, z) if along_x else (x, z + s)
-                    if not W.get(sx, a, sz).startswith("minecraft:glass_pane"):
+                    nb = W.get(sx, a, sz)
+                    # contraventana solo sobre el yeso (nunca tapando postes ni esquinas)
+                    if not nb.startswith("minecraft:glass_pane") and "log" not in nb:
                         for y in range(a, b + 1):
                             W.set(sx + ox, y, sz + oz, f"{shutters}_trapdoor[facing={out},half=bottom,open=true]", only_air=True)
                 W.set(x + ox, a - 1, z + oz, f"{shutters}_trapdoor[facing={out},half=top,open=false]", only_air=True)
@@ -484,7 +486,7 @@ def house(cx, cz, facing, w, d, floors=2, roof=("dark_oak", "spruce", "dark_oak"
                 if (z in (z1 - 1, z2 + 1) and along_front) or (x in (x1 - 1, x2 + 1) and not along_front):
                     f = ("north" if z == z1 - 1 else "south") if along_front else ("west" if x == x1 - 1 else "east")
                     W.set(x, top, z, st("dark_oak", OPP[f], "top"))
-        walls(ox1, oz1, ox2, oz2, top + 1, top + 4, frame, bay=3, win_rows=[(top + 2, top + 3)])
+        walls(ox1, oz1, ox2, oz2, top + 1, top + 4, frame, bay=4, win_rows=[(top + 2, top + 3)])
         W.fill(x1, top, z1, x2, top, z2, "dark_oak_planks")
         top = top + 4
     along = "x" if along_front else "z"
@@ -790,13 +792,18 @@ def granja():
     foundation(x1, z1, x2, z2, 1)
     W.fill(x1 + 1, G + 1, z1 + 1, x2 - 1, G + 1, z2 - 1, "spruce_planks")
     walls(x1, z1, x2, z2, G + 2, G + 6, "stripped_spruce_log", plaster=["red_terracotta", "terracotta", "red_terracotta"],
-          bay=3, win_rows=[(G + 4, G + 4)], shutters="dark_oak")
-    for y in range(G + 2, G + 6):
-        for z in range(-2, 3):
+          bay=4, win_rows=[(G + 4, G + 4)], shutters="dark_oak")
+    # portón del granero: hueco de 3x3 con marco de troncos y dintel
+    for y in range(G + 2, G + 5):
+        for z in range(-1, 2):
             W.set(x1, y, cz + z, "air")
     for y in range(G + 2, G + 6):
-        W.set(x1, y, cz - 3, "white_terracotta")
-        W.set(x1, y, cz + 3, "white_terracotta")
+        W.set(x1, y, cz - 2, "stripped_spruce_log[axis=y]")
+        W.set(x1, y, cz + 2, "stripped_spruce_log[axis=y]")
+    for z in range(-2, 3):
+        W.set(x1, G + 5, cz + z, "stripped_spruce_log[axis=z]")
+        W.set(x1 - 1, G + 5, cz + z, st("spruce", "west", "top") if abs(z) < 2 else "air")
+    W.set(x1 - 1, G + 4, cz, "lantern[hanging=true]")
     peak = roof_gable(x1, z1, x2, z2, G + 7, "z", ["dark_oak", "spruce", "dark_oak"], "spruce")
     W.set(x1 - 1, G + 8, cz, "hay_block[axis=y]")
     # NPC frente a la granja, campos de trigo y zanahoria con cerca

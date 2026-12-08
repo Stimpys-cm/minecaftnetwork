@@ -34,6 +34,7 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
 
     private final Map<String, Mode> modes = new LinkedHashMap<>();
     private final Set<UUID> builders = ConcurrentHashMap.newKeySet();
+    private final Set<UUID> flyers = ConcurrentHashMap.newKeySet();
     private World world;
     private LobbyData data;
     private ServerLink link;
@@ -75,6 +76,7 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
         getCommand("lobby").setTabCompleter(cmd);
         getCommand("build").setExecutor(cmd);
         getCommand("spawn").setExecutor(cmd);
+        getCommand("fly").setExecutor(cmd);
 
         var sched = Bukkit.getScheduler();
         sched.runTask(this, () -> {
@@ -257,11 +259,36 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
         link.connect(p, m.server());
     }
 
+    public boolean isFlying(Player p) {
+        return flyers.contains(p.getUniqueId());
+    }
+
+    /** /fly: vuelo libre en el lobby (se apaga el doble salto mientras está activo). */
+    public boolean toggleFly(Player p) {
+        if (flyers.remove(p.getUniqueId())) {
+            if (p.getGameMode() != GameMode.CREATIVE && p.getGameMode() != GameMode.SPECTATOR) {
+                p.setFlying(false);
+                p.setAllowFlight(false);
+            }
+            movement.prepare(p);
+            return false;
+        }
+        parkour.leave(p, false);
+        flyers.add(p.getUniqueId());
+        p.setAllowFlight(true);
+        p.setFlying(true);
+        return true;
+    }
+
     public boolean toggleBuild(Player p) {
         if (builders.remove(p.getUniqueId())) {
             p.setGameMode(GameMode.ADVENTURE);
             hotbar.giveLobbyItems(p);
             movement.prepare(p);
+            if (isFlying(p)) {
+                p.setAllowFlight(true);
+                p.setFlying(true);
+            }
             return false;
         }
         parkour.leave(p, false);
@@ -311,6 +338,7 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
         builders.remove(e.getPlayer().getUniqueId());
+        flyers.remove(e.getPlayer().getUniqueId());
         npcs.forget(e.getPlayer().getUniqueId());
     }
 }

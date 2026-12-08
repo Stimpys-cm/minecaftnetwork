@@ -11,8 +11,13 @@ commands:
     aliases: [nl]
     permission: networklobby.admin
   build:
-    description: Activa o desactiva el modo construcción en el lobby
+    description: Activa o desactiva romper y construir en el lobby (modo creativo)
+    aliases: [construir]
     permission: networklobby.build
+  fly:
+    description: Activa o desactiva el vuelo en el lobby
+    aliases: [volar]
+    permission: networklobby.fly
   spawn:
     description: Vuelve al spawn del lobby
 permissions:
@@ -20,5 +25,8 @@ permissions:
     default: op
     children:
       networklobby.build: true
+      networklobby.fly: true
   networklobby.build:
+    default: op
+  networklobby.fly:
     default: op
