@@ -137,6 +137,7 @@ lpv group youtuber permission set essentials.kits.youtuber true server=survival
 # ---------- HELPER (staff) ----------
 lpv group helper permission set networkcore.staff true
 lpv group helper permission set networkcore.staffchat true
+lpv group helper permission set tab.staff true
 lpv group helper permission set networkcore.ignore.exempt true
 lpv group helper permission set networkcore.chat.color true
 lpv group helper permission set networkcore.punish.limit.helper true

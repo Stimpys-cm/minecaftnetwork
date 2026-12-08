@@ -19,6 +19,7 @@ import com.minecaftnetwork.core.velocity.network.Maintenance;
 import com.minecaftnetwork.core.velocity.network.ServerListListener;
 import com.minecaftnetwork.core.velocity.network.ServerStatus;
 import com.minecaftnetwork.core.velocity.security.ConnectionGuard;
+import com.minecaftnetwork.core.velocity.pack.ResourcePackService;
 import com.minecaftnetwork.core.velocity.social.BedrockUi;
 import com.minecaftnetwork.core.velocity.social.FriendStore;
 import com.minecaftnetwork.core.velocity.social.Friends;
@@ -60,6 +61,7 @@ public final class NetworkCoreVelocity {
     private NetworkListener network;
     private Database database;
     private boolean databaseReady;
+    private ResourcePackService resourcePack;
 
     @Inject
     public NetworkCoreVelocity(ProxyServer proxy, Logger logger, @DataDirectory Path dataDir) {
@@ -108,7 +110,14 @@ public final class NetworkCoreVelocity {
         cm.register(cm.metaBuilder("mantenimiento").aliases("maintenance").plugin(this).build(), maintenance);
         cm.register(cm.metaBuilder("hub").aliases("lobby").plugin(this).build(), new HubCommand(proxy, configs, chat));
         new InfoCommands(proxy, configs, chat, status).register(cm, this);
-        setupSocial(chat);
+        BedrockUi bedrock = createBedrockUi();
+        setupSocial(chat, bedrock);
+
+        // Paquete de recursos con las insignias de rango (solo Java; Bedrock sigue con el prefijo de texto).
+        resourcePack = new ResourcePackService(proxy, logger, configs, bedrock);
+        chat.setPackCheck(resourcePack::hasPack);
+        events.register(this, resourcePack);
+        resourcePack.load();
 
         network.startAnnouncements();
         proxy.getScheduler().buildTask(this, connections::cleanup).repeat(5, TimeUnit.MINUTES).schedule();
@@ -137,16 +146,20 @@ public final class NetworkCoreVelocity {
         logger.info("Moderación conectada a MariaDB.");
     }
 
-    /** Amigos (MariaDB) y party (memoria), con formularios de Bedrock si Floodgate está en el proxy. */
-    private void setupSocial(ChatService chat) {
-        BedrockUi bedrock = BedrockUi.NONE;
+    /** Formularios y detección de Bedrock con Floodgate (si está en el proxy). */
+    private BedrockUi createBedrockUi() {
         if (proxy.getPluginManager().isLoaded("floodgate")) {
             try {
-                bedrock = new com.minecaftnetwork.core.velocity.social.FloodgateUi();
+                return new com.minecaftnetwork.core.velocity.social.FloodgateUi();
             } catch (LinkageError e) {
                 logger.warn("Floodgate está, pero no se pudo usar su API para los formularios: {}", e.toString());
             }
         }
+        return BedrockUi.NONE;
+    }
+
+    /** Amigos (MariaDB) y party (memoria), con formularios de Bedrock si Floodgate está en el proxy. */
+    private void setupSocial(ChatService chat, BedrockUi bedrock) {
         FriendStore friendStore = null;
         if (databaseReady) {
             try {
@@ -197,6 +210,9 @@ public final class NetworkCoreVelocity {
             logger.error("Error al recargar config.json", e);
         }
         network.startAnnouncements();
+        if (resourcePack != null) {
+            resourcePack.load();
+        }
     }
 
     @Subscribe

@@ -14,7 +14,7 @@ import java.util.Locale;
 
 /**
  * Placeholders %mcn_<nombre>% con datos reales del servidor:
- * balance, kills, deaths, kdr, playtime, level, exp, x, y, z, world, online.
+ * balance, kills, deaths, kdr, playtime, level, exp, health, x, y, z, world, online, tps y tps_colored.
  * Si un dato no existe (por ejemplo, sin economía) devuelve "0" o "-", nunca un error.
  */
 final class NetworkPlaceholders extends PlaceholderExpansion {
@@ -22,6 +22,7 @@ final class NetworkPlaceholders extends PlaceholderExpansion {
     private final NetworkCorePaper plugin;
     private final DecimalFormat money = new DecimalFormat("#,##0.##", DecimalFormatSymbols.getInstance(Locale.US));
     private final DecimalFormat ratio = new DecimalFormat("0.00", DecimalFormatSymbols.getInstance(Locale.US));
+    private final DecimalFormat tps = new DecimalFormat("0.0", DecimalFormatSymbols.getInstance(Locale.US));
     private Economy economy;
     private boolean economyChecked;
 
@@ -62,10 +63,23 @@ final class NetworkPlaceholders extends PlaceholderExpansion {
         return economy;
     }
 
+    /** TPS del último minuto según Paper, sin pasar de 20. */
+    private static double tps() {
+        return Math.min(20.0, Bukkit.getTPS()[0]);
+    }
+
     @Override
     public String onRequest(OfflinePlayer offline, String params) {
         if (params.equalsIgnoreCase("online")) {
             return String.valueOf(Bukkit.getOnlinePlayers().size());
+        }
+        if (params.equalsIgnoreCase("tps")) {
+            return tps.format(tps());
+        }
+        if (params.equalsIgnoreCase("tps_colored")) {
+            double v = tps();
+            String color = v >= 18 ? "&a" : v >= 15 ? "&e" : "&c";
+            return color + tps.format(v);
         }
         if (offline == null) {
             return "";
@@ -98,6 +112,8 @@ final class NetworkPlaceholders extends PlaceholderExpansion {
             }
             case "level":
                 return p == null ? "0" : String.valueOf(p.getLevel());
+            case "health":
+                return p == null ? "0" : String.valueOf((int) Math.ceil(p.getHealth()));
             case "exp":
                 return p == null ? "0%" : Math.round(p.getExp() * 100) + "%";
             case "x":

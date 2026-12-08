@@ -435,9 +435,9 @@ try {
         Copy-Item $icon (Join-Path $proxyDir 'server-icon.png')
     }
     Copy-Template (Join-Path $Templates 'shared\luckperms.yml') (Join-Path $proxyDir 'plugins\luckperms\config.yml') ($dbReplace + @{ '__SERVER__' = 'proxy' })
-    # TAB: tabulador, scoreboard y bossbar. Se actualiza solo si la copia no es la versión 2 de la plantilla.
-    # TAB reescribe config.yml sin comentarios, así que ahí la marca es un texto que solo tiene la versión 2.
-    $tabMarks = @{ 'config.yml' = '%animation:sb-title%'; 'groups.yml' = 'mcn-template-version: 2'; 'animations.yml' = 'mcn-template-version: 2' }
+    # TAB: tabulador, scoreboard y bossbar. Se actualiza (con copia de seguridad) si la copia no es la versión actual.
+    # TAB reescribe config.yml sin comentarios, así que ahí la marca es un texto que solo tiene la versión 3 (tabulador en columnas).
+    $tabMarks = @{ 'config.yml' = '%mcn_tps_colored%'; 'groups.yml' = 'mcn-template-version: 2'; 'animations.yml' = 'mcn-template-version: 2' }
     foreach ($f in $tabMarks.Keys) {
         Update-Template (Join-Path $Templates "proxy\tab\$f") (Join-Path $proxyDir "plugins\tab\$f") $tabMarks[$f]
     }

@@ -83,7 +83,7 @@ public final class NetworkListener {
             p.sendMessage(Text.MM.deserialize(line, tags));
         }
         if (jq.enabled) {
-            proxy.getAllPlayers().forEach(to -> to.sendMessage(Text.MM.deserialize(jq.join, tags)));
+            proxy.getAllPlayers().forEach(to -> to.sendMessage(Text.MM.deserialize(jq.join, chat.playerTags(p, to))));
         }
     }
 
@@ -93,10 +93,9 @@ public final class NetworkListener {
         chat.forget(p);
         CoreConfig.JoinQuit jq = configs.get().joinQuit;
         if (jq.enabled && event.getLoginStatus() == DisconnectEvent.LoginStatus.SUCCESSFUL_LOGIN) {
-            TagResolver tags = chat.playerTags(p);
             proxy.getAllPlayers().stream()
                     .filter(to -> !to.equals(p))
-                    .forEach(to -> to.sendMessage(Text.MM.deserialize(jq.quit, tags)));
+                    .forEach(to -> to.sendMessage(Text.MM.deserialize(jq.quit, chat.playerTags(p, to))));
         }
     }
 

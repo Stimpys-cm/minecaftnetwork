@@ -22,6 +22,8 @@ public final class CoreConfig {
     public ServerList serverList = new ServerList();
     public Hub hub = new Hub();
     public Social social = new Social();
+    public ResourcePack resourcePack = new ResourcePack();
+    public Badges badges = new Badges();
     public List<InfoCommand> infoCommands = InfoCommand.defaults();
     public Map<String, String> messages = new LinkedHashMap<>();
 
@@ -229,5 +231,33 @@ public final class CoreConfig {
         public int partyInviteSeconds = 60;
         /** Cuando el líder entra a un modo (que no sea un lobby), la party lo sigue. */
         public boolean partyFollowLeader = true;
+    }
+
+    /** Paquete de recursos opcional (solo Java) con las insignias de rango. Se ofrece al entrar a la network. */
+    public static final class ResourcePack {
+        public boolean enabled = true;
+        /** Enlace directo al zip. El proxy lo descarga al arrancar (y con /networkcore reload) para calcular su SHA-1. */
+        public String url = "https://raw.githubusercontent.com/stimpys-cm/minecaftnetwork/claude/project-thread-nhqfjs/resourcepack/botanica-pack.zip";
+        /** true: quien lo rechace no puede jugar. Por defecto es opcional. */
+        public boolean force = false;
+        public String prompt = "<color:#7EB8D4><bold>Botánica Network</bold></color><newline><gray>Insignias de rango en el chat. Es opcional y pesa unos 10 KB.";
+    }
+
+    /** Insignias de rango en el chat para quien tiene el paquete cargado. Los demás (y Bedrock) ven el prefijo de texto. */
+    public static final class Badges {
+        public boolean enabled = true;
+        /** Fuente del paquete donde están las insignias. */
+        public String font = "mcn:badges";
+        /** Grupo principal de LuckPerms y su carácter en la fuente (ver tools/resourcepack/build_pack.py). */
+        public Map<String, String> glyphs = defaultGlyphs();
+
+        private static Map<String, String> defaultGlyphs() {
+            Map<String, String> m = new LinkedHashMap<>();
+            String[] groups = {"owner", "admin", "moderator", "helper", "youtuber", "mvpplus", "mvp", "vip", "default", "bot"};
+            for (int i = 0; i < groups.length; i++) {
+                m.put(groups[i], String.valueOf((char) (0xE100 + i)));
+            }
+            return m;
+        }
     }
 }

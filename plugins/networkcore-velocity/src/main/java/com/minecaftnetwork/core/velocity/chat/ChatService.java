@@ -10,11 +10,14 @@ import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.ServerConnection;
+import net.kyori.adventure.key.InvalidKeyException;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextReplacementConfig;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.ShadowColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -46,6 +49,7 @@ public final class ChatService {
     private final Map<UUID, UUID> replyTo = new ConcurrentHashMap<>();
     private final Set<UUID> staffChatToggled = ConcurrentHashMap.newKeySet();
     private java.util.function.Predicate<Player> muteCheck = p -> false;
+    private java.util.function.Predicate<Player> packCheck = p -> false;
 
     public ChatService(ProxyServer proxy, Logger logger, ConfigManager configs, PlayerDataStore store,
                        SpamGuard spam, Ranks ranks) {
@@ -60,6 +64,11 @@ public final class ChatService {
     /** La moderación indica aquí si un jugador está silenciado (devuelve true y ya avisó al jugador). */
     public void setMuteCheck(java.util.function.Predicate<Player> check) {
         this.muteCheck = check == null ? p -> false : check;
+    }
+
+    /** El paquete de recursos indica aquí quién lo tiene cargado (para mostrarle las insignias). */
+    public void setPackCheck(java.util.function.Predicate<Player> check) {
+        this.packCheck = check == null ? p -> false : check;
     }
 
     /** true si está silenciado (y ya se le avisó). Lo usa el chat de party. */
@@ -97,7 +106,17 @@ public final class ChatService {
 
     /** Placeholders comunes: <prefix>, <name>, <server>, <rank>, y los de la network. */
     public TagResolver playerTags(Player p) {
+        return playerTags(p, null);
+    }
+
+    /**
+     * Igual que playerTags(p), pero si quien lee (viewer) tiene el paquete de recursos,
+     * <prefix> es la insignia del rango en vez del prefijo de texto.
+     */
+    public TagResolver playerTags(Player p, Player viewer) {
         Ranks.Info info = ranks.info(p.getUniqueId());
+        Component badge = badge(info, viewer);
+        Component prefix = badge != null ? badge : Text.legacyOrMini(info.prefix());
         String server = prettyServer(serverName(p));
         Component name = Text.legacyOrMini(info.nameColor() + p.getUsername());
         Component hover = Text.MM.deserialize(cfg().chat.nameHover, TagResolver.resolver(
@@ -106,12 +125,41 @@ public final class ChatService {
         name = name.hoverEvent(HoverEvent.showText(hover))
                 .clickEvent(ClickEvent.suggestCommand("/msg " + p.getUsername() + " "));
         return TagResolver.resolver(
-                Placeholder.component("prefix", Text.legacyOrMini(info.prefix())),
+                Placeholder.component("prefix", prefix),
                 Placeholder.component("suffix", Text.legacyOrMini(info.suffix())),
                 Placeholder.component("name", name),
                 Placeholder.unparsed("rank", info.rankName()),
                 Placeholder.unparsed("server", server),
                 networkTags());
+    }
+
+    /** Insignia del rango (un carácter de la fuente del paquete) o null si no toca mostrarla. */
+    private Component badge(Ranks.Info info, Player viewer) {
+        if (viewer == null || !packCheck.test(viewer)) {
+            return null;
+        }
+        CoreConfig.Badges b = cfg().badges;
+        if (b == null || !b.enabled || b.glyphs == null) {
+            return null;
+        }
+        String glyph = b.glyphs.get(info.group().toLowerCase(Locale.ROOT));
+        if (glyph == null || glyph.isEmpty()) {
+            return null;
+        }
+        Key font;
+        try {
+            font = Key.key(b.font);
+        } catch (InvalidKeyException e) {
+            return null;
+        }
+        // Blanco y sin sombra: el color tiñe la imagen y la sombra la ensucia.
+        Component icon = Component.text(glyph)
+                .font(font)
+                .color(NamedTextColor.WHITE)
+                .shadowColor(ShadowColor.none())
+                .hoverEvent(HoverEvent.showText(Text.legacyOrMini(info.prefix()).append(Component.text(info.rankName()))));
+        // El espacio va aparte para que use la fuente normal.
+        return Component.textOfChildren(icon, Component.space());
     }
 
     public TagResolver networkTags() {
@@ -203,6 +251,7 @@ public final class ChatService {
             case STAFF -> c.staffFormat;
         };
         TagResolver senderTags = playerTags(sender);
+        TagResolver senderBadgeTags = null;
         Component body = sender.hasPermission(PERM_COLOR)
                 ? Text.LEGACY.deserialize(message)
                 : Component.text(message);
@@ -234,7 +283,14 @@ public final class ChatService {
                     // Algunas versiones de Velocity no envían sonidos; la barra de acción es suficiente.
                 }
             }
-            to.sendMessage(Text.MM.deserialize(format, TagResolver.resolver(senderTags,
+            TagResolver tags = senderTags;
+            if (packCheck.test(to)) {
+                if (senderBadgeTags == null) {
+                    senderBadgeTags = playerTags(sender, to);
+                }
+                tags = senderBadgeTags;
+            }
+            to.sendMessage(Text.MM.deserialize(format, TagResolver.resolver(tags,
                     Placeholder.component("message", msgComponent))));
         }
         logger.info("[{}][{}] {}: {}", channel.name().charAt(0), server, sender.getUsername(), message);
@@ -290,8 +346,8 @@ public final class ChatService {
         String message = check.message();
         CoreConfig.PrivateMessages pm = cfg().privateMessages;
         Component body = Component.text(message);
-        from.sendMessage(Text.MM.deserialize(pm.toSender, TagResolver.resolver(playerTags(to), Placeholder.component("message", body))));
-        to.sendMessage(Text.MM.deserialize(pm.toReceiver, TagResolver.resolver(playerTags(from), Placeholder.component("message", body))));
+        from.sendMessage(Text.MM.deserialize(pm.toSender, TagResolver.resolver(playerTags(to, from), Placeholder.component("message", body))));
+        to.sendMessage(Text.MM.deserialize(pm.toReceiver, TagResolver.resolver(playerTags(from, to), Placeholder.component("message", body))));
         to.sendActionBar(Component.text("✉ " + from.getUsername(), NamedTextColor.LIGHT_PURPLE));
         replyTo.put(from.getUniqueId(), to.getUniqueId());
         replyTo.put(to.getUniqueId(), from.getUniqueId());

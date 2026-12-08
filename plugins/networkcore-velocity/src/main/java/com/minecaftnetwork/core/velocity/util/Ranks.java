@@ -19,8 +19,9 @@ public final class Ranks {
         this.lp = LuckPermsProvider.get();
     }
 
-    public record Info(String prefix, String suffix, String nameColor, String rankName, int weight) {
-        public static final Info EMPTY = new Info("", "", "&7", "Jugador", 0);
+    /** group es el grupo principal de LuckPerms (owner, admin, vip, default...). */
+    public record Info(String prefix, String suffix, String nameColor, String rankName, int weight, String group) {
+        public static final Info EMPTY = new Info("", "", "&7", "Jugador", 0, "default");
     }
 
     /** Datos de un jugador conectado (LuckPerms ya lo tiene en memoria). */
@@ -55,6 +56,7 @@ public final class Ranks {
                 Optional.ofNullable(meta.getSuffix()).orElse(""),
                 nameColor,
                 rankName,
-                weight);
+                weight,
+                primary == null ? "default" : primary);
     }
 }

@@ -1,5 +1,5 @@
 # TAB 6.2.1 en el proxy (Velocity) de Botánica Network. config-version 7 completo: sin avisos al arrancar.
-# Tabulador con logo animado, orden por rango, ping con color, scoreboard por modalidad y bossbar de consejos.
+# Tabulador en 4 columnas con perfil y estadísticas, orden por rango, ping con color, scoreboard por modalidad y bossbar de consejos.
 # Los datos de Paper (%mcn_...%) llegan con TAB-Bridge + PlaceholderAPI + NetworkCore-Paper.
 # La IP, el Discord y la web también están en animations.yml y en plugins/networkcore/config.json.
 # Guía: https://github.com/NEZNAMY/TAB/wiki
@@ -11,17 +11,15 @@ header-footer:
     default:
       header:
         - ""
-        - "%animation:logo%"
-        - "&7Bienvenido, &f%player%"
-        - ""
-        - "&7Jugadores en línea: &#4A8B5C&l%online%"
+        - "&8━━━━━━━━  %animation:logo%  &8━━━━━━━━"
+        - "&7Ping: %condition:ping%        &f%date% &8· &f%time%        &7TPS: %mcn_tps_colored%"
         - ""
       footer:
         - ""
-        - "&7Estás en %condition:server%  &8┃  &7Ping: %condition:ping%"
+        - "&7Estás en %condition:server%  &8┃  &7Jugadores en línea: &#4A8B5C&l%online%"
         - ""
+        - "&7Juega en &#F4C430&lplay.botanicanetwork.com"
         - "%animation:links%"
-        - "&#F4C430&lplay.botanicanetwork.com"
         - ""
 
 # Prefijo y sufijo de LuckPerms en el tabulador y sobre la cabeza (ver groups.yml).
@@ -134,8 +132,74 @@ scoreboard:
         - ""
         - "&#F4C430play.botanicanetwork.com"
 
+# Tabulador en 4 columnas (solo Java: Bedrock no tiene columnas y TAB le deja la lista normal).
+# Columna 1: tu perfil y tus estadísticas. Columna 2: staff y jugadores. Columnas 3 y 4: más jugadores.
+# Formato de cada casilla: "NÚMERO|TEXTO". Las casillas van de 1 a 80, de arriba abajo y columna por columna.
+# <sprite:items:item/...> dibuja el ícono de un ítem de Minecraft (Java 1.21.11 o más nuevo).
+# El staff es quien tiene el permiso tab.staff (lo da ranks.txt a HELPER y superiores).
 layout:
-  enabled: false
+  enabled: true
+  direction: COLUMNS
+  default-skin: mineskin:37e93c8e12cd426cb28fce31969e0674
+  enable-remaining-players-text: true
+  remaining-players-text: '&7... y %s más'
+  empty-slot-ping-value: 0
+  layouts:
+    lobby:
+      display-condition: "%server%=lobby"
+      slot-count: 80
+      fixed-slots:
+        - "1|<sprite:items:item/name_tag> &#F4C430&lTU PERFIL"
+        - "3|&7Nombre: &f%player%"
+        - "4|&7Rango: %condition:rank%"
+        - "5|&7Modalidad: %condition:server%"
+        - "7|<sprite:items:item/book> &#7EB8D4&lTUS ESTADÍSTICAS"
+        - "9|&7Pétalos: &#F4B6C8%lobby_petals% ❀"
+        - "10|&7Racha: &f%lobby_streak% &7días"
+        - "11|&7Recompensa: %lobby_reward%"
+        - "12|&7Kills PvP: &f%lobby_pvp_kills%"
+        - "13|&7Muertes PvP: &f%lobby_pvp_deaths%"
+        - "14|&7Tiempo jugado: &f%mcn_playtime%"
+        - "17|<sprite:items:item/emerald> &#4A8B5C&lVISITA LA TIENDA"
+        - "18|&#4A8B5Cbotanicanetwork.com/tienda"
+        - "20|&7Discord: &#7B5EA7discord.gg/botanica"
+        - "21|<sprite:items:item/golden_helmet> &#E8636B&lSTAFF EN LÍNEA &7(%staffonline%)"
+        - "31|<sprite:items:item/totem_of_undying> &#7EB8D4&lJUGADORES &7(%nonstaffonline%)"
+      groups:
+        staff:
+          display-condition: permission:tab.staff
+          slots:
+            - 23-29
+        players:
+          slots:
+            - 33-80
+    default:
+      slot-count: 80
+      fixed-slots:
+        - "1|<sprite:items:item/name_tag> &#F4C430&lTU PERFIL"
+        - "3|&7Nombre: &f%player%"
+        - "4|&7Rango: %condition:rank%"
+        - "5|&7Modalidad: %condition:server%"
+        - "7|<sprite:items:item/book> &#7EB8D4&lTUS ESTADÍSTICAS"
+        - "9|&7Dinero: &#F4C430$%mcn_balance%"
+        - "10|&7Tiempo jugado: &f%mcn_playtime%"
+        - "11|&7Vida: &c%mcn_health% ❤"
+        - "12|&7Kills: &f%mcn_kills%"
+        - "13|&7Muertes: &f%mcn_deaths%"
+        - "14|&7Nivel: &f%mcn_level%"
+        - "17|<sprite:items:item/emerald> &#4A8B5C&lVISITA LA TIENDA"
+        - "18|&#4A8B5Cbotanicanetwork.com/tienda"
+        - "20|&7Discord: &#7B5EA7discord.gg/botanica"
+        - "21|<sprite:items:item/golden_helmet> &#E8636B&lSTAFF EN LÍNEA &7(%staffonline%)"
+        - "31|<sprite:items:item/totem_of_undying> &#7EB8D4&lJUGADORES &7(%nonstaffonline%)"
+      groups:
+        staff:
+          display-condition: permission:tab.staff
+          slots:
+            - 23-29
+        players:
+          slots:
+            - 33-80
 
 ping-spoof:
   enabled: false
@@ -250,6 +314,11 @@ placeholder-refresh-intervals:
   "%mcn_playtime%": 10000
   "%lobby_petals%": 1000
   "%lobby_reward%": 5000
+  "%lobby_streak%": 5000
+  "%lobby_pvp_kills%": 2000
+  "%lobby_pvp_deaths%": 2000
+  "%mcn_tps_colored%": 2000
+  "%mcn_health%": 500
 
 assign-groups-by-permissions: false
 primary-group-finding-list:
@@ -309,4 +378,4 @@ compensate-for-packetevents-bug: false
 use-bukkit-permissions-manager: false
 use-online-uuid-in-tablist: true
 
-# Plantilla de Botánica Network, mcn-template-version: 2 (el instalador la usa para saber si actualizar).
+# Plantilla de Botánica Network, mcn-template-version: 3 (el instalador la usa para saber si actualizar).
