@@ -3,7 +3,11 @@
   Enciende la network: cada servidor abre su propia ventana de consola.
   Para apagar un servidor escribe "stop" (Paper) o "end" (Velocity) en su ventana.
   MariaDB se apaga cerrando su ventana (o con Ctrl+C) después de apagar los servidores.
+
+.PARAMETER PrepareOnly
+  Solo ajusta Geyser/Floodgate y copia la clave; no enciende nada (lo usa el panel de control).
 #>
+param([switch]$PrepareOnly)
 $ErrorActionPreference = 'Stop'
 $Root    = Split-Path -Parent $PSScriptRoot
 $Runtime = Join-Path $Root 'runtime'
@@ -45,6 +49,11 @@ if (-not $firstRun) {
         New-Item -ItemType Directory -Force -Path $dest | Out-Null
         Copy-Item -Force $floodgateKey (Join-Path $dest 'key.pem')
     }
+}
+
+if ($PrepareOnly) {
+    if ($firstRun) { Write-Host 'PRIMER-ARRANQUE' }
+    exit 0
 }
 
 # Banderas recomendadas por PaperMC (Aikar's flags).

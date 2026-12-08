@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel · Botánica Network</title>
+<style>
+  :root {
+    --sky: #7EB8D4; --grass: #4A8B5C; --yellow: #F4C430; --purple: #7B5EA7; --wood: #5C4033;
+    --cream: #F5F0E6; --ink: #1A1A1A; --line: #e3dccd; --muted: #7a7266; --red: #c0503f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, "Segoe UI", sans-serif; background: var(--cream); color: var(--ink); }
+  header { display: flex; align-items: center; gap: 14px; padding: 14px 22px; background: var(--wood); color: var(--cream); }
+  header h1 { font-size: 18px; margin: 0; letter-spacing: .3px; }
+  header h1 span { color: var(--sky); }
+  header .grow { flex: 1; }
+  main { display: grid; grid-template-columns: 450px 1fr; gap: 18px; padding: 18px 22px; max-width: 1500px; margin: 0 auto; }
+  @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+  section { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 18px; }
+  section h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 0 0 10px; }
+  button { font: inherit; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 7px; padding: 6px 11px; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--wood); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--grass); border-color: var(--grass); color: #fff; }
+  button.warn { background: #fff; border-color: var(--red); color: var(--red); }
+  button.big { padding: 9px 16px; font-weight: 600; }
+  .svc { display: grid; grid-template-columns: 12px 1fr auto; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #f0ebe0; }
+  .svc:last-child { border-bottom: 0; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #c9c2b4; }
+  .dot.encendido { background: var(--grass); }
+  .dot.iniciando, .dot.apagando { background: var(--yellow); animation: pulse 1s infinite; }
+  .dot.externo { background: var(--sky); }
+  @keyframes pulse { 50% { opacity: .35; } }
+  .svc .meta { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .svc .btns { display: flex; gap: 6px; }
+  .svc .btns button { padding: 4px 9px; font-size: 12px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .group { margin-bottom: 12px; }
+  .group b { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+  .tabs button { border-radius: 7px 7px 0 0; border-bottom: 2px solid transparent; font-size: 13px; }
+  .tabs button.on { border-color: var(--line); border-bottom: 2px solid var(--purple); font-weight: 600; }
+  .tabs button .d { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; background: #c9c2b4; vertical-align: 1px; }
+  .tabs button .d.encendido { background: var(--grass); } .tabs button .d.iniciando, .tabs button .d.apagando { background: var(--yellow); } .tabs button .d.externo { background: var(--sky); }
+  pre#console { background: #1d1a17; color: #e8e2d6; height: 56vh; min-height: 300px; overflow: auto; padding: 12px; border-radius: 8px; margin: 0;
+    font: 12.5px/1.45 ui-monospace, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
+  pre#console .w { color: var(--yellow); } pre#console .e { color: #ff8a7a; } pre#console .p { color: var(--sky); } pre#console .c { color: #b9a5dc; }
+  form#cmd { display: flex; gap: 8px; margin-top: 8px; }
+  form#cmd input { flex: 1; font: 13px ui-monospace, Consolas, monospace; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; }
+  .note { font-size: 12px; color: var(--muted); }
+  .toast { position: fixed; right: 18px; bottom: 18px; background: var(--ink); color: #fff; padding: 10px 14px; border-radius: 8px; opacity: 0; transition: opacity .2s; max-width: 420px; }
+  .toast.show { opacity: .95; }
+  .results .r { border-top: 1px solid #f0ebe0; padding: 8px 0; }
+  .results .r:first-child { border-top: 0; }
+  .results ul { margin: 6px 0 0; padding-left: 18px; }
+  .ok { color: var(--grass); } .bad { color: var(--red); }
+</style>
+</head>
+<body>
+<header>
+  <h1>❀ <span>Botánica</span> Network · Panel</h1>
+  <div class="grow"></div>
+  <button class="big primary" id="startAll">Encender todo</button>
+  <button class="big warn" id="stopAll">Apagar todo</button>
+</header>
+<main>
+  <div>
+    <section>
+      <h2>Servidores</h2>
+      <div id="services"></div>
+      <p class="note">Azul: encendido fuera del panel (apágalo en su ventana). Al cerrar la ventana del panel se apaga todo lo que encendió.</p>
+    </section>
+    <section>
+      <h2>Acciones rápidas</h2>
+      <div class="group"><b>Lobby</b>
+        <div class="row">
+          <button data-a="lobby-saveall">Guardar mundo (save-all)</button>
+          <button data-a="lobby-save">lobby save</button>
+          <button data-a="lobby-build" data-confirm="Esto reemplaza el lobby por la última versión guardada con lobby save. ¿Seguir?">lobby build</button>
+          <button data-a="parkour-new">Pista nueva de parkour</button>
+        </div>
+      </div>
+      <div class="group"><b>Rangos</b>
+        <div class="row">
+          <button data-a="ranks">Aplicar rangos (setupranks)</button>
+          <button data-a="bot-perms">Dar rango BOT a BotanicaBot</button>
+        </div>
+      </div>
+      <div class="group"><b>Bot</b>
+        <div class="row"><button data-a="bot-test">Probar todo el lobby</button></div>
+      </div>
+      <div class="group"><b>Mantenimiento</b>
+        <div class="row">
+          <button data-a="setup" data-confirm="Instala o actualiza la network. Conviene con todo apagado. ¿Seguir?">Instalar / actualizar (setup)</button>
+          <button data-a="backup">Copia de seguridad</button>
+        </div>
+      </div>
+    </section>
+    <section>
+      <h2>Bot · últimos resultados</h2>
+      <div id="botStatus" class="note">Sin datos todavía.</div>
+      <div id="botResults" class="results"></div>
+    </section>
+  </div>
+  <div>
+    <section>
+      <h2>Consolas</h2>
+      <div class="tabs" id="tabs"></div>
+      <pre id="console"></pre>
+      <form id="cmd"><input id="cmdInput" autocomplete="off" placeholder="Escribe un comando para esta consola (sin /) y pulsa Enter"><button class="primary">Enviar</button></form>
+    </section>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+const K = new URLSearchParams(location.search).get('k')
+const H = { 'Content-Type': 'application/json', 'X-Panel-Key': K }
+let svcs = [], current = 'lobby'
+const logs = {}
+const $ = (s) => document.querySelector(s)
+
+function toast (t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 3500) }
+async function api (p, body) {
+  const r = await fetch(p + (p.includes('?') ? '&' : '?') + 'k=' + K, body ? { method: 'POST', headers: H, body: JSON.stringify(body) } : { headers: H })
+  const j = await r.json().catch(() => ({}))
+  if (!r.ok || j.ok === false) throw new Error(j.error || r.statusText)
+  return j
+}
+const label = { encendido: 'encendido', apagado: 'apagado', iniciando: 'iniciando…', apagando: 'apagando…', externo: 'encendido (fuera del panel)' }
+
+function renderServices () {
+  $('#services').innerHTML = svcs.filter((s) => s.kind !== 'task').map((s) => `
+    <div class="svc">
+      <span class="dot ${s.state}"></span>
+      <div><div>${s.name}</div><div class="meta">${label[s.state] || s.state}${s.port ? ' · puerto ' + s.port : ''}${s.installed ? '' : ' · no instalado'}</div></div>
+      <div class="btns">
+        <button data-op="start" data-id="${s.id}" ${s.managed || s.state === 'externo' || !s.installed ? 'disabled' : ''}>Encender</button>
+        <button data-op="restart" data-id="${s.id}" ${s.managed ? '' : 'disabled'}>Reiniciar</button>
+        <button data-op="stop" data-id="${s.id}" ${s.managed ? '' : 'disabled'}>Apagar</button>
+      </div>
+    </div>`).join('')
+  $('#tabs').innerHTML = svcs.map((s) => `<button class="${s.id === current ? 'on' : ''}" data-tab="${s.id}"><span class="d ${s.state}"></span>${s.name}</button>`).join('')
+}
+
+function cls (line) {
+  if (/ERROR|SEVERE|Exception|FALLA|\[panel\] No /.test(line)) return 'e'
+  if (/WARN/.test(line)) return 'w'
+  if (/^\[panel\]/.test(line)) return 'p'
+  if (/^> /.test(line)) return 'c'
+  return ''
+}
+function esc (t) { return t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])) }
+function renderConsole () {
+  const el = $('#console')
+  const stick = el.scrollTop + el.clientHeight >= el.scrollHeight - 30
+  el.innerHTML = (logs[current] || []).map((l) => `<span class="${cls(l.line)}">${esc(l.line)}</span>`).join('\n')
+  if (stick) el.scrollTop = el.scrollHeight
+}
+async function loadLog (id) { logs[id] = await api('/api/log?id=' + id); if (id === current) renderConsole() }
+
+async function refresh () {
+  try { const j = await api('/api/status'); svcs = j.services; renderServices() } catch (e) { toast('Sin conexión con el panel: ' + e.message) }
+}
+async function refreshBot () {
+  try {
+    const j = await api('/api/bot')
+    const st = j.status
+    $('#botStatus').innerHTML = st ? `${st.connected ? '<span class="ok">Conectado</span>' : '<span class="bad">Desconectado</span>'} · ${st.server || ''} · ${st.position || ''}` : 'El bot no ha arrancado todavía.'
+    $('#botResults').innerHTML = j.results.slice(0, 4).map((r) => {
+      const steps = (r.result && r.result.steps) || []
+      return `<div class="r"><b>${esc(r.id)}</b> · ${r.ok ? (r.result && r.result.summary ? esc(r.result.summary) : 'ok') : '<span class="bad">' + esc(r.error || '') + '</span>'}
+        ${steps.length ? '<ul>' + steps.map((s) => `<li class="${s.ok ? 'ok' : 'bad'}">${s.ok ? '✔' : '✘'} ${esc(s.name)}${s.detail ? ' <span class="note">— ' + esc(String(s.detail)) + '</span>' : ''}</li>`).join('') + '</ul>' : ''}</div>`
+    }).join('')
+  } catch {}
+}
+
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('button')
+  if (!b) return
+  try {
+    if (b.dataset.tab) { current = b.dataset.tab; renderServices(); await loadLog(current); return }
+    if (b.dataset.op) { await api('/api/service', { op: b.dataset.op, id: b.dataset.id }); current = b.dataset.id; await loadLog(current); toast('Hecho'); setTimeout(refresh, 600); return }
+    if (b.dataset.a) {
+      if (b.dataset.confirm && !confirm(b.dataset.confirm)) return
+      await api('/api/action', { action: b.dataset.a }); toast('Enviado: ' + b.textContent)
+      if (['setup', 'backup'].includes(b.dataset.a)) { current = 'tarea'; renderServices(); await loadLog('tarea') }
+      if (b.dataset.a === 'bot-test') setTimeout(refreshBot, 2000)
+      return
+    }
+  } catch (err) { toast(err.message) }
+})
+$('#startAll').onclick = async () => { try { await api('/api/action', { action: 'start-all' }); toast('Encendiendo en orden: base de datos, servidores, proxy…') } catch (e) { toast(e.message) } }
+$('#stopAll').onclick = async () => { if (!confirm('¿Apagar toda la network? Guarda los mundos antes de cerrar.')) return; try { await api('/api/action', { action: 'stop-all' }); toast('Apagando todo…') } catch (e) { toast(e.message) } }
+$('#cmd').onsubmit = async (e) => {
+  e.preventDefault()
+  const v = $('#cmdInput').value.trim().replace(/^\//, '')
+  if (!v) return
+  try { await api('/api/service', { op: 'send', id: current, command: v }); $('#cmdInput').value = '' } catch (err) { toast(err.message) }
+}
+
+const ev = new EventSource('/api/events?k=' + K)
+ev.onmessage = (m) => {
+  const d = JSON.parse(m.data)
+  if (d.type === 'log') {
+    (logs[d.id] = logs[d.id] || []).push(d)
+    if (logs[d.id].length > 1500) logs[d.id].shift()
+    if (d.id === current) renderConsole()
+  } else if (d.type === 'state') { const s = svcs.find((x) => x.id === d.id); if (s) { s.state = d.state; renderServices() } }
+}
+refresh().then(() => loadLog(current))
+refreshBot()
+setInterval(refresh, 5000)
+setInterval(refreshBot, 7000)
+</script>
+</body>
+</html>

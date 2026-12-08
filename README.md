@@ -238,3 +238,14 @@ Se controla con archivos JSON en `runtime\bot\inbox\` (resultados en `runtime\bo
 | Cambiar de servidor | `{"id":"t6","action":"server","name":"survival"}` |
 
 El bot es Java (Mineflayer): **no prueba Bedrock**. Lo de Bedrock se sigue probando a mano.
+
+## Panel de control (una sola ventana)
+
+`scripts\panel.bat` abre el panel en el navegador (`http://127.0.0.1:8090`, solo en tu PC y con clave):
+
+- Encender / apagar / reiniciar cada servidor (MariaDB, Lobby, Survival, SkyWars, Proxy, proxy de pruebas, bot) o todo en orden.
+- Consolas en pestañas con línea de comandos; ya no se abre una ventana por servidor.
+- Botones rápidos: `save-all`, `lobby save`, `lobby build`, pista nueva de parkour, `setupranks`, rango del bot, pruebas del bot, setup y copia de seguridad.
+- Al cerrar la ventana del panel se apagan los servidores que encendió (manda `stop`/`end` para guardar los mundos).
+
+`start-all.bat` sigue funcionando igual si prefieres las ventanas separadas (no uses los dos a la vez).
