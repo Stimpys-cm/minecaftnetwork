@@ -147,6 +147,11 @@ Construye el mapa en el mundo `mcn_lobby` y coloca spawn, NPCs, parkour y el top
 | Ajustes: velocidad, doble salto, ver jugadores y vuelo | Menú de cofre | Interruptores nativos (por probar) |
 | Holograma de bienvenida con jugadores y estado de cada modalidad en vivo | ✔ | ✔ (por probar) |
 | NPCs y selector muestran "APAGADO" si una modalidad no responde | ✔ | ✔ (por probar) |
+| Cajas misteriosas (`/cajas`, el perfil o su NPC): ruleta animada con premio al azar | Cofre que gira | Títulos que giran (por probar) |
+| Misiones diarias (`/misiones`): 3 al día, pétalos y una caja si haces las 3 | Menú de cofre | Formulario (por probar) |
+| Logros (`/misiones logros` o `/logros`): 15, una sola vez cada uno, con pétalos y cajas | Menú de cofre | Formulario (por probar) |
+| Evento de Navidad: 2 árboles, nieve, copos cayendo y 15 regalos escondidos | ✔ | ✔ (por probar) |
+| Guía para nuevos la primera vez que entran (`/guia` para repetirla, `/guia saltar`) | ✔ | ✔ (por probar) |
 
 **Pétalos y cosméticos.** Cada día `/recompensa` da pétalos: 50 el primer día y 10 más por cada día seguido
 (hasta 7), con 150 extra cada 7 días seguidos. VIP gana un 25 % más, MVP un 50 % y MVP+ el doble. Con los pétalos se
@@ -160,11 +165,42 @@ abejita (MVP+). Te siguen por el lobby, nadie las puede tocar y no empujan. Quie
 ve sus mascotas. **Sombreros:** calabaza y creeper gratis; zombi y calavera VIP; piglin MVP; dragón MVP+.
 **La pintura** solo cambia lo que se ve durante 4 segundos: el mapa no se toca.
 
+**Cajas misteriosas.** Se ganan haciendo las 3 misiones del día, con logros, cada 7 días de racha, con la guía de
+bienvenida y en Navidad; también se compran por 400 pétalos. Al abrirla sale: común (60 %) 50-150 pétalos, raro
+(25 %) un cosmético VIP que no tengas, épico (12 %) uno MVP que no tengas, legendario (3 %) 1.000 pétalos y otra
+caja. Si ya tienes todos los cosméticos de ese nivel, recibes pétalos. Los premios épicos y legendarios se anuncian
+en el lobby. Probabilidades, precio y premios en `boxes` del `config.yml`.
+
+**Misiones diarias.** Cada jugador recibe 3 al día (cambian a medianoche): terminar el tobogán, usar el gadget,
+ganar peleas de PvP, reclamar la recompensa, entrar a una modalidad, abrir una caja, usar el doble salto, pasar
+10 minutos en el lobby y, en Navidad, encontrar regalos. Se completan solas al hacerlas.
+
+**Logros:** primer tobogán y 10 veces el tobogán, racha de 7 y 30 días, 10 y 50 peleas ganadas, 1 y 25 cajas abiertas, 10 y
+25 cosméticos, 10 y 100 misiones, 100 usos de gadgets, 5.000 pétalos ganados y todos los regalos de Navidad.
+
+**Navidad** (del 1 de diciembre al 6 de enero, o cuando quieras con `/lobby navidad on`): dos abetos con bolas de
+luz y estrella a los lados de la entrada de la plaza, nieve alrededor, copos cayendo y 15 regalos escondidos por
+el lobby (un brillo aparece cuando estás muy cerca). Cada regalo da 25 pétalos; encontrarlos todos da 500 pétalos,
+2 cajas y la estela exclusiva **Espíritu navideño**. Los regalos al pie de los árboles son de adorno.
+Para no tocar tu mapa: el evento **solo pone bloques donde hay aire**, apunta cada uno en
+`plugins/NetworkLobby/christmas.yml` y los quita al apagar el servidor, al terminar el evento y antes de
+`/lobby save` o `/lobby build` (después los vuelve a poner). Si un regalo de la lista ya no cabe (cambiaste el
+mapa), no se pone y no cuenta.
+
+**Guía para nuevos.** La primera vez que alguien entra, 7 pasos cortos (títulos y chat) le señalan la brújula, el
+perfil, los cosméticos, el parkour y el PvP, y unas chispas lo llevan al NPC de la recompensa. Al terminarla (o
+saltarla) recibe 100 pétalos y 1 caja, una sola vez.
+
 Comandos (ADMIN+ en el lobby): `/lobby build`, `/lobby setspawn`, `/lobby npc add <modo> [skin]`, `/lobby npc remove`,
 `/lobby parkour start|checkpoint|end|leaderboard|clear`, `/lobby top <racha|pvp|petalos> [quitar]` (pone el top
 donde estás), `/lobby recompensa npc [quitar]` (pone el NPC del cartero donde estás), `/lobby petalos <jugador> <cantidad>`
-(da, o quita con `-`), `/lobby reload`, `/build` (modo construcción).
-Todos: `/spawn`, `/lobby` y `/hub` (en el lobby llevan al spawn; desde otra modalidad, de vuelta al lobby), `/recompensa`.
+(da, o quita con `-`), `/lobby cajas <jugador> <cantidad>`, `/lobby cajas npc [quitar]` (pone el NPC de las cajas
+donde estás), `/lobby navidad` (estado), `/lobby navidad on|off|auto`, `/lobby navidad regalos` (lista con clic para
+ir), `/lobby navidad regalo agregar|quitar` (donde estás parado), `/lobby navidad recolocar` (tras cambiar el mapa),
+`/lobby reload`, `/build` (modo construcción).
+Todos: `/spawn`, `/lobby` y `/hub` (en el lobby llevan al spawn; desde otra modalidad, de vuelta al lobby), `/recompensa`,
+`/cajas`, `/misiones`, `/logros`, `/guia`.
+Placeholders nuevos para TAB: `%lobby_boxes%`, `%lobby_missions%`, `%lobby_achievements%`, `%lobby_gifts%`.
 El top y el cartero vienen colocados junto al spawn de tu lobby guardado; muévelos con esos comandos si quieres.
 Configuración: `runtime/lobby/plugins/NetworkLobby/config.yml`.
 
@@ -211,6 +247,8 @@ texto. Vista previa: `resourcepack/preview.png`.
 | `/discord`, `/web`, `/tienda`, `/reglas`, `/ayuda` | Todos | Información con enlaces que se abren con un clic. Se editan en `infoCommands`. |
 | `/amigos` | Todos | Tus amigos y en qué modalidad está cada uno. `agregar`, `aceptar`, `rechazar`, `quitar`, `solicitudes`, `toggle`. Avisa cuando un amigo entra o sale. Se guarda en MariaDB. |
 | `/party` | Todos | `invitar`, `aceptar`, `salir`, `expulsar`, `lider`, `traer` (lleva a todos a tu servidor), `disolver`. Cuando el líder entra a un modo, la party lo sigue. `/pc <mensaje>` es el chat de la party. |
+| `/reportar <jugador> [motivo]` (`/report`) | Todos | Reporta a alguien conectado. Sin motivo, salen botones con los motivos (en Bedrock, un formulario; `/reportar` solo abre la lista de jugadores). Un reporte por minuto y uno abierto por jugador. |
+| `/reportes`, `/reportes ir <id>`, `/reportes cerrar <id>` | HELPER+ | Reportes abiertos con botones [IR] (te lleva al servidor del jugador) y [CERRAR] (avisa a quien reportó). Al staff le llega cada reporte al momento y, al entrar, cuántos hay abiertos. Se guardan en MariaDB (`mcn_reports`); sin base de datos, en memoria. |
 | `/mantenimiento on\|off\|estado` | ADMIN+ | Cierra la network: expulsa y no deja entrar a quien no tenga `networkcore.maintenance.bypass` (staff y bot). Sobrevive a reinicios. |
 
 En Bedrock, las solicitudes de amistad y las invitaciones a la party salen como ventana con Aceptar y Rechazar,
