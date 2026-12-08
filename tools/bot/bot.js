@@ -174,8 +174,13 @@ async function testSuite () {
     const before = below.name
     try { await Promise.race([bot.dig(below, true), sleep(3000)]) } catch (e) { /* esperado en modo aventura */ }
     await sleep(500)
-    const after = bot.blockAt(below.position)
-    check('Protección: no se puede romper el spawn', after && after.name === before, `${before} -> ${after ? after.name : '?'}`)
+    // mineflayer pone aire en su copia local al terminar de picar, así que se pregunta al servidor.
+    const bp = below.position
+    const ans = await run(`/execute if block ${bp.x} ${bp.y} ${bp.z} minecraft:${before}`, 1500)
+    const passed = ans.some((m) => /test passed|prueba superada|superad/i.test(m))
+    const failed = ans.some((m) => /test failed|prueba fallida|fallid/i.test(m))
+    check('Protección: no se puede romper el spawn', passed && !failed,
+      passed ? `${before} sigue en su sitio` : (ans.join(' / ') || 'sin respuesta del servidor (¿falta el rango BOT?)'))
   } else {
     check('Protección: no se puede romper el spawn', false, 'no hay bloque bajo los pies')
   }
@@ -193,7 +198,7 @@ async function testSuite () {
       if (/survival/i.test(it.n)) modeSlots.survival = it.i
       if (/skywars/i.test(it.n)) modeSlots.skywars = it.i
     }
-    check('Selector: se abre el menú', true, `título ${textOf(win.title)}`)
+    check('Selector: se abre el menú', true, `título ${plainName(win.title)}`)
     check('Selector: tiene Survival y SkyWars', modeSlots.survival !== undefined && modeSlots.skywars !== undefined,
       items.filter((x) => !/glass_pane/.test(x.n)).map((x) => `${x.i}:${x.n}`).join(' | '))
     bot.closeWindow(win)
@@ -222,6 +227,10 @@ async function testSuite () {
   bot.activateItem()
   const atStart = await waitFor(() => near(bot.entity.position, L.parkourStart, 2.5), 4000)
   check('Parkour: la pluma lleva al inicio', atStart, `posición ${fmt(bot.entity.position)}`)
+  // Bajarse de la placa como haría un jugador al empezar a saltar.
+  bot.setControlState('forward', true)
+  await sleep(250)
+  bot.setControlState('forward', false)
   const started = await waitFor(() => messagesSince(t0).some((m) => /parkour iniciado|tobogán/i.test(m)) ||
     hotbar().some((n) => n && n.startsWith('barrier')), 4000)
   check('Parkour: empieza al pisar la placa', started, `hotbar: ${hotbar().filter(Boolean).join(', ')}`)

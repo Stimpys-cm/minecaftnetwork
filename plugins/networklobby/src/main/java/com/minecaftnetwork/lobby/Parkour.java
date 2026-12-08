@@ -156,7 +156,8 @@ public final class Parkour implements Listener {
         }
         Block feet = e.getTo().getBlock();
         LobbyData d = plugin.data();
-        if (same(feet, d.parkourStart)) {
+        // También al salir de la placa: quien llega con la pluma aparece encima y sale saltando.
+        if (same(feet, d.parkourStart) || (r == null && same(e.getFrom().getBlock(), d.parkourStart))) {
             start(p);
             return;
         }
