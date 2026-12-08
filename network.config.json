@@ -1,28 +1,33 @@
 {
   "minecraftVersion": "26.1.2",
+  "database": {
+    "mariadbSeries": "11.8",
+    "port": 3306
+  },
   "proxy": {
     "port": 25565,
-    "memory": "512M",
+    "memory": "768M",
     "plugins": {
-      "modrinth": ["viaversion", "viabackwards", "luckperms"],
-      "geyser": ["geyser", "floodgate"]
+      "modrinth": ["viaversion", "viabackwards", "luckperms", "libertybans", "signedvelocity", "tab-was-taken"],
+      "geyser": ["geyser", "floodgate"],
+      "github": ["NEZNAMY/VelocityScoreboardAPI"]
     }
   },
   "servers": {
     "lobby": {
       "port": 25566,
       "memory": "1G",
-      "plugins": { "modrinth": ["luckperms"] }
+      "plugins": { "modrinth": ["luckperms", "signedvelocity", "placeholderapi", "tab-bridge"] }
     },
     "survival": {
       "port": 25567,
       "memory": "3G",
-      "plugins": { "modrinth": ["luckperms", "vaultunlocked", "essentialsx", "griefprevention"] }
+      "plugins": { "modrinth": ["luckperms", "signedvelocity", "placeholderapi", "tab-bridge", "vaultunlocked", "essentialsx", "griefprevention"] }
     },
     "skywars": {
       "port": 25568,
       "memory": "2G",
-      "plugins": { "modrinth": ["luckperms"] }
+      "plugins": { "modrinth": ["luckperms", "signedvelocity", "placeholderapi", "tab-bridge"] }
     }
   }
 }

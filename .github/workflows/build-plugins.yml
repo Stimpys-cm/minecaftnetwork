@@ -20,10 +20,6 @@ jobs:
           distribution: temurin
           java-version: "25"
       - uses: gradle/actions/setup-gradle@v4
-      - name: Versiones disponibles de las APIs
-        run: |
-          curl -s https://repo.papermc.io/repository/maven-public/io/papermc/paper/paper-api/maven-metadata.xml | grep -o '<version>26.1.2[^<]*' | tail -4; curl -s https://repo.papermc.io/repository/maven-public/io/papermc/paper/paper-api/maven-metadata.xml | grep -o '<version>26.3[^<]*' | tail -3 || true
-          curl -s https://repo.papermc.io/repository/maven-public/com/velocitypowered/velocity-api/maven-metadata.xml | grep -o '<version>[^<]*' | tail -5 || true
       - name: Compilar
         working-directory: plugins
         run: ./gradlew build --no-daemon --continue

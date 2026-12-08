@@ -7,29 +7,32 @@ Por ahora todo se construye y se prueba en tu PC. Subirlo a un hosting será un 
 
 ## Cómo está armada
 
-| Parte | Software | Puerto | RAM |
+| Parte | Software y plugins | Puerto | RAM |
 |---|---|---|---|
-| Proxy (entrada de jugadores) | Velocity + Geyser + Floodgate + ViaVersion + ViaBackwards + LuckPerms | 25565 (Java), 19132 (Bedrock) | 512 MB |
-| Lobby | Paper + LuckPerms | 25566 (solo interno) | 1 GB |
-| Survival | Paper + LuckPerms + EssentialsX + VaultUnlocked + GriefPrevention | 25567 (solo interno) | 3 GB |
-| SkyWars | Paper + LuckPerms | 25568 (solo interno) | 2 GB |
+| Base de datos | MariaDB portátil (rangos compartidos) | 3306 (solo local) | ~200 MB |
+| Proxy | Velocity, Geyser, Floodgate, ViaVersion, ViaBackwards, LuckPerms, LibertyBans, TAB, VelocityScoreboardAPI, SignedVelocity, **NetworkCore** | 25565 (Java), 19132 (Bedrock) | 768 MB |
+| Lobby | Paper, LuckPerms, PlaceholderAPI, TAB-Bridge, SignedVelocity, **NetworkCore** | 25566 (interno) | 1 GB |
+| Survival | Lo del Lobby + EssentialsX, VaultUnlocked, GriefPrevention | 25567 (interno) | 3 GB |
+| SkyWars | Lo del Lobby | 25568 (interno) | 2 GB |
 
-- **Velocity** reparte a los jugadores entre los servidores, con reenvío "modern" (seguro).
-- **Geyser + Floodgate** dejan entrar a Bedrock (celular, consola, Windows) sin cuenta de Java.
-- **ViaVersion + ViaBackwards** dejan entrar con versiones de Java más nuevas o más viejas.
-- La versión base de los servidores está en `network.config.json` (`minecraftVersion`).
+- **Velocity** reparte a los jugadores entre servidores con reenvío "modern" (seguro).
+- **Geyser + Floodgate**: Bedrock entra sin cuenta de Java. **ViaVersion + ViaBackwards**: varias versiones de Java.
+- **NetworkCore** es nuestro plugin propio (carpeta `plugins/`). Se compila solo al instalar.
 
 ## Requisitos
 
 - Windows 10 u 11 con unos 8 GB de RAM libres.
-- **Java 25** ([Eclipse Temurin](https://adoptium.net)). Marca la opción de agregarlo al PATH al instalar.
+- **Java 25 JDK** ([Eclipse Temurin](https://adoptium.net)). Marca "Set JAVA_HOME" y "Add to PATH" al instalar.
+  Es JDK (no solo JRE) porque el instalador compila nuestros plugins.
+- El puerto 3306 libre (si ya tienes MySQL instalado, cambia `database.port` en `network.config.json`).
 
 ## Instalar
 
 1. Descarga el repositorio (botón **Code → Download ZIP**, o `git clone`).
 2. Abre la carpeta `scripts` y haz doble clic en **`setup.bat`**.
    - Te pedirá aceptar el [EULA de Minecraft](https://aka.ms/MinecraftEULA).
-   - Descarga Velocity, Paper y los plugins, y deja todo en la carpeta `runtime/`.
+   - Instala MariaDB, compila NetworkCore, descarga Velocity, Paper y los plugins, y deja todo en `runtime/`.
+   - La primera vez tarda varios minutos (descarga Gradle, MariaDB y los servidores).
    - Puedes volver a ejecutarlo cuando quieras para actualizar jars y plugins.
 
 ## Encender
@@ -46,24 +49,109 @@ Por ahora todo se construye y se prueba en tu PC. Subirlo a un hosting será un 
 
 Para moverte entre servidores dentro del juego: `/server lobby`, `/server survival`, `/server skywars`.
 
-Para apagar: escribe `stop` en cada ventana de Paper y `end` en la del proxy.
+Para apagar: escribe `stop` en cada ventana de Paper, `end` en la del proxy y al final cierra MCN-mariadb.
 
-## Darte permisos de administrador
+## Primera vez: rangos y tu cuenta
 
-En la ventana `MCN-proxy` y en la de cada servidor:
+Con todo encendido, en la ventana **MCN-proxy** escribe:
 
 ```
-lp user TuNombre permission set * true
+networkcore setupranks
+lpv user TuNombre parent set owner
 ```
 
-(El sistema de rangos completo llega en el paso 2.)
+El primero crea los 9 rangos con sus permisos (lee `runtime/proxy/plugins/networkcore/ranks.txt`).
+El segundo te da OWNER. **No uses OP**: los servidores arrancan con `ops.json` vacío.
+
+## Rangos
+
+| Rango | Prefijo | Peso | Hereda de |
+|---|---|---|---|
+| OWNER | `[OWNER]` rojo oscuro | 100 | ADMIN |
+| ADMIN | `[ADMIN]` rojo | 70 | MODERATOR |
+| MODERATOR | `[MOD]` verde | 60 | HELPER |
+| HELPER | `[HELPER]` amarillo | 50 | DEFAULT |
+| YOUTUBER | `[YOUTUBER]` blanco/rojo | 40 | MVP+ |
+| MVP+ | `[MVP+]` dorado | 30 | MVP |
+| MVP | `[MVP]` aqua | 20 | VIP |
+| VIP | `[VIP]` verde | 10 | DEFAULT |
+| DEFAULT | sin prefijo, gris | 0 | |
+
+- Todos los servidores usan la misma base de datos, así el rango es el mismo en Lobby, Survival y SkyWars,
+  y los cambios se sincronizan solos.
+- Los permisos de Survival van con `server=survival`, así no afectan otras modalidades.
+- Dar rangos: `lpv user Nombre parent add vip` (quitar: `parent remove vip`). Un ADMIN solo puede dar de VIP a MODERATOR;
+  solo OWNER puede dar ADMIN u OWNER.
+- Para cambiar prefijos o permisos, edita `ranks.txt` y vuelve a ejecutar `networkcore setupranks`.
+
+## Moderación (LibertyBans + NetworkCore)
+
+| Comando | Quién |
+|---|---|
+| `/warn <jugador> <motivo>`, `/kick`, `/history`, `/warns`, `/mutelist` | HELPER+ |
+| `/mute <jugador> <tiempo> <motivo>` | HELPER (máx. 1d), MODERATOR (máx. 30d), ADMIN+ sin límite |
+| `/ban <jugador> <tiempo> <motivo>`, `/unban`, `/unmute`, `/banlist`, `/alts` | MODERATOR (máx. 30d), ADMIN+ sin límite |
+| `/ipban`, `/ipmute`, sanciones permanentes | ADMIN+ |
+| `/staffchat` (`/sc`) chat privado del staff | HELPER+ |
+| `/socialspy` ver mensajes privados | MODERATOR+ |
+
+Protecciones de NetworkCore encima de LibertyBans:
+- El staff con límite **tiene** que poner duración (`7d`, `12h`) y no puede pasar su máximo.
+- Nadie puede sancionar a alguien de rango igual o superior.
+- Todo comando del staff queda en `runtime/proxy/plugins/networkcore/logs/staff-actions.log`.
+- Límite de conexiones por IP y de cuentas por IP contra bots (las IP de tu casa no cuentan).
+- Las sanciones se guardan en LibertyBans (`runtime/proxy/plugins/libertybans/`).
+
+## Chat
+
+Formato: `[OWNER] Moises » mensaje`, con prefijo y color tomados de LuckPerms. Al pasar el mouse por el nombre
+se ve el rango y el servidor; al hacer clic se prepara un `/msg`.
+
+| Comando | Qué hace |
+|---|---|
+| `/global` (`/g`) | Habla en toda la network. Con mensaje (`/g hola`) envía uno solo. |
+| `/local` (`/l`) | Habla solo en tu servidor actual. |
+| `/msg`, `/tell`, `/w` | Mensaje privado a cualquier jugador de la network. |
+| `/reply`, `/r` | Responder al último mensaje privado. |
+| `/ignore <jugador>`, `/ignore list` | Ignorar chat y privados de alguien (no se puede ignorar al staff). |
+| `/togglemsg` | Activar o desactivar tus mensajes privados. |
+
+- Menciones: si escriben tu nombre se resalta en amarillo y te avisa con sonido y barra de acción.
+- Antispam: espera entre mensajes, flood, mensajes repetidos, mayúsculas, letras repetidas, enlaces y palabras
+  bloqueadas. El staff MODERATOR+ no tiene esas limitaciones.
+- Anuncios automáticos cada 5 minutos y mensajes de entrada/salida de la network.
+- Todo se configura en `runtime/proxy/plugins/networkcore/config.json` (luego `networkcore reload`).
+
+## Scoreboard y tabulador (TAB)
+
+- **Tabulador**: encabezado con nombre, bienvenida y jugadores; pie con IP, Discord y web.
+  Muestra a los jugadores de **todos** los servidores, ordenados OWNER → DEFAULT.
+- **Scoreboard** distinta por modalidad:
+  - Lobby: jugador, rango, online total y por modalidad, estado, Discord e IP.
+  - Survival: rango, balance, nivel, asesinatos, muertes, tiempo jugado, coordenadas y jugadores.
+  - SkyWars: jugador, rango y jugadores. Las estadísticas de partida (mapa, kills, victorias, K/D, tiempo)
+    se agregan cuando hagamos el plugin de SkyWars en el paso 3, para no mostrar datos que todavía no existen.
+- `/sb` oculta o muestra la scoreboard.
+- Se configura en `runtime/proxy/plugins/tab/config.yml` (luego `/btab reload` en el proxy).
+
+## Cambiar IP, Discord y web
+
+Edita `network` en `runtime/proxy/plugins/networkcore/config.json` y los textos de
+`runtime/proxy/plugins/tab/config.yml`.
+
+## Al pasar a un hosting
+
+La base de datos ya es MariaDB, así que solo hay que copiar `runtime/mariadb/data` o usar la base de datos
+del hosting: cambia `address`, `username` y `password` en el `config.yml` de LuckPerms de cada servidor.
+LibertyBans usa su base de datos interna en el proxy; para moverla a MariaDB se edita su `sql.yml`.
 
 ## Estructura del repositorio
 
 ```
 network.config.json   Versión de Minecraft, puertos, RAM y plugins de cada servidor
 scripts/              setup y start-all (Windows)
-templates/            Configuración base de Velocity y de cada servidor
+plugins/              Código de NetworkCore (Java, Gradle)
+templates/            Configuración base de Velocity, LuckPerms, TAB y cada servidor
 runtime/              (se crea al instalar; no se sube a GitHub) jars, mundos y logs
 ```
 
@@ -72,8 +160,8 @@ ejecuta `scripts\setup.bat -Force` (sobrescribe esos archivos en `runtime/`).
 
 ## Plan
 
-1. **Base de la network** (este paso): proxy, Lobby, Survival y SkyWars, Java + Bedrock + multiversión.
-2. **Rangos**: LuckPerms con base de datos compartida, rangos Usuario, VIP, Mod, Admin y Owner, prefijos en chat y tab.
+1. ✅ **Base de la network**: proxy, Lobby, Survival y SkyWars, Java + Bedrock + multiversión.
+2. ✅ **Rangos, moderación, chat, scoreboard y tabulador**.
 3. **Plugins propios y modos de juego**: lobby con selector de modos, SkyWars, y en el Survival economía,
    kits de venta, tiendas y subastas.
 4. **Página web**, probada en local.

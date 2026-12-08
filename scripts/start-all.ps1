@@ -2,6 +2,7 @@
 .SYNOPSIS
   Enciende la network: cada servidor abre su propia ventana de consola.
   Para apagar un servidor escribe "stop" (Paper) o "end" (Velocity) en su ventana.
+  MariaDB se apaga cerrando su ventana (o con Ctrl+C) después de apagar los servidores.
 #>
 $ErrorActionPreference = 'Stop'
 $Root    = Split-Path -Parent $PSScriptRoot
@@ -37,6 +38,25 @@ function Start-Server($title, $dir, $memory, $extraArgs) {
     Write-Host "Iniciando $title ($memory de RAM)"
 }
 
+# 1) Base de datos compartida (LuckPerms). Los servidores no arrancan bien sin ella.
+$dbPort = [int]$Config.database.port
+function Test-Port([int]$port) {
+    $client = New-Object Net.Sockets.TcpClient
+    try { $client.Connect('127.0.0.1', $port); return $true } catch { return $false } finally { $client.Close() }
+}
+if (-not (Test-Port $dbPort)) {
+    $dbBin  = Join-Path $Runtime 'mariadb\app\bin'
+    $dbData = Join-Path $Runtime 'mariadb\data'
+    $cmd = "title MCN-mariadb && mariadbd.exe --datadir=`"$dbData`" --port=$dbPort --bind-address=127.0.0.1 --console"
+    # Un solo string: la ruta puede tener espacios (por ejemplo "Minecaft Network").
+    Start-Process -FilePath 'cmd.exe' -ArgumentList "/k `"$cmd`"" -WorkingDirectory $dbBin
+    Write-Host 'Iniciando MariaDB...'
+    for ($i = 0; $i -lt 60 -and -not (Test-Port $dbPort); $i++) { Start-Sleep -Milliseconds 500 }
+    if (-not (Test-Port $dbPort)) { throw "MariaDB no respondió en el puerto $dbPort. Revisa la ventana MCN-mariadb." }
+}
+Write-Host 'MariaDB listo.' -ForegroundColor Green
+
+# 2) Servidores Paper y 3) proxy.
 foreach ($entry in $Config.servers.PSObject.Properties) {
     Start-Server "MCN-$($entry.Name)" (Join-Path $Runtime $entry.Name) $entry.Value.memory $aikar
 }

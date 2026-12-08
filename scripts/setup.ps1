@@ -7,6 +7,8 @@
   - Descarga Geyser y Floodgate desde la API oficial de GeyserMC.
   - Descarga los plugins de Modrinth compatibles con la versión de Minecraft elegida.
   - Genera el secreto de reenvío de Velocity y lo pone en cada servidor Paper.
+  - Instala MariaDB portátil (base de datos compartida para LuckPerms).
+  - Compila los plugins propios (NetworkCore) con Gradle.
   - Copia las plantillas de configuración (solo la primera vez, o siempre con -Force).
 
   Se puede ejecutar de nuevo cuando quieras para actualizar jars y plugins.
@@ -35,7 +37,9 @@ function Write-Ok($msg)   { Write-Host "    OK  $msg" -ForegroundColor Green }
 function Write-Warn2($msg){ Write-Host "    !!  $msg" -ForegroundColor Yellow }
 
 function Get-Json($url) {
-    Invoke-RestMethod -UseBasicParsing -Uri $url -Headers $Headers
+    $h = $Headers
+    if ($url -like 'https://api.github.com/*') { $h = $Headers + @{ 'Accept' = 'application/vnd.github+json' } }
+    Invoke-RestMethod -UseBasicParsing -Uri $url -Headers $h
 }
 
 function Save-File($url, $dest) {
@@ -111,17 +115,118 @@ function Install-ModrinthPlugin($slug, $loader, $dir) {
     Save-Jar $file.url $dir "modrinth-$slug-$($file.filename)" "modrinth-$slug-"
 }
 
-function Copy-Template($src, $dest) {
+# ---------- GitHub releases ----------
+function Install-GitHubRelease($repo, $dir) {
+    $release = Get-Json "https://api.github.com/repos/$repo/releases/latest"
+    $asset = $release.assets | Where-Object { $_.name -like '*.jar' -and $_.name -notmatch 'sources|javadoc' } | Select-Object -First 1
+    if (-not $asset) { Write-Warn2 "No se encontró un .jar en la última versión de $repo."; return }
+    $prefix = 'github-' + ($repo -replace '[/\\]', '-') + '-'
+    Save-Jar $asset.browser_download_url $dir "$prefix$($asset.name)" $prefix
+}
+
+function Copy-Template($src, $dest, [hashtable]$Replace = @{}) {
     if ((Test-Path $dest) -and -not $Force) { return }
     New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
-    Copy-Item -Force $src $dest
-    Write-Ok "Plantilla: $(Resolve-Path -Relative $dest)"
+    $text = [IO.File]::ReadAllText($src)
+    foreach ($k in $Replace.Keys) { $text = $text.Replace($k, [string]$Replace[$k]) }
+    [IO.File]::WriteAllText($dest, $text, (New-Object Text.UTF8Encoding($false)))
+    Write-Ok "Plantilla: $dest"
+}
+
+function New-Secret([int]$length = 24) {
+    $bytes = New-Object byte[] ($length * 2)
+    [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+    $s = ([Convert]::ToBase64String($bytes)) -replace '[+/=]', ''
+    $s.Substring(0, [Math]::Min($length, $s.Length))
+}
+
+function Test-Port([int]$port) {
+    $client = New-Object Net.Sockets.TcpClient
+    try { $client.Connect('127.0.0.1', $port); return $true } catch { return $false } finally { $client.Close() }
+}
+
+# ---------- MariaDB portátil ----------
+function Install-MariaDB($secrets) {
+    $dbDir   = Join-Path $Runtime 'mariadb'
+    $appDir  = Join-Path $dbDir 'app'
+    $dataDir = Join-Path $dbDir 'data'
+    $port    = [int]$Config.database.port
+    New-Item -ItemType Directory -Force -Path $dbDir | Out-Null
+
+    if (-not (Test-Path (Join-Path $appDir 'bin\mariadbd.exe'))) {
+        $series = $Config.database.mariadbSeries
+        $latest = Get-Json "https://downloads.mariadb.org/rest-api/mariadb/$series/latest/"
+        $files = foreach ($rel in $latest.releases.PSObject.Properties) { $rel.Value.files }
+        $zip = $files | Where-Object { $_.file_name -like '*winx64.zip' -and $_.file_name -notlike '*debugsymbols*' } | Select-Object -First 1
+        if (-not $zip) { throw "No se encontró el ZIP de MariaDB $series para Windows." }
+        Write-Host "    Descargando $($zip.file_name) (unos 80 MB)..."
+        $zipPath = Join-Path $dbDir $zip.file_name
+        Save-File $zip.file_download_url $zipPath
+        $extract = Join-Path $dbDir 'extract'
+        if (Test-Path $extract) { Remove-Item -Recurse -Force $extract }
+        Expand-Archive -Path $zipPath -DestinationPath $extract
+        $inner = Get-ChildItem $extract -Directory | Select-Object -First 1
+        if (Test-Path $appDir) { Remove-Item -Recurse -Force $appDir }
+        Move-Item $inner.FullName $appDir
+        Remove-Item -Recurse -Force $extract
+        Remove-Item -Force $zipPath
+        Write-Ok "MariaDB instalado en runtime\mariadb\app"
+    } else {
+        Write-Ok 'MariaDB ya estaba instalado'
+    }
+
+    $bin = Join-Path $appDir 'bin'
+    if (-not (Test-Path $dataDir)) {
+        Write-Host '    Creando la base de datos...'
+        & (Join-Path $bin 'mariadb-install-db.exe') "--datadir=$dataDir" "--password=$($secrets.dbRootPassword)" "--port=$port" | Out-Null
+        if (-not (Test-Path $dataDir)) { throw 'mariadb-install-db no pudo crear la carpeta de datos.' }
+    }
+
+    # Arranca MariaDB un momento para crear la base de datos y el usuario de la network.
+    $startedHere = $false
+    if (-not (Test-Port $port)) {
+        $proc = Start-Process -FilePath (Join-Path $bin 'mariadbd.exe') -ArgumentList "--datadir=`"$dataDir`"", "--port=$port", '--bind-address=127.0.0.1' -WindowStyle Hidden -PassThru
+        $startedHere = $true
+        for ($i = 0; $i -lt 60 -and -not (Test-Port $port); $i++) { Start-Sleep -Milliseconds 500 }
+        if (-not (Test-Port $port)) { throw "MariaDB no arrancó en el puerto $port. ¿Hay otro MySQL/MariaDB usando ese puerto?" }
+    }
+    $sql = "CREATE DATABASE IF NOT EXISTS minecaft_network CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; " +
+           "CREATE USER IF NOT EXISTS 'mcn'@'localhost' IDENTIFIED BY '$($secrets.dbPassword)'; " +
+           "CREATE USER IF NOT EXISTS 'mcn'@'127.0.0.1' IDENTIFIED BY '$($secrets.dbPassword)'; " +
+           "ALTER USER 'mcn'@'localhost' IDENTIFIED BY '$($secrets.dbPassword)'; " +
+           "ALTER USER 'mcn'@'127.0.0.1' IDENTIFIED BY '$($secrets.dbPassword)'; " +
+           "GRANT ALL PRIVILEGES ON minecaft_network.* TO 'mcn'@'localhost'; " +
+           "GRANT ALL PRIVILEGES ON minecaft_network.* TO 'mcn'@'127.0.0.1'; FLUSH PRIVILEGES;"
+    & (Join-Path $bin 'mariadb.exe') -h 127.0.0.1 "--port=$port" -u root "--password=$($secrets.dbRootPassword)" -e $sql
+    if ($LASTEXITCODE -ne 0) { throw 'No se pudo crear la base de datos minecaft_network.' }
+    Write-Ok 'Base de datos minecaft_network lista (usuario mcn)'
+    if ($startedHere) {
+        & (Join-Path $bin 'mariadb-admin.exe') -h 127.0.0.1 "--port=$port" -u root "--password=$($secrets.dbRootPassword)" shutdown | Out-Null
+    }
+}
+
+# ---------- Plugins propios ----------
+function Build-OwnPlugins {
+    $pluginsSrc = Join-Path $Root 'plugins'
+    Push-Location $pluginsSrc
+    try {
+        $ErrorActionPreference = 'Continue'
+        & .\gradlew.bat build --no-daemon -q
+        $code = $LASTEXITCODE
+        $ErrorActionPreference = 'Stop'
+        if ($code -ne 0) { throw 'No se pudieron compilar los plugins propios (plugins\). Revisa el error de arriba.' }
+    } finally { Pop-Location }
+    Write-Ok 'NetworkCore compilado'
+    @{
+        velocity = Join-Path $pluginsSrc 'networkcore-velocity\build\libs\NetworkCore-Velocity.jar'
+        paper    = Join-Path $pluginsSrc 'networkcore-paper\build\libs\NetworkCore-Paper.jar'
+    }
 }
 
 # ================================================================
 Write-Step 'Revisando Java'
 if (-not (Get-Command java -ErrorAction SilentlyContinue)) {
-    throw 'No se encontró Java. Instala Java 25 (Eclipse Temurin) desde https://adoptium.net y vuelve a correr este script.'
+    throw 'No se encontró Java. Instala Java 25 (Eclipse Temurin JDK) desde https://adoptium.net y vuelve a correr este script.'
 }
 $ErrorActionPreference = 'Continue'
 $javaOut = (& java -version 2>&1 | Out-String)
@@ -141,35 +246,53 @@ try {
         Set-Content $eulaFile (Get-Date -Format o)
     }
 
-    # ---------- Secreto de reenvío ----------
-    Write-Step 'Secreto de reenvío de Velocity'
+    # ---------- Secretos (no se suben a GitHub) ----------
+    Write-Step 'Secretos'
+    $secretsFile = Join-Path $Runtime 'secrets.json'
+    if (Test-Path $secretsFile) {
+        $secrets = Get-Content $secretsFile -Raw | ConvertFrom-Json
+        Write-Ok 'Secretos existentes'
+    } else {
+        $secrets = [pscustomobject]@{ dbRootPassword = (New-Secret 24); dbPassword = (New-Secret 24) }
+        $secrets | ConvertTo-Json | Set-Content $secretsFile
+        Write-Ok 'Secretos nuevos en runtime\secrets.json'
+    }
     $proxyDir   = Join-Path $Runtime 'proxy'
     New-Item -ItemType Directory -Force -Path $proxyDir | Out-Null
     $secretFile = Join-Path $proxyDir 'forwarding.secret'
     if (-not (Test-Path $secretFile)) {
-        $bytes = New-Object byte[] 24
-        [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
-        $secret = ([Convert]::ToBase64String($bytes)) -replace '[+/=]', ''
-        [IO.File]::WriteAllText($secretFile, $secret)
-        Write-Ok 'Secreto nuevo generado'
-    } else {
-        Write-Ok 'Secreto existente'
+        [IO.File]::WriteAllText($secretFile, (New-Secret 32))
+        Write-Ok 'Secreto de reenvío de Velocity generado'
     }
     $secret = (Get-Content $secretFile -Raw).Trim()
+
+    # ---------- Base de datos ----------
+    Write-Step 'Base de datos (MariaDB)'
+    Install-MariaDB $secrets
+    $lpReplace = @{ '__DB_PORT__' = $Config.database.port; '__DB_PASSWORD__' = $secrets.dbPassword }
+
+    # ---------- Plugins propios ----------
+    Write-Step 'Compilando plugins propios (NetworkCore)'
+    $own = Build-OwnPlugins
 
     # ---------- Proxy ----------
     Write-Step 'Proxy (Velocity)'
     $velocityVersion = Get-LatestVelocityVersion
     $dl = Get-PaperMcBuild 'velocity' $velocityVersion
     Save-Jar $dl.url $proxyDir $dl.name 'velocity-'
-    $velName = $dl.name
-    Copy-Item -Force (Join-Path $proxyDir $velName) (Join-Path $proxyDir 'server.jar')
-    Write-Ok "Velocity $velocityVersion ($velName)"
+    Copy-Item -Force (Join-Path $proxyDir $dl.name) (Join-Path $proxyDir 'server.jar')
+    Write-Ok "Velocity $velocityVersion ($($dl.name))"
 
     Copy-Template (Join-Path $Templates 'proxy\velocity.toml') (Join-Path $proxyDir 'velocity.toml')
+    Copy-Template (Join-Path $Templates 'shared\luckperms.yml') (Join-Path $proxyDir 'plugins\luckperms\config.yml') ($lpReplace + @{ '__SERVER__' = 'proxy' })
+    Copy-Template (Join-Path $Templates 'proxy\tab\config.yml') (Join-Path $proxyDir 'plugins\tab\config.yml')
+    Copy-Template (Join-Path $Templates 'proxy\tab\groups.yml') (Join-Path $proxyDir 'plugins\tab\groups.yml')
     $proxyPlugins = Join-Path $proxyDir 'plugins'
     foreach ($p in $Config.proxy.plugins.geyser)   { Install-GeyserProject $p 'velocity' $proxyPlugins }
     foreach ($p in $Config.proxy.plugins.modrinth) { Install-ModrinthPlugin $p 'velocity' $proxyPlugins }
+    foreach ($p in $Config.proxy.plugins.github)   { Install-GitHubRelease $p $proxyPlugins }
+    Copy-Item -Force $own.velocity (Join-Path $proxyPlugins 'NetworkCore-Velocity.jar')
+    Write-Ok 'NetworkCore-Velocity.jar'
 
     # ---------- Servidores Paper ----------
     $paper = Get-PaperMcBuild 'paper' $McVersion
@@ -185,6 +308,7 @@ try {
 
         Set-Content (Join-Path $dir 'eula.txt') 'eula=true'
         Copy-Template (Join-Path $Templates "$name\server.properties") (Join-Path $dir 'server.properties')
+        Copy-Template (Join-Path $Templates 'shared\luckperms.yml') (Join-Path $dir 'plugins\LuckPerms\config.yml') ($lpReplace + @{ '__SERVER__' = $name })
 
         # Primera vez: Paper genera sus archivos de configuración y se cierra.
         $paperGlobal = Join-Path $dir 'config\paper-global.yml'
@@ -203,12 +327,19 @@ try {
         [IO.File]::WriteAllText($paperGlobal, $yml)
         Write-Ok 'Reenvío de Velocity activado'
 
+        # Sin OP: la administración se hace con rangos de LuckPerms.
+        Set-Content (Join-Path $dir 'ops.json') '[]'
+
         $pluginDir = Join-Path $dir 'plugins'
         foreach ($p in $srv.plugins.modrinth) { Install-ModrinthPlugin $p 'paper' $pluginDir }
+        Copy-Item -Force $own.paper (Join-Path $pluginDir 'NetworkCore-Paper.jar')
+        Write-Ok 'NetworkCore-Paper.jar'
     }
 
     Write-Step 'Listo'
-    Write-Host '    Ahora ejecuta scripts\start-all.bat para encender la network.' -ForegroundColor Green
+    Write-Host '    1. Ejecuta scripts\start-all.bat para encender la network.' -ForegroundColor Green
+    Write-Host '    2. La primera vez, en la ventana MCN-proxy escribe:  networkcore setupranks' -ForegroundColor Green
+    Write-Host '    3. Date OWNER:  lpv user TuNombre parent set owner' -ForegroundColor Green
 }
 finally {
     Pop-Location
