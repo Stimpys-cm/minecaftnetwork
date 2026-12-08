@@ -255,7 +255,7 @@ Cada fase se cierra solo cuando pasa la **matriz de pruebas** (sección 10) en *
 | **0** | Auditoría de versiones y arquitectura (este documento) | ✅ Aprobada |
 | **1** | Infraestructura, seguridad y sincronización: fijar versiones (P1, P3), Via a backends (P2), Floodgate en backends (P4), global linking, backups, firewall, sanciones en MariaDB | 🟠 Hecho en código, falta probar |
 | **2** | LuckPerms, rangos y administración (P5, P6) | 🟠 Hecho en código, falta probar |
-| **3** | Chat, scoreboard, TAB y Lobby (selector de modalidades Java + formulario Bedrock, NPCs, hologramas) | 🟠 Chat/TAB hechos, falta Lobby y pruebas |
+| **3** | Chat, scoreboard, TAB y Lobby (selector de modalidades Java + formulario Bedrock, NPCs, hologramas) | 🟠 Chat/TAB hechos; Lobby (NetworkLobby: mapa generado, selector, NPCs, parkour) hecho en código, falta probar en Java y Bedrock |
 | **4** | Survival (kits, economía, tiendas, subastas, protecciones) y SkyWars (plugin propio, mapas, estadísticas) | ⏳ |
 | **5** | Economía global, estadísticas y progresión | ⏳ |
 | **6** | Amigos, party, clanes y perfiles (Redis si hace falta) | ⏳ |

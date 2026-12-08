@@ -119,6 +119,30 @@ Cómo protege:
   `setup.bat` escribe las credenciales en `runtime/proxy/plugins/networkcore/database.json`.
   Si MariaDB no está abierta al iniciar el proxy, los comandos responden que la moderación está desactivada.
 
+## Lobby (NetworkLobby)
+
+El lobby es una isla flotante con plaza, fuente, salón principal, casas, mercado, pabellones de Survival y SkyWars,
+cascadas, islas pequeñas y un parkour sobre el vacío. El mapa lo genera `tools/lobbygen/gen.py` (Python) y viaja
+dentro de `NetworkLobby.jar`; `python tools/lobbygen/render.py` saca renders para revisarlo sin abrir Minecraft.
+
+Primera vez (después de `setup.bat` y `start-all.bat`), en la consola de **MCN-lobby**:
+
+    lobby build
+
+Construye el mapa en el mundo `mcn_lobby` y coloca spawn, NPCs, parkour y el top de récords.
+
+| Qué | Java | Bedrock |
+|---|---|---|
+| Selector de modos (brújula) | Menú de cofre | Formulario nativo |
+| NPCs de Survival y SkyWars | Clic | Tocar |
+| Ocultar jugadores (tinte) | ✔ | ✔ |
+| Doble salto y launch pads | ✔ | ✔ (por probar) |
+| Parkour con checkpoints, tiempo y top 10 | ✔ | ✔ (por probar) |
+
+Comandos (ADMIN+ en el lobby): `/lobby build`, `/lobby setspawn`, `/lobby npc add <modo> [skin]`, `/lobby npc remove`,
+`/lobby parkour start|checkpoint|end|leaderboard|clear`, `/lobby reload`, `/build` (modo construcción). Todos: `/spawn`.
+Configuración: `runtime/lobby/plugins/NetworkLobby/config.yml`.
+
 ## Chat
 
 Formato: `[OWNER] Moises » mensaje`, con prefijo y color tomados de LuckPerms. Al pasar el mouse por el nombre
