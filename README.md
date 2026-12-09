@@ -230,10 +230,13 @@ La primera vez que arranca el Survival, NetworkSurvival construye el **Pueblo Bo
   mesa de herrería, afiladora, cortapiedras), **Mercado** (puestos; la tienda llega en la etapa 2), casas y pozo.
 - **Granja comunal** de trigo, zanahorias y papas: lo maduro se cosecha y se replanta solo.
 - Cuatro caminos con arcos de salida (norte, sur, este, oeste) y un seto alrededor. Carteles flotantes con ayuda.
-- **Zona segura**: no se puede construir ni romper, no hay PvP, no aparecen monstruos, las explosiones y el fuego no
-  lo dañan y no se abren contenedores. El staff con `networksurvival.build` (admin) sí puede construir.
+- **Zona segura**: no se puede construir ni romper, no hay PvP, no aparecen ni atacan monstruos, las explosiones, el
+  fuego, los pistones y el agua o lava de fuera no lo dañan, no se abren contenedores y no se puede reclamar terreno
+  con GriefPrevention dentro ni a menos de 8 bloques. El staff con `networksurvival.build` (admin) sí puede construir.
+- Mientras se construye nadie recibe daño, y al terminar quien estaba cerca aparece en la plaza.
 - Reconstruir: `/networksurvival pueblo confirmar` (pisa todo lo que haya dentro).
-- El diseño se genera con `python tools/survivalgen/gen.py` y se revisa con `python tools/survivalgen/render.py`.
+- El diseño se genera con `python tools/survivalgen/gen.py`, se ve con `render.py` y se revisa bloque por bloque con
+  `check.py` (bloques válidos en 26.1.2, nada flotando, nada que se caiga, agua contenida, cultivos regados).
 
 Siguientes etapas: menú principal (Java y Bedrock), tienda del servidor en el Mercado, scoreboard propio y subastas.
 

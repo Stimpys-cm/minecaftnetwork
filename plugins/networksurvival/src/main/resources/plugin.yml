@@ -4,7 +4,7 @@ main: com.minecaftnetwork.survival.NetworkSurvival
 api-version: '1.21'
 description: Survival de Botánica Network (pueblo inicial protegido, spawn, bienvenida, kit de inicio y borde del mundo)
 authors: [Botánica Network]
-softdepend: [Essentials]
+softdepend: [Essentials, GriefPrevention]
 commands:
   spawn:
     description: Vuelve al spawn del Survival

@@ -59,3 +59,4 @@ messages:
   village-protected: "<red>El pueblo está protegido."
   village-not-ripe: "<yellow>Todavía no está maduro."
   village-no-pvp: "<red>El pueblo es zona segura: sin PvP."
+  village-no-claim: "<red>No puedes proteger terreno dentro del pueblo ni pegado a él (8 bloques). Aléjate un poco."

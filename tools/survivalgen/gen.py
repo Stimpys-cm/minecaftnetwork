@@ -197,6 +197,11 @@ def building(cx, cz, facing, w, d, roof, floors=2):
     x1, z1, x2, z2 = box(cx, cz, facing, w, d)
     BUILDINGS.append((x1 - 3, z1 - 3, x2 + 3, z2 + 3))
     peak = lg.house(cx, cz, facing, w, d, floors, roof)
+    # la casa del lobby deja un hueco de un bloque bajo las paredes (entre el cimiento y el muro): se tapa
+    for x in range(x1, x2 + 1):
+        for z in range(z1, z2 + 1):
+            if (x in (x1, x2) or z in (z1, z2)) and W.is_air(x, G + 1, z):
+                W.set(x, G + 1, z, texture(x, G + 1, z, lg.STONE_BASE, 1.5, 12))
     # la casa del lobby trae un barril de adorno: en el pueblo no hay cofres que saquear
     W.set(x1 + 1, G + 2, z1 + 1, "air")
     return x1, z1, x2, z2, peak
@@ -380,11 +385,56 @@ def trees():
 
 def spawn_board():
     """Cartel flotante de bienvenida delante del punto de aparición."""
-    holo(0, G + 3.6, 13, "<white><bold>¡Bienvenido!</bold></white>",
+    holo(0, G + 3.4, 6, "<white><bold>¡Bienvenido!</bold></white>",
          "<gray>Guarda tu casa con <yellow>/sethome</yellow>, vuelve con <yellow>/home</yellow>",
          "<gray>Protege tu terreno con una <gold>pala de oro</gold>",
          "<gray>Visita a un amigo con <yellow>/tpa nombre</yellow>",
          "<gray>Sal por cualquier camino para explorar")
+
+
+def polish():
+    """Arreglos finales para que nada se caiga ni se rompa con la primera actualización de bloques."""
+    def name(x, y, z):
+        return W.get(x, y, z).replace("minecraft:", "")
+
+    for y in range(W.oy, W.oy + W.sy):
+        for z in range(W.oz, W.oz + W.sz):
+            for x in range(W.ox, W.ox + W.sx):
+                b = name(x, y, z)
+                if b == "air" or b == KEEP:
+                    continue
+                if b == "lantern[hanging=true]":
+                    up = name(x, y + 1, z)
+                    down = name(x, y - 1, z)
+                    if "_stairs[" in up and (down.endswith("[type=top]") or down in ("stone_bricks", "spruce_planks")):
+                        W.set(x, y, z, "lantern[hanging=false]")   # bajo un alero: mejor apoyado abajo
+                    elif "_stairs[" in up:
+                        W.set(x, y, z, "air")                      # sin apoyo seguro: mejor sin farol
+                    elif "_trapdoor[" in up and "half=top" in up:
+                        W.set(x, y + 1, z, up.replace("half=top", "half=bottom"))      # la trampilla baja sí lo sostiene
+                    elif up.endswith("_slab[type=top]"):
+                        W.set(x, y + 1, z, up.replace("type=top", "type=bottom"))
+                    elif up == "air":
+                        W.set(x, y + 1, z, "iron_chain[axis=y]")
+                    elif up.endswith("_carpet"):
+                        W.set(x, y + 1, z, up.replace("_carpet", "_wool"))
+                elif b.endswith("_carpet") and name(x, y - 1, z) == "air":
+                    W.set(x, y, z, "air")       # toldo del mercado: la alfombra en el aire se caería
+                elif "_door[" in b and "half=lower" in b:
+                    if name(x, y - 1, z) == "air":
+                        W.set(x, y - 1, z, "stone_bricks")
+                    # escalón de entrada: el piso está un bloque más alto que el camino
+                    f = b.split("facing=")[1].split(",")[0]
+                    dx, dz = FACE[f]
+                    if W.is_air(x + dx, y - 1, z + dz):
+                        W.set(x + dx, y - 1, z + dz, st("stone_brick", OPP[f]))
+                        W.set(x + dx, y - 2, z + dz, "stone_bricks")
+    # el anillo exterior siempre queda "no tocar" (los caminos no deben pisarlo)
+    keep = W.pid(KEEP)
+    for x in range(-R_OUT, R_OUT + 1):
+        for z in range(-R_OUT, R_OUT + 1):
+            if math.hypot(x, z) > R_IN:
+                W.grid[:, z - W.oz, x - W.ox] = keep
 
 
 def main():
@@ -401,6 +451,7 @@ def main():
     hedge()
     trees()
     spawn_board()
+    polish()
     W.markers = {
         "ground": G,
         "radius": R_IN,

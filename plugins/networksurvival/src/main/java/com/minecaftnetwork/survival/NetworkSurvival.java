@@ -43,7 +43,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     public void onEnable() {
         saveDefaultConfig();
         getServer().getPluginManager().registerEvents(this, this);
-        getServer().getPluginManager().registerEvents(new VillageGuard(this), this);
+        VillageGuard guard = new VillageGuard(this);
+        getServer().getPluginManager().registerEvents(guard, this);
+        // GriefPrevention puede cargar después: se engancha en el primer tick.
+        Bukkit.getScheduler().runTask(this, guard::hookGriefPrevention);
         village = new Village(this);
         loadPlaced();
         applyWorldBorder();
@@ -58,6 +61,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     Village.Placed placedVillage() {
         return placed;
+    }
+
+    boolean villageBuilding() {
+        return village != null && village.isBuilding();
     }
 
     private void loadPlaced() {
@@ -81,8 +88,11 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         c.set("village.farm", p.farm() == null ? null : java.util.Arrays.stream(p.farm()).boxed().toList());
         placed = p;
         setSpawn(spawn);   // también guarda el config
+        // quien estaba dentro del pueblo mientras se construía va a la plaza (así nadie queda atrapado)
         for (Player pl : Bukkit.getOnlinePlayers()) {
-            if (pl.getWorld().getName().equals(p.world())) {
+            Location l = pl.getLocation();
+            if (l.getWorld().getName().equals(p.world())
+                    && Math.hypot(l.getX() - p.cx(), l.getZ() - p.cz()) <= p.blendRadius()) {
                 pl.teleportAsync(spawn);
             }
         }

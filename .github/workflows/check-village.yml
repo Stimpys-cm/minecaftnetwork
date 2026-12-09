@@ -1,0 +1,21 @@
+name: Revisar pueblo del Survival
+
+on:
+  push:
+    paths:
+      - "tools/survivalgen/**"
+      - "tools/lobbygen/**"
+      - ".github/workflows/check-village.yml"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy pillow
+      - name: Generar y revisar bloque por bloque
+        run: python tools/survivalgen/check.py

@@ -1,22 +1,32 @@
 package com.minecaftnetwork.survival;
 
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Tag;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Ageable;
+import org.bukkit.block.data.Directional;
 import org.bukkit.entity.Entity;
-import org.bukkit.entity.Monster;
+import org.bukkit.entity.Enemy;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.event.Cancellable;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockBurnEvent;
+import org.bukkit.event.block.BlockDispenseEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockFadeEvent;
+import org.bukkit.event.block.BlockFormEvent;
+import org.bukkit.event.block.BlockPistonExtendEvent;
+import org.bukkit.event.block.BlockPistonRetractEvent;
+import org.bukkit.event.block.LeavesDecayEvent;
 import org.bukkit.event.block.BlockFromToEvent;
 import org.bukkit.event.block.BlockIgniteEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
@@ -24,6 +34,8 @@ import org.bukkit.event.block.BlockSpreadEvent;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.hanging.HangingBreakByEntityEvent;
 import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
@@ -31,14 +43,17 @@ import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerBucketFillEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.world.StructureGrowEvent;
 import org.bukkit.inventory.ItemStack;
 
+import java.lang.reflect.Method;
 import java.util.EnumSet;
 import java.util.Set;
 
 /**
  * Zona segura del pueblo inicial: nadie construye ni rompe (salvo networksurvival.build), no hay PvP,
- * no aparecen monstruos, las explosiones y el fuego no lo dañan, y la granja comunal se cosecha y se replanta sola.
+ * no aparecen ni atacan monstruos, las explosiones, el fuego, los pistones y el agua o lava de fuera no lo dañan,
+ * nadie puede reclamar terreno encima (GriefPrevention) y la granja comunal se cosecha y se replanta sola.
  * Se pueden usar mesas de trabajo, yunques, encantamientos, puertas y bancos; no se pueden abrir contenedores.
  */
 final class VillageGuard implements Listener {
@@ -232,12 +247,166 @@ final class VillageGuard implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onSpawn(CreatureSpawnEvent e) {
-        if (e.getEntity() instanceof Monster && inside(e.getLocation())
+        if (e.getEntity() instanceof Enemy && inside(e.getLocation())
                 && e.getSpawnReason() != CreatureSpawnEvent.SpawnReason.SPAWNER_EGG
                 && e.getSpawnReason() != CreatureSpawnEvent.SpawnReason.COMMAND
                 && e.getSpawnReason() != CreatureSpawnEvent.SpawnReason.CUSTOM) {
             e.setCancelled(true);
         }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onPistonExtend(BlockPistonExtendEvent e) {
+        if (inside(e.getBlock().getLocation())) {
+            return;
+        }
+        BlockFace f = e.getDirection();
+        for (Block b : e.getBlocks()) {
+            if (inside(b.getLocation()) || inside(b.getRelative(f).getLocation())) {
+                e.setCancelled(true);
+                return;
+            }
+        }
+        if (inside(e.getBlock().getRelative(f).getLocation())) {
+            e.setCancelled(true);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onPistonRetract(BlockPistonRetractEvent e) {
+        if (!inside(e.getBlock().getLocation()) && e.getBlocks().stream().anyMatch(b -> inside(b.getLocation()))) {
+            e.setCancelled(true);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onDispense(BlockDispenseEvent e) {
+        if (e.getBlock().getBlockData() instanceof Directional d && !inside(e.getBlock().getLocation())
+                && inside(e.getBlock().getRelative(d.getFacing()).getLocation())) {
+            e.setCancelled(true);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onGrow(StructureGrowEvent e) {
+        if (!inside(e.getLocation())) {
+            e.getBlocks().removeIf(b -> inside(b.getLocation()));
+        }
+    }
+
+    /** Hojas, hielo, nieve y tierra de cultivo del pueblo no cambian solas. */
+    @EventHandler(ignoreCancelled = true)
+    public void onDecay(LeavesDecayEvent e) {
+        if (inside(e.getBlock().getLocation())) {
+            e.setCancelled(true);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onFade(BlockFadeEvent e) {
+        if (inside(e.getBlock().getLocation())) {
+            e.setCancelled(true);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onForm(BlockFormEvent e) {
+        if (inside(e.getBlock().getLocation())) {
+            e.setCancelled(true);
+        }
+    }
+
+    // ------------------------------------------------------------------ monstruos que entran desde fuera
+
+    @EventHandler(ignoreCancelled = true)
+    public void onTarget(EntityTargetLivingEntityEvent e) {
+        if (e.getEntity() instanceof Enemy && e.getTarget() instanceof Player p && inside(p.getLocation())) {
+            e.setCancelled(true);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
+    public void onMobHit(EntityDamageByEntityEvent e) {
+        if (!(e.getEntity() instanceof Player victim) || !inside(victim.getLocation())) {
+            return;
+        }
+        Entity d = e.getDamager();
+        if (d instanceof Projectile pr && pr.getShooter() instanceof Entity shooter) {
+            d = shooter;
+        }
+        if (d instanceof Enemy) {
+            e.setCancelled(true);
+        }
+    }
+
+    /** Mientras se construye el pueblo nadie recibe daño (asfixia, caídas por bloques que cambian). */
+    @EventHandler(ignoreCancelled = true)
+    public void onDamageWhileBuilding(EntityDamageEvent e) {
+        if (e.getEntity() instanceof Player && plugin.villageBuilding()) {
+            e.setCancelled(true);
+        }
+    }
+
+    // ------------------------------------------------------------------ terrenos de GriefPrevention
+
+    /**
+     * Nadie puede reclamar terreno que toque el pueblo. Se engancha a los eventos de GriefPrevention por nombre,
+     * así el plugin funciona igual si GriefPrevention no está instalado.
+     */
+    @SuppressWarnings("unchecked")
+    void hookGriefPrevention() {
+        if (!Bukkit.getPluginManager().isPluginEnabled("GriefPrevention")) {
+            return;
+        }
+        ClassLoader gp = Bukkit.getPluginManager().getPlugin("GriefPrevention").getClass().getClassLoader();
+        hook(gp, "me.ryanhamshire.GriefPrevention.events.ClaimCreatedEvent", "getClaim", "getCreator");
+        hook(gp, "me.ryanhamshire.GriefPrevention.events.ClaimChangeEvent", "getTo", null);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void hook(ClassLoader loader, String className, String claimGetter, String whoGetter) {
+        try {
+            Class<? extends Event> type = (Class<? extends Event>) Class.forName(className, true, loader);
+            Method getClaim = type.getMethod(claimGetter);
+            Method getWho = whoGetter == null ? null : type.getMethod(whoGetter);
+            Bukkit.getPluginManager().registerEvent(type, this, EventPriority.HIGH, (listener, event) -> {
+                if (!type.isInstance(event) || !(event instanceof Cancellable c) || c.isCancelled()) {
+                    return;
+                }
+                try {
+                    Object claim = getClaim.invoke(event);
+                    Location a = (Location) claim.getClass().getMethod("getLesserBoundaryCorner").invoke(claim);
+                    Location b = (Location) claim.getClass().getMethod("getGreaterBoundaryCorner").invoke(claim);
+                    Object who = getWho == null ? null : getWho.invoke(event);
+                    Player p = who instanceof Player pl ? pl : null;
+                    if (p != null && p.hasPermission(BYPASS)) {
+                        return;
+                    }
+                    if (touchesVillage(a, b)) {
+                        c.setCancelled(true);
+                        if (p != null) {
+                            p.sendMessage(plugin.text("village-no-claim"));
+                        }
+                    }
+                } catch (ReflectiveOperationException ex) {
+                    plugin.getLogger().warning("No se pudo revisar un terreno de GriefPrevention: " + ex);
+                }
+            }, plugin, true);
+        } catch (ReflectiveOperationException | ClassCastException ex) {
+            plugin.getLogger().warning("GriefPrevention sin " + className + ": no se bloquean terrenos en el pueblo.");
+        }
+    }
+
+    /** ¿El rectángulo del terreno toca el círculo del pueblo (con 8 bloques de margen)? */
+    private boolean touchesVillage(Location a, Location b) {
+        Village.Placed v = plugin.placedVillage();
+        if (v == null || a.getWorld() == null || !a.getWorld().getName().equals(v.world())) {
+            return false;
+        }
+        double cx = v.cx() + 0.5, cz = v.cz() + 0.5, r = v.radius() + 8;
+        double nx = Math.max(Math.min(a.getX(), b.getX()), Math.min(cx, Math.max(a.getX(), b.getX()) + 1));
+        double nz = Math.max(Math.min(a.getZ(), b.getZ()), Math.min(cz, Math.max(a.getZ(), b.getZ()) + 1));
+        return (nx - cx) * (nx - cx) + (nz - cz) * (nz - cz) <= r * r;
     }
 
     // ------------------------------------------------------------------ PvP

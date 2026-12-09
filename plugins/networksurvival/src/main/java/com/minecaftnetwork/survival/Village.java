@@ -59,6 +59,11 @@ final class Village {
             return dx * dx + dz * dz <= (radius + 0.5) * (radius + 0.5) && l.getY() >= ground - 16;
         }
 
+        /** Radio que tocó la construcción (pueblo + anillo suavizado). */
+        int blendRadius() {
+            return radius + 14;
+        }
+
         boolean inFarm(int x, int z) {
             return farm != null && x >= cx + farm[0] && x <= cx + farm[2] && z >= cz + farm[1] && z <= cz + farm[3];
         }
@@ -231,6 +236,7 @@ final class Village {
                     farm = new int[]{f.get(0).getAsInt(), f.get(1).getAsInt(), f.get(2).getAsInt(), f.get(3).getAsInt()};
                 }
                 Placed placed = new Placed(w.getName(), cx, cz, ground, radius, farm);
+                cleanEntities(w, placed);
                 spawnHolograms(w, m, cx, cz, dy, placed);
                 JsonArray s = m.getAsJsonArray("spawn");
                 Location spawn = new Location(w, cx + s.get(0).getAsDouble(), s.get(1).getAsDouble() + dy, cz + s.get(2).getAsDouble(),
@@ -359,6 +365,26 @@ final class Village {
                 }
             }
         }.runTaskTimer(plugin, 1L, 1L);
+    }
+
+    /** Quita objetos tirados y bloques cayendo, y los animales que quedaron dentro de bloques. */
+    private void cleanEntities(World w, Placed p) {
+        int removed = 0;
+        for (Entity e : w.getNearbyEntities(new Location(w, p.cx(), p.ground(), p.cz()), p.radius() + 2, 80, p.radius() + 2)) {
+            if (e instanceof org.bukkit.entity.Player || e.getScoreboardTags().contains(HOLO_TAG)) {
+                continue;
+            }
+            boolean junk = e instanceof org.bukkit.entity.Item || e instanceof org.bukkit.entity.ExperienceOrb
+                    || e instanceof org.bukkit.entity.FallingBlock;
+            boolean stuck = e instanceof org.bukkit.entity.LivingEntity le && le.getEyeLocation().getBlock().getType().isOccluding();
+            if ((junk || stuck || e instanceof org.bukkit.entity.Enemy) && p.contains(e.getLocation())) {
+                e.remove();
+                removed++;
+            }
+        }
+        if (removed > 0) {
+            plugin.getLogger().info("Pueblo: se quitaron " + removed + " entidades sueltas o atrapadas.");
+        }
     }
 
     // ------------------------------------------------------------------ carteles flotantes
