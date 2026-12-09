@@ -37,6 +37,8 @@ final class PlayerStore {
         int missionsDone;            // total histórico
         int ores;                    // minerales picados (sin contar los puestos por jugadores)
         int kills;                   // monstruos
+        Map<String, Integer> keys = new HashMap<>();   // llaves de cajas
+        int cratesOpened;
     }
 
     private final NetworkSurvival plugin;
@@ -97,6 +99,13 @@ final class PlayerStore {
             d.missionsDone = s.getInt("stats.misiones");
             d.ores = s.getInt("stats.minerales");
             d.kills = s.getInt("stats.monstruos");
+            d.cratesOpened = s.getInt("stats.cajas");
+            ConfigurationSection keys = s.getConfigurationSection("llaves");
+            if (keys != null) {
+                for (String k2 : keys.getKeys(false)) {
+                    d.keys.put(k2, keys.getInt(k2));
+                }
+            }
             while (d.progress.size() < d.missions.size()) {
                 d.progress.add(0);
             }
@@ -124,6 +133,12 @@ final class PlayerStore {
             y.set(k + ".stats.misiones", d.missionsDone);
             y.set(k + ".stats.minerales", d.ores);
             y.set(k + ".stats.monstruos", d.kills);
+            y.set(k + ".stats.cajas", d.cratesOpened);
+            for (Map.Entry<String, Integer> key : d.keys.entrySet()) {
+                if (key.getValue() > 0) {
+                    y.set(k + ".llaves." + key.getKey(), key.getValue());
+                }
+            }
         }
         return y.saveToString();
     }

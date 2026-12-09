@@ -56,13 +56,15 @@ diario:
     4: {dinero: 250, objetos: ["cooked_beef 16"]}
     5: {dinero: 300, objetos: ["gold_ingot 6"]}
     6: {dinero: 400, objetos: ["experience_bottle 16"]}
-    7: {dinero: 750, objetos: ["diamond 2", "golden_apple 1"]}
+    7: {dinero: 750, objetos: ["diamond 2", "golden_apple 1"], llaves: {comun: 1}}
 
 misiones:
   # Cada jugador recibe estas misiones al azar cada día (las mismas todo el día). Se cobran solas al completarse.
   por-dia: 3
   # Extra por completar todas las del día.
   bonus-todas: 300
+  # Llave que se gana al completar todas las misiones del día (vacío = ninguna).
+  llave-bonus: comun
   # tipo: minar (picar o talar), matar, cosechar, pescar, vender (dinero ganado en la tienda)
   # objetivo: ids de Minecraft; "#logs" = una etiqueta (todos los troncos); "monstruo" = cualquier enemigo; "*" = cualquiera.
   # icono: objeto que se ve en el menú.
@@ -98,6 +100,33 @@ eventos:
     noche-de-caza: {nombre: "Noche de caza", descripcion: "Los monstruos dan el triple de dinero", tipo: caza, multiplicador: 3}
     misiones-dobles: {nombre: "Misiones dobles", descripcion: "Las misiones avanzan el doble de rápido", tipo: misiones, multiplicador: 2}
     lluvia-de-xp: {nombre: "Lluvia de experiencia", descripcion: "Ganas el doble de experiencia", tipo: experiencia, multiplicador: 2}
+
+# Cajas (/cajas). Las llaves se guardan con el jugador (no son objetos). Se ganan con la racha de 7 días de
+# /diario, haciendo todas las misiones del día (misiones.llave-bonus) o con /ns llave. peso = probabilidad
+# relativa. Se anuncia a todos el premio si su probabilidad es menor que este %:
+cajas-anunciar-si-probabilidad-menor-que: 5
+cajas:
+  comun:
+    nombre: "<green><bold>Caja común"
+    icono: chest
+    premios:
+      - {nombre: "$200", peso: 30, dinero: 200}
+      - {nombre: "$500", peso: 15, dinero: 500}
+      - {nombre: "16 lingotes de hierro", peso: 20, objetos: ["iron_ingot 16"]}
+      - {nombre: "8 lingotes de oro", peso: 12, objetos: ["gold_ingot 8"]}
+      - {nombre: "32 filetes", peso: 15, objetos: ["cooked_beef 32"]}
+      - {nombre: "3 diamantes", peso: 5, objetos: ["diamond 3"]}
+      - {nombre: "1 llave rara", peso: 3, llaves: {rara: 1}}
+  rara:
+    nombre: "<aqua><bold>Caja rara"
+    icono: ender_chest
+    premios:
+      - {nombre: "$2000", peso: 30, dinero: 2000}
+      - {nombre: "8 diamantes", peso: 20, objetos: ["diamond 8"]}
+      - {nombre: "2 manzanas doradas", peso: 20, objetos: ["golden_apple 2"]}
+      - {nombre: "Tótem de la inmortalidad", peso: 10, objetos: ["totem_of_undying 1"]}
+      - {nombre: "1 lingote de netherita", peso: 8, objetos: ["netherite_ingot 1"]}
+      - {nombre: "Manzana dorada encantada", peso: 2, objetos: ["enchanted_golden_apple 1"]}
 
 subastas:
   # /subasta vender <precio> pone a la venta lo que tienes en la mano. El vendedor cobra al momento (menos la
@@ -242,6 +271,11 @@ messages:
   auction-collect-full: "<yellow>No te cabe todo: quedan <left> por recoger. Haz sitio y usa <white>/subasta recoger</white>."
   auction-to-claims: "<yellow>No te cabía: lo tienes en <white>/subasta recoger</white>."
   auction-claims-waiting: "<gold>Tienes objetos de subastas por recoger: <yellow>/subasta recoger</yellow>"
+  crate-key: "<aqua>+<count> llave(s) de <crate></aqua> <gray>· ábrela con <yellow>/cajas</yellow>"
+  crate-no-key: "<red>No tienes llaves de <crate>."
+  crate-won: "<green>Abriste <crate> y te tocó: <gold><prize></gold>"
+  crate-rare: "<gold>✦ <white><player></white> sacó <yellow><prize></yellow> de <crate>!"
+  crate-keys-given: "<green>Diste <count> llave(s) de <crate> a <player>."
   mission-done: "<green>✔ Misión completada: <white><mission></white> <gold>+<reward>"
   mission-all-done: "<gold><bold>¡Hiciste todas las misiones de hoy!</bold></gold> <gray>Extra: <gold><reward></gold>. Mañana hay nuevas."
   village-view: "<gray>Vista <yellow><view></yellow> del pueblo. Pulsa F1 para quitar la interfaz y haz la captura."

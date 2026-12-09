@@ -46,6 +46,10 @@ commands:
     description: Subastas entre jugadores (/subasta [vender <precio>|mias|recoger])
     aliases: [subastas, ah, auction]
     permission: networksurvival.fun
+  cajas:
+    description: Abre cajas con tus llaves
+    aliases: [caja, crates]
+    permission: networksurvival.fun
   setspawn:
     description: Fija el spawn del Survival donde estás parado
     permission: networksurvival.admin

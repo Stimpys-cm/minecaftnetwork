@@ -236,6 +236,13 @@ final class Fun implements Listener {
                 parts.add((a.length > 1 ? a[1] : "1") + " " + niceName(m));
             }
         }
+        ConfigurationSection keys = r.getConfigurationSection("llaves");
+        if (keys != null) {
+            for (String crate : keys.getKeys(false)) {
+                Crates.Crate c = plugin.crates().get(crate);
+                parts.add(keys.getInt(crate) + " llave(s) " + (c == null ? crate : MM.stripTags(c.name())));
+            }
+        }
         return String.join(" + ", parts);
     }
 
@@ -269,6 +276,12 @@ final class Fun implements Listener {
             }
             int n = a.length > 1 ? parseInt(a[1], 1) : 1;
             give(p, new ItemStack(m, Math.max(1, n)));
+        }
+        ConfigurationSection keys = r.getConfigurationSection("llaves");
+        if (keys != null) {
+            for (String crate : keys.getKeys(false)) {
+                plugin.crates().giveKeys(p.getUniqueId(), crate, keys.getInt(crate));
+            }
         }
         p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.2f);
         plugin.send(p, "daily-claimed", "day", String.valueOf(day), "reward", rewardText(day));
@@ -317,6 +330,14 @@ final class Fun implements Listener {
         return store.get(p.getUniqueId());
     }
 
+    PlayerStore.Data data(UUID id) {
+        return store.get(id);
+    }
+
+    void changed() {
+        store.changed();
+    }
+
     /** Suma progreso a las misiones de ese tipo que coincidan. */
     void progress(Player p, Kind kind, String key, int amount) {
         if (amount <= 0 || pool.isEmpty()) {
@@ -348,6 +369,10 @@ final class Fun implements Listener {
                         plugin.shop().pay(p, bonus);
                     }
                     plugin.send(p, "mission-all-done", "reward", plugin.shop().money(bonus));
+                    String crate = plugin.getConfig().getString("misiones.llave-bonus", "");
+                    if (crate != null && !crate.isBlank()) {
+                        plugin.crates().giveKeys(p.getUniqueId(), crate, 1);
+                    }
                 }
             } else if (now * 4 / m.amount() != (now - amount) * 4 / m.amount()) {
                 // aviso en la barra cada 25 %

@@ -55,6 +55,13 @@ final class Commands implements TabExecutor {
             case "top" -> top(sender, a0);
             case "evento" -> event(sender);
             case "subasta" -> auction(sender, args);
+            case "cajas" -> {
+                if (sender instanceof Player p) {
+                    plugin.crates().menu(p);
+                } else {
+                    plugin.send(sender, "only-players");
+                }
+            }
             case "networksurvival" -> admin(sender, args);
             default -> {
                 return false;
@@ -80,6 +87,7 @@ final class Commands implements TabExecutor {
         line(s, "/misiones", "3 misiones nuevas cada día que pagan dinero");
         line(s, "/top", "rankings: misiones, racha, minerales, monstruos");
         line(s, "/subasta", "comprar a otros jugadores · /subasta vender <precio> · /subasta mias");
+        line(s, "/cajas", "abrir cajas con tus llaves");
         line(s, "/evento", "evento activo o cuánto falta para el próximo");
         line(s, "/vender todo", "vender todos tus minerales · /vender mano · /vender <mineral> [cantidad]");
         line(s, "/sethome, /home, /delhome", "guardar y volver a tus casas");
@@ -102,6 +110,7 @@ final class Commands implements TabExecutor {
         line(s, "/ns pueblo restaurar confirmar", "quitar el pueblo y devolver el terreno original");
         line(s, "/ns mina reiniciar", "rellenar la mina ahora");
         line(s, "/ns evento <id>|parar", "empezar o parar un evento ahora");
+        line(s, "/ns llave <jugador> <caja> [cantidad]", "dar llaves de cajas");
         line(s, "/ns tienda precio <item> <compra> <venta>", "cambiar o agregar un precio (0 = no)");
         line(s, "/ns tienda quitar <item>", "quitar un objeto de la tienda");
         line(s, "/setspawn", "fijar el spawn donde estás");
@@ -354,6 +363,30 @@ final class Commands implements TabExecutor {
                 }
             }
             case "tienda", "shop" -> adminShop(s, args);
+            case "llave", "llaves", "key" -> {
+                // /ns llave <jugador> <caja> [cantidad]
+                if (args.length < 3) {
+                    plugin.send(s, "usage", "usage", "/ns llave <jugador> <caja> [cantidad]");
+                    break;
+                }
+                org.bukkit.OfflinePlayer target = Bukkit.getOfflinePlayerIfCached(args[1]);
+                int n = 1;
+                if (args.length >= 4) {
+                    try {
+                        n = Integer.parseInt(args[3]);
+                    } catch (NumberFormatException ex) {
+                        n = 0;
+                    }
+                }
+                if (target == null) {
+                    plugin.send(s, "player-not-found", "player", args[1]);
+                } else if (n == 0 || !plugin.crates().giveKeys(target.getUniqueId(), args[2].toLowerCase(Locale.ROOT), n)) {
+                    plugin.send(s, "usage", "usage", "/ns llave <jugador> <" + String.join("|",
+                            plugin.crates().all().stream().map(Crates.Crate::id).toList()) + "> [cantidad]");
+                } else {
+                    plugin.send(s, "crate-keys-given", "count", String.valueOf(n), "crate", args[2], "player", args[1]);
+                }
+            }
             case "evento", "event" -> {
                 String what = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "";
                 if (what.equals("parar") || what.equals("stop")) {
@@ -480,11 +513,12 @@ final class Commands implements TabExecutor {
                     break;
                 }
                 if (args.length == 1) {
-                    options.addAll(List.of("ayuda", "info", "reload", "pueblo", "mina", "tienda", "evento", "setspawn"));
+                    options.addAll(List.of("ayuda", "info", "reload", "pueblo", "mina", "tienda", "evento", "llave", "setspawn"));
                 } else if (args.length == 2) {
                     switch (args[0].toLowerCase(Locale.ROOT)) {
                         case "pueblo" -> options.addAll(List.of("confirmar", "cancelar", "restaurar", "vista"));
                         case "mina" -> options.addAll(List.of("reiniciar", "info"));
+                        case "llave" -> Bukkit.getOnlinePlayers().forEach(pl -> options.add(pl.getName()));
                         case "evento" -> {
                             options.addAll(plugin.events().ids());
                             options.add("parar");
@@ -492,6 +526,8 @@ final class Commands implements TabExecutor {
                         case "tienda" -> options.addAll(List.of("precio", "quitar", "precios"));
                         default -> { }
                     }
+                } else if (args.length == 3 && args[0].equalsIgnoreCase("llave")) {
+                    plugin.crates().all().forEach(c -> options.add(c.id()));
                 } else if (args.length == 3 && args[0].equalsIgnoreCase("pueblo") && args[1].equalsIgnoreCase("restaurar")) {
                     options.add("confirmar");
                 } else if (args.length == 3 && args[0].equalsIgnoreCase("pueblo") && args[1].equalsIgnoreCase("vista")) {
