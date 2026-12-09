@@ -238,6 +238,9 @@ Todos tienen autocompletado con Tab, mensajes de uso y permisos. `/survival` mue
 | `/ns ayuda`, `/ns info` | Ayuda / estado del pueblo, mina, spawn, economía, Floodgate y GriefPrevention |
 | `/ns reload` | Recargar precios, mina y mensajes |
 | `/ns pueblo confirmar` | Reconstruir el pueblo |
+| `/ns pueblo cancelar` | Parar la construcción y dejar el terreno como estaba |
+| `/ns pueblo restaurar confirmar` | Quitar el pueblo y devolver el terreno original |
+| `/ns pueblo vista <1-5>` | Ir a un punto fijo para hacer capturas |
 | `/ns mina reiniciar` | Rellenar la mina ahora |
 | `/ns tienda precio <item> <compra> <venta>`, `/ns tienda quitar <item>` | Cambiar precios sin tocar archivos (la venta nunca puede superar la compra) |
 | `/setspawn`, `/spawn <jugador>` | Fijar el spawn / mandar a alguien al spawn |
@@ -271,12 +274,20 @@ a la altura del terreno, suaviza los bordes con el mismo suelo y plantas del lug
   con GriefPrevention dentro ni a menos de 8 bloques. El staff con `networksurvival.build` (admin) sí puede construir.
 - Mientras se construye nadie recibe daño, y al terminar quien estaba cerca aparece en la plaza.
 - Reconstruir: `/networksurvival pueblo confirmar` (pisa todo lo que haya dentro).
+- Antes de tocar nada guarda una copia del terreno original (`plugins/NetworkSurvival/backups/`). Si falla o se
+  cancela con `/networksurvival pueblo cancelar`, deja el terreno como estaba; si el servidor se apaga a medias,
+  continúa al arrancar. `/networksurvival pueblo restaurar confirmar` quita el pueblo ya construido.
+- Tablón de anuncios en la plaza: el texto sale de `village.announcements` en el `config.yml` del plugin.
+- `/networksurvival pueblo vista 1-5`: puntos fijos para hacer capturas (isométrica, frente, lado, cenital, spawn).
 - El diseño se genera con `python tools/survivalgen/gen.py`, se ve con `render.py` y se revisa bloque por bloque con
   `check.py`: bloques y propiedades válidos en 26.1.2, apoyos, gravedad, agua contenida, cultivos regados, nada
   flotando, paredes sin huecos, tejados completos, vallas/cristales/muros conectados y escaleras con la forma que les
   da el juego (se pega sin física, así que todo queda calculado de antemano), y ningún módulo pisa a otro ni sale del
-  pueblo. `plano.py` saca el plano por módulos en [docs/survival/pueblo-plano.md](docs/survival/pueblo-plano.md).
-  GitHub lo revisa en cada cambio.
+  pueblo. También recorre el pueblo desde el spawn (puertas, plantas altas, granja, mercado, mina, salidas) y
+  calcula la luz de noche. `test_check.py` mete fallos a propósito para comprobar que el revisor los detecta.
+  `plano.py` saca el plano por módulos en [docs/survival/pueblo-plano.md](docs/survival/pueblo-plano.md) y el informe
+  en [docs/survival/revision-pueblo.md](docs/survival/revision-pueblo.md). Auditoría completa:
+  [docs/survival/auditoria-pueblo.md](docs/survival/auditoria-pueblo.md). GitHub lo revisa en cada cambio.
 
 Siguientes etapas: menú principal (Java y Bedrock), scoreboard propio y subastas.
 
