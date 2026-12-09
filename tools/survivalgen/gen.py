@@ -47,6 +47,8 @@ OUTSIDE = {}         # módulo -> intentos fuera de la caja
 BASE = {"suelo"}     # módulos que se pueden pisar sin que sea un choque
 RING_SPILL = {}      # módulo -> bloques que cayeron en el anillo "no tocar" (fuera del pueblo)
 EXTENTS = {}         # módulo -> [x1, y1, z1, x2, y2, z2] de lo que colocó
+STATE_EDITS = {}     # (módulo que cambió el estado, módulo dueño del bloque) -> [coordenadas]
+POLISH_LOG = []      # cambios de geometría del pulido: (x, y, z, antes, después, dueño anterior)
 
 
 class module:
@@ -83,8 +85,19 @@ def _tracked_set(x, y, z, block, only_air=False):
         return
     prev = OWNER[iy, iz, ix]
     cur = CURRENT[0]
+    b_name = W.palette[before].split("[")[0]
+    a_name = W.palette[after].split("[")[0]
+    if before != 0 and b_name == a_name:
+        # solo cambia el estado (forma de escalera, conexión de valla, mitad de trampilla...): el bloque sigue
+        # siendo del módulo que lo puso; se anota aparte
+        if prev != cur:
+            STATE_EDITS.setdefault((MODULES[cur], MODULES[prev]), []).append((x, y, z))
+        return
     if before != 0 and prev != cur and MODULES[prev] not in BASE and MODULES[cur] != "pulido":
         CONFLICTS.setdefault((MODULES[prev], MODULES[cur]), []).append((x, y, z))
+    if MODULES[cur] == "pulido":
+        POLISH_LOG.append((x, y, z, W.palette[before].replace("minecraft:", ""), W.palette[after].replace("minecraft:", ""),
+                           MODULES[prev]))
     OWNER[iy, iz, ix] = cur
     if after != 0:
         e = EXTENTS.setdefault(MODULES[cur], [x, y, z, x, y, z])
@@ -284,6 +297,16 @@ def building(cx, cz, facing, w, d, roof, floors=2):
                 W.set(x, G + 1, z, texture(x, G + 1, z, lg.STONE_BASE, 1.5, 12))
     # la casa del lobby trae un barril de adorno: en el pueblo no hay cofres que saquear
     W.set(x1 + 1, G + 2, z1 + 1, "air")
+    # si la puerta cae en la columna de una ventana, la casa del lobby deja la jardinera (trampilla y maceta)
+    # justo delante de la puerta y no se puede entrar: se quita
+    fx, fz = FACE[facing]
+    dx_, dz_ = front_of(x1, z1, x2, z2, facing, 1)
+    for y in (G + 2, G + 3):
+        b = W.get(dx_, y, dz_)
+        if "_trapdoor" in b or "potted_" in b:
+            W.set(dx_, y, dz_, "air")
+    if floors >= 2:
+        upstairs(x1, z1, x2, z2, facing)
     return x1, z1, x2, z2, peak
 
 
@@ -310,6 +333,176 @@ def dormer_support(cx, cz, facing, x1, z1, x2, z2):
                 W.set(px, y, pz, "dark_oak_planks")
             else:
                 W.set(px, y, pz, "stripped_dark_oak_log[axis=y]")
+
+
+LIGHTS = []       # bloques de luz invisibles (solo donde un farolillo no queda bien)
+LAMPS = []        # farolillos de jardín añadidos por iluminación
+LADDERS = []      # escaleras de mano a la planta alta: (módulo, x, z)
+
+
+def solid_cube(state):
+    """Bloque entero que sostiene una escalera de mano por el lado (no vidrio, ni hojas, ni medio bloque)."""
+    import check
+    n = state.split("[")[0].replace("minecraft:", "")
+    return check.full(n) and not n.endswith(("_leaves", "glass")) and n not in ("glass", "air", "structure_void")
+
+
+def upstairs(x1, z1, x2, z2, facing):
+    """
+    La casa del lobby deja la planta alta cerrada (sin escalera) y a oscuras. Se abre un hueco en una esquina
+    con escalera de mano pegada a la pared, y se amuebla poco: cama, alfombra, farol y una maceta.
+    """
+    fl = G + 6                      # suelo de la planta alta (se pisa en G + 7)
+    along_front = facing in ("north", "south")
+    door = front_of(x1, z1, x2, z2, facing, -1)   # celda de dentro, detrás de la puerta
+    best = None
+    for x in range(x1 + 1, x2):
+        for z in range(z1 + 1, z2):
+            # pegada a una pared que siga siendo pared arriba (en la fachada y la trasera la planta alta sale
+            # un bloque hacia fuera): paredes laterales
+            if along_front:
+                if x not in (x1 + 1, x2 - 1):
+                    continue
+                wall = (x1, z) if x == x1 + 1 else (x2, z)
+                face = "east" if x == x1 + 1 else "west"
+            else:
+                if z not in (z1 + 1, z2 - 1):
+                    continue
+                wall = (x, z1) if z == z1 + 1 else (x, z2)
+                face = "south" if z == z1 + 1 else "north"
+            ok = all(W.is_air(x, y, z) for y in range(G + 2, fl)) and all(W.is_air(x, y, z) for y in (fl + 1, fl + 2))
+            ok = ok and all(solid_cube(W.get(wall[0], y, wall[1])) for y in range(G + 2, fl + 1))
+            if not ok:
+                continue
+            dist = abs(x - door[0]) + abs(z - door[1])
+            if best is None or dist > best[0]:
+                best = (dist, x, z, face)
+    if best is None:
+        raise RuntimeError(f"{MODULES[CURRENT[0]]}: no hay sitio para la escalera de mano")
+    _, lx, lz, face = best
+    for y in range(G + 2, fl + 1):
+        W.set(lx, y, lz, f"ladder[facing={face},waterlogged=false]")
+    LADDERS.append((MODULES[CURRENT[0]], lx, lz))
+    # muebles arriba, lejos del hueco
+    cx, cz = (x1 + x2) // 2, (z1 + z2) // 2
+    ox, oz = (x1 + x2) - lx, (z1 + z2) - lz          # esquina opuesta a la escalera
+    sx = 1 if ox < cx else -1
+    sz = 1 if oz < cz else -1
+    # cama pegada a la pared, con la cabecera hacia la pared
+    if along_front:
+        hx, hz, fx_, fz_, bf = ox, oz, ox, oz + sz, ("north" if sz == 1 else "south")
+    else:
+        hx, hz, fx_, fz_, bf = ox, oz, ox + sx, oz, ("west" if sx == 1 else "east")
+    W.set(hx, fl + 1, hz, f"red_bed[facing={bf},occupied=false,part=head]")
+    W.set(fx_, fl + 1, fz_, f"red_bed[facing={bf},occupied=false,part=foot]")
+    for (ax, az) in ((cx - 1, cz), (cx, cz), (cx + 1, cz), (cx - 1, cz + 1), (cx, cz + 1), (cx + 1, cz + 1)):
+        if W.is_air(ax, fl + 1, az):
+            W.set(ax, fl + 1, az, "green_carpet" if (ax + az) % 2 else "lime_carpet")
+    # farol de pie en una esquina libre y una maceta en otra
+    corners = [(x1 + 1, z1 + 1), (x2 - 1, z1 + 1), (x1 + 1, z2 - 1), (x2 - 1, z2 - 1)]
+    free = [c for c in corners if W.is_air(c[0], fl + 1, c[1]) and abs(c[0] - lx) + abs(c[1] - lz) > 1
+            and abs(c[0] - fx_) + abs(c[1] - fz_) > 0]
+    if free:
+        W.set(free[0][0], fl + 1, free[0][1], "lantern[hanging=false,waterlogged=false]")
+    if len(free) > 1:
+        W.set(free[-1][0], fl + 1, free[-1][1], "potted_azalea_bush")
+
+
+def notice_board(x, z):
+    """Tablón de anuncios mirando a la plaza; el texto lo pone el plugin (village.announcements)."""
+    for y in range(G + 1, G + 4):
+        W.set(x - 2, y, z, "stripped_dark_oak_log[axis=y]")
+        W.set(x + 2, y, z, "stripped_dark_oak_log[axis=y]")
+    for dx in (-1, 0, 1):
+        W.set(x + dx, G + 1, z, "spruce_slab[type=top,waterlogged=false]")
+        W.set(x + dx, G + 2, z, "spruce_planks")
+        W.set(x + dx, G + 3, z, "spruce_planks")
+    for dx in range(-2, 3):
+        W.set(x + dx, G + 4, z, "dark_oak_slab[type=bottom,waterlogged=false]")
+    W.set(x, G, z - 1, "stone_bricks")
+    HOLOS.append({"pos": [x + 0.5, G + 3.9, z - 0.2], "lines": [
+        "<gold><bold>Tablón de anuncios</bold></gold>",
+        "<gray>Novedades del servidor"], "id": "anuncios"})
+
+
+def garden_lamps(max_lamps=24):
+    """
+    Iluminación de noche: farolillos de jardín (dos postes de valla con un farol encima) en el césped del pueblo,
+    cada uno donde más suelo transitable sin luz ilumina. Fuera del seto (franja de 3 bloques hasta el borde
+    del pueblo) no se ponen farolillos: ahí se usan bloques de luz invisibles encima del seto.
+    """
+    import audit
+    sp = (0, G + 1, 10)
+
+    def dark_cells():
+        T = audit.tables(W)
+        level = audit.luz(W, T)
+        reach = audit.navegacion(W, T, sp)
+        ys, zs, xs = np.nonzero(audit.spawnable(W, T, level) & reach)
+        return np.array([xs + W.ox, ys + W.oy, zs + W.oz]).T if len(xs) else np.zeros((0, 3), int)
+
+    def clear_around(x, z):
+        return all(W.is_air(x + dx, y, z + dz) or W.get(x + dx, y, z + dz).split("[")[0].replace("minecraft:", "")
+                   in audit.PASS for dx in (-1, 0, 1) for dz in (-1, 0, 1) for y in (G + 1, G + 2, G + 3))
+
+    # lejos de las paredes de las casas (2 bloques) y de puestos, pozo y granja (1 bloque)
+    houses = {(b["x1"] - 3, b["z1"] - 3, b["x2"] + 3, b["z2"] + 3) for b in BOXES}
+    keep_out = [(b["x1"], b["z1"], b["x2"], b["z2"], 2) for b in BOXES] + \
+               [(x1, z1, x2, z2, 1) for (x1, z1, x2, z2) in BUILDINGS if (x1, z1, x2, z2) not in houses]
+    cand = [(x, z) for x in range(-44, 45) for z in range(-44, 45)
+            if 13 <= math.hypot(x, z) <= 44 and W.get(x, G, z).endswith(("grass_block", "moss_block"))
+            and not any(x1 - m <= x <= x2 + m and z1 - m <= z <= z2 + m for (x1, z1, x2, z2, m) in keep_out)
+            and not (FARM[0] - 2 <= x <= FARM[2] + 2 and FARM[1] - 2 <= z <= FARM[3] + 2)]
+    placed = []
+    allcand = list(cand)
+    for _ in range(max_lamps):
+        cells = dark_cells()
+        if not len(cells):
+            break
+        cells = cells[np.hypot(cells[:, 0], cells[:, 2]) <= 45]
+        best = None
+        for (x, z) in cand:
+            # luz >= 1 a distancia (por caras) <= 14 del farol en G+3; se cuenta hasta 12 por si algo la tapa
+            gain = int((np.abs(cells[:, 0] - x) + np.abs(cells[:, 1] - (G + 3)) + np.abs(cells[:, 2] - z) <= 12).sum())
+            if gain and (best is None or gain > best[0]) and clear_around(x, z):
+                best = (gain, x, z)
+        if best is None and len(cells):
+            # huecos pequeños entre farolillos: se permite uno más cerca de los demás (a más de 3 bloques)
+            for (x, z) in allcand:
+                if all(abs(x - a) + abs(z - b) > 3 for (a, b) in placed):
+                    gain = int((np.abs(cells[:, 0] - x) + np.abs(cells[:, 1] - (G + 3)) + np.abs(cells[:, 2] - z) <= 12).sum())
+                    if gain and (best is None or gain > best[0]) and clear_around(x, z):
+                        best = (gain, x, z)
+        if best is None:
+            break
+        _, x, z = best
+        post = "spruce_fence[north=false,south=false,east=false,west=false,waterlogged=false]"
+        W.set(x, G + 1, z, post)
+        W.set(x, G + 2, z, post)
+        W.set(x, G + 3, z, "lantern[hanging=false,waterlogged=false]")
+        placed.append((x, z))
+        cand = [(a, b) for (a, b) in cand if abs(a - x) + abs(b - z) > 6]
+    # franja de fuera del seto y lo que quede: bloques de luz invisibles en el aire, encima del seto
+    for _ in range(40):
+        cells = dark_cells()
+        cells = cells[np.hypot(cells[:, 0], cells[:, 2]) >= 43] if len(cells) else cells
+        if not len(cells):
+            break
+        x, y, z = (int(v) for v in cells[0])
+        best = None
+        for (hx, hz) in ((hx, hz) for hx in range(x - 6, x + 7) for hz in range(z - 6, z + 7)):
+            if not 44 <= math.hypot(hx, hz) <= R_IN - 1 or not W.is_air(hx, G + 3, hz) or not W.is_air(hx, G + 4, hz):
+                continue
+            if W.is_air(hx, G + 2, hz) and W.is_air(hx, G + 1, hz):
+                continue          # solo encima de algo (seto, poste): nunca en medio del paso
+            gain = int((np.abs(cells[:, 0] - hx) + np.abs(cells[:, 1] - (G + 3)) + np.abs(cells[:, 2] - hz) <= 12).sum())
+            if best is None or gain > best[0]:
+                best = (gain, hx, hz)
+        if best is None:
+            break
+        W.set(best[1], G + 3, best[2], "light[level=15,waterlogged=false]")
+        LIGHTS.append((best[1], best[2]))
+    return placed
 
 
 def front_of(x1, z1, x2, z2, facing, out=3):
@@ -624,8 +817,13 @@ def main():
     with module("arboles"):
         trees()
     spawn_board()
+    with module("tablon"):
+        notice_board(5, 14)
     with module("pulido"):
         polish()
+    # al final: la luz se mide con todo ya colocado y pulido (el pulido quita algún farol sin apoyo)
+    with module("farolillos"):
+        LAMPS[:] = garden_lamps()
     W.markers = {
         "ground": G,
         "radius": R_IN,

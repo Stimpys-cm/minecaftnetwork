@@ -19,3 +19,7 @@ jobs:
       - run: pip install numpy pillow
       - name: Generar, revisar bloque por bloque y sacar el plano por módulos
         run: python tools/survivalgen/plano.py
+      - name: El mapa y el plano guardados son los que salen del código
+        run: git diff --exit-code -- plugins/networksurvival/src/main/resources/map/village.mcnmap docs/survival/pueblo-plano.md docs/survival/revision-pueblo.md
+      - name: El revisor detecta fallos metidos a propósito
+        run: python tools/survivalgen/test_check.py

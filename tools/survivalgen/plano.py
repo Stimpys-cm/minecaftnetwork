@@ -18,19 +18,25 @@ DESC = {
     "suelo": "Disco de terreno: piedra, tierra y pasto con textura. Base de todo (se puede pisar).",
     "plaza": "Plaza empedrada de radio 12 con fuente, árbol de azalea, bancos, faroles y macizos de flores.",
     "caminos": "Cuatro caminos (N, S, E, O) desde la plaza hasta las salidas, con faroles.",
-    "ayuntamiento": "Casa de dos plantas con mostrador, atril y estandarte.",
-    "biblioteca": "Casa de dos plantas con mesa de encantamientos y 15 estanterías.",
+    "ayuntamiento": "Casa de dos plantas con mostrador, atril y estandarte. Planta alta con escalera de mano, cama, alfombra y farol.",
+    "biblioteca": "Casa de dos plantas con mesa de encantamientos y 15 estanterías. Planta alta con escalera de mano, cama, alfombra y farol.",
     "herreria": "Taller de una planta: alto horno, mesa de herrería, yunques, afiladora, cortapiedras y patio.",
     "mercado": "Tres puestos con toldo de colores y el comerciante.",
-    "casa-noroeste": "Casa de dos plantas.",
-    "casa-suroeste": "Casa de dos plantas.",
-    "casa-sur": "Casa de dos plantas.",
+    "casa-noroeste": "Casa de dos plantas; la alta con escalera de mano, cama, alfombra y farol.",
+    "casa-suroeste": "Casa de dos plantas; la alta con escalera de mano, cama, alfombra y farol.",
+    "casa-sur": "Casa de dos plantas; la alta con escalera de mano, cama, alfombra y farol.",
     "pozo": "Pozo de piedra con agua y techito de losas.",
     "caseta-mina": "Caseta de una planta con el pozo de bajada a la mina (la mina la construye el plugin).",
     "granja": "Granja comunal vallada: trigo, zanahorias y papas maduros con canales de agua.",
     "seto": "Seto de hojas alrededor del pueblo y cuatro arcos de salida.",
     "arboles": "Árboles y plantas en los huecos libres.",
-    "pulido": "Arreglos finales: apoyos, dinteles, escalones de entrada, conexiones de vallas y forma de escaleras.",
+    "tablon": "Tablón de anuncios de madera mirando a la plaza; el texto lo pone el plugin (village.announcements).",
+    "pulido": "Arreglos finales: apoyos, dinteles, escalones de entrada, conexiones de vallas y forma de escaleras. "
+              "Los cambios que solo tocan el estado de un bloque (forma de escalera, conexión) no cambian su dueño: "
+              "se listan aparte en «Cambios de estado del pulido».",
+    "farolillos": "Iluminación de noche: farolillos de jardín (valla + farol) donde quedaba suelo transitable sin luz, "
+                  "y bloques de luz invisibles encima del seto para la franja de fuera. Se colocan al final, con todo "
+                  "lo demás ya pulido, y el revisor comprueba que no quede suelo oscuro.",
 }
 
 
@@ -41,9 +47,9 @@ def main():
     W = sg.main()
     G = sg.G
     import check
-    problems = check.check(W, W.markers.get("spawn"), verbose=False,
-                           boxes=[dict(b, ground=G) for b in sg.BOXES],
-                           report={"conflicts": sg.CONFLICTS, "outside": sg.OUTSIDE, "ring": sg.RING_SPILL})
+    problems, extra = check.run(sg, W, verbose=False)
+    out_dir = os.path.join(HERE, "..", "..", "docs", "survival")
+    check.write_markdown(extra["report"], os.path.join(out_dir, "revision-pueblo.md"), sg.MODULES)
     owner = sg.OWNER
     counts = {m: Counter() for m in sg.MODULES}
     for i, m in enumerate(sg.MODULES):
@@ -88,7 +94,22 @@ def main():
         if top:
             lines.append("- Materiales principales: " + ", ".join(f"{n} ({c})" for n, c in top) + ".")
         lines.append("")
-    out = os.path.join(HERE, "..", "..", "docs", "survival")
+    # cambios de estado del pulido (no son bloques nuevos) y geometría que añadió
+    lines += ["## Cambios de estado del pulido", "",
+              "Bloques que el pulido solo cambió de estado (forma de escalera, conexión de valla, mitad de trampilla).",
+              "Siguen siendo del módulo que los puso.", "", "| Módulo dueño | Bloques |", "|---|---|"]
+    for (who, own), v in sorted(sg.STATE_EDITS.items(), key=lambda kv: -len(kv[1])):
+        lines.append(f"| {own} | {len(v)} |")
+    lines += ["", "## Geometría que cambió el pulido", "", "| x | y | z | Antes | Después | Dueño anterior |", "|---|---|---|---|---|---|"]
+    for (x, y, z, b, a, o) in sg.POLISH_LOG:
+        lines.append(f"| {x} | {y - G} | {z} | {b} | {a} | {o} |")
+    lines += ["", "## Escaleras de mano, farolillos y luces", ""]
+    lines += [f"- Escalera de mano a la planta alta de {m}: x {x}, z {z}." for (m, x, z) in sg.LADDERS]
+    lines += [f"- Farolillos de jardín ({len(sg.LAMPS)}): " + ", ".join(f"({x}, {z})" for x, z in sg.LAMPS) + "."]
+    lines += [f"- Bloques de luz invisibles a y {3} encima del seto ({len(sg.LIGHTS)}): "
+              + ", ".join(f"({x}, {z})" for x, z in sg.LIGHTS) + "."]
+    lines.append("")
+    out = out_dir
     os.makedirs(out, exist_ok=True)
     path = os.path.join(out, "pueblo-plano.md")
     with open(path, "w", encoding="utf-8") as f:

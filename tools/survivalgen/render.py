@@ -19,6 +19,14 @@ if __name__ == "__main__":
         W.grid[W.grid == keep] = 0   # el anillo "no tocar" no se dibuja
     # los colores se buscan por nombre: sin propiedades (si no, "waterlogged=false" se pinta como agua)
     W.palette = [p.split("[")[0] for p in W.palette]
+    light = W.index.get("minecraft:light")
+    if light is not None:
+        W.grid[W.grid == light] = 0   # bloque de luz invisible
+    # colores que el render del lobby no trae
+    lr.COLORS[:0] = [("potatoes", (110, 150, 60)), ("red_bed", (160, 40, 40)), ("green_carpet", (85, 110, 30)),
+                     ("anvil", (70, 70, 72)), ("smithing_table", (60, 45, 45)), ("cartography_table", (110, 85, 60)),
+                     ("enchanting_table", (120, 30, 40)), ("rail", (120, 105, 90)), ("diorite", (190, 190, 190)),
+                     ("granite", (150, 105, 85))]
     out = sys.argv[1] if len(sys.argv) > 1 else "/tmp/village_render"
     os.makedirs(out, exist_ok=True)
     G = sg.G
