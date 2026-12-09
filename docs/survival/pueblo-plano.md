@@ -39,7 +39,7 @@ Cuatro caminos (N, S, E, O) desde la plaza hasta las salidas, con faroles.
 
 ### 4. ayuntamiento
 
-Casa de dos plantas con mostrador, atril y estandarte. Planta alta con escalera de mano, cama, alfombra y farol.
+Casa de dos plantas con mostrador, atril, velas, alfombra roja, estanterías y bancos. Planta alta con escalera de mano, cama, alfombra y farol.
 
 - Desde x -23, y -2, z -35 hasta x -9, y 20, z -18 (15 × 23 × 18).
 - Edificio: muros de x -19 a -11, z -34 a -22, 2 planta(s), fachada al este, cumbrera en y 17.
@@ -48,16 +48,16 @@ Casa de dos plantas con mostrador, atril y estandarte. Planta alta con escalera 
 
 ### 5. biblioteca
 
-Casa de dos plantas con mesa de encantamientos y 15 estanterías. Planta alta con escalera de mano, cama, alfombra y farol.
+Casa de dos plantas con mesa de encantamientos, 15 estanterías, alfombra, mesas de lectura con velas y más estanterías. Planta alta con escalera de mano, cama, alfombra y farol.
 
 - Desde x 8, y -2, z -37 hasta x 23, y 20, z -19 (16 × 23 × 19).
 - Edificio: muros de x 11 a 19, z -34 a -22, 2 planta(s), fachada al oeste, cumbrera en y 17.
 - Depende de: suelo.
-- Materiales principales: spruce_stairs (198), stripped_dark_oak_log (182), cobblestone (170), cracked_stone_bricks (159), dark_oak_stairs (143), dark_oak_planks (131), calcite (121), mossy_stone_bricks (103).
+- Materiales principales: spruce_stairs (200), stripped_dark_oak_log (182), cobblestone (170), cracked_stone_bricks (159), dark_oak_stairs (143), dark_oak_planks (131), calcite (121), mossy_stone_bricks (103).
 
 ### 6. herreria
 
-Taller de una planta: alto horno, mesa de herrería, yunques, afiladora, cortapiedras y patio.
+Taller de una planta: alto horno, horno, mesa de herrería, yunques, afiladora, cortapiedras, caldero, carbón, leña y patio.
 
 - Desde x 22, y -2, z -19 hasta x 39, y 14, z -5 (18 × 17 × 15).
 - Edificio: muros de x 25 a 35, z -15 a -9, 1 planta(s), fachada al sur, cumbrera en y 11.
@@ -74,25 +74,25 @@ Tres puestos con toldo de colores y el comerciante.
 
 ### 8. casa-noroeste
 
-Casa de dos plantas; la alta con escalera de mano, cama, alfombra y farol.
+Casa de dos plantas: cocina (horno y ahumador), mesa con velas y dos sillas, alfombra, estanterías; la alta con escalera de mano, cama, alfombra y farol.
 
 - Desde x -36, y -2, z -20 hasta x -22, y 19, z -7 (15 × 22 × 14).
 - Edificio: muros de x -34 a -26, z -16 a -10, 2 planta(s), fachada al sur, cumbrera en y 16.
 - Depende de: suelo.
-- Materiales principales: spruce_stairs (145), stripped_dark_oak_log (137), cracked_stone_bricks (106), calcite (95), cobblestone (77), dark_oak_planks (73), mossy_stone_bricks (72), spruce_trapdoor (70).
+- Materiales principales: spruce_stairs (147), stripped_dark_oak_log (137), cracked_stone_bricks (106), calcite (95), cobblestone (77), dark_oak_planks (73), mossy_stone_bricks (72), spruce_trapdoor (70).
 
 ### 9. casa-suroeste
 
-Casa de dos plantas; la alta con escalera de mano, cama, alfombra y farol.
+Casa de dos plantas: cocina (horno y ahumador), mesa con velas y dos sillas, alfombra, estanterías; la alta con escalera de mano, cama, alfombra y farol.
 
 - Desde x -34, y -2, z 9 hasta x -21, y 19, z 22 (14 × 22 × 14).
 - Edificio: muros de x -33 a -23, z 12 a 18, 2 planta(s), fachada al norte, cumbrera en y 16.
 - Depende de: suelo.
-- Materiales principales: stripped_dark_oak_log (160), dark_oak_stairs (159), cracked_stone_bricks (117), mossy_stone_bricks (105), spruce_stairs (84), calcite (83), dark_oak_planks (76), spruce_trapdoor (71).
+- Materiales principales: stripped_dark_oak_log (160), dark_oak_stairs (159), cracked_stone_bricks (117), mossy_stone_bricks (105), spruce_stairs (86), calcite (83), dark_oak_planks (76), spruce_trapdoor (71).
 
 ### 10. casa-sur
 
-Casa de dos plantas; la alta con escalera de mano, cama, alfombra y farol.
+Casa de dos plantas: cocina (horno y ahumador), mesa con velas y dos sillas, alfombra, estanterías; la alta con escalera de mano, cama, alfombra y farol.
 
 - Desde x 7, y -2, z 26 hasta x 17, y 19, z 38 (11 × 22 × 13).
 - Edificio: muros de x 9 a 15, z 27 a 35, 2 planta(s), fachada al oeste, cumbrera en y 16.
@@ -140,7 +140,15 @@ Seto de hojas alrededor del pueblo y cuatro arcos de salida.
 - Depende de: suelo.
 - Materiales principales: oak_leaves (660), dark_oak_leaves (449), azalea_leaves (354), birch_leaves (354), oak_log (114), birch_log (54), leaf_litter (40), flowering_azalea_leaves (15).
 
-### 16. tablon
+### 16. decoracion
+
+Flores al borde de los caminos, bancos mirando al camino, pacas de heno junto a la granja, calabazas, melones y heno junto al mercado y macizos de flores delante de cada casa.
+
+- Desde x -43, y 1, z -42 hasta x 43, y 2, z 43 (87 × 2 × 86).
+- Depende de: suelo.
+- Materiales principales: cornflower (26), poppy (18), oxeye_daisy (14), dandelion (14), lily_of_the_valley (10), azure_bluet (9), allium (7), pink_tulip (7).
+
+### 17. tablon
 
 Tablón de anuncios de madera mirando a la plaza; el texto lo pone el plugin (village.announcements).
 
@@ -148,7 +156,7 @@ Tablón de anuncios de madera mirando a la plaza; el texto lo pone el plugin (vi
 - Depende de: suelo.
 - Materiales principales: stripped_dark_oak_log (6), spruce_planks (6), dark_oak_slab (5), spruce_slab (3), stone_bricks (1).
 
-### 17. pulido
+### 18. pulido
 
 Arreglos finales: apoyos, dinteles, escalones de entrada, conexiones de vallas y forma de escaleras. Los cambios que solo tocan el estado de un bloque (forma de escalera, conexión) no cambian su dueño: se listan aparte en «Cambios de estado del pulido».
 
@@ -156,13 +164,13 @@ Arreglos finales: apoyos, dinteles, escalones de entrada, conexiones de vallas y
 - Depende de: todos.
 - Materiales principales: stone_bricks (7), stripped_dark_oak_log (7), stone_brick_stairs (7), iron_chain (4), yellow_wool (1), light_blue_wool (1), lime_wool (1).
 
-### 18. farolillos
+### 19. farolillos
 
 Iluminación de noche: farolillos de jardín (valla + farol) donde quedaba suelo transitable sin luz, y bloques de luz invisibles encima del seto para la franja de fuera. Se colocan al final, con todo lo demás ya pulido, y el revisor comprueba que no quede suelo oscuro.
 
 - Desde x -46, y 1, z -44 hasta x 42, y 3, z 42 (89 × 3 × 87).
 - Depende de: suelo.
-- Materiales principales: spruce_fence (40), lantern (20), light (10).
+- Materiales principales: spruce_fence (42), lantern (21), light (10).
 
 ## Cambios de estado del pulido
 
@@ -171,11 +179,11 @@ Siguen siendo del módulo que los puso.
 
 | Módulo dueño | Bloques |
 |---|---|
-| ayuntamiento | 427 |
-| biblioteca | 427 |
-| casa-suroeste | 310 |
-| casa-noroeste | 265 |
-| casa-sur | 265 |
+| ayuntamiento | 432 |
+| biblioteca | 429 |
+| casa-suroeste | 312 |
+| casa-noroeste | 267 |
+| casa-sur | 267 |
 | herreria | 227 |
 | caseta-mina | 195 |
 | granja | 61 |
@@ -233,9 +241,9 @@ Siguen siendo del módulo que los puso.
 ## Escaleras de mano, farolillos y luces
 
 - Escalera de mano a la planta alta de ayuntamiento: x -18, z -33.
-- Escalera de mano a la planta alta de biblioteca: x 18, z -23.
+- Escalera de mano a la planta alta de biblioteca: x 16, z -33.
 - Escalera de mano a la planta alta de casa-noroeste: x -33, z -15.
 - Escalera de mano a la planta alta de casa-suroeste: x -24, z 17.
 - Escalera de mano a la planta alta de casa-sur: x 14, z 34.
-- Farolillos de jardín (20): (28, -25), (-28, -28), (-27, 27), (-13, 19), (17, -37), (19, 35), (-20, -39), (-40, -18), (36, -18), (37, 15), (-20, -16), (-15, 41), (-37, 14), (13, -17), (29, 30), (-20, -2), (-9, 13), (-39, 9), (-29, 32), (-8, -14).
+- Farolillos de jardín (21): (28, -25), (-28, -28), (-27, 27), (-13, 19), (17, -37), (19, 35), (-20, -39), (-40, -18), (36, -18), (37, 15), (-20, -16), (-15, 41), (-37, 14), (18, -18), (29, 30), (-20, -1), (-5, -17), (-9, 13), (22, -28), (-39, 9), (-29, 32).
 - Bloques de luz invisibles a y 3 encima del seto (10): (-17, -44), (18, -43), (32, -34), (-34, -32), (38, -27), (42, -18), (-46, -10), (42, 18), (-41, 21), (20, 42).

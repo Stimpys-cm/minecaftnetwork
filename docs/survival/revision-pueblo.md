@@ -8,22 +8,22 @@ Generado por `tools/survivalgen/check.py` sobre el mapa que se pega en el mundo.
 
 | ID | Módulo | XYZ (ejemplo) | Cantidad | Tipo | Gravedad | Arreglo recomendado | Estado |
 |---|---|---|---|---|---|---|---|
-| REN-001 | (todo) | - | 1 | mapa 141×60×141: 127487 bloques no aire, 250 estados, 24 bloques con datos, 89 fuentes de luz | info |  | informativo |
+| REN-001 | (todo) | - | 1 | mapa 141×60×141: 127690 bloques no aire, 269 estados, 31 bloques con datos, 97 fuentes de luz | info |  | informativo |
 
 ## Qué se comprobó
 
 | Categoría | Comprobación | Elementos |
 |---|---|---|
-| COMP | nombres y propiedades de la paleta contra los datos de 26.1.2 | 208 |
-| INT | apoyos, gravedad, agua y cultivos bloque a bloque | 127487 |
-| EST | mitades de puertas y camas, hojas, tierra de cultivo | 127487 |
-| ORI | escaleras de mano contra su pared, cofres que se puedan abrir | 127487 |
-| EST | conexiones de vallas/paneles/muros y forma de escaleras (rules.py) | 2324 |
-| INT | bloques flotantes (unión por caras con el fondo del mapa) | 127477 |
+| COMP | nombres y propiedades de la paleta contra los datos de 26.1.2 | 227 |
+| INT | apoyos, gravedad, agua y cultivos bloque a bloque | 127690 |
+| EST | mitades de puertas y camas, hojas, tierra de cultivo | 127690 |
+| ORI | escaleras de mano contra su pared, cofres que se puedan abrir | 127690 |
+| EST | conexiones de vallas/paneles/muros y forma de escaleras (rules.py) | 2339 |
+| INT | bloques flotantes (unión por caras con el fondo del mapa) | 127680 |
 | INT | paredes de la planta baja y tejados de cada edificio | 7 |
 | ALT | suelos en G+1 y tejados por debajo del techo del mapa | 7 |
-| COL | dueño de cada bloque: ningún módulo pisa a otro (salvo el suelo base) | 19 |
-| LIM | nada fuera del mapa ni en el anillo de terreno | 19 |
+| COL | dueño de cada bloque: ningún módulo pisa a otro (salvo el suelo base) | 20 |
+| LIM | nada fuera del mapa ni en el anillo de terreno | 20 |
 | NAV | spawn: suelo, 2 de alto, 3×3 libre, mirando a la fuente y con la fuente a la vista | 1 |
 | NAV | puertas con paso desde fuera y hacia dentro | 7 |
 | NAV | plantas baja y alta de cada edificio alcanzables y con sitio | 7 |
@@ -31,7 +31,7 @@ Generado por `tools/survivalgen/check.py` sobre el mapa que se pega en el mundo.
 | NAV | personajes (comerciante) a menos de 3 bloques de un sitio alcanzable | 1 |
 | NAV | las cuatro salidas del pueblo alcanzables | 4 |
 | NAV | mina: pared para la escalera de mano, boca libre y alcanzable | 1 |
-| LUZ | luz de bloques en las 7331 celdas transitables (7317 con luz) | 7331 |
+| LUZ | luz de bloques en las 7339 celdas transitables (7325 con luz) | 7339 |
 | REN | tamaño y contenido del mapa | 1 |
 
 ## Resultado por módulo
@@ -53,6 +53,7 @@ Generado por `tools/survivalgen/check.py` sobre el mapa que se pega en el mundo.
 | granja | 0 | 0 | correcto |
 | seto | 0 | 0 | correcto |
 | arboles | 0 | 0 | correcto |
+| decoracion | 0 | 0 | correcto |
 | tablon | 0 | 0 | correcto |
 | pulido | 0 | 0 | correcto |
 | farolillos | 0 | 0 | correcto |

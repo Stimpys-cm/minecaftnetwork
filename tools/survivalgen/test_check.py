@@ -27,14 +27,13 @@ def main():
     door = next(b for b in sg.BOXES if b["module"] == "herreria")
     hx, hz = (door["x1"] + door["x2"]) // 2, door["z2"] + 1          # delante de la puerta (fachada sur)
     lx, lz = sg.LADDERS[0][1], sg.LADDERS[0][2]
-    lamp = sg.LAMPS[0]
     cases = [
         ("COMP", "propiedad inexistente", lambda: W.set(3, G + 1, 20, "oak_fence[sideways=true]")),
         ("INT", "bloque flotante", lambda: W.set(0, G + 25, 30, "stone")),
         ("INT", "farol colgante sin apoyo", lambda: W.set(0, G + 20, 30, "lantern[hanging=true]")),
         ("NAV", "puerta tapada por fuera", lambda: [W.set(hx, y, hz, "stone_bricks") for y in (G + 2, G + 3)]),
         ("ORI", "escalera de mano sin pared", lambda: W.set(lx, G + 3, lz, "ladder[facing=north,waterlogged=false]")),
-        ("LUZ", "farolillo quitado", lambda: [W.set(lamp[0], y, lamp[1], "air") for y in (G + 1, G + 2, G + 3)]),
+        ("LUZ", "farolillos quitados", lambda: [W.set(a, y, b, "air") for (a, b) in sg.LAMPS for y in (G + 1, G + 2, G + 3)]),
         ("NAV", "spawn tapado", lambda: W.set(0, G + 2, 10, "stone")),
         ("EST", "cama sin pies", lambda: [W.set(x, y, z, "air") for (x, y, z) in check_beds(W, foot=True)[:1]]),
         ("INT", "agua que se escapa", lambda: W.set(9, G + 3, 18, "water")),

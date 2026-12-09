@@ -305,8 +305,6 @@ def building(cx, cz, facing, w, d, roof, floors=2):
         b = W.get(dx_, y, dz_)
         if "_trapdoor" in b or "potted_" in b:
             W.set(dx_, y, dz_, "air")
-    if floors >= 2:
-        upstairs(x1, z1, x2, z2, facing)
     return x1, z1, x2, z2, peak
 
 
@@ -442,6 +440,8 @@ def garden_lamps(max_lamps=24):
         return np.array([xs + W.ox, ys + W.oy, zs + W.oz]).T if len(xs) else np.zeros((0, 3), int)
 
     def clear_around(x, z):
+        if not all(W.is_air(x, y, z) for y in (G + 1, G + 2, G + 3)):
+            return False      # el poste no pisa flores ni plantas de otro módulo
         return all(W.is_air(x + dx, y, z + dz) or W.get(x + dx, y, z + dz).split("[")[0].replace("minecraft:", "")
                    in audit.PASS for dx in (-1, 0, 1) for dz in (-1, 0, 1) for y in (G + 1, G + 2, G + 3))
 
@@ -526,6 +526,20 @@ def town_hall():
     W.set(x1 + 1, y, z2 - 1, "green_banner[rotation=4]")
     W.set(x2 - 1, y, z1 + 1, "potted_flowering_azalea_bush")
     W.set(x2 - 1, y, z2 - 1, "potted_flowering_azalea_bush")
+    cz = (z1 + z2) // 2
+    # alfombra roja desde la puerta hasta el mostrador, velas en el mostrador, silla del alcalde
+    for x in range(x1 + 4, x2):
+        W.set(x, y, cz, "red_carpet")
+    for z in (z1 + 3, z2 - 3):
+        W.set(x1 + 3, y + 1, z, "candle[candles=3,lit=true,waterlogged=false]")
+    W.set(x1 + 2, y, cz, st("spruce", "west"))
+    # estanterías detrás del mostrador y bancos para los visitantes mirando al mostrador
+    for z in range(cz - 2, cz + 3):
+        if z != cz:
+            W.set(x1 + 1, y, z, "bookshelf", only_air=True)
+    for z in (cz - 3, cz - 2, cz + 2, cz + 3):
+        W.set(x2 - 2, y, z, st("spruce", "east"), only_air=True)
+    furnish_upstairs(x1, z1, x2, z2, f)
     hx, hz = front_of(x1, z1, x2, z2, f, 2)
     holo(hx, G + 4.6, hz, "<gold><bold>Ayuntamiento</bold></gold>", "<gray>Reglas: <yellow>/rules</yellow>",
          "<gray>Ayuda: <yellow>/help</yellow>")
@@ -545,6 +559,19 @@ def library():
                 W.set(x, y + 1, z, "bookshelf" if (x + z) % 2 == 0 else "chiseled_bookshelf[facing=north]" if False else "bookshelf")
     W.set(x2 - 1, y, z1 + 1, "lectern[facing=west,has_book=false]")
     W.set(x2 - 1, y, z2 - 1, "cartography_table")
+    # alfombra morada dentro del círculo de estanterías, mesas de lectura con velas y más estanterías al fondo
+    for x in range(cx - 1, cx + 2):
+        for z in range(cz - 1, cz + 2):
+            W.set(x, y, z, "purple_carpet", only_air=True)
+    for (tx, tz) in ((cx - 2, z1 + 2), (cx + 2, z2 - 2)):
+        W.set(tx, y, tz, slab("spruce", "top"))
+        W.set(tx, y + 1, tz, "candle[candles=2,lit=true,waterlogged=false]")
+        W.set(tx - 1, y, tz, st("spruce", "west"), only_air=True)
+    for z in range(z1 + 3, z2 - 2):
+        W.set(x2 - 1, y, z, "bookshelf", only_air=True)
+    W.set(x1 + 1, y, z1 + 1, "potted_fern", only_air=True)
+    W.set(x1 + 1, y, z2 - 1, "potted_fern", only_air=True)
+    furnish_upstairs(x1, z1, x2, z2, f)
     hx, hz = front_of(x1, z1, x2, z2, f, 2)
     holo(hx, G + 4.6, hz, "<light_purple><bold>Biblioteca</bold></light_purple>", "<gray>Mesa de encantamientos gratis")
 
@@ -559,6 +586,15 @@ def smithy():
     W.set(x2 - 1, y, z1 + 1, "grindstone[face=floor,facing=north]")
     W.set(x2 - 1, y, z2 - 1, "stonecutter[facing=north]")
     W.set(x1 + 1, y, z2 - 1, "crafting_table")
+    # horno, caldero, montón de carbón y leña junto a la pared
+    W.set(x1 + 3, y, z1 + 1, "furnace[facing=south,lit=false]", only_air=True)
+    W.set(x1 + 1, y, z1 + 3, "cauldron", only_air=True)
+    W.set(x2 - 3, y, z1 + 1, "coal_block", only_air=True)
+    W.set(x2 - 1, y, z1 + 2, "stripped_spruce_log[axis=z]", only_air=True)
+    # leña apilada fuera, junto a la pared oeste
+    for z in range(z1 + 1, z1 + 4):
+        W.set(x1 - 2, G + 1, z, "stripped_spruce_log[axis=z]")
+    W.set(x1 - 2, G + 2, z1 + 2, "stripped_spruce_log[axis=z]")
     # patio con yunque y caldero
     W.set(x2 + 2, G + 1, z2 + 1, "anvil[facing=north]")
     W.set(x2 + 2, G + 1, z2 - 1, "water_cauldron[level=3]")
@@ -584,12 +620,62 @@ def market():
 
 
 def homes():
-    with module("casa-noroeste"):
-        building(-30, -13, "south", 9, 7, ("dark_oak", "spruce", "dark_oak"))
-    with module("casa-suroeste"):
-        building(-28, 15, "north", 11, 7, ("spruce", "dark_oak", "spruce"))
-    with module("casa-sur"):
-        building(12, 31, "west", 9, 7, ("deepslate_tile", "dark_oak", "dark_oak"))
+    for (name, cx, cz, f, w, d, roof) in (
+            ("casa-noroeste", -30, -13, "south", 9, 7, ("dark_oak", "spruce", "dark_oak")),
+            ("casa-suroeste", -28, 15, "north", 11, 7, ("spruce", "dark_oak", "spruce")),
+            ("casa-sur", 12, 31, "west", 9, 7, ("deepslate_tile", "dark_oak", "dark_oak"))):
+        with module(name):
+            x1, z1, x2, z2, _ = building(cx, cz, f, w, d, roof)
+            home_interior(x1, z1, x2, z2, f)
+            furnish_upstairs(x1, z1, x2, z2, f)
+
+
+def home_interior(x1, z1, x2, z2, facing):
+    """Planta baja de una casa: cocina al fondo, mesa con dos sillas, alfombra, estantería y plantas."""
+    y = G + 2
+    cx, cz = (x1 + x2) // 2, (z1 + z2) // 2
+    along_front = facing in ("north", "south")
+    # fila del fondo (lejos de la puerta)
+    if facing == "south":
+        back = [(x, z1 + 1) for x in range(x1 + 2, x2 - 1)]
+    elif facing == "north":
+        back = [(x, z2 - 1) for x in range(x1 + 2, x2 - 1)]
+    elif facing == "east":
+        back = [(x1 + 1, z) for z in range(z1 + 2, z2 - 1)]
+    else:
+        back = [(x2 - 1, z) for z in range(z1 + 2, z2 - 1)]
+    kitchen = [f"furnace[facing={facing},lit=false]", f"smoker[facing={facing},lit=false]", "bookshelf",
+               "potted_red_tulip", "bookshelf"]
+    for (bx, bz), b in zip(back, kitchen):
+        W.set(bx, y, bz, b, only_air=True)
+    # mesa en el centro con dos sillas a los lados (no en la línea de la puerta)
+    if along_front:
+        tx, tz = cx - 2, cz
+        chairs = [((tx, tz - 1), "north"), ((tx, tz + 1), "south")]
+    else:
+        tx, tz = cx, cz - 2
+        chairs = [((tx - 1, tz), "west"), ((tx + 1, tz), "east")]
+    W.set(tx, y, tz, slab("spruce", "top"), only_air=True)
+    W.set(tx, y + 1, tz, "candle[candles=1,lit=true,waterlogged=false]", only_air=True)
+    for (px, pz), back_side in chairs:
+        W.set(px, y, pz, st("spruce", back_side), only_air=True)
+    # alfombra al otro lado
+    rx, rz = (cx + 2, cz) if along_front else (cx, cz + 2)
+    for dx in (-1, 0, 1) if along_front else (0,):
+        for dz in (0,) if along_front else (-1, 0, 1):
+            W.set(rx + dx, y, rz + dz, "brown_carpet", only_air=True)
+
+
+def furnish_upstairs(x1, z1, x2, z2, facing):
+    """Después de amueblar la planta baja: escalera de mano a la planta alta y sus muebles."""
+    upstairs(x1, z1, x2, z2, facing)
+    fl = G + 6
+    cx, cz = (x1 + x2) // 2, (z1 + z2) // 2
+    # una estantería y un baúl de adorno (barril cerrado no; mejor bloques sin inventario) junto a las paredes
+    for (x, z) in ((x1 + 1, cz + 1), (x2 - 1, cz - 1)):
+        if W.is_air(x, fl + 1, z) and W.is_air(x, fl + 2, z):
+            W.set(x, fl + 1, z, "bookshelf")
+            break
 
 
 def mine_hut():
@@ -670,6 +756,75 @@ def farm():
 
 
 # ================================================================== naturaleza
+
+PATH_BLOCKS = ("dirt_path", "coarse_dirt", "packed_mud", "rooted_dirt", "gravel")
+
+
+def decorate_outside():
+    """
+    Detalles de fuera: flores al borde de los caminos, bancos mirando al camino, pacas de heno junto a la granja,
+    cajas y calabazas junto al mercado y macizos de flores delante de las casas. Solo sobre césped libre.
+    """
+    def grass(x, z):
+        return W.get(x, G, z).endswith(("grass_block", "moss_block")) and W.is_air(x, G + 1, z)
+
+    def near_door(x, z):
+        for b in BOXES:
+            dx, dz = front_of(b["x1"], b["z1"], b["x2"], b["z2"], b["facing"], 2)
+            if abs(x - dx) <= 1 and abs(z - dz) <= 2 or abs(x - dx) <= 2 and abs(z - dz) <= 1:
+                return True
+        return False
+
+    flowers = [("poppy", 2), ("dandelion", 2), ("cornflower", 2), ("oxeye_daisy", 2), ("azure_bluet", 1),
+               ("allium", 1), ("pink_tulip", 1), ("lily_of_the_valley", 1)]
+    # flores al borde de los caminos
+    for x in range(-45, 46):
+        for z in range(-45, 46):
+            d = math.hypot(x, z)
+            if d < 14 or d > 44 or not grass(x, z) or near_door(x, z):
+                continue
+            touches = any(W.get(x + a, G, z + b).split("[")[0].replace("minecraft:", "") in PATH_BLOCKS
+                          for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            if touches and hash3(x, 7, z, 140) < 0.3:
+                W.set(x, G + 1, z, lg.pick(flowers))
+    # bancos junto a los caminos, mirando al camino
+    for (dx, dz), f in (((0, -1), "north"), ((0, 1), "south"), ((1, 0), "east"), ((-1, 0), "west")):
+        for dist in (24, 38):
+            side = 6 if dist == 24 else -6
+            px, pz = abs(dz) * side, abs(dx) * side           # a un lado del camino
+            bx, bz = dx * dist + px, dz * dist + pz
+            look = ("east" if side < 0 else "west") if dz else ("south" if side < 0 else "north")
+            along = (0, 1) if dz else (1, 0)
+            cells = [(bx + along[0] * k, bz + along[1] * k) for k in (-1, 0, 1)]
+            if all(grass(cx_, cz_) and free(cx_, cz_, 1) for cx_, cz_ in cells):
+                # el respaldo mira al lado contrario del camino
+                W.set(cells[1][0], G + 1, cells[1][1], st("spruce", OPP[look]))
+                lf = "north" if along == (0, 1) else "west"
+                W.set(cells[0][0], G + 1, cells[0][1], f"spruce_trapdoor[facing={lf},half=bottom,open=true]")
+                W.set(cells[2][0], G + 1, cells[2][1], f"spruce_trapdoor[facing={OPP[lf]},half=bottom,open=true]")
+    # junto a la granja: pacas de heno y un barril de agua (caldero)
+    x1, z1, x2, z2 = FARM
+    for (x, z, b) in ((x1 - 3, z1, "hay_block[axis=y]"), (x1 - 3, z1 + 1, "hay_block[axis=x]"),
+                      (x1 - 4, z1, "hay_block[axis=z]"), (x1 - 3, z2, "water_cauldron[level=3]")):
+        if grass(x, z):
+            W.set(x, G + 1, z, b)
+    if W.get(x1 - 3, G + 1, z1).endswith("[axis=y]"):
+        W.set(x1 - 3, G + 2, z1, "hay_block[axis=x]")
+    # junto al mercado: calabazas, melones y heno
+    for (x, z, b) in ((15, 12, "pumpkin"), (16, 12, "hay_block[axis=x]"), (15, 13, "melon"),
+                      (37, 12, "hay_block[axis=y]"), (37, 13, "carved_pumpkin[facing=south]")):
+        if grass(x, z):
+            W.set(x, G + 1, z, b)
+    # macizos de flores pegados a la fachada de cada casa (a los lados de la puerta)
+    for b in BOXES:
+        f = b["facing"]
+        fx, fz = FACE[f]
+        dx_, dz_ = front_of(b["x1"], b["z1"], b["x2"], b["z2"], f, 1)
+        for o in (-3, -2, 2, 3):
+            x, z = (dx_ + o, dz_) if f in ("north", "south") else (dx_, dz_ + o)
+            if grass(x, z):
+                W.set(x, G + 1, z, lg.pick(flowers))
+
 
 def free(x, z, m=3):
     if math.hypot(x, z) < 22 or math.hypot(x, z) > 43:
@@ -816,6 +971,8 @@ def main():
         hedge()
     with module("arboles"):
         trees()
+    with module("decoracion"):
+        decorate_outside()
     spawn_board()
     with module("tablon"):
         notice_board(5, 14)
