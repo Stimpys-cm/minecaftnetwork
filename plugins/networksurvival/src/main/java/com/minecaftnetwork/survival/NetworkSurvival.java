@@ -38,6 +38,8 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private final Map<UUID, BukkitTask> pending = new HashMap<>();
     private Village village;
     private Village.Placed placed;
+    private Mine mine;
+    private Shop shop;
 
     @Override
     public void onEnable() {
@@ -48,7 +50,14 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         // GriefPrevention puede cargar después: se engancha en el primer tick.
         Bukkit.getScheduler().runTask(this, guard::hookGriefPrevention);
         village = new Village(this);
+        mine = new Mine(this);
+        shop = new Shop(this);
+        shop.load();
+        getServer().getPluginManager().registerEvents(shop, this);
         loadPlaced();
+        if (placed != null) {
+            mine.start();
+        }
         applyWorldBorder();
         // Primera vez: construir el pueblo inicial en cuanto el servidor termine de arrancar.
         if (placed == null && getConfig().getBoolean("village.auto-build", true)) {
@@ -63,6 +72,25 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         return placed;
     }
 
+    Mine mine() {
+        return mine;
+    }
+
+    Shop shop() {
+        return shop;
+    }
+
+    boolean isBedrock(Player p) {
+        if (!Bukkit.getPluginManager().isPluginEnabled("floodgate")) {
+            return false;
+        }
+        try {
+            return ShopForms.isBedrock(p.getUniqueId());
+        } catch (NoClassDefFoundError e) {
+            return false;
+        }
+    }
+
     boolean villageBuilding() {
         return village != null && village.isBuilding();
     }
@@ -75,24 +103,31 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
         placed = new Village.Placed(c.getString("village.world", "world"), c.getInt("village.center-x"),
                 c.getInt("village.center-z"), c.getInt("village.ground"), c.getInt("village.radius", 50),
-                Village.parseFarm(c.getIntegerList("village.farm")));
+                c.getInt("village.blend", 70), Village.parseInts(c.getIntegerList("village.farm"), 4),
+                Village.parseInts(c.getIntegerList("village.mine-shaft"), 2));
     }
 
     /** Lo llama Village al terminar: guarda la zona protegida y mueve el spawn a la plaza. */
-    void villageBuilt(Village.Placed p, Location spawn) {
+    void villageBuilt(Village.Placed p, Location spawn, org.bukkit.block.Biome biome) {
         FileConfiguration c = getConfig();
         c.set("village.built", true);
+        c.set("village.blend", p.blend());
+        c.set("village.mine-shaft", p.shaft() == null ? null : java.util.Arrays.stream(p.shaft()).boxed().toList());
+        if (biome != null) {
+            c.set("village.biome", biome.getKey().getKey());
+        }
         c.set("village.world", p.world());
         c.set("village.ground", p.ground());
         c.set("village.radius", p.radius());
         c.set("village.farm", p.farm() == null ? null : java.util.Arrays.stream(p.farm()).boxed().toList());
         placed = p;
         setSpawn(spawn);   // también guarda el config
+        mine.start();
         // quien estaba dentro del pueblo mientras se construía va a la plaza (así nadie queda atrapado)
         for (Player pl : Bukkit.getOnlinePlayers()) {
             Location l = pl.getLocation();
             if (l.getWorld().getName().equals(p.world())
-                    && Math.hypot(l.getX() - p.cx(), l.getZ() - p.cz()) <= p.blendRadius()) {
+                    && Math.hypot(l.getX() - p.cx(), l.getZ() - p.cz()) <= p.blend()) {
                 pl.teleportAsync(spawn);
             }
         }
@@ -100,6 +135,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        if (mine != null) {
+            mine.stop();
+        }
         pending.values().forEach(BukkitTask::cancel);
         pending.clear();
     }
@@ -181,6 +219,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
         cancelTrip(e.getPlayer().getUniqueId());
+        shop.forget(e.getPlayer().getUniqueId());
     }
 
     @SuppressWarnings("deprecation")
@@ -274,9 +313,28 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                     send(p, "spawn-set");
                 }
             }
+            case "tienda" -> {
+                if (sender instanceof Player p) {
+                    shop.open(p);
+                } else {
+                    send(sender, "only-players");
+                }
+            }
+            case "vender" -> {
+                if (!(sender instanceof Player p)) {
+                    send(sender, "only-players");
+                } else if (args.length == 1 && args[0].equalsIgnoreCase("mano")) {
+                    shop.sellHand(p);
+                } else if (args.length == 1 && args[0].equalsIgnoreCase("todo")) {
+                    shop.sellAll(p);
+                } else {
+                    send(p, "sell-usage");
+                }
+            }
             case "networksurvival" -> {
                 if (args.length == 1 && args[0].equalsIgnoreCase("reload")) {
                     reloadConfig();
+                    shop.load();
                     loadPlaced();
                     applyWorldBorder();
                     send(sender, "reloaded");
@@ -286,9 +344,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                         if (placed != null) {
                             World w = Bukkit.getWorld(placed.world());
                             if (w != null) {
-                                village.removeHolograms(w, placed);
+                                village.removeMarkers(w, placed);
                             }
                         }
+                        mine.stop();
                         World target = placed != null && Bukkit.getWorld(placed.world()) != null
                                 ? Bukkit.getWorld(placed.world()) : Bukkit.getWorlds().getFirst();
                         village.build(target, sender, () -> { });

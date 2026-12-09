@@ -2,14 +2,22 @@ name: NetworkSurvival
 version: '${version}'
 main: com.minecaftnetwork.survival.NetworkSurvival
 api-version: '1.21'
-description: Survival de Botánica Network (pueblo inicial protegido, spawn, bienvenida, kit de inicio y borde del mundo)
+description: Survival de Botánica Network (pueblo inicial protegido, mina pública, tienda de minerales, spawn, kit de inicio y borde)
 authors: [Botánica Network]
-softdepend: [Essentials, GriefPrevention]
+softdepend: [Essentials, GriefPrevention, Vault, floodgate]
 commands:
   spawn:
     description: Vuelve al spawn del Survival
     aliases: [inicio]
     permission: networksurvival.spawn
+  tienda:
+    description: Tienda de minerales del Mercado (comprar y vender)
+    aliases: [shop, mercado]
+    permission: networksurvival.shop
+  vender:
+    description: Vende minerales (/vender mano o /vender todo)
+    aliases: [sell]
+    permission: networksurvival.shop
   setspawn:
     description: Fija el spawn del Survival donde estás parado
     permission: networksurvival.admin
@@ -19,6 +27,8 @@ commands:
     permission: networksurvival.admin
 permissions:
   networksurvival.spawn:
+    default: true
+  networksurvival.shop:
     default: true
   networksurvival.admin:
     default: op

@@ -11,14 +11,18 @@ import org.bukkit.Chunk;
 import org.bukkit.HeightMap;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Registry;
 import org.bukkit.Tag;
 import org.bukkit.World;
+import org.bukkit.block.Biome;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.TextDisplay;
+import org.bukkit.entity.Villager;
 import org.bukkit.scheduler.BukkitRunnable;
 
 import java.io.DataInputStream;
@@ -26,46 +30,57 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Random;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 import java.util.zip.GZIPInputStream;
 
 /**
- * Pueblo inicial (spawn) del Survival: lee map/village.mcnmap (generado por tools/survivalgen) y lo coloca
- * en el centro del mundo, a la altura del terreno real.
+ * Pueblo inicial (spawn) del Survival: lee map/village.mcnmap (generado por tools/survivalgen) y lo construye.
  * <ol>
+ *   <li>La primera vez busca cerca del centro un sitio plano en un bioma que encaje (pradera, bosque...).</li>
  *   <li>Carga los chunks sin bloquear el servidor y mide la altura del terreno natural.</li>
  *   <li>Pega el mapa poco a poco (~30 ms por tick). structure_void = "no tocar".</li>
- *   <li>Rellena huecos bajo el pueblo, limpia lo que sobresale encima y suaviza un anillo hacia el terreno.</li>
- *   <li>Pone los carteles flotantes y fija el spawn.</li>
+ *   <li>Rellena huecos bajo el pueblo, limpia lo que sobresale, suaviza un anillo hacia el terreno con el mismo
+ *       suelo y plantas del lugar, y deja todo el pueblo con el bioma del sitio.</li>
+ *   <li>Construye la mina pública, pone carteles flotantes y el comerciante, y fija el spawn.</li>
  * </ol>
  */
 @SuppressWarnings("deprecation")
 final class Village {
 
-    static final String HOLO_TAG = "mcn_village";
+    static final String TAG = "mcn_village";
     private static final int MAGIC = 0x4D434E4D;
     private static final MiniMessage MM = MiniMessage.miniMessage();
 
     record MapFile(int sx, int sy, int sz, int ox, int oy, int oz, BlockData[] palette, short[] blocks, JsonObject markers) {}
 
-    /** Datos del pueblo ya construido (se guardan en config.yml, sección village). */
-    record Placed(String world, int cx, int cz, int ground, int radius, int[] farm) {
+    /** Pueblo ya construido (se guarda en config.yml, sección village). Coordenadas absolutas salvo farm y mine. */
+    record Placed(String world, int cx, int cz, int ground, int radius, int blend, int[] farm, int[] shaft) {
         boolean contains(Location l) {
             if (!l.getWorld().getName().equals(world)) {
                 return false;
             }
             double dx = l.getX() - cx - 0.5, dz = l.getZ() - cz - 0.5;
-            return dx * dx + dz * dz <= (radius + 0.5) * (radius + 0.5) && l.getY() >= ground - 16;
-        }
-
-        /** Radio que tocó la construcción (pueblo + anillo suavizado). */
-        int blendRadius() {
-            return radius + 14;
+            boolean village = dx * dx + dz * dz <= (radius + 0.5) * (radius + 0.5) && l.getY() >= ground - 16;
+            return village || inMine(l.getBlockX(), l.getBlockY(), l.getBlockZ());
         }
 
         boolean inFarm(int x, int z) {
             return farm != null && x >= cx + farm[0] && x <= cx + farm[2] && z >= cz + farm[1] && z <= cz + farm[3];
+        }
+
+        Mine.Box mine() {
+            return shaft == null ? null : Mine.Box.of(cx + shaft[0], cz + shaft[1], ground);
+        }
+
+        boolean inMine(int x, int y, int z) {
+            Mine.Box b = mine();
+            return b != null && b.inShell(x, y, z);
         }
     }
 
@@ -134,7 +149,7 @@ final class Village {
     // ------------------------------------------------------------------ terreno
 
     /** Bloques que no cuentan como suelo: árboles, plantas, nieve, agua, lava. */
-    private static boolean notGround(Block b) {
+    static boolean notGround(Block b) {
         Material m = b.getType();
         return m.isAir() || !m.isSolid() || Tag.LOGS.isTagged(m) || Tag.LEAVES.isTagged(m)
                 || m == Material.MUSHROOM_STEM || m == Material.BROWN_MUSHROOM_BLOCK || m == Material.RED_MUSHROOM_BLOCK
@@ -143,7 +158,7 @@ final class Village {
     }
 
     /** Altura del suelo natural (sin árboles ni agua) en x, z. */
-    private static int naturalGround(World w, int x, int z) {
+    static int naturalGround(World w, int x, int z) {
         int y = w.getHighestBlockYAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES);
         int min = w.getMinHeight();
         while (y > min && notGround(w.getBlockAt(x, y, z))) {
@@ -152,9 +167,128 @@ final class Village {
         return y;
     }
 
-    private static boolean isFluid(Material m) {
+    static boolean isFluid(Material m) {
         return m == Material.WATER || m == Material.LAVA || m == Material.BUBBLE_COLUMN
                 || m == Material.KELP || m == Material.KELP_PLANT || m == Material.SEAGRASS || m == Material.TALL_SEAGRASS;
+    }
+
+    private static List<CompletableFuture<Chunk>> loadChunks(World w, int cx, int cz, int r) {
+        List<CompletableFuture<Chunk>> futures = new ArrayList<>();
+        for (int x = (cx - r) >> 4; x <= (cx + r) >> 4; x++) {
+            for (int z = (cz - r) >> 4; z <= (cz + r) >> 4; z++) {
+                futures.add(w.getChunkAtAsync(x, z, true));
+            }
+        }
+        return futures;
+    }
+
+    // ------------------------------------------------------------------ búsqueda del sitio
+
+    private Set<String> goodBiomes() {
+        return new HashSet<>(plugin.getConfig().getStringList("village.biomes"));
+    }
+
+    private static String key(Biome b) {
+        return b.getKey().getKey();
+    }
+
+    record Site(int x, int z, double score) {}
+
+    /**
+     * Busca un sitio para el pueblo: candidatos en una rejilla alrededor del centro, ordenados por distancia,
+     * cuyo bioma calculado (sin generar chunks) es bueno en el centro y en dos anillos. Después carga los chunks de
+     * los mejores y mide lo plano que es y cuánta agua tiene. Se queda con el primero que cumple, o el mejor.
+     */
+    private void findSite(World w, int ox, int oz, int radius, Consumer<Site> result) {
+        Set<String> good = goodBiomes();
+        int max = plugin.getConfig().getInt("village.search-radius", 1500);
+        int step = 64;
+        List<int[]> candidates = new ArrayList<>();
+        for (int x = -max; x <= max; x += step) {
+            for (int z = -max; z <= max; z += step) {
+                if (x * x + z * z <= max * max) {
+                    candidates.add(new int[]{ox + x, oz + z});
+                }
+            }
+        }
+        candidates.sort(Comparator.comparingDouble(c -> Math.hypot(c[0] - ox, c[1] - oz)));
+        List<int[]> ok = new ArrayList<>();
+        for (int[] c : candidates) {
+            if (biomeFits(w, c[0], c[1], radius, good)) {
+                ok.add(c);
+                if (ok.size() >= 8) {
+                    break;
+                }
+            }
+        }
+        if (ok.isEmpty()) {
+            plugin.getLogger().warning("No se encontró un bioma de pradera o bosque a menos de " + max
+                    + " bloques: el pueblo va en el centro.");
+            result.accept(new Site(ox, oz, 0));
+            return;
+        }
+        evaluate(w, ok, 0, radius, null, result);
+    }
+
+    private static boolean biomeFits(World w, int x, int z, int radius, Set<String> good) {
+        int y = w.getSeaLevel() + 4;
+        if (!good.contains(key(w.getComputedBiome(x, y, z)))) {
+            return false;
+        }
+        for (double r : new double[]{radius * 0.6, radius + 12}) {
+            for (int k = 0; k < 8; k++) {
+                double a = k * Math.PI / 4;
+                if (!good.contains(key(w.getComputedBiome(x + (int) (Math.cos(a) * r), y, z + (int) (Math.sin(a) * r))))) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private void evaluate(World w, List<int[]> ok, int i, int radius, Site best, Consumer<Site> result) {
+        if (i >= ok.size()) {
+            plugin.getLogger().info("Pueblo: ningún sitio es del todo plano, se usa el mejor.");
+            result.accept(best);
+            return;
+        }
+        int[] c = ok.get(i);
+        List<CompletableFuture<Chunk>> futures = loadChunks(w, c[0], c[1], radius);
+        CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new)).whenComplete((v, err) -> Bukkit.getScheduler().runTask(plugin, () -> {
+            if (err != null) {
+                evaluate(w, ok, i + 1, radius, best, result);
+                return;
+            }
+            List<Integer> heights = new ArrayList<>();
+            int water = 0, total = 0;
+            for (int x = -radius; x <= radius; x += 5) {
+                for (int z = -radius; z <= radius; z += 5) {
+                    if (x * x + z * z > radius * radius) {
+                        continue;
+                    }
+                    total++;
+                    heights.add(naturalGround(w, c[0] + x, c[1] + z));
+                    Block top = w.getHighestBlockAt(c[0] + x, c[1] + z, HeightMap.MOTION_BLOCKING_NO_LEAVES);
+                    if (isFluid(top.getType())) {
+                        water++;
+                    }
+                }
+            }
+            heights.sort(Integer::compare);
+            int spread = heights.get(heights.size() * 9 / 10) - heights.get(heights.size() / 10);
+            double waterPct = water * 100.0 / Math.max(1, total);
+            double dist = Math.hypot(c[0], c[1]);
+            double score = spread + waterPct * 2 + dist / 300.0;
+            Site site = new Site(c[0], c[1], score);
+            Site newBest = best == null || score < best.score() ? site : best;
+            if (spread <= plugin.getConfig().getInt("village.max-height-difference", 8) && waterPct <= 3) {
+                plugin.getLogger().info("Pueblo: sitio en " + c[0] + ", " + c[1] + " (bioma "
+                        + key(w.getComputedBiome(c[0], w.getSeaLevel() + 4, c[1])) + ", desnivel " + spread + ").");
+                result.accept(site);
+            } else {
+                evaluate(w, ok, i + 1, radius, newBest, result);
+            }
+        }));
     }
 
     // ------------------------------------------------------------------ construcción
@@ -175,21 +309,29 @@ final class Village {
             return;
         }
         building = true;
-        int cx = plugin.getConfig().getInt("village.center-x", 0);
-        int cz = plugin.getConfig().getInt("village.center-z", 0);
+        plugin.send(who, "village-start");
+        int radius = map.markers().get("radius").getAsInt();
+        if (plugin.getConfig().getBoolean("village.center-chosen", false)
+                || !plugin.getConfig().getBoolean("village.find-biome", true)) {
+            buildAt(w, map, plugin.getConfig().getInt("village.center-x"), plugin.getConfig().getInt("village.center-z"), who, done);
+            return;
+        }
+        plugin.send(who, "village-searching");
+        findSite(w, plugin.getConfig().getInt("village.center-x"), plugin.getConfig().getInt("village.center-z"), radius, site -> {
+            plugin.getConfig().set("village.center-x", site.x());
+            plugin.getConfig().set("village.center-z", site.z());
+            plugin.getConfig().set("village.center-chosen", true);
+            plugin.saveConfig();
+            buildAt(w, map, site.x(), site.z(), who, done);
+        });
+    }
+
+    private void buildAt(World w, MapFile map, int cx, int cz, CommandSender who, Runnable done) {
         JsonObject m = map.markers();
         int nominal = m.get("ground").getAsInt();
         int radius = m.get("radius").getAsInt();
         int blend = m.get("blend").getAsInt();
-
-        // 1. cargar los chunks sin congelar el servidor y retenerlos mientras se construye
-        List<CompletableFuture<Chunk>> futures = new ArrayList<>();
-        for (int x = (cx - blend - 2) >> 4; x <= (cx + blend + 2) >> 4; x++) {
-            for (int z = (cz - blend - 2) >> 4; z <= (cz + blend + 2) >> 4; z++) {
-                futures.add(w.getChunkAtAsync(x, z, true));
-            }
-        }
-        plugin.send(who, "village-start");
+        List<CompletableFuture<Chunk>> futures = loadChunks(w, cx, cz, blend + 2);
         CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new)).whenComplete((v, err) -> Bukkit.getScheduler().runTask(plugin, () -> {
             if (err != null) {
                 building = false;
@@ -199,7 +341,7 @@ final class Village {
             List<Chunk> chunks = futures.stream().map(CompletableFuture::join).toList();
             chunks.forEach(c -> c.addPluginChunkTicket(plugin));
 
-            // 2. altura: mediana del suelo natural dentro del pueblo, sin bajar del nivel del mar
+            // altura: mediana del suelo natural dentro del pueblo, sin bajar del nivel del mar
             List<Integer> samples = new ArrayList<>();
             for (int x = -radius; x <= radius; x += 4) {
                 for (int z = -radius; z <= radius; z += 4) {
@@ -213,40 +355,76 @@ final class Village {
             int ground = Math.max(w.getSeaLevel() + 1, Math.min(w.getMaxHeight() - 80, median));
             int dy = ground - nominal;
 
-            // alturas originales del anillo (antes de tocar nada)
+            // bioma del sitio: el que se guardó, o el del centro (si es de los buenos)
+            Biome biome = biomeFor(w, cx, cz);
+
+            // anillo: alturas y suelo originales (antes de tocar nada)
             int size = 2 * blend + 1;
             int[] ringGround = new int[size * size];
             int[] ringTop = new int[size * size];
+            Material[] ringSoil = new Material[size * size];
             for (int x = -blend; x <= blend; x++) {
                 for (int z = -blend; z <= blend; z++) {
                     double d = Math.hypot(x, z);
                     int i = (x + blend) * size + (z + blend);
                     if (d > radius && d <= blend) {
-                        ringGround[i] = naturalGround(w, cx + x, cz + z);
+                        int g = naturalGround(w, cx + x, cz + z);
+                        ringGround[i] = g;
                         ringTop[i] = w.getHighestBlockYAt(cx + x, cz + z, HeightMap.WORLD_SURFACE);
+                        ringSoil[i] = w.getBlockAt(cx + x, g, cz + z).getType();
                     }
                 }
             }
-            plugin.getLogger().info("Pueblo: suelo en y=" + ground + " (mediana del terreno " + median + ").");
-            paste(w, map, cx, cz, dy, who, () -> fixColumns(w, map, cx, cz, ground, radius, blend, ringGround, ringTop, who, () -> {
-                chunks.forEach(c -> c.removePluginChunkTicket(plugin));
-                int[] farm = null;
-                if (m.has("farm")) {
-                    JsonArray f = m.getAsJsonArray("farm");
-                    farm = new int[]{f.get(0).getAsInt(), f.get(1).getAsInt(), f.get(2).getAsInt(), f.get(3).getAsInt()};
+            plugin.getLogger().info("Pueblo: suelo en y=" + ground + " (mediana del terreno " + median + "), bioma "
+                    + (biome == null ? "sin cambiar" : key(biome)) + ".");
+            int[] shaft = null;
+            if (m.has("mine") && m.getAsJsonObject("mine").has("shaft")) {
+                JsonArray s = m.getAsJsonObject("mine").getAsJsonArray("shaft");
+                shaft = new int[]{s.get(0).getAsInt(), s.get(1).getAsInt()};
+            }
+            int[] farm = null;
+            if (m.has("farm")) {
+                JsonArray f = m.getAsJsonArray("farm");
+                farm = new int[]{f.get(0).getAsInt(), f.get(1).getAsInt(), f.get(2).getAsInt(), f.get(3).getAsInt()};
+            }
+            Placed placed = new Placed(w.getName(), cx, cz, ground, radius, blend, farm, shaft);
+            paste(w, map, cx, cz, dy, who, () -> fixColumns(w, map, cx, cz, ground, radius, blend, biome,
+                    ringGround, ringTop, ringSoil, () -> {
+                Runnable finish = () -> {
+                    chunks.forEach(c -> c.removePluginChunkTicket(plugin));
+                    cleanEntities(w, placed);
+                    spawnMarkers(w, m, cx, cz, dy, placed);
+                    JsonArray s = m.getAsJsonArray("spawn");
+                    Location spawn = new Location(w, cx + s.get(0).getAsDouble(), s.get(1).getAsDouble() + dy,
+                            cz + s.get(2).getAsDouble(), s.get(3).getAsFloat(), s.size() > 4 ? s.get(4).getAsFloat() : 0f);
+                    building = false;
+                    plugin.villageBuilt(placed, spawn, biome);
+                    plugin.send(who, "village-done");
+                    done.run();
+                };
+                Mine.Box box = placed.mine();
+                if (box == null) {
+                    finish.run();
+                } else {
+                    plugin.mine().construct(w, box, finish);
                 }
-                Placed placed = new Placed(w.getName(), cx, cz, ground, radius, farm);
-                cleanEntities(w, placed);
-                spawnHolograms(w, m, cx, cz, dy, placed);
-                JsonArray s = m.getAsJsonArray("spawn");
-                Location spawn = new Location(w, cx + s.get(0).getAsDouble(), s.get(1).getAsDouble() + dy, cz + s.get(2).getAsDouble(),
-                        s.get(3).getAsFloat(), s.size() > 4 ? s.get(4).getAsFloat() : 0f);
-                building = false;
-                plugin.villageBuilt(placed, spawn);
-                plugin.send(who, "village-done");
-                done.run();
             }));
         }));
+    }
+
+    private Biome biomeFor(World w, int cx, int cz) {
+        String saved = plugin.getConfig().getString("village.biome", "");
+        Biome b = null;
+        if (!saved.isEmpty()) {
+            b = Registry.BIOME.get(NamespacedKey.minecraft(saved));
+        }
+        if (b == null) {
+            Biome here = w.getComputedBiome(cx, w.getSeaLevel() + 4, cz);
+            if (goodBiomes().contains(key(here))) {
+                b = here;
+            }
+        }
+        return b;
     }
 
     private void paste(World w, MapFile map, int cx, int cz, int dy, CommandSender who, Runnable next) {
@@ -280,7 +458,7 @@ final class Village {
                 int tenth = (int) (pos * 10L / total);
                 if (tenth != lastTenth) {
                     lastTenth = tenth;
-                    plugin.send(who, "village-progress", "percent", String.valueOf(tenth * 9));
+                    plugin.send(who, "village-progress", "percent", String.valueOf(tenth * 8));
                 }
                 if (pos >= total) {
                     cancel();
@@ -290,16 +468,24 @@ final class Village {
         }.runTaskTimer(plugin, 1L, 1L);
     }
 
-    /** Relleno bajo el pueblo, limpieza encima y anillo suavizado hacia el terreno natural. */
-    private void fixColumns(World w, MapFile map, int cx, int cz, int ground, int radius, int blend,
-                            int[] ringGround, int[] ringTop, CommandSender who, Runnable next) {
+    /** Suelo natural que se puede usar como superficie del anillo (si no, pasto). */
+    private static boolean usableSoil(Material m) {
+        return m != null && m.isSolid() && m.isOccluding() && !Tag.LOGS.isTagged(m) && !Tag.LEAVES.isTagged(m)
+                && m != Material.FARMLAND && m != Material.DIRT_PATH && !m.hasGravity();
+    }
+
+    /** Relleno bajo el pueblo, limpieza encima, anillo suavizado, plantas del lugar y bioma. */
+    private void fixColumns(World w, MapFile map, int cx, int cz, int ground, int radius, int blend, Biome biome,
+                            int[] ringGround, int[] ringTop, Material[] ringSoil, Runnable next) {
         int size = 2 * blend + 1;
         int bottom = map.oy() + (ground - map.markers().get("ground").getAsInt());
         int top = bottom + map.sy();
         BlockData air = Material.AIR.createBlockData();
-        BlockData grass = Material.GRASS_BLOCK.createBlockData();
         BlockData dirt = Material.DIRT.createBlockData();
         BlockData stone = Material.STONE.createBlockData();
+        Random rnd = new Random(cx * 31L + cz);
+        Material[] plants = {Material.SHORT_GRASS, Material.SHORT_GRASS, Material.SHORT_GRASS, Material.FERN,
+                Material.DANDELION, Material.POPPY, Material.OXEYE_DAISY, Material.CORNFLOWER};
         new BukkitRunnable() {
             int i = 0;
 
@@ -311,6 +497,14 @@ final class Village {
                     int idx = i++;
                     double d = Math.hypot(x, z);
                     int wx = cx + x, wz = cz + z;
+                    if (d > blend) {
+                        continue;
+                    }
+                    if (biome != null) {
+                        for (int y = ground - 48; y <= ground + 48; y += 4) {
+                            w.setBiome(wx, y, wz, biome);
+                        }
+                    }
                     if (d <= radius) {
                         // debajo: tapar cuevas y agua hasta 40 bloques para que el pueblo no flote
                         for (int y = bottom - 1, n = 0; y > w.getMinHeight() && n < 40; y--, n++) {
@@ -325,31 +519,42 @@ final class Village {
                         for (int y = top; y <= hi; y++) {
                             w.getBlockAt(wx, y, wz).setBlockData(air, false);
                         }
-                    } else if (d <= blend) {
-                        // anillo: altura que va del suelo del pueblo al terreno natural
-                        double t = (d - radius) / (blend - radius);
-                        t = t * t * (3 - 2 * t);
-                        int natural = ringGround[idx];
-                        int h = (int) Math.round(ground * (1 - t) + natural * t);
-                        if (h < natural) {
-                            for (int y = Math.max(ringTop[idx], natural); y > h; y--) {
-                                Block b = w.getBlockAt(wx, y, wz);
-                                if (!isFluid(b.getType())) {
-                                    b.setBlockData(air, false);
-                                }
+                        continue;
+                    }
+                    // anillo: altura que va del suelo del pueblo al terreno natural, con el suelo de ese lugar
+                    double t = (d - radius) / (blend - radius);
+                    t = t * t * (3 - 2 * t);
+                    int natural = ringGround[idx];
+                    int h = (int) Math.round(ground * (1 - t) + natural * t);
+                    Material soil = usableSoil(ringSoil[idx]) ? ringSoil[idx] : Material.GRASS_BLOCK;
+                    BlockData surface = soil.createBlockData();
+                    boolean changed = false;
+                    if (h < natural) {
+                        for (int y = Math.max(ringTop[idx], natural); y > h; y--) {
+                            Block b = w.getBlockAt(wx, y, wz);
+                            if (!isFluid(b.getType())) {
+                                b.setBlockData(air, false);
                             }
-                            w.getBlockAt(wx, h, wz).setBlockData(grass, false);
-                        } else if (h > natural) {
-                            for (int y = natural + 1; y <= h; y++) {
-                                w.getBlockAt(wx, y, wz).setBlockData(y == h ? grass : (h - y <= 3 ? dirt : stone), false);
+                        }
+                        w.getBlockAt(wx, h, wz).setBlockData(surface, false);
+                        changed = true;
+                    } else if (h > natural) {
+                        for (int y = natural + 1; y <= h; y++) {
+                            w.getBlockAt(wx, y, wz).setBlockData(y == h ? surface : (h - y <= 3 ? dirt : stone), false);
+                        }
+                        for (int y = h + 1; y <= h + 2; y++) {
+                            Block b = w.getBlockAt(wx, y, wz);
+                            if (!b.getType().isAir() && !isFluid(b.getType()) && !Tag.LOGS.isTagged(b.getType())) {
+                                b.setBlockData(air, false);
                             }
-                            // árboles o plantas que quedaron enterrados por encima se quitan
-                            for (int y = h + 1; y <= h + 2; y++) {
-                                Block b = w.getBlockAt(wx, y, wz);
-                                if (!b.getType().isAir() && !isFluid(b.getType()) && !Tag.LOGS.isTagged(b.getType())) {
-                                    b.setBlockData(air, false);
-                                }
-                            }
+                        }
+                        changed = true;
+                    }
+                    // plantas como las de alrededor sobre el suelo nuevo (sin agua encima)
+                    if (changed && soil == Material.GRASS_BLOCK && rnd.nextDouble() < 0.28) {
+                        Block above = w.getBlockAt(wx, h + 1, wz);
+                        if (above.getType().isAir()) {
+                            above.setType(plants[rnd.nextInt(plants.length)], false);
                         }
                     }
                 }
@@ -367,11 +572,13 @@ final class Village {
         }.runTaskTimer(plugin, 1L, 1L);
     }
 
-    /** Quita objetos tirados y bloques cayendo, y los animales que quedaron dentro de bloques. */
+    // ------------------------------------------------------------------ entidades
+
+    /** Quita objetos tirados, bloques cayendo, monstruos y animales atrapados dentro de bloques. */
     private void cleanEntities(World w, Placed p) {
         int removed = 0;
         for (Entity e : w.getNearbyEntities(new Location(w, p.cx(), p.ground(), p.cz()), p.radius() + 2, 80, p.radius() + 2)) {
-            if (e instanceof org.bukkit.entity.Player || e.getScoreboardTags().contains(HOLO_TAG)) {
+            if (e instanceof org.bukkit.entity.Player || e.getScoreboardTags().contains(TAG)) {
                 continue;
             }
             boolean junk = e instanceof org.bukkit.entity.Item || e instanceof org.bukkit.entity.ExperienceOrb
@@ -387,47 +594,77 @@ final class Village {
         }
     }
 
-    // ------------------------------------------------------------------ carteles flotantes
-
-    void removeHolograms(World w, Placed p) {
-        for (Entity e : w.getNearbyEntities(new Location(w, p.cx(), p.ground(), p.cz()), p.radius() + 4, 64, p.radius() + 4)) {
-            if (e.getScoreboardTags().contains(HOLO_TAG)) {
+    /** Quita carteles y personajes del pueblo (todos llevan la etiqueta mcn_village). */
+    void removeMarkers(World w, Placed p) {
+        for (Entity e : w.getNearbyEntities(new Location(w, p.cx(), p.ground(), p.cz()), p.blend() + 4, 96, p.blend() + 4)) {
+            if (e.getScoreboardTags().contains(TAG)) {
                 e.remove();
             }
         }
     }
 
-    private void spawnHolograms(World w, JsonObject m, int cx, int cz, int dy, Placed p) {
-        removeHolograms(w, p);
-        if (!m.has("holograms")) {
-            return;
+    static Component lines(List<String> lines) {
+        Component text = Component.empty();
+        for (int i = 0; i < lines.size(); i++) {
+            text = text.append(MM.deserialize(lines.get(i)));
+            if (i < lines.size() - 1) {
+                text = text.append(Component.newline());
+            }
         }
-        for (JsonElement el : m.getAsJsonArray("holograms")) {
-            JsonObject o = el.getAsJsonObject();
-            JsonArray pos = o.getAsJsonArray("pos");
-            Location l = new Location(w, cx + pos.get(0).getAsDouble(), pos.get(1).getAsDouble() + dy, cz + pos.get(2).getAsDouble());
-            Component text = Component.empty();
-            List<String> lines = new ArrayList<>();
-            o.getAsJsonArray("lines").forEach(x -> lines.add(x.getAsString()));
-            for (int i = 0; i < lines.size(); i++) {
-                text = text.append(MM.deserialize(lines.get(i)));
-                if (i < lines.size() - 1) {
-                    text = text.append(Component.newline());
+        return text;
+    }
+
+    static TextDisplay hologram(Location l, List<String> lines) {
+        Component text = lines(lines);
+        return l.getWorld().spawn(l, TextDisplay.class, d -> {
+            d.text(text);
+            d.setBillboard(Display.Billboard.CENTER);
+            d.setShadowed(true);
+            d.setPersistent(true);
+            d.setViewRange(0.6f);
+            d.addScoreboardTag(TAG);
+        });
+    }
+
+    private void spawnMarkers(World w, JsonObject m, int cx, int cz, int dy, Placed p) {
+        removeMarkers(w, p);
+        if (m.has("holograms")) {
+            for (JsonElement el : m.getAsJsonArray("holograms")) {
+                JsonObject o = el.getAsJsonObject();
+                JsonArray pos = o.getAsJsonArray("pos");
+                List<String> lines = new ArrayList<>();
+                o.getAsJsonArray("lines").forEach(x -> lines.add(x.getAsString()));
+                hologram(new Location(w, cx + pos.get(0).getAsDouble(), pos.get(1).getAsDouble() + dy,
+                        cz + pos.get(2).getAsDouble()), lines);
+            }
+        }
+        if (m.has("npcs")) {
+            for (JsonElement el : m.getAsJsonArray("npcs")) {
+                JsonObject o = el.getAsJsonObject();
+                JsonArray pos = o.getAsJsonArray("pos");
+                Location l = new Location(w, cx + pos.get(0).getAsDouble(), pos.get(1).getAsDouble() + dy,
+                        cz + pos.get(2).getAsDouble(), pos.get(3).getAsFloat(), 0f);
+                if ("shop".equals(o.get("type").getAsString())) {
+                    w.spawn(l, Villager.class, v -> {
+                        v.customName(MM.deserialize("<green><bold>Comerciante</bold></green>"));
+                        v.setCustomNameVisible(true);
+                        v.setProfession(Villager.Profession.TOOLSMITH);
+                        v.setVillagerLevel(5);
+                        v.setAI(false);
+                        v.setSilent(true);
+                        v.setInvulnerable(true);
+                        v.setCollidable(false);
+                        v.setRemoveWhenFarAway(false);
+                        v.setPersistent(true);
+                        v.addScoreboardTag(TAG);
+                        v.addScoreboardTag(Shop.NPC_TAG);
+                    });
                 }
             }
-            Component finalText = text;
-            w.spawn(l, TextDisplay.class, d -> {
-                d.text(finalText);
-                d.setBillboard(Display.Billboard.CENTER);
-                d.setShadowed(true);
-                d.setPersistent(true);
-                d.setViewRange(0.6f);
-                d.addScoreboardTag(HOLO_TAG);
-            });
         }
     }
 
-    static int[] parseFarm(List<Integer> list) {
-        return list == null || list.size() != 4 ? null : list.stream().mapToInt(Integer::intValue).toArray();
+    static int[] parseInts(List<Integer> list, int size) {
+        return list == null || list.size() != size ? null : list.stream().mapToInt(Integer::intValue).toArray();
     }
 }

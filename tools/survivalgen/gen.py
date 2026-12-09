@@ -22,7 +22,7 @@ from world import World, texture, hash3, noise2  # noqa: E402
 
 G = 64            # suelo nominal; se pisa en y=65
 R_IN = 50         # radio del pueblo (lo que pega el mapa)
-R_OUT = 64        # radio exterior: el anillo R_IN..R_OUT lo suaviza el plugin contra el terreno real
+R_OUT = 70        # radio exterior: el anillo R_IN..R_OUT lo suaviza el plugin contra el terreno real
 DEPTH = 14        # bloques de suelo bajo la plaza que trae el mapa
 SEED = 11
 
@@ -38,6 +38,8 @@ STONE = ["stone", "stone", "andesite", "stone", "tuff", "diorite", "stone", "gra
 PLAZA = ["polished_andesite", "stone_bricks", "polished_andesite", "andesite", "stone_bricks", "mossy_stone_bricks"]
 KEEP = "structure_void"
 
+NPCS = []         # comerciantes y otros personajes que pone el plugin
+MINE = {}         # entrada de la mina: el plugin cava el pozo y construye la mina debajo
 HOLOS = []        # carteles flotantes: (x, y, z, [líneas MiniMessage])
 BUILDINGS = []    # huellas (x1, z1, x2, z2) para no poner árboles encima
 
@@ -277,14 +279,35 @@ def market():
         for z in range(6, 11):
             if W.get(x, G + 1, z).startswith("minecraft:barrel"):
                 W.set(x, G + 1, z, "hay_block[axis=y]")
-    holo(26, G + 6.2, 7, "<green><bold>Mercado</bold></green>", "<gray>La tienda del servidor llega pronto")
+    holo(26, G + 6.4, 7, "<green><bold>Mercado</bold></green>", "<gray>Compra y vende minerales",
+         "<gray>Habla con el comerciante o usa <yellow>/tienda</yellow>")
+    NPCS.append({"type": "shop", "pos": [26.5, G + 1, 8.5, 180, 0]})
 
 
 def homes():
     building(-28, -15, "south", 9, 7, ("dark_oak", "spruce", "dark_oak"))
     building(-28, 15, "north", 11, 7, ("spruce", "dark_oak", "spruce"))
     building(15, 28, "west", 9, 7, ("deepslate_tile", "dark_oak", "dark_oak"))
-    building(28, 24, "north", 9, 7, ("dark_oak", "deepslate_tile", "dark_oak"), floors=1)
+
+
+def mine_hut():
+    """Caseta de la mina: el pozo con escalera de mano baja a la mina pública (la construye el plugin)."""
+    f = "north"
+    x1, z1, x2, z2, peak = building(28, 24, f, 9, 7, ("deepslate_tile", "dark_oak", "deepslate_tile"), floors=1)
+    sx, sz = 30, 24
+    # interior: barandilla alrededor del pozo, carriles y vagoneta de adorno, picos en la pared
+    for (x, z) in ((sx - 1, sz), (sx + 1, sz), (sx - 1, sz + 1), (sx, sz + 1), (sx + 1, sz + 1)):
+        W.set(x, G + 2, z, "air")
+    W.set(sx - 1, G + 2, sz, "cobblestone_wall[up=true]")
+    W.set(sx + 1, G + 2, sz, "cobblestone_wall[up=true]")
+    W.set(x1 + 1, G + 2, z2 - 1, "rail[shape=east_west]")
+    W.set(x1 + 2, G + 2, z2 - 1, "rail[shape=east_west]")
+    W.set(x1 + 1, G + 2, z1 + 1, "chiseled_stone_bricks")
+    W.set(x1 + 1, G + 3, z1 + 1, "lantern[hanging=false]")
+    MINE.update({"shaft": [sx, sz]})
+    hx, hz = front_of(x1, z1, x2, z2, f, 2)
+    holo(hx, G + 4.6, hz, "<aqua><bold>Mina pública</bold></aqua>", "<gray>Minerales gratis que se reinician solos",
+         "<gray>Baja por la escalera de la caseta")
 
 
 def well(cx, cz):
@@ -447,6 +470,7 @@ def main():
     market()
     homes()
     well(9, 18)
+    mine_hut()
     farm()
     hedge()
     trees()
@@ -459,6 +483,8 @@ def main():
         # mirando al norte, hacia la fuente
         "spawn": [0.5, G + 1, 10.5, 180, 0],
         "farm": list(FARM),
+        "mine": MINE,
+        "npcs": NPCS,
         "holograms": HOLOS,
     }
     out = os.path.join(HERE, "..", "..", "plugins", "networksurvival", "src", "main", "resources", "map")

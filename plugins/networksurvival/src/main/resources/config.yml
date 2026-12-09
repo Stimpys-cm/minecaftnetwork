@@ -20,11 +20,68 @@ village:
   # la primera vez que arranca el servidor. Se ajusta a la altura del terreno del mundo.
   # Para reconstruirlo: /networksurvival pueblo confirmar (pisa todo lo que haya en el pueblo).
   auto-build: true
-  # Centro del pueblo (el spawn queda en la plaza).
+  # Buscar la primera vez un sitio plano en un bioma que encaje (cerca del centro), para que el pueblo
+  # parezca parte del mundo. El pueblo y sus alrededores quedan con el bioma de ese sitio.
+  find-biome: true
+  biomes: [plains, sunflower_plains, meadow, forest, flower_forest, birch_forest, cherry_grove]
+  search-radius: 1500
+  # Desnivel máximo aceptable del terreno (bloques) dentro del pueblo.
+  max-height-difference: 8
+  # Centro desde donde se busca (y donde queda el pueblo si find-biome es false).
   center-x: 0
   center-z: 0
   # Lo siguiente lo escribe el plugin al terminar de construir. built: false = volver a construir al arrancar.
   built: false
+
+mine:
+  # La mina pública se rellena cada estos minutos, o antes si ya se minó este porcentaje.
+  reset-minutes: 15
+  reset-when-mined: 70
+  # Probabilidad de cada bloque (peso relativo). Abajo salen las versiones de pizarra profunda (deepslate).
+  ores:
+    stone: 52
+    coal_ore: 14
+    iron_ore: 11
+    copper_ore: 8
+    gold_ore: 4
+    redstone_ore: 4
+    lapis_ore: 3
+    diamond_ore: 1.2
+    emerald_ore: 0.6
+
+shop:
+  # buy = lo que paga el jugador por 1; sell = lo que recibe por vender 1 (0 = no se compra o no se vende).
+  items:
+    coal: {name: Carbón, buy: 4, sell: 1}
+    raw_copper: {name: Cobre en bruto, buy: 4, sell: 1}
+    copper_ingot: {name: Lingote de cobre, buy: 6, sell: 2}
+    raw_iron: {name: Hierro en bruto, buy: 12, sell: 4}
+    iron_ingot: {name: Lingote de hierro, buy: 15, sell: 5}
+    raw_gold: {name: Oro en bruto, buy: 25, sell: 8}
+    gold_ingot: {name: Lingote de oro, buy: 30, sell: 10}
+    redstone: {name: Polvo de redstone, buy: 3, sell: 1}
+    lapis_lazuli: {name: Lapislázuli, buy: 6, sell: 2}
+    quartz: {name: Cuarzo, buy: 6, sell: 2}
+    amethyst_shard: {name: Fragmento de amatista, buy: 6, sell: 2}
+    diamond: {name: Diamante, buy: 150, sell: 50}
+    emerald: {name: Esmeralda, buy: 100, sell: 35}
+    netherite_scrap: {name: Chatarra de netherita, buy: 600, sell: 200}
+    obsidian: {name: Obsidiana, buy: 20, sell: 0}
+    torch: {name: Antorcha, buy: 1, sell: 0}
+
+mob-rewards:
+  # Dinero por matar monstruos (no los de generadores). Máximo por jugador y por hora.
+  enabled: true
+  default: 2
+  max-per-hour: 300
+  mobs:
+    creeper: 4
+    enderman: 6
+    witch: 6
+    blaze: 6
+    wither_skeleton: 10
+    slime: 1
+    magma_cube: 1
 
 first-join:
   # Kit de EssentialsX que recibe un jugador nuevo (vacío = ninguno). Se define en plugins/Essentials/kits.yml.
@@ -59,4 +116,19 @@ messages:
   village-protected: "<red>El pueblo está protegido."
   village-not-ripe: "<yellow>Todavía no está maduro."
   village-no-pvp: "<red>El pueblo es zona segura: sin PvP."
+  village-searching: "<gray>Buscando un buen sitio para el pueblo (pradera o bosque plano)..."
+  mine-reset: "<aqua>La mina se reinició. ¡A picar!"
+  mine-reset-soon: "<yellow>La mina se reinicia en 30 segundos. Si estás en el pozo te llevaremos al pasillo."
+  shop-no-economy: "<red>La economía no está disponible ahora (falta EssentialsX o VaultUnlocked)."
+  shop-not-for-sale: "<red><item> no se vende en la tienda."
+  shop-not-bought: "<red>La tienda no compra <item>."
+  shop-no-money: "<red>Te faltan monedas: cuesta <price> y tienes <balance>."
+  shop-full: "<yellow>No te cabía todo: te devolvimos el dinero de lo que faltó."
+  shop-bought: "<green>Compraste <white><amount> <item></white> por <gold><price></gold>."
+  shop-sold: "<green>Vendiste <white><amount> <item></white> por <gold><price></gold>."
+  shop-sold-all: "<green>Vendiste tus minerales por <gold><price></gold>. Ahora tienes <gold><balance></gold>."
+  shop-none: "<red>No tienes <item> para vender."
+  shop-nothing: "<red>No tienes minerales que la tienda compre."
+  shop-hand-no: "<red>La tienda no compra lo que tienes en la mano."
+  sell-usage: "<gray>Uso: <yellow>/vender mano</yellow> o <yellow>/vender todo</yellow>. Para ver precios: <yellow>/tienda</yellow>"
   village-no-claim: "<red>No puedes proteger terreno dentro del pueblo ni pegado a él (8 bloques). Aléjate un poco."

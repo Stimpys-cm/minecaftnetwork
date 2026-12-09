@@ -77,6 +77,13 @@ final class VillageGuard implements Listener {
         return inside(l) && !p.hasPermission(BYPASS);
     }
 
+    /** ¿Es un bloque del pozo de minerales de la mina pública? Ahí todos pueden picar y poner bloques. */
+    private boolean inOre(Block b) {
+        Village.Placed v = plugin.placedVillage();
+        Mine.Box m = v == null ? null : v.mine();
+        return m != null && b.getWorld().getName().equals(v.world()) && m.inOre(b.getX(), b.getY(), b.getZ());
+    }
+
     private void deny(Player p, Cancellable e) {
         e.setCancelled(true);
         p.sendActionBar(plugin.text("village-protected"));
@@ -87,6 +94,10 @@ final class VillageGuard implements Listener {
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
     public void onBreak(BlockBreakEvent e) {
         Block b = e.getBlock();
+        if (inOre(b)) {
+            plugin.mine().mined();
+            return;
+        }
         if (!denied(e.getPlayer(), b.getLocation())) {
             return;
         }
@@ -111,7 +122,7 @@ final class VillageGuard implements Listener {
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
     public void onPlace(BlockPlaceEvent e) {
-        if (denied(e.getPlayer(), e.getBlock().getLocation())) {
+        if (!inOre(e.getBlock()) && denied(e.getPlayer(), e.getBlock().getLocation())) {
             deny(e.getPlayer(), e);
         }
     }
@@ -199,12 +210,12 @@ final class VillageGuard implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onExplode(EntityExplodeEvent e) {
-        e.blockList().removeIf(b -> inside(b.getLocation()));
+        e.blockList().removeIf(b -> inside(b.getLocation()) && !inOre(b));
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onExplode(BlockExplodeEvent e) {
-        e.blockList().removeIf(b -> inside(b.getLocation()));
+        e.blockList().removeIf(b -> inside(b.getLocation()) && !inOre(b));
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -339,10 +350,31 @@ final class VillageGuard implements Listener {
         }
     }
 
-    /** Mientras se construye el pueblo nadie recibe daño (asfixia, caídas por bloques que cambian). */
+    /**
+     * Mientras se construye el pueblo nadie recibe daño (asfixia, caídas por bloques que cambian).
+     * En la mina no hay daño por caída: el pozo es hondo y se pica hacia abajo.
+     */
     @EventHandler(ignoreCancelled = true)
-    public void onDamageWhileBuilding(EntityDamageEvent e) {
-        if (e.getEntity() instanceof Player && plugin.villageBuilding()) {
+    public void onDamage(EntityDamageEvent e) {
+        if (!(e.getEntity() instanceof Player p)) {
+            return;
+        }
+        if (plugin.villageBuilding()) {
+            e.setCancelled(true);
+            return;
+        }
+        Village.Placed v = plugin.placedVillage();
+        Location l = p.getLocation();
+        if (e.getCause() == EntityDamageEvent.DamageCause.FALL && v != null && l.getWorld().getName().equals(v.world())
+                && v.inMine(l.getBlockX(), l.getBlockY(), l.getBlockZ())) {
+            e.setCancelled(true);
+        }
+    }
+
+    /** El comerciante del Mercado no se convierte en bruja con un rayo ni cambia de ninguna forma. */
+    @EventHandler(ignoreCancelled = true)
+    public void onTransform(org.bukkit.event.entity.EntityTransformEvent e) {
+        if (e.getEntity().getScoreboardTags().contains(Village.TAG)) {
             e.setCancelled(true);
         }
     }
