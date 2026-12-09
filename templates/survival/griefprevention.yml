@@ -1,0 +1,7 @@
+# Protección de terrenos del Survival (GriefPrevention). Solo se usa si el archivo aún no existe:
+# GriefPrevention completa el resto de opciones al arrancar. Los valores de abajo los vuelve a fijar setup.bat.
+GriefPrevention:
+  Claims:
+    # Bloques de terreno con los que empieza cada jugador y cuántos gana por hora jugada.
+    InitialBlocks: 250
+    BlocksAccruedPerHour: 150

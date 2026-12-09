@@ -216,6 +216,18 @@ function Update-Template($src, $dest, [string]$marker) {
     Write-Ok "Plantilla actualizada: $dest"
 }
 
+# Cambia el valor de una clave YAML que aparece una sola vez en el archivo (por su nombre, a cualquier nivel).
+# Si el archivo no existe, no hace nada: el plugin lo crea al primer arranque y se ajusta en el siguiente setup.
+function Set-YamlLeaf($file, [string]$key, [string]$value) {
+    if (-not (Test-Path $file)) { return $false }
+    $text = [IO.File]::ReadAllText($file)
+    $pattern = '(?m)^(\s*' + [regex]::Escape($key) + ':[ \t]*)[^\r\n]*'
+    if ([regex]::Matches($text, $pattern).Count -ne 1) { Write-Warn2 "No se pudo ajustar $key en $file"; return $false }
+    $new = [regex]::Replace($text, $pattern, '${1}' + $value)
+    if ($new -ne $text) { [IO.File]::WriteAllText($file, $new, (New-Object Text.UTF8Encoding($false))) }
+    return $true
+}
+
 function New-Secret([int]$length = 24) {
     $bytes = New-Object byte[] ($length * 2)
     [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
@@ -344,11 +356,12 @@ function Build-OwnPlugins {
         $ErrorActionPreference = 'Stop'
         if ($code -ne 0) { throw 'No se pudieron compilar los plugins propios (plugins\). Revisa el error de arriba.' }
     } finally { Pop-Location }
-    Write-Ok 'NetworkCore y NetworkLobby compilados'
+    Write-Ok 'NetworkCore, NetworkLobby y NetworkSurvival compilados'
     @{
         velocity = Join-Path $pluginsSrc 'networkcore-velocity\build\libs\NetworkCore-Velocity.jar'
         paper    = Join-Path $pluginsSrc 'networkcore-paper\build\libs\NetworkCore-Paper.jar'
         lobby    = Join-Path $pluginsSrc 'networklobby\build\libs\NetworkLobby.jar'
+        survival = Join-Path $pluginsSrc 'networksurvival\build\libs\NetworkSurvival.jar'
     }
 }
 
@@ -523,6 +536,27 @@ try {
         if ($name -eq 'lobby') {
             Copy-Item -Force $own.lobby (Join-Path $pluginDir 'NetworkLobby.jar')
             Write-Ok 'NetworkLobby.jar'
+        }
+        if ($name -eq 'survival') {
+            Copy-Item -Force $own.survival (Join-Path $pluginDir 'NetworkSurvival.jar')
+            Write-Ok 'NetworkSurvival.jar'
+            # EssentialsX: casas por rango, dinero, kits, español. Se actualiza (con copia de seguridad) si no es la versión actual.
+            foreach ($f in 'config.yml', 'kits.yml') {
+                Update-Template (Join-Path $Templates "survival\essentials\$f") (Join-Path $pluginDir "Essentials\$f") 'mcn-template-version: 1'
+            }
+            # GriefPrevention reescribe su config al arrancar: si no existe, se crea con lo nuestro y él completa el resto;
+            # si existe, solo se cambian estos valores.
+            $gp = Join-Path $pluginDir 'GriefPreventionData\config.yml'
+            if (-not (Test-Path $gp)) {
+                Copy-Template (Join-Path $Templates 'survival\griefprevention.yml') $gp
+            } else {
+                $null = Set-YamlLeaf $gp 'InitialBlocks' '250'
+                # Esta clave vive como "Claim Blocks Accrued Per Hour:" con "Default:" debajo.
+                $gpText = [IO.File]::ReadAllText($gp)
+                $gpNew = [regex]::Replace($gpText, '(?m)(^\s*Claim Blocks Accrued Per Hour:\s*\r?\n\s*Default:[ \t]*)\d+', '${1}150')
+                if ($gpNew -ne $gpText) { [IO.File]::WriteAllText($gp, $gpNew, (New-Object Text.UTF8Encoding($false))) }
+                Write-Ok 'GriefPrevention: bloques de terreno ajustados'
+            }
         }
     }
 

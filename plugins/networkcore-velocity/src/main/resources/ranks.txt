@@ -82,7 +82,7 @@ lpv track staff append admin
 lpv track staff append owner
 
 # ---------- DEFAULT ----------
-lpv group default permission set essentials.spawn true server=survival
+lpv group default permission set networksurvival.spawn true server=survival
 lpv group default permission set essentials.home true server=survival
 lpv group default permission set essentials.sethome true server=survival
 lpv group default permission set essentials.delhome true server=survival
@@ -202,6 +202,7 @@ lpv group admin permission set essentials.broadcast true server=survival
 lpv group admin permission set essentials.setwarp true server=survival
 lpv group admin permission set essentials.delwarp true server=survival
 lpv group admin permission set essentials.setspawn true server=survival
+lpv group admin permission set networksurvival.admin true server=survival
 lpv group admin permission set griefprevention.ignoreclaims true server=survival
 lpv group admin permission set griefprevention.adminclaims true server=survival
 lpv group admin permission set griefprevention.deleteclaims true server=survival

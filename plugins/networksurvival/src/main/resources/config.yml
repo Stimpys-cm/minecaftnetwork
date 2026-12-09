@@ -1,0 +1,41 @@
+# NetworkSurvival: configuración del Survival de Botánica Network.
+# Los cambios se aplican con /networksurvival reload (o reiniciando el servidor).
+
+spawn:
+  # Mundo y posición del spawn. /setspawn los cambia sin tocar este archivo.
+  # Si world está vacío se usa el spawn del mundo principal.
+  world: ""
+  x: 0.5
+  y: 0
+  z: 0.5
+  yaw: 0
+  pitch: 0
+  # Segundos quieto antes de ir al spawn con /spawn (0 = al instante). Moverse lo cancela.
+  delay-seconds: 3
+  # Al morir sin cama ni ancla de reaparición, reaparecer en el spawn.
+  respawn-at-spawn: true
+
+first-join:
+  # Kit de EssentialsX que recibe un jugador nuevo (vacío = ninguno). Se define en plugins/Essentials/kits.yml.
+  kit: inicial
+  # Anunciar a todo el Survival cuando entra alguien por primera vez.
+  announce: true
+
+world-border:
+  # Borde del mundo principal en bloques desde el centro (radio). 0 = no tocar el borde.
+  # El Nether usa un octavo de este radio. El End no se toca.
+  radius: 10000
+  center-x: 0
+  center-z: 0
+
+messages:
+  prefix: "<dark_gray>[<color:#4A8B5C>❀</color> <color:#7EB8D4>Survival</color>]</dark_gray> "
+  welcome-first: "<gray>¡Bienvenido al Survival, <green><player></green>! Usa <yellow>/kit inicial</yellow> si perdiste tus cosas, <yellow>/sethome</yellow> para guardar tu casa y una <gold>pala de oro</gold> para proteger tu terreno."
+  announce-first: "<gray><green><player></green> entró al Survival por primera vez. ¡Denle la bienvenida!"
+  welcome-back: "<gray>¡Hola de nuevo, <green><player></green>!"
+  spawn-wait: "<gray>Yendo al spawn en <yellow><seconds></yellow> s. No te muevas."
+  spawn-cancelled: "<red>Te moviste: se canceló el viaje al spawn."
+  spawn-done: "<green>Estás en el spawn."
+  spawn-set: "<green>Spawn del Survival fijado aquí."
+  only-players: "<red>Solo un jugador puede usar este comando."
+  reloaded: "<green>Configuración recargada."

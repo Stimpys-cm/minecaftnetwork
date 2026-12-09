@@ -1,3 +1,3 @@
 rootProject.name = "minecaft-network-plugins"
 
-include("networkcore-velocity", "networkcore-paper", "networklobby")
+include("networkcore-velocity", "networkcore-paper", "networklobby", "networksurvival")

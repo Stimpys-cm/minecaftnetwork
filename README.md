@@ -204,6 +204,24 @@ Placeholders nuevos para TAB: `%lobby_boxes%`, `%lobby_missions%`, `%lobby_achie
 El top y el cartero vienen colocados junto al spawn de tu lobby guardado; muévelos con esos comandos si quieres.
 Configuración: `runtime/lobby/plugins/NetworkLobby/config.yml`.
 
+## Survival (NetworkSurvival + EssentialsX + GriefPrevention)
+
+Etapa 1 (la base). Lo configura `setup.bat`: copia `templates/survival/essentials/` (config y kits, con copia de
+seguridad si ya había uno) y ajusta GriefPrevention.
+
+| Qué | Cómo |
+|---|---|
+| Spawn | `/spawn` (3 s quieto). El staff lo fija con `/setspawn`. Al morir sin cama se vuelve al spawn. |
+| Jugadores nuevos | Aparecen en el spawn, reciben el kit `inicial` y un mensaje de bienvenida. |
+| Casas | `/sethome`, `/home`, `/delhome`. Default 2, VIP 3, MVP 5, MVP+ 8. |
+| Teletransporte | `/tpa`, `/tpaccept`, `/tpdeny` (3 s quieto, 5 s entre usos). |
+| Dinero | Empiezas con $500. `/bal`, `/pay`, `/baltop`. Sin deudas. |
+| Kits | `/kit inicial` (una vez al día) y uno por rango: `vip`, `mvp`, `mvpplus`, `youtuber`. |
+| Terrenos | Pala de oro (viene en el kit). 250 bloques al empezar y 150 más por hora jugada. |
+| Mundo | Borde de 10.000 bloques desde el centro (Nether: un octavo). Se cambia en `plugins/NetworkSurvival/config.yml`. |
+
+Siguientes etapas: menú principal (Java y Bedrock), tienda del servidor, scoreboard propio y subastas.
+
 ## Chat
 
 Formato: `[OWNER] Moises » mensaje`, con prefijo y color tomados de LuckPerms. Al pasar el mouse por el nombre
