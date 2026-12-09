@@ -93,7 +93,8 @@ class World:
             raw = p.encode("utf-8")
             header += struct.pack(">H", len(raw)) + raw
         js = json.dumps(self.markers).encode("utf-8")
-        with gzip.open(path, "wb", compresslevel=9) as f:
+        # mtime=0: el mismo mapa da siempre el mismo archivo (la CI compara el guardado con el generado)
+        with open(path, "wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", compresslevel=9, mtime=0) as f:
             f.write(header)
             f.write(bytes(out))
             f.write(struct.pack(">i", len(js)))
