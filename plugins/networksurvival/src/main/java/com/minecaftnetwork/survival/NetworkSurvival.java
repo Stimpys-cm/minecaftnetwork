@@ -1,5 +1,6 @@
 package com.minecaftnetwork.survival;
 
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -25,8 +26,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Survival de Botánica Network, etapa 1: spawn propio (/spawn, /setspawn), bienvenida y kit de inicio
- * para jugadores nuevos, reaparición en el spawn y borde del mundo.
+ * Survival de Botánica Network: pueblo inicial (spawn construido y protegido, ver Village y VillageGuard),
+ * /spawn y /setspawn, bienvenida y kit de inicio para jugadores nuevos, reaparición en el spawn y borde del mundo.
  * Lo demás (casas, /tpa, dinero, kits, protecciones) lo hacen EssentialsX y GriefPrevention.
  */
 public final class NetworkSurvival extends JavaPlugin implements Listener {
@@ -35,12 +36,56 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     /** Viajes a /spawn esperando el retraso: jugador → tarea. */
     private final Map<UUID, BukkitTask> pending = new HashMap<>();
+    private Village village;
+    private Village.Placed placed;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         getServer().getPluginManager().registerEvents(this, this);
+        getServer().getPluginManager().registerEvents(new VillageGuard(this), this);
+        village = new Village(this);
+        loadPlaced();
         applyWorldBorder();
+        // Primera vez: construir el pueblo inicial en cuanto el servidor termine de arrancar.
+        if (placed == null && getConfig().getBoolean("village.auto-build", true)) {
+            Bukkit.getScheduler().runTaskLater(this, () -> village.build(Bukkit.getWorlds().getFirst(),
+                    Bukkit.getConsoleSender(), () -> { }), 40L);
+        }
+    }
+
+    // ------------------------------------------------------------------ Pueblo inicial
+
+    Village.Placed placedVillage() {
+        return placed;
+    }
+
+    private void loadPlaced() {
+        FileConfiguration c = getConfig();
+        if (!c.getBoolean("village.built", false)) {
+            placed = null;
+            return;
+        }
+        placed = new Village.Placed(c.getString("village.world", "world"), c.getInt("village.center-x"),
+                c.getInt("village.center-z"), c.getInt("village.ground"), c.getInt("village.radius", 50),
+                Village.parseFarm(c.getIntegerList("village.farm")));
+    }
+
+    /** Lo llama Village al terminar: guarda la zona protegida y mueve el spawn a la plaza. */
+    void villageBuilt(Village.Placed p, Location spawn) {
+        FileConfiguration c = getConfig();
+        c.set("village.built", true);
+        c.set("village.world", p.world());
+        c.set("village.ground", p.ground());
+        c.set("village.radius", p.radius());
+        c.set("village.farm", p.farm() == null ? null : java.util.Arrays.stream(p.farm()).boxed().toList());
+        placed = p;
+        setSpawn(spawn);   // también guarda el config
+        for (Player pl : Bukkit.getOnlinePlayers()) {
+            if (pl.getWorld().getName().equals(p.world())) {
+                pl.teleportAsync(spawn);
+            }
+        }
     }
 
     @Override
@@ -63,7 +108,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                 (float) c.getDouble("spawn.yaw"), (float) c.getDouble("spawn.pitch"));
     }
 
-    private void setSpawn(Location l) {
+    void setSpawn(Location l) {
         FileConfiguration c = getConfig();
         c.set("spawn.world", l.getWorld().getName());
         c.set("spawn.x", round(l.getX()));
@@ -141,6 +186,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent e) {
         Player p = e.getPlayer();
+        if (village.isBuilding()) {
+            send(p, "village-building-join");
+        }
         if (p.hasPlayedBefore()) {
             send(p, "welcome-back", "player", p.getName());
             return;
@@ -219,10 +267,26 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             case "networksurvival" -> {
                 if (args.length == 1 && args[0].equalsIgnoreCase("reload")) {
                     reloadConfig();
+                    loadPlaced();
                     applyWorldBorder();
                     send(sender, "reloaded");
+                } else if (args.length >= 1 && args[0].equalsIgnoreCase("pueblo")) {
+                    // Reconstruir pisa todo lo que haya en el pueblo: pide confirmación.
+                    if (args.length == 2 && args[1].equalsIgnoreCase("confirmar")) {
+                        if (placed != null) {
+                            World w = Bukkit.getWorld(placed.world());
+                            if (w != null) {
+                                village.removeHolograms(w, placed);
+                            }
+                        }
+                        World target = placed != null && Bukkit.getWorld(placed.world()) != null
+                                ? Bukkit.getWorld(placed.world()) : Bukkit.getWorlds().getFirst();
+                        village.build(target, sender, () -> { });
+                    } else {
+                        send(sender, "village-confirm");
+                    }
                 } else {
-                    sender.sendMessage(MM.deserialize("<gray>Uso: <yellow>/networksurvival reload"));
+                    sender.sendMessage(MM.deserialize("<gray>Uso: <yellow>/networksurvival reload</yellow> o <yellow>/networksurvival pueblo"));
                 }
             }
             default -> {
@@ -234,7 +298,12 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     // ------------------------------------------------------------------ Mensajes
 
-    private void send(CommandSender to, String key, String... pairs) {
+    /** Mensaje sin prefijo (barra de acción). */
+    Component text(String key) {
+        return MM.deserialize(getConfig().getString("messages." + key, ""));
+    }
+
+    void send(CommandSender to, String key, String... pairs) {
         String text = getConfig().getString("messages." + key, "");
         if (text.isEmpty()) {
             return;

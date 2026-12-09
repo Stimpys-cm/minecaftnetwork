@@ -220,7 +220,22 @@ seguridad si ya había uno) y ajusta GriefPrevention.
 | Terrenos | Pala de oro (viene en el kit). 250 bloques al empezar y 150 más por hora jugada. |
 | Mundo | Borde de 10.000 bloques desde el centro (Nether: un octavo). Se cambia en `plugins/NetworkSurvival/config.yml`. |
 
-Siguientes etapas: menú principal (Java y Bedrock), tienda del servidor, scoreboard propio y subastas.
+### Pueblo inicial (spawn)
+
+La primera vez que arranca el Survival, NetworkSurvival construye el **Pueblo Botánica** en el centro del mundo
+(tarda unos segundos y avisa en la consola). Se adapta a la altura del terreno y suaviza los bordes hacia la naturaleza.
+
+- Plaza con fuente y árbol de azalea en flor: ahí aparecen los jugadores (mirando a la fuente).
+- **Ayuntamiento** (reglas), **Biblioteca** (mesa de encantamientos con estanterías), **Herrería** (yunques,
+  mesa de herrería, afiladora, cortapiedras), **Mercado** (puestos; la tienda llega en la etapa 2), casas y pozo.
+- **Granja comunal** de trigo, zanahorias y papas: lo maduro se cosecha y se replanta solo.
+- Cuatro caminos con arcos de salida (norte, sur, este, oeste) y un seto alrededor. Carteles flotantes con ayuda.
+- **Zona segura**: no se puede construir ni romper, no hay PvP, no aparecen monstruos, las explosiones y el fuego no
+  lo dañan y no se abren contenedores. El staff con `networksurvival.build` (admin) sí puede construir.
+- Reconstruir: `/networksurvival pueblo confirmar` (pisa todo lo que haya dentro).
+- El diseño se genera con `python tools/survivalgen/gen.py` y se revisa con `python tools/survivalgen/render.py`.
+
+Siguientes etapas: menú principal (Java y Bedrock), tienda del servidor en el Mercado, scoreboard propio y subastas.
 
 ## Chat
 

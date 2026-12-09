@@ -1,0 +1,422 @@
+"""
+Pueblo inicial del Survival de Botánica Network (spawn).
+
+Plaza con fuente en el centro, cuatro caminos hacia la naturaleza con arcos de salida, Ayuntamiento, Biblioteca
+(encantamientos), Herrería, Mercado, casas, pozo y granja comunal, todo rodeado por un seto.
+Se reutilizan las piezas del generador del lobby (casas, árboles, caminos, faroles).
+
+El mapa se genera con el suelo en y=64. NetworkSurvival lo coloca a la altura del terreno real del mundo
+y suaviza un anillo alrededor (los bloques structure_void del anillo significan "no tocar").
+
+python tools/survivalgen/gen.py   -> plugins/networksurvival/src/main/resources/map/village.mcnmap
+"""
+import math
+import os
+import random
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "lobbygen"))
+import gen as lg  # noqa: E402  (piezas del lobby: casas, árboles, caminos, faroles)
+from world import World, texture, hash3, noise2  # noqa: E402
+
+G = 64            # suelo nominal; se pisa en y=65
+R_IN = 50         # radio del pueblo (lo que pega el mapa)
+R_OUT = 64        # radio exterior: el anillo R_IN..R_OUT lo suaviza el plugin contra el terreno real
+DEPTH = 14        # bloques de suelo bajo la plaza que trae el mapa
+SEED = 11
+
+W = World(ox=-R_OUT, oy=G - DEPTH, oz=-R_OUT, sx=2 * R_OUT + 1, sy=DEPTH + 46, sz=2 * R_OUT + 1)
+rnd = random.Random(SEED)
+# Las funciones del lobby usan sus variables globales: se apuntan a este mundo.
+lg.W, lg.G, lg.rnd = W, G, rnd
+
+FACE, OPP, LEFT, st, slab, L = lg.FACE, lg.OPP, lg.LEFT, lg.st, lg.slab, lg.L
+GRASS_TOP = lg.GRASS_TOP
+DIRT = ["dirt", "dirt", "coarse_dirt", "dirt", "rooted_dirt"]
+STONE = ["stone", "stone", "andesite", "stone", "tuff", "diorite", "stone", "granite"]
+PLAZA = ["polished_andesite", "stone_bricks", "polished_andesite", "andesite", "stone_bricks", "mossy_stone_bricks"]
+KEEP = "structure_void"
+
+HOLOS = []        # carteles flotantes: (x, y, z, [líneas MiniMessage])
+BUILDINGS = []    # huellas (x1, z1, x2, z2) para no poner árboles encima
+
+
+def holo(x, y, z, *lines):
+    HOLOS.append({"pos": [x + 0.5, y, z + 0.5], "lines": list(lines)})
+
+
+# ================================================================== suelo
+
+def ground():
+    keep = W.pid(KEEP)
+    for x in range(-R_OUT, R_OUT + 1):
+        for z in range(-R_OUT, R_OUT + 1):
+            d = math.hypot(x, z)
+            if d > R_IN:
+                # anillo y esquinas: no tocar (el plugin suaviza el anillo)
+                W.grid[:, z - W.oz, x - W.ox] = keep
+                continue
+            W.column(x, z, G - DEPTH, G - 4, "stone")
+            for y in range(G - DEPTH, G - 4):
+                if hash3(x, y, z, 3) < 0.25:
+                    W.set(x, y, z, texture(x, y, z, STONE, 3, 4))
+            W.column(x, z, G - 3, G - 1, "dirt")
+            W.set(x, G, z, texture(x, 0, z, GRASS_TOP, 4, 5))
+
+
+def plaza():
+    for x in range(-13, 14):
+        for z in range(-13, 14):
+            d = math.hypot(x, z)
+            if d > 12.6:
+                continue
+            ring = int(d)
+            if d > 11.6:
+                b = "stone_brick_slab[type=top]" if False else "polished_andesite"
+                b = texture(x, 0, z, ["stone_bricks", "mossy_stone_bricks", "cracked_stone_bricks"], 1.5, 6)
+            elif ring % 4 == 3:
+                b = "smooth_stone"
+            else:
+                b = texture(x, 0, z, PLAZA, 1.6, 7)
+            W.set(x, G, z, b)
+    # rosa de los vientos de piedra en el suelo, hacia cada camino
+    for k in range(1, 12):
+        for (dx, dz) in FACE.values():
+            if k > 4:
+                W.set(dx * k, G, dz * k, "chiseled_stone_bricks" if k % 3 == 0 else "smooth_stone")
+    fountain()
+    # bancos mirando a la fuente
+    for k in range(8):
+        a = math.radians(22.5 + k * 45)
+        bx, bz = round(9.5 * math.cos(a)), round(9.5 * math.sin(a))
+        f = ("east" if bx > 0 else "west") if abs(bx) > abs(bz) else ("south" if bz > 0 else "north")
+        W.set(bx, G + 1, bz, st("spruce", f))
+        lx, lz = FACE[LEFT[f]]
+        W.set(bx + lx, G + 1, bz + lz, f"spruce_trapdoor[facing={LEFT[f]},half=bottom,open=true]")
+        W.set(bx - lx, G + 1, bz - lz, f"spruce_trapdoor[facing={OPP[LEFT[f]]},half=bottom,open=true]")
+    # faroles en las diagonales y macizos de flores
+    for k in range(4):
+        a = math.radians(45 + k * 90)
+        lg.lamp_post(round(12 * math.cos(a)), round(12 * math.sin(a)))
+        fx, fz = round(15.5 * math.cos(a)), round(15.5 * math.sin(a))
+        for dx in range(-2, 3):
+            for dz in range(-2, 3):
+                if abs(dx) + abs(dz) <= 3:
+                    W.set(fx + dx, G, fz + dz, "moss_block")
+                    W.set(fx + dx, G + 1, fz + dz, lg.pick([("pink_tulip", 1), ("allium", 1), ("cornflower", 1),
+                                                           ("oxeye_daisy", 1), ("azure_bluet", 1),
+                                                           ("wildflowers[flower_amount=4,facing=north]", 2)]))
+        W.set(fx, G + 1, fz, "flowering_azalea")
+
+
+def fountain():
+    """Fuente de piedra con un árbol de azalea en flor en el centro (el símbolo de Botánica)."""
+    for x in range(-5, 6):
+        for z in range(-5, 6):
+            d = math.hypot(x, z)
+            if d <= 4.6:
+                if d > 3.7:
+                    W.set(x, G, z, "stone_bricks")
+                    W.set(x, G + 1, z, "stone_brick_wall" if False else texture(x, 1, z, ["stone_bricks", "mossy_stone_bricks"], 1.2, 8))
+                    W.set(x, G + 2, z, "stone_brick_slab[type=bottom]")
+                else:
+                    W.set(x, G - 1, z, "stone_bricks")
+                    W.set(x, G, z, "water")
+                    W.set(x, G + 1, z, "water")
+    # isla central con el árbol
+    for x in range(-1, 2):
+        for z in range(-1, 2):
+            W.set(x, G, z, "mossy_stone_bricks")
+            W.set(x, G + 1, z, "moss_block")
+    for (x, z) in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
+        W.set(x, G + 2, z, "moss_carpet")
+    for y in range(G + 2, G + 8):
+        W.set(0, y, 0, "cherry_log[axis=y]" if False else "oak_log[axis=y]")
+    seed = 4242
+    lg.blob(0.5, G + 9, 0.5, 4.2, 2.8, 4.2, [L("flowering_azalea"), L("azalea"), L("flowering_azalea"), L("oak")], seed)
+    lg.log_line(0, G + 6, 0, 2, G + 8, 1, "oak_log")
+    lg.log_line(0, G + 6, 0, -2, G + 8, -1, "oak_log")
+    for (x, z) in ((3, 0), (-3, 0), (0, 3), (0, -3)):
+        W.set(x, G + 3, z, "air")
+    # luces bajo el agua
+    for (x, z) in ((2, 2), (-2, 2), (2, -2), (-2, -2)):
+        W.set(x, G - 1, z, "sea_lantern")
+    holo(0, G + 13.5, 0, "<color:#4A8B5C><bold>❀ Pueblo Botánica ❀</bold></color>", "<gray>Survival de Botánica Network")
+
+
+# ================================================================== caminos, seto y salidas
+
+def roads():
+    for (dx, dz) in FACE.values():
+        lg.path([(dx * 12, dz * 12), (dx * (R_IN - 1), dz * (R_IN - 1))], 2.4, None, lanterns=True)
+
+
+def hedge():
+    for x in range(-R_IN, R_IN + 1):
+        for z in range(-R_IN, R_IN + 1):
+            d = math.hypot(x, z)
+            if not (45.5 <= d <= 47.2):
+                continue
+            if abs(x) <= 4 or abs(z) <= 4:
+                continue
+            W.set(x, G, z, "grass_block")
+            for y in (G + 1, G + 2):
+                W.set(x, y, z, texture(x, y, z, [L("oak"), L("azalea"), L("oak"), L("flowering_azalea")], 2, 9))
+    for (dx, dz) in FACE.values():
+        gate(dx * 46, dz * 46, dx, dz)
+
+
+def gate(cx, cz, dx, dz):
+    """Arco de salida: dos pilares de piedra, viga de madera, faroles y un cartel flotante."""
+    px, pz = (abs(dz), abs(dx))   # dirección a lo largo del arco
+    for s in (-4, 4):
+        x, z = cx + px * s, cz + pz * s
+        for y in range(G + 1, G + 6):
+            W.set(x, y, z, texture(x, y, z, ["stone_bricks", "mossy_stone_bricks", "cracked_stone_bricks"], 1.3, 10))
+        W.set(x, G + 6, z, "stone_brick_slab[type=bottom]")
+    axis = "x" if px else "z"
+    for s in range(-4, 5):
+        x, z = cx + px * s, cz + pz * s
+        W.set(x, G + 5, z, f"stripped_dark_oak_log[axis={axis}]")
+        if abs(s) == 2:
+            W.set(x, G + 4, z, "lantern[hanging=true]")
+    side = {(0, -1): "norte", (0, 1): "sur", (1, 0): "este", (-1, 0): "oeste"}[(dx, dz)]
+    holo(cx, G + 7.2, cz, f"<color:#7EB8D4>Salida {side}</color>", "<gray>A la naturaleza")
+
+
+# ================================================================== edificios
+
+def box(cx, cz, facing, w, d, floors=2):
+    along_front = facing in ("north", "south")
+    hw, hd = (w // 2, d // 2) if along_front else (d // 2, w // 2)
+    return cx - hw, cz - hd, cx + hw, cz + hd
+
+
+def building(cx, cz, facing, w, d, roof, floors=2):
+    x1, z1, x2, z2 = box(cx, cz, facing, w, d)
+    BUILDINGS.append((x1 - 3, z1 - 3, x2 + 3, z2 + 3))
+    peak = lg.house(cx, cz, facing, w, d, floors, roof)
+    # la casa del lobby trae un barril de adorno: en el pueblo no hay cofres que saquear
+    W.set(x1 + 1, G + 2, z1 + 1, "air")
+    return x1, z1, x2, z2, peak
+
+
+def front_of(x1, z1, x2, z2, facing, out=3):
+    cx, cz = (x1 + x2) // 2, (z1 + z2) // 2
+    if facing == "north":
+        return cx, z1 - out
+    if facing == "south":
+        return cx, z2 + out
+    if facing == "east":
+        return x2 + out, cz
+    return x1 - out, cz
+
+
+def town_hall():
+    f = "east"
+    x1, z1, x2, z2, peak = building(-15, -28, f, 13, 9, ("deepslate_tile", "dark_oak", "deepslate_tile"))
+    y = G + 2
+    # mostrador, atril con el libro de reglas, bandera
+    for z in range(z1 + 3, z2 - 2):
+        W.set(x1 + 3, y, z, "spruce_planks" if z != (z1 + z2) // 2 else "lectern[facing=east,has_book=false]")
+    W.set(x1 + 1, y, z2 - 1, "green_banner[rotation=4]")
+    W.set(x2 - 1, y, z1 + 1, "potted_flowering_azalea_bush")
+    W.set(x2 - 1, y, z2 - 1, "potted_flowering_azalea_bush")
+    hx, hz = front_of(x1, z1, x2, z2, f, 2)
+    holo(hx, G + 4.6, hz, "<gold><bold>Ayuntamiento</bold></gold>", "<gray>Reglas: <yellow>/rules</yellow>",
+         "<gray>Ayuda: <yellow>/help</yellow>")
+
+
+def library():
+    f = "west"
+    x1, z1, x2, z2, peak = building(15, -28, f, 13, 9, ("dark_oak", "spruce", "dark_oak"))
+    y = G + 2
+    cx, cz = (x1 + x2) // 2, (z1 + z2) // 2
+    # estanterías alrededor de la mesa de encantamientos (15 para el nivel máximo)
+    W.set(cx, y, cz, "enchanting_table")
+    for x in range(cx - 2, cx + 3):
+        for z in range(cz - 2, cz + 3):
+            if max(abs(x - cx), abs(z - cz)) == 2 and not (x == cx - 2 and z == cz) and not (x == cx and z in (cz - 2, cz + 2)):
+                W.set(x, y, z, "bookshelf")
+                W.set(x, y + 1, z, "bookshelf" if (x + z) % 2 == 0 else "chiseled_bookshelf[facing=north]" if False else "bookshelf")
+    W.set(x2 - 1, y, z1 + 1, "lectern[facing=west,has_book=false]")
+    W.set(x2 - 1, y, z2 - 1, "cartography_table")
+    hx, hz = front_of(x1, z1, x2, z2, f, 2)
+    holo(hx, G + 4.6, hz, "<light_purple><bold>Biblioteca</bold></light_purple>", "<gray>Mesa de encantamientos gratis")
+
+
+def smithy():
+    f = "south"
+    x1, z1, x2, z2, peak = building(28, -15, f, 11, 7, ("spruce", "dark_oak", "spruce"), floors=1)
+    y = G + 2
+    W.set(x1 + 1, y, z1 + 1, "blast_furnace[facing=south]")
+    W.set(x1 + 2, y, z1 + 1, "smithing_table")
+    W.set(x2 - 2, y, z1 + 1, "anvil[facing=east]")
+    W.set(x2 - 1, y, z1 + 1, "grindstone[face=floor,facing=north]")
+    W.set(x2 - 1, y, z2 - 1, "stonecutter[facing=north]")
+    W.set(x1 + 1, y, z2 - 1, "crafting_table")
+    # patio con yunque y caldero
+    W.set(x2 + 2, G + 1, z2 + 1, "anvil[facing=north]")
+    W.set(x2 + 2, G + 1, z2 - 1, "water_cauldron[level=3]")
+    hx, hz = front_of(x1, z1, x2, z2, f, 2)
+    holo(hx, G + 4.6, hz, "<gray><bold>Herrería</bold>", "<gray>Yunques y mesas de herrería gratis")
+
+
+def market():
+    for (cx, cloth) in ((19, "yellow"), (26, "light_blue"), (33, "lime")):
+        lg.stall(cx, 7, "north", cloth)
+        BUILDINGS.append((cx - 3, 6, cx + 3, 11))
+    # cambia los barriles de los puestos por toneles decorativos que no se abren
+    for x in range(16, 37):
+        for z in range(6, 11):
+            if W.get(x, G + 1, z).startswith("minecraft:barrel"):
+                W.set(x, G + 1, z, "hay_block[axis=y]")
+    holo(26, G + 6.2, 7, "<green><bold>Mercado</bold></green>", "<gray>La tienda del servidor llega pronto")
+
+
+def homes():
+    building(-28, -15, "south", 9, 7, ("dark_oak", "spruce", "dark_oak"))
+    building(-28, 15, "north", 11, 7, ("spruce", "dark_oak", "spruce"))
+    building(15, 28, "west", 9, 7, ("deepslate_tile", "dark_oak", "dark_oak"))
+    building(28, 24, "north", 9, 7, ("dark_oak", "deepslate_tile", "dark_oak"), floors=1)
+
+
+def well(cx, cz):
+    for x in range(cx - 1, cx + 2):
+        for z in range(cz - 1, cz + 2):
+            for y in range(G + 1, G + 6):
+                W.set(x, y, z, "air")
+            if (x, z) == (cx, cz):
+                for y in range(G - 6, G + 1):
+                    W.set(x, y, z, "water")
+            else:
+                W.set(x, G, z, "cobblestone")
+                W.set(x, G + 1, z, "cobblestone_wall[up=true]" if (x != cx and z != cz) else "mossy_cobblestone")
+    for (x, z) in ((cx - 1, cz - 1), (cx + 1, cz - 1), (cx - 1, cz + 1), (cx + 1, cz + 1)):
+        W.set(x, G + 2, z, "spruce_fence")
+        W.set(x, G + 3, z, "spruce_fence")
+    for x in range(cx - 1, cx + 2):
+        for z in range(cz - 1, cz + 2):
+            W.set(x, G + 4, z, "spruce_slab[type=bottom]")
+    W.set(cx, G + 3, cz, "lantern[hanging=true]")
+    BUILDINGS.append((cx - 2, cz - 2, cx + 2, cz + 2))
+
+
+FARM = (-24, 17, -9, 36)    # x1, z1, x2, z2 (interior de cultivo)
+
+
+def farm():
+    x1, z1, x2, z2 = FARM
+    for x in range(x1 - 1, x2 + 2):
+        for z in range(z1 - 1, z2 + 2):
+            for y in range(G + 1, G + 6):
+                W.set(x, y, z, "air")
+            edge = x in (x1 - 1, x2 + 1) or z in (z1 - 1, z2 + 1)
+            if edge:
+                W.set(x, G, z, "grass_block")
+                W.set(x, G + 1, z, "oak_fence")
+            elif (x - x1) % 5 == 2:
+                W.set(x, G, z, "water")
+                W.set(x, G - 1, z, "dirt")
+            else:
+                W.set(x, G, z, "farmland[moisture=7]")
+                crop = "carrots[age=7]" if z > z2 - 4 else "potatoes[age=7]" if z < z1 + 3 else "wheat[age=7]"
+                W.set(x, G + 1, z, crop)
+    # puerta hacia el camino sur y otra hacia la plaza
+    W.set(x2 + 1, G + 1, z1 + 4, "oak_fence_gate[facing=east,open=false]")
+    W.set((x1 + x2) // 2, G + 1, z1 - 1, "oak_fence_gate[facing=north,open=false]")
+    # espantapájaros y compostador
+    sx, sz = x1 - 3, (z1 + z2) // 2
+    W.set(sx, G + 1, sz, "spruce_fence")
+    W.set(sx, G + 2, sz, "hay_block[axis=y]")
+    W.set(sx, G + 3, sz, "carved_pumpkin[facing=east]")
+    W.set(sx, G + 2, sz - 1, "spruce_fence[south=true]")
+    W.set(sx, G + 2, sz + 1, "spruce_fence[north=true]")
+    W.set(x2 + 2, G + 1, z2, "composter[level=0]")
+    BUILDINGS.append((x1 - 4, z1 - 2, x2 + 3, z2 + 2))
+    holo(x2 + 3, G + 3.2, z1 + 4, "<yellow><bold>Granja comunal</bold></yellow>",
+         "<gray>Cosecha lo que esté maduro:", "<gray>se vuelve a plantar solo")
+
+
+# ================================================================== naturaleza
+
+def free(x, z, m=3):
+    if math.hypot(x, z) < 22 or math.hypot(x, z) > 43:
+        return False
+    if abs(x) <= 5 + m or abs(z) <= 5 + m:
+        return False
+    return not any(x1 - m <= x <= x2 + m and z1 - m <= z <= z2 + m for (x1, z1, x2, z2) in BUILDINGS)
+
+
+def trees():
+    placed = []
+    tries = 0
+    while len(placed) < 22 and tries < 4000:
+        tries += 1
+        a = rnd.uniform(0, math.tau)
+        d = rnd.uniform(22, 43)
+        x, z = round(d * math.cos(a)), round(d * math.sin(a))
+        if not free(x, z, 4) or any(abs(x - tx) + abs(z - tz) < 9 for (tx, tz) in placed):
+            continue
+        if not W.get(x, G, z).endswith(("grass_block", "moss_block")):
+            continue
+        placed.append((x, z))
+        r = rnd.random()
+        if r < 0.5:
+            lg.apple_tree(x, G + 1, z, rnd.uniform(0.85, 1.1))
+        elif r < 0.75:
+            lg.oak(x, G + 1, z, rnd.uniform(0.9, 1.2))
+        else:
+            lg.birch(x, G + 1, z)
+    for _ in range(220):
+        x, z = rnd.randint(-R_IN, R_IN), rnd.randint(-R_IN, R_IN)
+        if math.hypot(x, z) > 45 or not free(x, z, 1):
+            continue
+        if W.get(x, G, z).endswith("grass_block") and W.is_air(x, G + 1, z):
+            W.set(x, G + 1, z, lg.pick([("short_grass", 6), ("fern", 1), ("dandelion", 1), ("poppy", 1),
+                                         ("bush", 1), ("wildflowers[flower_amount=3,facing=east]", 1)]))
+
+
+def spawn_board():
+    """Cartel flotante de bienvenida delante del punto de aparición."""
+    holo(0, G + 3.6, 13, "<white><bold>¡Bienvenido!</bold></white>",
+         "<gray>Guarda tu casa con <yellow>/sethome</yellow>, vuelve con <yellow>/home</yellow>",
+         "<gray>Protege tu terreno con una <gold>pala de oro</gold>",
+         "<gray>Visita a un amigo con <yellow>/tpa nombre</yellow>",
+         "<gray>Sal por cualquier camino para explorar")
+
+
+def main():
+    ground()
+    plaza()
+    roads()
+    town_hall()
+    library()
+    smithy()
+    market()
+    homes()
+    well(9, 18)
+    farm()
+    hedge()
+    trees()
+    spawn_board()
+    W.markers = {
+        "ground": G,
+        "radius": R_IN,
+        "blend": R_OUT,
+        # mirando al norte, hacia la fuente
+        "spawn": [0.5, G + 1, 10.5, 180, 0],
+        "farm": list(FARM),
+        "holograms": HOLOS,
+    }
+    out = os.path.join(HERE, "..", "..", "plugins", "networksurvival", "src", "main", "resources", "map")
+    os.makedirs(out, exist_ok=True)
+    p = os.path.join(out, "village.mcnmap")
+    W.export(p)
+    print("bloques:", W.count(), "paleta:", len(W.palette), "archivo:", os.path.getsize(p), "bytes")
+    return W
+
+
+if __name__ == "__main__":
+    main()

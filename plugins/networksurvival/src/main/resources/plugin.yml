@@ -2,7 +2,7 @@ name: NetworkSurvival
 version: '${version}'
 main: com.minecaftnetwork.survival.NetworkSurvival
 api-version: '1.21'
-description: Survival de Botánica Network (spawn, bienvenida, kit de inicio y borde del mundo)
+description: Survival de Botánica Network (pueblo inicial protegido, spawn, bienvenida, kit de inicio y borde del mundo)
 authors: [Botánica Network]
 softdepend: [Essentials]
 commands:
@@ -14,11 +14,16 @@ commands:
     description: Fija el spawn del Survival donde estás parado
     permission: networksurvival.admin
   networksurvival:
-    description: Administración del Survival (/networksurvival reload)
+    description: Administración del Survival (/networksurvival reload | pueblo)
     aliases: [ns]
     permission: networksurvival.admin
 permissions:
   networksurvival.spawn:
     default: true
   networksurvival.admin:
+    default: op
+    children:
+      networksurvival.build: true
+  networksurvival.build:
+    description: Construir y romper dentro del pueblo inicial
     default: op

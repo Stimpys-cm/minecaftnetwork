@@ -15,6 +15,17 @@ spawn:
   # Al morir sin cama ni ancla de reaparición, reaparecer en el spawn.
   respawn-at-spawn: true
 
+village:
+  # Construir el pueblo inicial (plaza, fuente, Ayuntamiento, Biblioteca, Herrería, Mercado, granja comunal)
+  # la primera vez que arranca el servidor. Se ajusta a la altura del terreno del mundo.
+  # Para reconstruirlo: /networksurvival pueblo confirmar (pisa todo lo que haya en el pueblo).
+  auto-build: true
+  # Centro del pueblo (el spawn queda en la plaza).
+  center-x: 0
+  center-z: 0
+  # Lo siguiente lo escribe el plugin al terminar de construir. built: false = volver a construir al arrancar.
+  built: false
+
 first-join:
   # Kit de EssentialsX que recibe un jugador nuevo (vacío = ninguno). Se define en plugins/Essentials/kits.yml.
   kit: inicial
@@ -39,3 +50,12 @@ messages:
   spawn-set: "<green>Spawn del Survival fijado aquí."
   only-players: "<red>Solo un jugador puede usar este comando."
   reloaded: "<green>Configuración recargada."
+  village-start: "<gray>Construyendo el pueblo inicial... (no apagues el servidor)"
+  village-progress: "<gray>Pueblo: <yellow><percent>%</yellow>"
+  village-done: "<green>¡Pueblo inicial listo! El spawn quedó en la plaza."
+  village-busy: "<red>El pueblo ya se está construyendo."
+  village-confirm: "<yellow>Esto reconstruye el pueblo y pisa todo lo que haya dentro. Escribe <white>/networksurvival pueblo confirmar</white> para seguir."
+  village-building-join: "<gray>Estamos terminando de construir el pueblo. En un momento te llevamos a la plaza."
+  village-protected: "<red>El pueblo está protegido."
+  village-not-ripe: "<yellow>Todavía no está maduro."
+  village-no-pvp: "<red>El pueblo es zona segura: sin PvP."
