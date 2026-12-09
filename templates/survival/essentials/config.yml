@@ -1,4 +1,4 @@
-# Plantilla de Botánica Network, mcn-template-version: 1 (el instalador la usa para saber si actualizar).
+# Plantilla de Botánica Network, mcn-template-version: 2 (el instalador la usa para saber si actualizar).
 # Basada en el config.yml de EssentialsX 2.22.0. Cambios de Botánica marcados con  # MCN
 
 ############################################################
@@ -182,9 +182,12 @@ overridden-commands:
 # Disabling commands here will prevent Essentials from handling the command; this will not affect command conflicts.
 # You should not need to disable commands used by other plugins, as they will automatically get priority.
 # See https://breezewiki.com/bukkit/wiki/Commands.yml#aliases to map commands to other plugins.
-disabled-commands:
+disabled-commands:  # MCN: /vender, /tienda y /spawn son de NetworkSurvival (precios en su config)
   #- nick
   #- clear
+  - sell
+  - worth
+  - setworth
 
 # Whether Essentials should show detailed command usages.
 # If set to false, Essentials will collapse all usages in to one single usage message.

@@ -542,7 +542,7 @@ try {
             Write-Ok 'NetworkSurvival.jar'
             # EssentialsX: casas por rango, dinero, kits, español. Se actualiza (con copia de seguridad) si no es la versión actual.
             foreach ($f in 'config.yml', 'kits.yml') {
-                Update-Template (Join-Path $Templates "survival\essentials\$f") (Join-Path $pluginDir "Essentials\$f") 'mcn-template-version: 1'
+                Update-Template (Join-Path $Templates "survival\essentials\$f") (Join-Path $pluginDir "Essentials\$f") 'mcn-template-version: 2'
             }
             # GriefPrevention reescribe su config al arrancar: si no existe, se crea con lo nuestro y él completa el resto;
             # si existe, solo se cambian estos valores.

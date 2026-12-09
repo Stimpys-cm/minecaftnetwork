@@ -72,6 +72,72 @@ final class Shop implements Listener {
         return new ArrayList<>(entries.values());
     }
 
+    /** Busca por id de Minecraft (diamond, raw_iron...) o por el nombre en español (sin importar mayúsculas). */
+    Entry find(String text) {
+        Material m = Material.matchMaterial(text);
+        if (m != null && entries.containsKey(m)) {
+            return entries.get(m);
+        }
+        String t = text.replace('_', ' ').toLowerCase(java.util.Locale.ROOT);
+        for (Entry e : entries.values()) {
+            if (e.name().toLowerCase(java.util.Locale.ROOT).equals(t)) {
+                return e;
+            }
+        }
+        return null;
+    }
+
+    /** Ids para autocompletar. */
+    List<String> ids() {
+        List<String> out = new ArrayList<>();
+        for (Material m : entries.keySet()) {
+            out.add(m.getKey().getKey());
+        }
+        return out;
+    }
+
+    /** Lista de precios en el chat. */
+    void prices(org.bukkit.command.CommandSender to) {
+        to.sendMessage(MM.deserialize("<dark_green><bold>Precios del Mercado</bold></dark_green> <dark_gray>(compra · venta)"));
+        for (Entry e : entries.values()) {
+            to.sendMessage(MM.deserialize("<dark_gray>• <white>" + e.name() + " <dark_gray>(" + e.material().getKey().getKey() + ")  "
+                    + (e.buy() > 0 ? "<gold>" + money(e.buy()) : "<dark_gray>-") + " <dark_gray>· "
+                    + (e.sell() > 0 ? "<green>" + money(e.sell()) : "<dark_gray>-")));
+        }
+    }
+
+    /** Cambia o agrega un precio y lo guarda en config.yml. */
+    void setPrice(Material m, double buy, double sell) {
+        String base = "shop.items." + m.getKey().getKey();
+        if (!plugin.getConfig().isSet(base + ".name")) {
+            plugin.getConfig().set(base + ".name", m.getKey().getKey().replace('_', ' '));
+        }
+        plugin.getConfig().set(base + ".buy", buy);
+        plugin.getConfig().set(base + ".sell", sell);
+        plugin.saveConfig();
+        load();
+    }
+
+    boolean remove(Material m) {
+        String base = "shop.items." + m.getKey().getKey();
+        if (!plugin.getConfig().isSet(base)) {
+            return false;
+        }
+        plugin.getConfig().set(base, null);
+        plugin.saveConfig();
+        load();
+        return true;
+    }
+
+    boolean hasEconomy() {
+        return eco() != null;
+    }
+
+    String economyName() {
+        Economy e = eco();
+        return e == null ? "ninguna" : e.getName();
+    }
+
     private Economy eco() {
         if (economy == null) {
             try {

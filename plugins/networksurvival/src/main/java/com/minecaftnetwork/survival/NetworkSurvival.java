@@ -7,7 +7,6 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
-import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
@@ -54,6 +53,14 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         shop = new Shop(this);
         shop.load();
         getServer().getPluginManager().registerEvents(shop, this);
+        Commands commands = new Commands(this);
+        for (String name : new String[]{"spawn", "setspawn", "tienda", "vender", "mina", "survival", "networksurvival"}) {
+            org.bukkit.command.PluginCommand pc = getCommand(name);
+            if (pc != null) {
+                pc.setExecutor(commands);
+                pc.setTabCompleter(commands);
+            }
+        }
         loadPlaced();
         if (placed != null) {
             mine.start();
@@ -172,32 +179,38 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         return Math.round(v * 100.0) / 100.0;
     }
 
-    private void startSpawnTrip(Player p) {
+    /** /spawn: viaje con espera (moverse lo cancela). El staff va al instante. */
+    void startSpawnTrip(Player p) {
+        startTrip(p, spawn(), "spawn-done");
+    }
+
+    /** Viaje a un lugar después de unos segundos quieto (spawn.delay-seconds). */
+    void startTrip(Player p, Location target, String doneKey) {
         cancelTrip(p.getUniqueId());
         int seconds = Math.max(0, getConfig().getInt("spawn.delay-seconds", 3));
         if (seconds == 0 || p.hasPermission("networksurvival.admin")) {
-            teleportToSpawn(p);
+            teleport(p, target, doneKey);
             return;
         }
         send(p, "spawn-wait", "seconds", String.valueOf(seconds));
         BukkitTask task = Bukkit.getScheduler().runTaskLater(this, () -> {
             pending.remove(p.getUniqueId());
             if (p.isOnline()) {
-                teleportToSpawn(p);
+                teleport(p, target, doneKey);
             }
         }, seconds * 20L);
         pending.put(p.getUniqueId(), task);
     }
 
-    private void teleportToSpawn(Player p) {
-        p.teleportAsync(spawn()).thenAccept(ok -> {
+    void teleport(Player p, Location target, String doneKey) {
+        p.teleportAsync(target).thenAccept(ok -> {
             if (ok) {
-                send(p, "spawn-done");
+                send(p, doneKey);
             }
         });
     }
 
-    private boolean cancelTrip(UUID id) {
+    boolean cancelTrip(UUID id) {
         BukkitTask t = pending.remove(id);
         if (t != null) {
             t.cancel();
@@ -293,76 +306,29 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         getLogger().info("Borde del mundo: radio " + radius + " bloques.");
     }
 
-    // ------------------------------------------------------------------ Comandos
-
-    @Override
-    public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
-        switch (cmd.getName().toLowerCase()) {
-            case "spawn" -> {
-                if (!(sender instanceof Player p)) {
-                    send(sender, "only-players");
-                } else {
-                    startSpawnTrip(p);
-                }
-            }
-            case "setspawn" -> {
-                if (!(sender instanceof Player p)) {
-                    send(sender, "only-players");
-                } else {
-                    setSpawn(p.getLocation());
-                    send(p, "spawn-set");
-                }
-            }
-            case "tienda" -> {
-                if (sender instanceof Player p) {
-                    shop.open(p);
-                } else {
-                    send(sender, "only-players");
-                }
-            }
-            case "vender" -> {
-                if (!(sender instanceof Player p)) {
-                    send(sender, "only-players");
-                } else if (args.length == 1 && args[0].equalsIgnoreCase("mano")) {
-                    shop.sellHand(p);
-                } else if (args.length == 1 && args[0].equalsIgnoreCase("todo")) {
-                    shop.sellAll(p);
-                } else {
-                    send(p, "sell-usage");
-                }
-            }
-            case "networksurvival" -> {
-                if (args.length == 1 && args[0].equalsIgnoreCase("reload")) {
-                    reloadConfig();
-                    shop.load();
-                    loadPlaced();
-                    applyWorldBorder();
-                    send(sender, "reloaded");
-                } else if (args.length >= 1 && args[0].equalsIgnoreCase("pueblo")) {
-                    // Reconstruir pisa todo lo que haya en el pueblo: pide confirmación.
-                    if (args.length == 2 && args[1].equalsIgnoreCase("confirmar")) {
-                        if (placed != null) {
-                            World w = Bukkit.getWorld(placed.world());
-                            if (w != null) {
-                                village.removeMarkers(w, placed);
-                            }
-                        }
-                        mine.stop();
-                        World target = placed != null && Bukkit.getWorld(placed.world()) != null
-                                ? Bukkit.getWorld(placed.world()) : Bukkit.getWorlds().getFirst();
-                        village.build(target, sender, () -> { });
-                    } else {
-                        send(sender, "village-confirm");
-                    }
-                } else {
-                    sender.sendMessage(MM.deserialize("<gray>Uso: <yellow>/networksurvival reload</yellow> o <yellow>/networksurvival pueblo"));
-                }
-            }
-            default -> {
-                return false;
+    /** Reconstruye el pueblo (lo llama /networksurvival pueblo confirmar). */
+    void rebuildVillage(CommandSender sender) {
+        if (placed != null) {
+            World w = Bukkit.getWorld(placed.world());
+            if (w != null) {
+                village.removeMarkers(w, placed);
             }
         }
-        return true;
+        mine.stop();
+        World target = placed != null && Bukkit.getWorld(placed.world()) != null
+                ? Bukkit.getWorld(placed.world()) : Bukkit.getWorlds().getFirst();
+        village.build(target, sender, () -> { });
+    }
+
+    /** /networksurvival reload */
+    void reloadAll() {
+        reloadConfig();
+        shop.load();
+        loadPlaced();
+        applyWorldBorder();
+        if (placed != null) {
+            mine.start();
+        }
     }
 
     // ------------------------------------------------------------------ Mensajes

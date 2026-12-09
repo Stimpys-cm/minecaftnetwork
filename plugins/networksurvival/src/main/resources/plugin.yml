@@ -6,34 +6,50 @@ description: Survival de Botánica Network (pueblo inicial protegido, mina públ
 authors: [Botánica Network]
 softdepend: [Essentials, GriefPrevention, Vault, floodgate]
 commands:
+  survival:
+    description: Ayuda con los comandos del Survival
+    aliases: [comandos, ayudasurvival]
+    permission: networksurvival.help
   spawn:
-    description: Vuelve al spawn del Survival
+    description: Vuelve al spawn del Survival (/spawn [jugador])
     aliases: [inicio]
     permission: networksurvival.spawn
+  mina:
+    description: Mina pública (/mina [ir|info])
+    aliases: [mine]
+    permission: networksurvival.mine
   tienda:
-    description: Tienda de minerales del Mercado (comprar y vender)
+    description: Tienda de minerales del Mercado (/tienda [precios])
     aliases: [shop, mercado]
     permission: networksurvival.shop
   vender:
-    description: Vende minerales (/vender mano o /vender todo)
+    description: Vende minerales (/vender todo | mano | <mineral> [cantidad])
     aliases: [sell]
     permission: networksurvival.shop
   setspawn:
     description: Fija el spawn del Survival donde estás parado
     permission: networksurvival.admin
   networksurvival:
-    description: Administración del Survival (/networksurvival reload | pueblo)
+    description: Administración del Survival (/ns ayuda)
     aliases: [ns]
     permission: networksurvival.admin
 permissions:
+  networksurvival.help:
+    default: true
   networksurvival.spawn:
     default: true
+  networksurvival.mine:
+    default: true
+  networksurvival.spawn.others:
+    description: Mandar a otro jugador al spawn
+    default: op
   networksurvival.shop:
     default: true
   networksurvival.admin:
     default: op
     children:
       networksurvival.build: true
+      networksurvival.spawn.others: true
   networksurvival.build:
     description: Construir y romper dentro del pueblo inicial
     default: op

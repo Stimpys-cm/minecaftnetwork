@@ -220,6 +220,30 @@ seguridad si ya había uno) y ajusta GriefPrevention.
 | Terrenos | Pala de oro (viene en el kit). 250 bloques al empezar y 150 más por hora jugada. |
 | Mundo | Borde de 10.000 bloques desde el centro (Nether: un octavo). Se cambia en `plugins/NetworkSurvival/config.yml`. |
 
+### Comandos del Survival
+
+Todos tienen autocompletado con Tab, mensajes de uso y permisos. `/survival` muestra la ayuda en el juego.
+
+| Jugadores | Qué hace |
+|---|---|
+| `/survival` | Ayuda con todos los comandos |
+| `/spawn` | Volver a la plaza (3 s quieto) |
+| `/mina`, `/mina ir` | Estado de la mina (minado y tiempo para reiniciarse) / ir a la entrada |
+| `/tienda`, `/tienda precios` | Tienda de minerales / lista de precios en el chat |
+| `/vender todo`, `/vender mano`, `/vender <mineral> [cantidad]` | Vender minerales sin abrir el menú |
+| `/sethome`, `/home`, `/tpa`, `/bal`, `/pay`, `/baltop`, `/kit` | De EssentialsX |
+
+| Staff (`networksurvival.admin`) | Qué hace |
+|---|---|
+| `/ns ayuda`, `/ns info` | Ayuda / estado del pueblo, mina, spawn, economía, Floodgate y GriefPrevention |
+| `/ns reload` | Recargar precios, mina y mensajes |
+| `/ns pueblo confirmar` | Reconstruir el pueblo |
+| `/ns mina reiniciar` | Rellenar la mina ahora |
+| `/ns tienda precio <item> <compra> <venta>`, `/ns tienda quitar <item>` | Cambiar precios sin tocar archivos (la venta nunca puede superar la compra) |
+| `/setspawn`, `/spawn <jugador>` | Fijar el spawn / mandar a alguien al spawn |
+
+`/sell` y `/worth` de EssentialsX quedan desactivados para que no choquen con la tienda.
+
 ### Dinero, tienda y mina
 
 - **Tienda de minerales** en el Mercado: clic al **Comerciante** o `/tienda`. En Java es un menú de cofre (clic

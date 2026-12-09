@@ -1,5 +1,5 @@
 # Kits del Survival de Botánica Network (EssentialsX).
-# Plantilla de Botánica Network, mcn-template-version: 1 (el instalador la usa para saber si actualizar).
+# Plantilla de Botánica Network, mcn-template-version: 2 (el instalador la usa para saber si actualizar).
 #
 # Formato: - material cantidad [encantamiento:nivel] [name:Texto_con_guiones_bajos]
 # delay = segundos entre usos (86400 = una vez al día).

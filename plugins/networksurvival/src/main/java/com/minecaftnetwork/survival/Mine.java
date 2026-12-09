@@ -272,6 +272,38 @@ final class Mine {
         mined++;
     }
 
+    /** Segundos hasta el próximo reinicio por tiempo. */
+    long secondsLeft() {
+        return Math.max(0, (lastReset + minutes() * 60_000L - System.currentTimeMillis()) / 1000L);
+    }
+
+    /** Porcentaje del pozo ya minado (aprox., por bloques rotos desde el último reinicio). */
+    int percentMined(Box b) {
+        return (int) Math.min(100, mined * 100L / Math.max(1, b.volume()));
+    }
+
+    int resetPercent() {
+        return percent();
+    }
+
+    boolean isResetting() {
+        return resetting;
+    }
+
+    /** Reinicio manual (staff). Devuelve false si los chunks no están cargados o ya se está reiniciando. */
+    boolean resetNow(World w, Box b) {
+        if (resetting) {
+            return false;
+        }
+        w.getChunkAtAsync(b.oreX1() >> 4, b.oreZ1() >> 4).thenRun(() -> reset(w, b, () -> { }));
+        return true;
+    }
+
+    /** Entrada de la mina: dentro de la caseta, junto al pozo. */
+    static Location entrance(World w, Box b) {
+        return new Location(w, b.sx() + 0.5, b.g() + 2, b.sz() + 1.5, 180, 30);
+    }
+
     private void tick() {
         Village.Placed v = plugin.placedVillage();
         Box b = v == null ? null : v.mine();

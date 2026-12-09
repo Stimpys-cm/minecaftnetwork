@@ -1,0 +1,392 @@
+package com.minecaftnetwork.survival;
+
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabExecutor;
+import org.bukkit.entity.Player;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Todos los comandos del Survival, con ayuda, mensajes de uso, permisos y autocompletado.
+ *
+ * <pre>
+ * Jugadores                                   Staff (networksurvival.admin)
+ *   /survival            ayuda                  /ns ayuda | info | reload
+ *   /spawn [jugador]     ir al spawn            /ns pueblo [confirmar]
+ *   /mina [ir|info]      mina pública           /ns mina reiniciar
+ *   /tienda [precios]    tienda de minerales    /ns tienda precio &lt;item&gt; &lt;compra&gt; &lt;venta&gt;
+ *   /vender mano|todo|&lt;item&gt; [cantidad]          /ns tienda quitar &lt;item&gt;
+ *                                               /setspawn
+ * </pre>
+ */
+final class Commands implements TabExecutor {
+
+    static final String ADMIN = "networksurvival.admin";
+    static final String SPAWN_OTHERS = "networksurvival.spawn.others";
+    private static final MiniMessage MM = MiniMessage.miniMessage();
+
+    private final NetworkSurvival plugin;
+
+    Commands(NetworkSurvival plugin) {
+        this.plugin = plugin;
+    }
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
+        String a0 = args.length > 0 ? args[0].toLowerCase(Locale.ROOT) : "";
+        switch (cmd.getName().toLowerCase(Locale.ROOT)) {
+            case "survival" -> help(sender);
+            case "spawn" -> spawn(sender, args);
+            case "setspawn" -> setSpawn(sender);
+            case "mina" -> mine(sender, a0);
+            case "tienda" -> shop(sender, a0);
+            case "vender" -> sell(sender, args);
+            case "networksurvival" -> admin(sender, args);
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // ------------------------------------------------------------------ ayuda
+
+    /** Línea de ayuda. El comando y la descripción van como texto (los &lt;...&gt; no se leen como formato). */
+    private void line(CommandSender to, String cmd, String what) {
+        to.sendMessage(MM.deserialize("<dark_gray>» <yellow><cmd></yellow> <dark_gray>- <gray><what>",
+                Placeholder.unparsed("cmd", cmd), Placeholder.unparsed("what", what)));
+    }
+
+    private void help(CommandSender s) {
+        s.sendMessage(MM.deserialize("<color:#4A8B5C><bold>❀ Survival de Botánica</bold></color> <dark_gray>· <gray>comandos"));
+        line(s, "/spawn", "volver a la plaza del pueblo");
+        line(s, "/mina", "estado de la mina pública · /mina ir para ir a la entrada");
+        line(s, "/tienda", "comprar y vender minerales · /tienda precios");
+        line(s, "/vender todo", "vender todos tus minerales · /vender mano · /vender <mineral> [cantidad]");
+        line(s, "/sethome, /home, /delhome", "guardar y volver a tus casas");
+        line(s, "/tpa <jugador>", "pedir ir con alguien · /tpaccept · /tpdeny");
+        line(s, "/bal, /pay, /baltop", "tu dinero, pagar a alguien y los más ricos");
+        line(s, "/kit inicial", "kit de inicio (una vez al día)");
+        s.sendMessage(MM.deserialize("<gray>Protege tu terreno con una <gold>pala de oro</gold>: clic derecho en dos esquinas."));
+        if (s.hasPermission(ADMIN)) {
+            s.sendMessage(MM.deserialize("<gray>Staff: <yellow>/ns ayuda"));
+        }
+    }
+
+    private void adminHelp(CommandSender s) {
+        s.sendMessage(MM.deserialize("<color:#4A8B5C><bold>❀ NetworkSurvival</bold></color> <dark_gray>· <gray>administración"));
+        line(s, "/ns info", "estado del pueblo, la mina, la tienda y la economía");
+        line(s, "/ns reload", "recargar config.yml (precios, mina, mensajes)");
+        line(s, "/ns pueblo confirmar", "reconstruir el pueblo (pisa lo que haya dentro)");
+        line(s, "/ns mina reiniciar", "rellenar la mina ahora");
+        line(s, "/ns tienda precio <item> <compra> <venta>", "cambiar o agregar un precio (0 = no)");
+        line(s, "/ns tienda quitar <item>", "quitar un objeto de la tienda");
+        line(s, "/setspawn", "fijar el spawn donde estás");
+        line(s, "/spawn <jugador>", "mandar a alguien al spawn");
+    }
+
+    // ------------------------------------------------------------------ spawn
+
+    private void spawn(CommandSender s, String[] args) {
+        if (args.length >= 1) {
+            if (!s.hasPermission(SPAWN_OTHERS)) {
+                plugin.send(s, "no-permission");
+                return;
+            }
+            Player t = Bukkit.getPlayerExact(args[0]);
+            if (t == null) {
+                plugin.send(s, "player-not-found", "player", args[0]);
+                return;
+            }
+            plugin.teleport(t, plugin.spawn(), "spawn-done");
+            plugin.send(s, "spawn-sent", "player", t.getName());
+            return;
+        }
+        if (!(s instanceof Player p)) {
+            plugin.send(s, "usage", "usage", "/spawn <jugador>");
+            return;
+        }
+        plugin.startSpawnTrip(p);
+    }
+
+    private void setSpawn(CommandSender s) {
+        if (!(s instanceof Player p)) {
+            plugin.send(s, "only-players");
+            return;
+        }
+        plugin.setSpawn(p.getLocation());
+        plugin.send(p, "spawn-set");
+    }
+
+    // ------------------------------------------------------------------ mina
+
+    private void mine(CommandSender s, String sub) {
+        Village.Placed v = plugin.placedVillage();
+        Mine.Box b = v == null ? null : v.mine();
+        World w = v == null ? null : Bukkit.getWorld(v.world());
+        if (b == null || w == null) {
+            plugin.send(s, "mine-not-ready");
+            return;
+        }
+        switch (sub) {
+            case "", "info" -> mineInfo(s, b);
+            case "ir", "tp" -> {
+                if (s instanceof Player p) {
+                    plugin.startTrip(p, Mine.entrance(w, b), "mine-arrived");
+                } else {
+                    plugin.send(s, "only-players");
+                }
+            }
+            default -> plugin.send(s, "usage", "usage", "/mina [ir|info]");
+        }
+    }
+
+    private void mineInfo(CommandSender s, Mine.Box b) {
+        Mine m = plugin.mine();
+        long left = m.secondsLeft();
+        plugin.send(s, "mine-info", "time", left / 60 + " min " + left % 60 + " s",
+                "mined", String.valueOf(m.percentMined(b)), "limit", String.valueOf(m.resetPercent()));
+    }
+
+    // ------------------------------------------------------------------ tienda
+
+    private void shop(CommandSender s, String sub) {
+        if (sub.equals("precios") || sub.equals("prices") || !(s instanceof Player)) {
+            plugin.shop().prices(s);
+            return;
+        }
+        plugin.shop().open((Player) s);
+    }
+
+    private void sell(CommandSender s, String[] args) {
+        if (!(s instanceof Player p)) {
+            plugin.send(s, "only-players");
+            return;
+        }
+        if (args.length == 0) {
+            plugin.send(p, "sell-usage");
+            return;
+        }
+        Shop shop = plugin.shop();
+        switch (args[0].toLowerCase(Locale.ROOT)) {
+            case "todo", "all" -> shop.sellAll(p);
+            case "mano", "hand" -> shop.sellHand(p);
+            default -> {
+                Shop.Entry e = shop.find(args[0]);
+                if (e == null) {
+                    plugin.send(p, "shop-unknown", "item", args[0]);
+                    return;
+                }
+                int amount = Integer.MAX_VALUE;
+                if (args.length >= 2 && !args[1].equalsIgnoreCase("todo")) {
+                    Integer n = parseInt(args[1]);
+                    if (n == null || n <= 0) {
+                        plugin.send(p, "bad-number", "value", args[1]);
+                        return;
+                    }
+                    amount = n;
+                }
+                shop.sell(p, e, amount, false);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ administración
+
+    private void admin(CommandSender s, String[] args) {
+        if (!s.hasPermission(ADMIN)) {
+            plugin.send(s, "no-permission");
+            return;
+        }
+        String sub = args.length > 0 ? args[0].toLowerCase(Locale.ROOT) : "ayuda";
+        switch (sub) {
+            case "ayuda", "help" -> adminHelp(s);
+            case "info" -> info(s);
+            case "reload", "recargar" -> {
+                plugin.reloadAll();
+                plugin.send(s, "reloaded");
+            }
+            case "pueblo", "village" -> {
+                if (args.length >= 2 && args[1].equalsIgnoreCase("confirmar")) {
+                    plugin.rebuildVillage(s);
+                } else {
+                    plugin.send(s, "village-confirm");
+                }
+            }
+            case "mina", "mine" -> {
+                Village.Placed v = plugin.placedVillage();
+                Mine.Box b = v == null ? null : v.mine();
+                World w = v == null ? null : Bukkit.getWorld(v.world());
+                if (b == null || w == null) {
+                    plugin.send(s, "mine-not-ready");
+                } else if (args.length >= 2 && (args[1].equalsIgnoreCase("reiniciar") || args[1].equalsIgnoreCase("reset"))) {
+                    plugin.send(s, plugin.mine().resetNow(w, b) ? "mine-resetting" : "mine-busy");
+                } else {
+                    mineInfo(s, b);
+                }
+            }
+            case "tienda", "shop" -> adminShop(s, args);
+            case "setspawn" -> setSpawn(s);
+            default -> {
+                plugin.send(s, "unknown-subcommand", "sub", args[0]);
+                adminHelp(s);
+            }
+        }
+    }
+
+    private void adminShop(CommandSender s, String[] args) {
+        String sub = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "";
+        Shop shop = plugin.shop();
+        if (sub.equals("precio") && args.length == 5) {
+            Material m = Material.matchMaterial(args[2]);
+            Double buy = parseDouble(args[3]);
+            Double sell = parseDouble(args[4]);
+            if (m == null || !m.isItem() || m.isAir()) {
+                plugin.send(s, "shop-unknown", "item", args[2]);
+            } else if (buy == null || sell == null || buy < 0 || sell < 0) {
+                plugin.send(s, "bad-number", "value", buy == null || buy < 0 ? args[3] : args[4]);
+            } else if (buy > 0 && sell > buy) {
+                plugin.send(s, "shop-sell-above-buy");
+            } else {
+                shop.setPrice(m, buy, sell);
+                plugin.send(s, "shop-price-set", "item", m.getKey().getKey(), "buy", shop.money(buy), "sell", shop.money(sell));
+            }
+        } else if (sub.equals("quitar") && args.length == 3) {
+            Material m = Material.matchMaterial(args[2]);
+            if (m != null && shop.remove(m)) {
+                plugin.send(s, "shop-removed", "item", m.getKey().getKey());
+            } else {
+                plugin.send(s, "shop-unknown", "item", args[2]);
+            }
+        } else if (sub.equals("precios") || sub.isEmpty()) {
+            shop.prices(s);
+        } else {
+            plugin.send(s, "usage", "usage", "/ns tienda precio <item> <compra> <venta> | quitar <item> | precios");
+        }
+    }
+
+    private void info(CommandSender s) {
+        Village.Placed v = plugin.placedVillage();
+        s.sendMessage(MM.deserialize("<color:#4A8B5C><bold>❀ NetworkSurvival</bold></color> <gray>v"
+                + plugin.getPluginMeta().getVersion()));
+        if (v == null) {
+            s.sendMessage(MM.deserialize(plugin.villageBuilding() ? "<gray>Pueblo: <yellow>construyéndose" : "<gray>Pueblo: <red>sin construir"));
+        } else {
+            s.sendMessage(MM.deserialize("<gray>Pueblo: <white>" + v.world() + " " + v.cx() + ", " + v.ground() + ", " + v.cz()
+                    + " <dark_gray>· <gray>bioma <white>" + plugin.getConfig().getString("village.biome", "sin cambiar")
+                    + " <dark_gray>· <gray>radio <white>" + v.radius()));
+            Mine.Box b = v.mine();
+            if (b != null) {
+                Mine m = plugin.mine();
+                long left = m.secondsLeft();
+                s.sendMessage(MM.deserialize("<gray>Mina: <white>" + m.percentMined(b) + "% minado <dark_gray>· <gray>reinicio en <white>"
+                        + left / 60 + " min " + left % 60 + " s"));
+            }
+        }
+        Location sp = plugin.spawn();
+        s.sendMessage(MM.deserialize("<gray>Spawn: <white>" + sp.getWorld().getName() + " " + sp.getBlockX() + ", "
+                + sp.getBlockY() + ", " + sp.getBlockZ()));
+        s.sendMessage(MM.deserialize("<gray>Economía: " + (plugin.shop().hasEconomy() ? "<green>" : "<red>")
+                + plugin.shop().economyName() + " <dark_gray>· <gray>tienda <white>" + plugin.shop().entries().size() + " objetos"));
+        s.sendMessage(MM.deserialize("<gray>Bedrock (formularios): " + (Bukkit.getPluginManager().isPluginEnabled("floodgate")
+                ? "<green>sí" : "<red>no, falta Floodgate")));
+        s.sendMessage(MM.deserialize("<gray>GriefPrevention: " + (Bukkit.getPluginManager().isPluginEnabled("GriefPrevention")
+                ? "<green>sí (no se reclama terreno en el pueblo)" : "<red>no")));
+    }
+
+    // ------------------------------------------------------------------ autocompletado
+
+    @Override
+    public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] args) {
+        List<String> options = new ArrayList<>();
+        String name = cmd.getName().toLowerCase(Locale.ROOT);
+        switch (name) {
+            case "spawn" -> {
+                if (args.length == 1 && s.hasPermission(SPAWN_OTHERS)) {
+                    Bukkit.getOnlinePlayers().forEach(p -> options.add(p.getName()));
+                }
+            }
+            case "mina" -> {
+                if (args.length == 1) {
+                    options.addAll(List.of("ir", "info"));
+                }
+            }
+            case "tienda" -> {
+                if (args.length == 1) {
+                    options.add("precios");
+                }
+            }
+            case "vender" -> {
+                if (args.length == 1) {
+                    options.addAll(List.of("todo", "mano"));
+                    options.addAll(plugin.shop().ids());
+                } else if (args.length == 2 && plugin.shop().find(args[0]) != null) {
+                    options.addAll(List.of("1", "16", "32", "64", "todo"));
+                }
+            }
+            case "networksurvival" -> {
+                if (!s.hasPermission(ADMIN)) {
+                    break;
+                }
+                if (args.length == 1) {
+                    options.addAll(List.of("ayuda", "info", "reload", "pueblo", "mina", "tienda", "setspawn"));
+                } else if (args.length == 2) {
+                    switch (args[0].toLowerCase(Locale.ROOT)) {
+                        case "pueblo" -> options.add("confirmar");
+                        case "mina" -> options.addAll(List.of("reiniciar", "info"));
+                        case "tienda" -> options.addAll(List.of("precio", "quitar", "precios"));
+                        default -> { }
+                    }
+                } else if (args.length == 3 && args[0].equalsIgnoreCase("tienda")) {
+                    if (args[1].equalsIgnoreCase("quitar")) {
+                        options.addAll(plugin.shop().ids());
+                    } else if (args[1].equalsIgnoreCase("precio")) {
+                        String start = args[2].toLowerCase(Locale.ROOT);
+                        for (Material m : Material.values()) {
+                            String id = m.getKey().getKey();
+                            if (m.isItem() && !m.isAir() && !m.isLegacy() && id.startsWith(start) && options.size() < 60) {
+                                options.add(id);
+                            }
+                        }
+                    }
+                } else if (args.length == 4 && args[0].equalsIgnoreCase("tienda") && args[1].equalsIgnoreCase("precio")) {
+                    options.add("<compra>");
+                } else if (args.length == 5 && args[0].equalsIgnoreCase("tienda") && args[1].equalsIgnoreCase("precio")) {
+                    options.add("<venta>");
+                }
+            }
+            default -> { }
+        }
+        String last = args.length == 0 ? "" : args[args.length - 1].toLowerCase(Locale.ROOT);
+        options.removeIf(o -> !o.toLowerCase(Locale.ROOT).startsWith(last) && !o.startsWith("<"));
+        return options;
+    }
+
+    // ------------------------------------------------------------------ números
+
+    private static Integer parseInt(String s) {
+        try {
+            return Integer.parseInt(s);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static Double parseDouble(String s) {
+        try {
+            double d = Double.parseDouble(s.replace(',', '.'));
+            return Double.isFinite(d) ? d : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+}
