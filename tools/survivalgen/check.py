@@ -7,6 +7,10 @@ Revisor del pueblo: busca lo que se rompe al construirse o con la primera actual
 - Agua que se puede escapar y tierra de cultivo sin agua cerca.
 - Hojas que se secarían (sin persistent=true).
 - Que el punto de aparición tenga suelo y dos bloques libres.
+- Vallas, paneles y muros conectados y escaleras con la forma que les daría el juego (rules.py).
+- Bloques flotantes: todo debe estar unido por caras con el suelo del mapa.
+- Edificios: paredes de la planta baja sin huecos y tejado que cubra todo el interior.
+- Módulos: ningún módulo pisa bloques de otro, ni escribe fuera del mapa o fuera del pueblo.
 
 python tools/survivalgen/check.py      (sale con código 1 si encuentra problemas)
 """
@@ -92,7 +96,7 @@ GRAVITY = ("sand", "red_sand", "gravel", "anvil", "chipped_anvil", "damaged_anvi
            "pointed_dripstone", "suspicious_sand", "suspicious_gravel")
 
 
-def check(W, spawn=None, verbose=True):
+def check(W, spawn=None, verbose=True, boxes=None, report=None):
     blocks = load_blocks()
     problems = []
     states = [parse(p) for p in W.palette]
@@ -172,6 +176,74 @@ def check(W, spawn=None, verbose=True):
             issues.setdefault(kind, []).append((wx, wy, wz))
     for k, v in sorted(issues.items()):
         problems.append(f"{k}: {len(v)} (ej. {v[:3]})")
+    # ---- conexiones de vallas, paneles y muros, y forma de escaleras (como las calcula el juego)
+    import rules
+
+    def getrule(x, y, z):
+        return rules.parse(W.get(x, y, z))
+
+    wrong = {}
+    for y, z, x in zip(ys.tolist(), zs.tolist(), xs.tolist()):
+        wx, wy, wz = x + W.ox, y + W.oy, z + W.oz
+        cur = W.get(wx, wy, wz).replace("minecraft:", "")
+        want = rules.connections(getrule, wx, wy, wz) or rules.stair_shape(getrule, wx, wy, wz)
+        if want and want != cur:
+            k = "escalera con forma incorrecta" if cur.split("[")[0].endswith("_stairs") else "valla/panel/muro mal conectado"
+            wrong.setdefault(k, []).append((wx, wy, wz))
+    for k, v in sorted(wrong.items()):
+        problems.append(f"{k}: {len(v)} (ej. {v[:3]})")
+
+    # ---- bloques flotantes: todo debe tocar (por caras) algo que llegue al fondo del mapa
+    from collections import deque
+    solid = (g != 0)
+    keep = W.index.get("minecraft:structure_void")
+    if keep is not None:
+        solid &= (g != keep)
+    seen = np.zeros_like(solid)
+    q = deque()
+    for zz, xx in zip(*np.nonzero(solid[0])):
+        seen[0, zz, xx] = True
+        q.append((0, zz, xx))
+    while q:
+        y, z, x = q.popleft()
+        for dy, dz, dx in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
+            ny, nz, nx = y + dy, z + dz, x + dx
+            if 0 <= ny < sy and 0 <= nz < sz and 0 <= nx < sx and solid[ny, nz, nx] and not seen[ny, nz, nx]:
+                seen[ny, nz, nx] = True
+                q.append((ny, nz, nx))
+    floating = np.argwhere(solid & ~seen)
+    if len(floating):
+        ex = [(int(x) + W.ox, int(y) + W.oy, int(z) + W.oz) for y, z, x in floating[:3]]
+        problems.append(f"bloques flotantes (sin unión con el suelo): {len(floating)} (ej. {ex})")
+
+    # ---- edificios: paredes sin huecos y tejado que cubra todo el interior
+    for b in boxes or []:
+        x1, z1, x2, z2, G = b["x1"], b["z1"], b["x2"], b["z2"], b["ground"]
+        holes = []
+        for y in range(G + 1, G + 7):
+            for x in range(x1, x2 + 1):
+                for z in range(z1, z2 + 1):
+                    if (x in (x1, x2) or z in (z1, z2)) and at(x - W.ox, y - W.oy, z - W.oz)[0] == "air":
+                        holes.append((x, y, z))
+        if holes:
+            problems.append(f"{b['module']}: hueco en la pared de la planta baja: {len(holes)} (ej. {holes[:3]})")
+        wall_top = G + (10 if b["floors"] >= 2 else 6)
+        sky = []
+        for x in range(x1 + 1, x2):
+            for z in range(z1 + 1, z2):
+                if not any(at(x - W.ox, y - W.oy, z - W.oz)[0] != "air" for y in range(wall_top + 1, b["peak"] + 3)):
+                    sky.append((x, z))
+        if sky:
+            problems.append(f"{b['module']}: tejado con huecos (se ve el cielo): {len(sky)} (ej. {sky[:3]})")
+
+    # ---- módulos: choques entre ellos y bloques fuera de los límites
+    for (a, b2), v in sorted((report or {}).get("conflicts", {}).items()):
+        problems.append(f"choque: '{b2}' pisa bloques de '{a}': {len(v)} (ej. {v[:3]})")
+    for m, v in sorted((report or {}).get("outside", {}).items()):
+        problems.append(f"'{m}' intentó poner bloques fuera del mapa: {len(v)} (ej. {v[:3]})")
+    for m, v in sorted((report or {}).get("ring", {}).items()):
+        problems.append(f"'{m}' puso bloques fuera del pueblo (anillo del terreno): {len(v)} (ej. {v[:3]})")
+
     if spawn:
         x, y, z = int(spawn[0] // 1) - W.ox, int(spawn[1]) - W.oy, int(spawn[2] // 1) - W.oz
         if at(x, y, z)[0] != "air" or at(x, y + 1, z)[0] != "air" or not supports_top(*at(x, y - 1, z)):
@@ -190,4 +262,6 @@ if __name__ == "__main__":
     sg = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(sg)
     W = sg.main()
-    sys.exit(1 if check(W, W.markers.get("spawn")) else 0)
+    boxes = [dict(b, ground=sg.G) for b in sg.BOXES]
+    report = {"conflicts": sg.CONFLICTS, "outside": sg.OUTSIDE, "ring": sg.RING_SPILL}
+    sys.exit(1 if check(W, W.markers.get("spawn"), boxes=boxes, report=report) else 0)

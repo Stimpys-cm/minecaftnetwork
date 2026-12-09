@@ -17,5 +17,5 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install numpy pillow
-      - name: Generar y revisar bloque por bloque
-        run: python tools/survivalgen/check.py
+      - name: Generar, revisar bloque por bloque y sacar el plano por módulos
+        run: python tools/survivalgen/plano.py

@@ -19,6 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "lobbygen"))
 import gen as lg  # noqa: E402  (piezas del lobby: casas, árboles, caminos, faroles)
 from world import World, texture, hash3, noise2  # noqa: E402
+import rules  # noqa: E402
 
 G = 64            # suelo nominal; se pisa en y=65
 R_IN = 50         # radio del pueblo (lo que pega el mapa)
@@ -30,6 +31,77 @@ W = World(ox=-R_OUT, oy=G - DEPTH, oz=-R_OUT, sx=2 * R_OUT + 1, sy=DEPTH + 46, s
 rnd = random.Random(SEED)
 # Las funciones del lobby usan sus variables globales: se apuntan a este mundo.
 lg.W, lg.G, lg.rnd = W, G, rnd
+# clear() del lobby fija su altura por defecto con la G del lobby (100): se ajusta a la de este mapa
+lg.clear.__defaults__ = (G + 30, None)
+
+# ------------------------------------------------------------------ registro por módulos
+# Cada bloque guarda qué módulo lo puso. Si un módulo pisa un bloque de otro (que no sea el suelo base), es un choque:
+# lo informa el revisor (check.py) y la generación falla. También se cuentan los intentos de escribir fuera de los límites.
+import numpy as np  # noqa: E402
+
+MODULES = ["(vacío)"]
+OWNER = np.zeros(W.grid.shape, dtype=np.int16)
+CURRENT = [0]
+CONFLICTS = {}       # (módulo que estaba, módulo que pisó) -> [coordenadas]
+OUTSIDE = {}         # módulo -> intentos fuera de la caja
+BASE = {"suelo"}     # módulos que se pueden pisar sin que sea un choque
+RING_SPILL = {}      # módulo -> bloques que cayeron en el anillo "no tocar" (fuera del pueblo)
+EXTENTS = {}         # módulo -> [x1, y1, z1, x2, y2, z2] de lo que colocó
+
+
+class module:
+    """with module("nombre"): ...  — todo lo que se coloque dentro queda a nombre de ese módulo."""
+
+    def __init__(self, name):
+        self.name = name
+
+    def __enter__(self):
+        if self.name not in MODULES:
+            MODULES.append(self.name)
+        self.prev = CURRENT[0]
+        CURRENT[0] = MODULES.index(self.name)
+
+    def __exit__(self, *a):
+        CURRENT[0] = self.prev
+
+
+_raw_set = W.set
+
+
+def _tracked_set(x, y, z, block, only_air=False):
+    x, y, z = int(math.floor(x)), int(math.floor(y)), int(math.floor(z))
+    if not W.inside(x, y, z):
+        OUTSIDE.setdefault(MODULES[CURRENT[0]], []).append((x, y, z))
+        return
+    iy, iz, ix = y - W.oy, z - W.oz, x - W.ox
+    before = W.grid[iy, iz, ix]
+    if only_air and before != 0:
+        return
+    _raw_set(x, y, z, block)
+    after = W.grid[iy, iz, ix]
+    if after == before:
+        return
+    prev = OWNER[iy, iz, ix]
+    cur = CURRENT[0]
+    if before != 0 and prev != cur and MODULES[prev] not in BASE and MODULES[cur] != "pulido":
+        CONFLICTS.setdefault((MODULES[prev], MODULES[cur]), []).append((x, y, z))
+    OWNER[iy, iz, ix] = cur
+    if after != 0:
+        e = EXTENTS.setdefault(MODULES[cur], [x, y, z, x, y, z])
+        e[0], e[1], e[2] = min(e[0], x), min(e[1], y), min(e[2], z)
+        e[3], e[4], e[5] = max(e[3], x), max(e[4], y), max(e[5], z)
+
+
+W.set = _tracked_set
+_raw_column = W.column
+
+
+def _tracked_column(x, z, y1, y2, block):
+    for y in range(y1, y2 + 1):
+        _tracked_set(x, y, z, block)
+
+
+W.column = _tracked_column
 
 FACE, OPP, LEFT, st, slab, L = lg.FACE, lg.OPP, lg.LEFT, lg.st, lg.slab, lg.L
 GRASS_TOP = lg.GRASS_TOP
@@ -40,6 +112,7 @@ KEEP = "structure_void"
 
 NPCS = []         # comerciantes y otros personajes que pone el plugin
 MINE = {}         # entrada de la mina: el plugin cava el pozo y construye la mina debajo
+BOXES = []        # edificios: huella exacta, plantas y orientación (para revisar paredes y tejados)
 HOLOS = []        # carteles flotantes: (x, y, z, [líneas MiniMessage])
 BUILDINGS = []    # huellas (x1, z1, x2, z2) para no poner árboles encima
 
@@ -151,7 +224,8 @@ def fountain():
 
 def roads():
     for (dx, dz) in FACE.values():
-        lg.path([(dx * 12, dz * 12), (dx * (R_IN - 1), dz * (R_IN - 1))], 2.4, None, lanterns=True)
+        # de la orilla de la plaza (r=13) hasta antes del borde del mapa (el camino mide ~3.2 de radio)
+        lg.path([(dx * 16, dz * 16), (dx * (R_IN - 5), dz * (R_IN - 5))], 2.4, None, lanterns=True)
 
 
 def hedge():
@@ -199,6 +273,10 @@ def building(cx, cz, facing, w, d, roof, floors=2):
     x1, z1, x2, z2 = box(cx, cz, facing, w, d)
     BUILDINGS.append((x1 - 3, z1 - 3, x2 + 3, z2 + 3))
     peak = lg.house(cx, cz, facing, w, d, floors, roof)
+    if floors >= 2 and w >= 9:
+        dormer_support(cx, cz, facing, x1, z1, x2, z2)
+    BOXES.append({"module": MODULES[CURRENT[0]], "x1": x1, "z1": z1, "x2": x2, "z2": z2, "floors": floors,
+                  "facing": facing, "peak": peak})
     # la casa del lobby deja un hueco de un bloque bajo las paredes (entre el cimiento y el muro): se tapa
     for x in range(x1, x2 + 1):
         for z in range(z1, z2 + 1):
@@ -207,6 +285,31 @@ def building(cx, cz, facing, w, d, roof, floors=2):
     # la casa del lobby trae un barril de adorno: en el pueblo no hay cofres que saquear
     W.set(x1 + 1, G + 2, z1 + 1, "air")
     return x1, z1, x2, z2, peak
+
+
+def dormer_support(cx, cz, facing, x1, z1, x2, z2):
+    """
+    La buhardilla de la casa del lobby pone su tejadito un bloque por delante del marco, sin nada debajo.
+    Se convierte en un mirador de un bloque de fondo: postes de tronco bajo cada escalón y ventana en el centro.
+    """
+    along_front = facing in ("north", "south")
+    fx, fz = FACE[facing]
+    top = G + 10
+    if along_front:
+        bx, bz = cx, (z2 + 1 if facing == "south" else z1 - 1)
+    else:
+        bx, bz = (x2 + 1 if facing == "east" else x1 - 1), cz
+    for o in (-2, -1, 0, 1, 2):
+        px, pz = (bx + o, bz + fz) if along_front else (bx + fx, bz + o)
+        height = {2: 2, 1: 3, 0: 4}[abs(o)]
+        for k in range(1, height + 1):
+            y = top + k
+            if o == 0 and k <= 2:
+                W.set(px, y, pz, "glass_pane")
+            elif o == 0 and k == 4:
+                W.set(px, y, pz, "dark_oak_planks")
+            else:
+                W.set(px, y, pz, "stripped_dark_oak_log[axis=y]")
 
 
 def front_of(x1, z1, x2, z2, facing, out=3):
@@ -255,7 +358,7 @@ def library():
 
 def smithy():
     f = "south"
-    x1, z1, x2, z2, peak = building(28, -15, f, 11, 7, ("spruce", "dark_oak", "spruce"), floors=1)
+    x1, z1, x2, z2, peak = building(30, -12, f, 11, 7, ("spruce", "dark_oak", "spruce"), floors=1)
     y = G + 2
     W.set(x1 + 1, y, z1 + 1, "blast_furnace[facing=south]")
     W.set(x1 + 2, y, z1 + 1, "smithing_table")
@@ -273,6 +376,9 @@ def smithy():
 def market():
     for (cx, cloth) in ((19, "yellow"), (26, "light_blue"), (33, "lime")):
         lg.stall(cx, 7, "north", cloth)
+        # los postes de atrás suben un bloque más para sostener la fila alta del toldo
+        for sx in (cx - 2, cx + 2):
+            W.set(sx, G + 4, 9, "spruce_fence")
         BUILDINGS.append((cx - 3, 6, cx + 3, 11))
     # cambia los barriles de los puestos por toneles decorativos que no se abren
     for x in range(16, 37):
@@ -285,9 +391,12 @@ def market():
 
 
 def homes():
-    building(-28, -15, "south", 9, 7, ("dark_oak", "spruce", "dark_oak"))
-    building(-28, 15, "north", 11, 7, ("spruce", "dark_oak", "spruce"))
-    building(15, 28, "west", 9, 7, ("deepslate_tile", "dark_oak", "dark_oak"))
+    with module("casa-noroeste"):
+        building(-30, -13, "south", 9, 7, ("dark_oak", "spruce", "dark_oak"))
+    with module("casa-suroeste"):
+        building(-28, 15, "north", 11, 7, ("spruce", "dark_oak", "spruce"))
+    with module("casa-sur"):
+        building(12, 31, "west", 9, 7, ("deepslate_tile", "dark_oak", "dark_oak"))
 
 
 def mine_hut():
@@ -331,7 +440,7 @@ def well(cx, cz):
     BUILDINGS.append((cx - 2, cz - 2, cx + 2, cz + 2))
 
 
-FARM = (-24, 17, -9, 36)    # x1, z1, x2, z2 (interior de cultivo)
+FARM = (-21, 23, -9, 37)    # x1, z1, x2, z2 (interior de cultivo)
 
 
 def farm():
@@ -452,30 +561,71 @@ def polish():
                     if W.is_air(x + dx, y - 1, z + dz):
                         W.set(x + dx, y - 1, z + dz, st("stone_brick", OPP[f]))
                         W.set(x + dx, y - 2, z + dz, "stone_bricks")
+    # dinteles: el muro de la casa del lobby deja aire sobre las puertas
+    for y in range(W.oy, W.oy + W.sy):
+        for z in range(W.oz, W.oz + W.sz):
+            for x in range(W.ox, W.ox + W.sx):
+                b = name(x, y, z)
+                if "_door[" in b and "half=upper" in b and W.is_air(x, y + 1, z):
+                    f = b.split("facing=")[1].split(",")[0]
+                    axis = "x" if f in ("north", "south") else "z"
+                    W.set(x, y + 1, z, f"stripped_dark_oak_log[axis={axis}]")
+    # conexiones de vallas, paneles y muros, y forma de las escaleras, como las dejaría el juego
+    def get(x, y, z):
+        return rules.parse(W.get(x, y, z))
+
+    changes = []
+    for y in range(W.oy, W.oy + W.sy):
+        for z in range(W.oz, W.oz + W.sz):
+            for x in range(W.ox, W.ox + W.sx):
+                b = W.get(x, y, z)
+                if b == "minecraft:air":
+                    continue
+                want = rules.connections(get, x, y, z) or rules.stair_shape(get, x, y, z)
+                if want and "minecraft:" + want != b:
+                    changes.append((x, y, z, want))
+    for (x, y, z, want) in changes:
+        W.set(x, y, z, want)
     # el anillo exterior siempre queda "no tocar" (los caminos no deben pisarlo)
     keep = W.pid(KEEP)
     for x in range(-R_OUT, R_OUT + 1):
         for z in range(-R_OUT, R_OUT + 1):
             if math.hypot(x, z) > R_IN:
-                W.grid[:, z - W.oz, x - W.ox] = keep
+                col = W.grid[:, z - W.oz, x - W.ox]
+                for iy in np.flatnonzero(col != keep).tolist():
+                    RING_SPILL.setdefault(MODULES[OWNER[iy, z - W.oz, x - W.ox]], []).append((x, iy + W.oy, z))
+                col[:] = keep
 
 
 def main():
-    ground()
-    plaza()
-    roads()
-    town_hall()
-    library()
-    smithy()
-    market()
+    with module("suelo"):
+        ground()
+    with module("plaza"):
+        plaza()
+    with module("caminos"):
+        roads()
+    with module("ayuntamiento"):
+        town_hall()
+    with module("biblioteca"):
+        library()
+    with module("herreria"):
+        smithy()
+    with module("mercado"):
+        market()
     homes()
-    well(9, 18)
-    mine_hut()
-    farm()
-    hedge()
-    trees()
+    with module("pozo"):
+        well(9, 18)
+    with module("caseta-mina"):
+        mine_hut()
+    with module("granja"):
+        farm()
+    with module("seto"):
+        hedge()
+    with module("arboles"):
+        trees()
     spawn_board()
-    polish()
+    with module("pulido"):
+        polish()
     W.markers = {
         "ground": G,
         "radius": R_IN,

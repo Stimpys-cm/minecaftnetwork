@@ -17,6 +17,8 @@ if __name__ == "__main__":
     keep = W.index.get("minecraft:structure_void")
     if keep is not None:
         W.grid[W.grid == keep] = 0   # el anillo "no tocar" no se dibuja
+    # los colores se buscan por nombre: sin propiedades (si no, "waterlogged=false" se pinta como agua)
+    W.palette = [p.split("[")[0] for p in W.palette]
     out = sys.argv[1] if len(sys.argv) > 1 else "/tmp/village_render"
     os.makedirs(out, exist_ok=True)
     G = sg.G

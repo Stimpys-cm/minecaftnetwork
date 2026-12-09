@@ -272,7 +272,11 @@ a la altura del terreno, suaviza los bordes con el mismo suelo y plantas del lug
 - Mientras se construye nadie recibe daño, y al terminar quien estaba cerca aparece en la plaza.
 - Reconstruir: `/networksurvival pueblo confirmar` (pisa todo lo que haya dentro).
 - El diseño se genera con `python tools/survivalgen/gen.py`, se ve con `render.py` y se revisa bloque por bloque con
-  `check.py` (bloques válidos en 26.1.2, nada flotando, nada que se caiga, agua contenida, cultivos regados).
+  `check.py`: bloques y propiedades válidos en 26.1.2, apoyos, gravedad, agua contenida, cultivos regados, nada
+  flotando, paredes sin huecos, tejados completos, vallas/cristales/muros conectados y escaleras con la forma que les
+  da el juego (se pega sin física, así que todo queda calculado de antemano), y ningún módulo pisa a otro ni sale del
+  pueblo. `plano.py` saca el plano por módulos en [docs/survival/pueblo-plano.md](docs/survival/pueblo-plano.md).
+  GitHub lo revisa en cada cambio.
 
 Siguientes etapas: menú principal (Java y Bedrock), scoreboard propio y subastas.
 
