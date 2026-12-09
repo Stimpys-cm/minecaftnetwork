@@ -220,10 +220,22 @@ seguridad si ya había uno) y ajusta GriefPrevention.
 | Terrenos | Pala de oro (viene en el kit). 250 bloques al empezar y 150 más por hora jugada. |
 | Mundo | Borde de 10.000 bloques desde el centro (Nether: un octavo). Se cambia en `plugins/NetworkSurvival/config.yml`. |
 
+### Dinero, tienda y mina
+
+- **Tienda de minerales** en el Mercado: clic al **Comerciante** o `/tienda`. En Java es un menú de cofre (clic
+  izquierdo compra, derecho vende; con Shift compra 16 o vende todo). En Bedrock son formularios nativos.
+  `/vender mano` y `/vender todo` venden sin abrir el menú. Precios en `shop.items` de `plugins/NetworkSurvival/config.yml`.
+- **Mina pública** bajo el pueblo: se baja por la escalera de la caseta de la mina. Es un pozo de 21×21×21 con
+  carbón, hierro, cobre, oro, redstone, lapislázuli, diamante y esmeralda (abajo en versión deepslate). Se rellena
+  sola cada 15 minutos o al 70 % minado; quien esté dentro pasa al pasillo. Sin daño por caída. Escaleras en los 4 lados.
+- **Dinero por monstruos**: $2 por monstruo (más por creeper, enderman, bruja...), máximo $300 por hora, nada de
+  generadores.
+
 ### Pueblo inicial (spawn)
 
-La primera vez que arranca el Survival, NetworkSurvival construye el **Pueblo Botánica** en el centro del mundo
-(tarda unos segundos y avisa en la consola). Se adapta a la altura del terreno y suaviza los bordes hacia la naturaleza.
+La primera vez que arranca el Survival, NetworkSurvival busca cerca del centro un sitio **plano en un bioma que encaje**
+(pradera, bosque, prado...) y construye ahí el **Pueblo Botánica** (tarda unos segundos y avisa en la consola). Se adapta
+a la altura del terreno, suaviza los bordes con el mismo suelo y plantas del lugar, y deja todo con el bioma del sitio.
 
 - Plaza con fuente y árbol de azalea en flor: ahí aparecen los jugadores (mirando a la fuente).
 - **Ayuntamiento** (reglas), **Biblioteca** (mesa de encantamientos con estanterías), **Herrería** (yunques,
@@ -238,7 +250,7 @@ La primera vez que arranca el Survival, NetworkSurvival construye el **Pueblo Bo
 - El diseño se genera con `python tools/survivalgen/gen.py`, se ve con `render.py` y se revisa bloque por bloque con
   `check.py` (bloques válidos en 26.1.2, nada flotando, nada que se caiga, agua contenida, cultivos regados).
 
-Siguientes etapas: menú principal (Java y Bedrock), tienda del servidor en el Mercado, scoreboard propio y subastas.
+Siguientes etapas: menú principal (Java y Bedrock), scoreboard propio y subastas.
 
 ## Chat
 
