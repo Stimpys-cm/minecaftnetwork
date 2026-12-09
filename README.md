@@ -289,7 +289,21 @@ a la altura del terreno, suaviza los bordes con el mismo suelo y plantas del lug
   en [docs/survival/revision-pueblo.md](docs/survival/revision-pueblo.md). Auditoría completa:
   [docs/survival/auditoria-pueblo.md](docs/survival/auditoria-pueblo.md). GitHub lo revisa en cada cambio.
 
-Siguientes etapas: menú principal (Java y Bedrock), scoreboard propio y subastas.
+### Diversión
+
+Todo funciona en Java (menús de cofre) y Bedrock (formularios), y se configura en el `config.yml` del plugin.
+
+| Comando | Qué hace |
+|---|---|
+| `/diario` | Recompensa diaria con racha: cada día seguido da más; el día 7 da una llave de caja |
+| `/misiones` | 3 misiones al día por jugador (picar, cazar, cosechar, pescar, talar, vender) que pagan dinero; hacer las 3 da extra y una llave |
+| `/top` | Rankings de misiones, racha, minerales y monstruos (el podio de la plaza los va rotando) |
+| `/evento` | Eventos automáticos cada hora: fiebre minera, noche de caza, misiones dobles, lluvia de experiencia |
+| `/subasta` | Subastas entre jugadores a precio fijo (`/subasta vender <precio>`, `/subasta mias`, `/subasta recoger`) |
+| `/cajas` | Cajas común y rara que se abren con llaves |
+| `/ns evento <id>\|parar`, `/ns llave <jugador> <caja> [n]` | Staff: lanzar eventos y dar llaves |
+
+Siguientes etapas: menú principal (Java y Bedrock) y scoreboard propio.
 
 ## Chat
 
