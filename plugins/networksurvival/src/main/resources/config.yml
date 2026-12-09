@@ -85,6 +85,20 @@ misiones:
     pescar: {nombre: "Pesca 10 veces", tipo: pescar, objetivo: ["*"], cantidad: 10, recompensa: 200, icono: fishing_rod}
     vender: {nombre: "Gana $1000 vendiendo en el Mercado", tipo: vender, objetivo: ["*"], cantidad: 1000, recompensa: 200, icono: emerald}
 
+eventos:
+  # Cada cierto tiempo empieza un evento al azar (si hay suficientes jugadores conectados).
+  activado: true
+  cada-minutos: 60
+  duracion-minutos: 10
+  minimo-jugadores: 2
+  # tipo: venta (la tienda paga más), caza (los monstruos dan más dinero), misiones (avanzan más rápido),
+  # experiencia (más XP). multiplicador: x2 = el doble.
+  lista:
+    fiebre-minera: {nombre: "Fiebre minera", descripcion: "¡El Mercado paga el doble por los minerales!", tipo: venta, multiplicador: 2}
+    noche-de-caza: {nombre: "Noche de caza", descripcion: "Los monstruos dan el triple de dinero", tipo: caza, multiplicador: 3}
+    misiones-dobles: {nombre: "Misiones dobles", descripcion: "Las misiones avanzan el doble de rápido", tipo: misiones, multiplicador: 2}
+    lluvia-de-xp: {nombre: "Lluvia de experiencia", descripcion: "Ganas el doble de experiencia", tipo: experiencia, multiplicador: 2}
+
 mine:
   # La mina pública se rellena cada estos minutos, o antes si ya se minó este porcentaje.
   reset-minutes: 15
@@ -199,6 +213,12 @@ messages:
   daily-claimed: "<green>Recompensa del día <yellow><day></yellow>: <gold><reward></gold>. ¡Vuelve mañana para seguir la racha!"
   daily-already: "<gray>Ya cobraste hoy (racha de <yellow><streak></yellow> días). Vuelve mañana."
   daily-none: "<red>No hay recompensas diarias configuradas."
+  event-start: "<gold><bold>¡Evento: <event>!</bold></gold> <gray><description> Dura <yellow><minutes></yellow> minutos."
+  event-end: "<gray>Terminó el evento <yellow><event></yellow>. ¡Gracias por jugar!"
+  event-now: "<gold>Evento activo: <yellow><event></yellow> <gray>· <description>"
+  event-next: "<gray>Próximo evento en unos <yellow><minutes></yellow> minutos."
+  event-started: "<green>Evento <event> iniciado."
+  event-stopped: "<yellow>Evento parado."
   mission-done: "<green>✔ Misión completada: <white><mission></white> <gold>+<reward>"
   mission-all-done: "<gold><bold>¡Hiciste todas las misiones de hoy!</bold></gold> <gray>Extra: <gold><reward></gold>. Mañana hay nuevas."
   village-view: "<gray>Vista <yellow><view></yellow> del pueblo. Pulsa F1 para quitar la interfaz y haz la captura."

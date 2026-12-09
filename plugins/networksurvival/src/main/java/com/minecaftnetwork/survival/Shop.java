@@ -258,7 +258,7 @@ final class Shop implements Listener {
             }
         }
         p.getInventory().setStorageContents(contents);
-        double pay = e.sell() * n;
+        double pay = e.sell() * n * plugin.events().multiplier("venta");
         economy.depositPlayer(p, pay);
         plugin.fun().sold(p, pay);
         if (!quiet) {
@@ -445,6 +445,7 @@ final class Shop implements Listener {
         }
         reward = Math.min(reward, cap - st[0]);
         st[0] += reward;
+        reward *= plugin.events().multiplier("caza");   // el evento de caza no cuenta para el límite por hora
         economy.depositPlayer(killer, reward);
         killer.sendActionBar(MM.deserialize("<gold>+" + money(reward) + " <gray>por el monstruo"));
     }

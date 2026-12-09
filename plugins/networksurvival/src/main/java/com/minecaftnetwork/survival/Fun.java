@@ -322,6 +322,9 @@ final class Fun implements Listener {
         if (amount <= 0 || pool.isEmpty()) {
             return;
         }
+        if (kind != Kind.SELL) {
+            amount = (int) Math.round(amount * plugin.events().multiplier("misiones"));
+        }
         List<Mission> ms = missions(p);
         PlayerStore.Data d = store.get(p.getUniqueId());
         for (int i = 0; i < ms.size(); i++) {

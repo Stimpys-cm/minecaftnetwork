@@ -53,6 +53,7 @@ final class Commands implements TabExecutor {
             case "diario" -> daily(sender);
             case "misiones" -> missions(sender);
             case "top" -> top(sender, a0);
+            case "evento" -> event(sender);
             case "networksurvival" -> admin(sender, args);
             default -> {
                 return false;
@@ -77,6 +78,7 @@ final class Commands implements TabExecutor {
         line(s, "/diario", "recompensa diaria: cuantos más días seguidos, mejor");
         line(s, "/misiones", "3 misiones nuevas cada día que pagan dinero");
         line(s, "/top", "rankings: misiones, racha, minerales, monstruos");
+        line(s, "/evento", "evento activo o cuánto falta para el próximo");
         line(s, "/vender todo", "vender todos tus minerales · /vender mano · /vender <mineral> [cantidad]");
         line(s, "/sethome, /home, /delhome", "guardar y volver a tus casas");
         line(s, "/tpa <jugador>", "pedir ir con alguien · /tpaccept · /tpdeny");
@@ -97,6 +99,7 @@ final class Commands implements TabExecutor {
         line(s, "/ns pueblo cancelar", "detener la construcción y dejar el terreno como estaba");
         line(s, "/ns pueblo restaurar confirmar", "quitar el pueblo y devolver el terreno original");
         line(s, "/ns mina reiniciar", "rellenar la mina ahora");
+        line(s, "/ns evento <id>|parar", "empezar o parar un evento ahora");
         line(s, "/ns tienda precio <item> <compra> <venta>", "cambiar o agregar un precio (0 = no)");
         line(s, "/ns tienda quitar <item>", "quitar un objeto de la tienda");
         line(s, "/setspawn", "fijar el spawn donde estás");
@@ -154,6 +157,15 @@ final class Commands implements TabExecutor {
     }
 
     // ------------------------------------------------------------------ diario, misiones, rankings
+
+    private void event(CommandSender s) {
+        Events.Event e = plugin.events().current();
+        if (e != null) {
+            plugin.send(s, "event-now", "event", e.name(), "description", e.description());
+        } else {
+            plugin.send(s, "event-next", "minutes", String.valueOf(plugin.events().minutesToNext()));
+        }
+    }
 
     private void daily(CommandSender s) {
         if (!(s instanceof Player p)) {
@@ -318,6 +330,17 @@ final class Commands implements TabExecutor {
                 }
             }
             case "tienda", "shop" -> adminShop(s, args);
+            case "evento", "event" -> {
+                String what = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "";
+                if (what.equals("parar") || what.equals("stop")) {
+                    plugin.events().end(true);
+                    plugin.send(s, "event-stopped");
+                } else if (!what.isEmpty() && plugin.events().begin(what)) {
+                    plugin.send(s, "event-started", "event", what);
+                } else {
+                    plugin.send(s, "usage", "usage", "/ns evento <" + String.join("|", plugin.events().ids()) + "|parar>");
+                }
+            }
             case "setspawn" -> setSpawn(s);
             default -> {
                 plugin.send(s, "unknown-subcommand", "sub", args[0]);
@@ -426,11 +449,15 @@ final class Commands implements TabExecutor {
                     break;
                 }
                 if (args.length == 1) {
-                    options.addAll(List.of("ayuda", "info", "reload", "pueblo", "mina", "tienda", "setspawn"));
+                    options.addAll(List.of("ayuda", "info", "reload", "pueblo", "mina", "tienda", "evento", "setspawn"));
                 } else if (args.length == 2) {
                     switch (args[0].toLowerCase(Locale.ROOT)) {
                         case "pueblo" -> options.addAll(List.of("confirmar", "cancelar", "restaurar", "vista"));
                         case "mina" -> options.addAll(List.of("reiniciar", "info"));
+                        case "evento" -> {
+                            options.addAll(plugin.events().ids());
+                            options.add("parar");
+                        }
                         case "tienda" -> options.addAll(List.of("precio", "quitar", "precios"));
                         default -> { }
                     }

@@ -40,6 +40,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Mine mine;
     private Shop shop;
     private Fun fun;
+    private Events events;
 
     @Override
     public void onEnable() {
@@ -53,13 +54,16 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         mine = new Mine(this);
         shop = new Shop(this);
         shop.load();
+        events = new Events(this);
+        events.start();
+        getServer().getPluginManager().registerEvents(events, this);
         fun = new Fun(this);
         fun.start();
         getServer().getPluginManager().registerEvents(fun, this);
         getServer().getPluginManager().registerEvents(shop, this);
         Commands commands = new Commands(this);
         for (String name : new String[]{"spawn", "setspawn", "tienda", "vender", "mina", "survival", "networksurvival",
-                "diario", "misiones", "top"}) {
+                "diario", "misiones", "top", "evento"}) {
             org.bukkit.command.PluginCommand pc = getCommand(name);
             if (pc != null) {
                 pc.setExecutor(commands);
@@ -89,6 +93,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     Mine mine() {
         return mine;
+    }
+
+    Events events() {
+        return events;
     }
 
     Fun fun() {
@@ -176,6 +184,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
         if (fun != null) {
             fun.shutdown();
+        }
+        if (events != null) {
+            events.stop();
         }
         if (mine != null) {
             mine.stop();
@@ -370,6 +381,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         reloadConfig();
         shop.load();
         fun.load();
+        events.load();
         loadPlaced();
         applyWorldBorder();
         if (placed != null) {

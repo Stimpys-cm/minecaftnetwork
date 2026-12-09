@@ -38,6 +38,10 @@ commands:
     description: Rankings (/top [misiones|racha|minerales|monstruos])
     aliases: [ranking, rankings]
     permission: networksurvival.fun
+  evento:
+    description: Evento activo o cuánto falta para el próximo
+    aliases: [eventos, event]
+    permission: networksurvival.fun
   setspawn:
     description: Fija el spawn del Survival donde estás parado
     permission: networksurvival.admin
