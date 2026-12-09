@@ -39,8 +39,51 @@ village:
   announcements:
     - "<gray>¡Bienvenido al Survival de Botánica!"
     - "<gray>Vende minerales en el <green>Mercado</green> con <yellow>/tienda</yellow>"
+    - "<gray>Cobra tu premio de cada día con <yellow>/diario</yellow>"
+    - "<gray>Misiones nuevas cada día: <yellow>/misiones</yellow>"
   # Lo siguiente lo escribe el plugin al terminar de construir. built: false = volver a construir al arrancar.
   built: false
+
+diario:
+  # Recompensa por entrar cada día (/diario). Cuantos más días seguidos, mejor; si faltas un día vuelve al 1.
+  # Después del último día sigue dando la del último. objetos: "material cantidad".
+  # Zona horaria del cambio de día (vacío = la del servidor), por ejemplo America/Mexico_City.
+  zona-horaria: ""
+  recompensas:
+    1: {dinero: 100}
+    2: {dinero: 150, objetos: ["bread 8"]}
+    3: {dinero: 200, objetos: ["iron_ingot 4"]}
+    4: {dinero: 250, objetos: ["cooked_beef 16"]}
+    5: {dinero: 300, objetos: ["gold_ingot 6"]}
+    6: {dinero: 400, objetos: ["experience_bottle 16"]}
+    7: {dinero: 750, objetos: ["diamond 2", "golden_apple 1"]}
+
+misiones:
+  # Cada jugador recibe estas misiones al azar cada día (las mismas todo el día). Se cobran solas al completarse.
+  por-dia: 3
+  # Extra por completar todas las del día.
+  bonus-todas: 300
+  # tipo: minar (picar o talar), matar, cosechar, pescar, vender (dinero ganado en la tienda)
+  # objetivo: ids de Minecraft; "#logs" = una etiqueta (todos los troncos); "monstruo" = cualquier enemigo; "*" = cualquiera.
+  # icono: objeto que se ve en el menú.
+  lista:
+    picar-carbon: {nombre: "Pica 32 de carbón", tipo: minar, objetivo: [coal_ore, deepslate_coal_ore], cantidad: 32, recompensa: 150, icono: coal}
+    picar-hierro: {nombre: "Pica 16 de hierro", tipo: minar, objetivo: [iron_ore, deepslate_iron_ore], cantidad: 16, recompensa: 250, icono: raw_iron}
+    picar-oro: {nombre: "Pica 8 de oro", tipo: minar, objetivo: [gold_ore, deepslate_gold_ore], cantidad: 8, recompensa: 300, icono: raw_gold}
+    picar-redstone: {nombre: "Pica 16 de redstone", tipo: minar, objetivo: [redstone_ore, deepslate_redstone_ore], cantidad: 16, recompensa: 200, icono: redstone}
+    picar-diamante: {nombre: "Pica 3 diamantes", tipo: minar, objetivo: [diamond_ore, deepslate_diamond_ore], cantidad: 3, recompensa: 500, icono: diamond}
+    picar-piedra: {nombre: "Pica 256 de piedra", tipo: minar, objetivo: [stone, deepslate, andesite, diorite, granite, tuff], cantidad: 256, recompensa: 150, icono: stone_pickaxe}
+    talar: {nombre: "Tala 64 troncos", tipo: minar, objetivo: ["#logs"], cantidad: 64, recompensa: 150, icono: oak_log}
+    cazar-zombis: {nombre: "Caza 15 zombis", tipo: matar, objetivo: [zombie, husk, drowned, zombie_villager], cantidad: 15, recompensa: 150, icono: rotten_flesh}
+    cazar-esqueletos: {nombre: "Caza 10 esqueletos", tipo: matar, objetivo: [skeleton, stray, bogged], cantidad: 10, recompensa: 175, icono: bone}
+    cazar-creepers: {nombre: "Caza 5 creepers", tipo: matar, objetivo: [creeper], cantidad: 5, recompensa: 200, icono: gunpowder}
+    cazar-aranas: {nombre: "Caza 10 arañas", tipo: matar, objetivo: [spider, cave_spider], cantidad: 10, recompensa: 150, icono: string}
+    cazar-monstruos: {nombre: "Caza 40 monstruos", tipo: matar, objetivo: [monstruo], cantidad: 40, recompensa: 300, icono: iron_sword}
+    cosechar-trigo: {nombre: "Cosecha 32 de trigo", tipo: cosechar, objetivo: [wheat], cantidad: 32, recompensa: 120, icono: wheat}
+    cosechar-zanahorias: {nombre: "Cosecha 32 zanahorias", tipo: cosechar, objetivo: [carrots], cantidad: 32, recompensa: 120, icono: carrot}
+    cosechar-papas: {nombre: "Cosecha 32 papas", tipo: cosechar, objetivo: [potatoes], cantidad: 32, recompensa: 120, icono: potato}
+    pescar: {nombre: "Pesca 10 veces", tipo: pescar, objetivo: ["*"], cantidad: 10, recompensa: 200, icono: fishing_rod}
+    vender: {nombre: "Gana $1000 vendiendo en el Mercado", tipo: vender, objetivo: ["*"], cantidad: 1000, recompensa: 200, icono: emerald}
 
 mine:
   # La mina pública se rellena cada estos minutos, o antes si ya se minó este porcentaje.
@@ -152,6 +195,12 @@ messages:
   village-restore-start: "<yellow>Quitando el pueblo."
   village-restore-confirm: "<yellow>Esto quita el pueblo y devuelve el terreno que había antes. Escribe <white>/networksurvival pueblo restaurar confirmar</white> para seguir."
   village-not-built: "<red>El pueblo no está construido."
+  daily-reminder: "<gold>¡Tu recompensa diaria te espera!</gold> <gray>Día <yellow><day></yellow> de racha. <click:run_command:/diario><green><u>Cobrar</u> (/diario)</green></click>"
+  daily-claimed: "<green>Recompensa del día <yellow><day></yellow>: <gold><reward></gold>. ¡Vuelve mañana para seguir la racha!"
+  daily-already: "<gray>Ya cobraste hoy (racha de <yellow><streak></yellow> días). Vuelve mañana."
+  daily-none: "<red>No hay recompensas diarias configuradas."
+  mission-done: "<green>✔ Misión completada: <white><mission></white> <gold>+<reward>"
+  mission-all-done: "<gold><bold>¡Hiciste todas las misiones de hoy!</bold></gold> <gray>Extra: <gold><reward></gold>. Mañana hay nuevas."
   village-view: "<gray>Vista <yellow><view></yellow> del pueblo. Pulsa F1 para quitar la interfaz y haz la captura."
   village-no-backup: "<red>No hay copia del terreno original de este pueblo, así que no se puede deshacer."
   mine-reset: "<aqua>La mina se reinició. ¡A picar!"

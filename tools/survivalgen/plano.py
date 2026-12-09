@@ -32,6 +32,7 @@ DESC = {
     "arboles": "Árboles y plantas en los huecos libres.",
     "decoracion": "Flores al borde de los caminos, bancos mirando al camino, pacas de heno junto a la granja, "
                   "calabazas, melones y heno junto al mercado y macizos de flores delante de cada casa.",
+    "podio": "Podio de rankings junto a la plaza (bloque de oro y cuarzo); el plugin cambia el cartel cada minuto.",
     "tablon": "Tablón de anuncios de madera mirando a la plaza; el texto lo pone el plugin (village.announcements).",
     "pulido": "Arreglos finales: apoyos, dinteles, escalones de entrada, conexiones de vallas y forma de escaleras. "
               "Los cambios que solo tocan el estado de un bloque (forma de escalera, conexión) no cambian su dueño: "

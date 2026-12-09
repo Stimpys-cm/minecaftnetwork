@@ -50,6 +50,9 @@ final class Commands implements TabExecutor {
             case "mina" -> mine(sender, a0);
             case "tienda" -> shop(sender, a0);
             case "vender" -> sell(sender, args);
+            case "diario" -> daily(sender);
+            case "misiones" -> missions(sender);
+            case "top" -> top(sender, a0);
             case "networksurvival" -> admin(sender, args);
             default -> {
                 return false;
@@ -71,6 +74,9 @@ final class Commands implements TabExecutor {
         line(s, "/spawn", "volver a la plaza del pueblo");
         line(s, "/mina", "estado de la mina pública · /mina ir para ir a la entrada");
         line(s, "/tienda", "comprar y vender minerales · /tienda precios");
+        line(s, "/diario", "recompensa diaria: cuantos más días seguidos, mejor");
+        line(s, "/misiones", "3 misiones nuevas cada día que pagan dinero");
+        line(s, "/top", "rankings: misiones, racha, minerales, monstruos");
         line(s, "/vender todo", "vender todos tus minerales · /vender mano · /vender <mineral> [cantidad]");
         line(s, "/sethome, /home, /delhome", "guardar y volver a tus casas");
         line(s, "/tpa <jugador>", "pedir ir con alguien · /tpaccept · /tpdeny");
@@ -145,6 +151,44 @@ final class Commands implements TabExecutor {
         }
         p.teleportAsync(Village.view(w, v, n, plugin.spawn()));
         plugin.send(s, "village-view", "view", String.valueOf(n));
+    }
+
+    // ------------------------------------------------------------------ diario, misiones, rankings
+
+    private void daily(CommandSender s) {
+        if (!(s instanceof Player p)) {
+            plugin.send(s, "only-players");
+            return;
+        }
+        plugin.fun().claimDaily(p);
+    }
+
+    private void missions(CommandSender s) {
+        if (!(s instanceof Player p)) {
+            plugin.send(s, "only-players");
+            return;
+        }
+        plugin.fun().open(p);
+    }
+
+    private void top(CommandSender s, String which) {
+        Fun fun = plugin.fun();
+        if (which.isEmpty() && s instanceof Player p && plugin.isBedrock(p)) {
+            FunForms.tops(plugin, fun, p);
+            return;
+        }
+        Fun.Top t = fun.top(which.isEmpty() ? "misiones" : which);
+        if (t == null) {
+            plugin.send(s, "usage", "usage", "/top [misiones|racha|minerales|monstruos]");
+            return;
+        }
+        for (String line : fun.rankingLines(t, 10)) {
+            s.sendMessage(MM.deserialize(line));
+        }
+        if (which.isEmpty()) {
+            s.sendMessage(MM.deserialize("<gray>Otros: <yellow>/top racha</yellow>, <yellow>/top minerales</yellow>, "
+                    + "<yellow>/top monstruos</yellow>, <yellow>/baltop</yellow> (dinero)"));
+        }
     }
 
     private void setSpawn(CommandSender s) {
@@ -349,6 +393,11 @@ final class Commands implements TabExecutor {
         List<String> options = new ArrayList<>();
         String name = cmd.getName().toLowerCase(Locale.ROOT);
         switch (name) {
+            case "top" -> {
+                if (args.length == 1) {
+                    plugin.fun().tops().forEach(t -> options.add(t.id()));
+                }
+            }
             case "spawn" -> {
                 if (args.length == 1 && s.hasPermission(SPAWN_OTHERS)) {
                     Bukkit.getOnlinePlayers().forEach(p -> options.add(p.getName()));

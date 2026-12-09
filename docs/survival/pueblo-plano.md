@@ -132,23 +132,7 @@ Seto de hojas alrededor del pueblo y cuatro arcos de salida.
 - Depende de: suelo.
 - Materiales principales: oak_leaves (451), azalea_leaves (348), flowering_azalea_leaves (57), stripped_dark_oak_log (36), mossy_stone_bricks (26), stone_brick_slab (8), lantern (8), stone_bricks (4).
 
-### 15. arboles
-
-Árboles y plantas en los huecos libres.
-
-- Desde x -41, y 0, z -41 hasta x 43, y 13, z 40 (85 × 14 × 82).
-- Depende de: suelo.
-- Materiales principales: oak_leaves (660), dark_oak_leaves (449), azalea_leaves (354), birch_leaves (354), oak_log (114), birch_log (54), leaf_litter (40), flowering_azalea_leaves (15).
-
-### 16. decoracion
-
-Flores al borde de los caminos, bancos mirando al camino, pacas de heno junto a la granja, calabazas, melones y heno junto al mercado y macizos de flores delante de cada casa.
-
-- Desde x -43, y 1, z -42 hasta x 43, y 2, z 43 (87 × 2 × 86).
-- Depende de: suelo.
-- Materiales principales: cornflower (26), poppy (18), oxeye_daisy (14), dandelion (14), lily_of_the_valley (10), azure_bluet (9), allium (7), pink_tulip (7).
-
-### 17. tablon
+### 15. tablon
 
 Tablón de anuncios de madera mirando a la plaza; el texto lo pone el plugin (village.announcements).
 
@@ -156,7 +140,31 @@ Tablón de anuncios de madera mirando a la plaza; el texto lo pone el plugin (vi
 - Depende de: suelo.
 - Materiales principales: stripped_dark_oak_log (6), spruce_planks (6), dark_oak_slab (5), spruce_slab (3), stone_bricks (1).
 
-### 18. pulido
+### 16. podio
+
+Podio de rankings junto a la plaza (bloque de oro y cuarzo); el plugin cambia el cartel cada minuto.
+
+- Desde x -7, y 1, z 14 hasta x -3, y 2, z 14 (5 × 2 × 1).
+- Depende de: suelo.
+- Materiales principales: potted_flowering_azalea_bush (2), polished_andesite (1), gold_block (1), smooth_quartz_slab (1), polished_andesite_slab (1).
+
+### 17. arboles
+
+Árboles y plantas en los huecos libres.
+
+- Desde x -41, y 0, z -41 hasta x 43, y 13, z 40 (85 × 14 × 82).
+- Depende de: suelo.
+- Materiales principales: oak_leaves (660), dark_oak_leaves (449), azalea_leaves (354), birch_leaves (354), oak_log (114), birch_log (54), leaf_litter (40), flowering_azalea_leaves (15).
+
+### 18. decoracion
+
+Flores al borde de los caminos, bancos mirando al camino, pacas de heno junto a la granja, calabazas, melones y heno junto al mercado y macizos de flores delante de cada casa.
+
+- Desde x -43, y 1, z -42 hasta x 43, y 2, z 43 (87 × 2 × 86).
+- Depende de: suelo.
+- Materiales principales: cornflower (25), poppy (18), oxeye_daisy (14), dandelion (14), lily_of_the_valley (10), azure_bluet (9), allium (7), pink_tulip (7).
+
+### 19. pulido
 
 Arreglos finales: apoyos, dinteles, escalones de entrada, conexiones de vallas y forma de escaleras. Los cambios que solo tocan el estado de un bloque (forma de escalera, conexión) no cambian su dueño: se listan aparte en «Cambios de estado del pulido».
 
@@ -164,7 +172,7 @@ Arreglos finales: apoyos, dinteles, escalones de entrada, conexiones de vallas y
 - Depende de: todos.
 - Materiales principales: stone_bricks (7), stripped_dark_oak_log (7), stone_brick_stairs (7), iron_chain (4), yellow_wool (1), light_blue_wool (1), lime_wool (1).
 
-### 19. farolillos
+### 20. farolillos
 
 Iluminación de noche: farolillos de jardín (valla + farol) donde quedaba suelo transitable sin luz, y bloques de luz invisibles encima del seto para la franja de fuera. Se colocan al final, con todo lo demás ya pulido, y el revisor comprueba que no quede suelo oscuro.
 

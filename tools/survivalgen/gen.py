@@ -406,6 +406,19 @@ def upstairs(x1, z1, x2, z2, facing):
         W.set(free[-1][0], fl + 1, free[-1][1], "potted_azalea_bush")
 
 
+def ranking_board(x, z):
+    """Podio de los rankings junto a la plaza: tres bloques de altura distinta y un cartel flotante que el plugin
+    va cambiando (misiones, racha, minerales, monstruos)."""
+    W.set(x - 1, G + 1, z, "polished_andesite")
+    W.set(x, G + 1, z, "gold_block")
+    W.set(x, G + 2, z, "smooth_quartz_slab[type=bottom,waterlogged=false]")
+    W.set(x + 1, G + 1, z, "polished_andesite_slab[type=bottom,waterlogged=false]")
+    for dx in (-2, 2):
+        W.set(x + dx, G + 1, z, "potted_flowering_azalea_bush")
+    HOLOS.append({"pos": [x + 0.5, G + 4.6, z + 0.5], "lines": [
+        "<gold><bold>🏆 Rankings</bold></gold>", "<gray>/top"], "id": "ranking"})
+
+
 def notice_board(x, z):
     """Tablón de anuncios mirando a la plaza; el texto lo pone el plugin (village.announcements)."""
     for y in range(G + 1, G + 4):
@@ -869,6 +882,7 @@ def spawn_board():
          "<gray>Guarda tu casa con <yellow>/sethome</yellow>, vuelve con <yellow>/home</yellow>",
          "<gray>Protege tu terreno con una <gold>pala de oro</gold>",
          "<gray>Visita a un amigo con <yellow>/tpa nombre</yellow>",
+         "<gray>Premio diario: <yellow>/diario</yellow> · Misiones: <yellow>/misiones</yellow>",
          "<gray>Sal por cualquier camino para explorar")
 
 
@@ -969,13 +983,15 @@ def main():
         farm()
     with module("seto"):
         hedge()
+    with module("tablon"):
+        notice_board(5, 14)
+    with module("podio"):
+        ranking_board(-5, 14)
     with module("arboles"):
         trees()
     with module("decoracion"):
         decorate_outside()
     spawn_board()
-    with module("tablon"):
-        notice_board(5, 14)
     with module("pulido"):
         polish()
     # al final: la luz se mide con todo ya colocado y pulido (el pulido quita algún farol sin apoyo)

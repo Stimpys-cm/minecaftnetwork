@@ -925,6 +925,9 @@ final class Village {
                 if (board) {
                     d.addScoreboardTag(BOARD_TAG);
                 }
+                if (o.has("id") && "ranking".equals(o.get("id").getAsString())) {
+                    d.addScoreboardTag(Fun.RANKING_TAG);
+                }
             }
         }
         if (m.has("npcs")) {

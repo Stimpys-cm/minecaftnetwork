@@ -8,22 +8,22 @@ Generado por `tools/survivalgen/check.py` sobre el mapa que se pega en el mundo.
 
 | ID | Módulo | XYZ (ejemplo) | Cantidad | Tipo | Gravedad | Arreglo recomendado | Estado |
 |---|---|---|---|---|---|---|---|
-| REN-001 | (todo) | - | 1 | mapa 141×60×141: 127690 bloques no aire, 269 estados, 31 bloques con datos, 97 fuentes de luz | info |  | informativo |
+| REN-001 | (todo) | - | 1 | mapa 141×60×141: 127695 bloques no aire, 272 estados, 31 bloques con datos, 97 fuentes de luz | info |  | informativo |
 
 ## Qué se comprobó
 
 | Categoría | Comprobación | Elementos |
 |---|---|---|
-| COMP | nombres y propiedades de la paleta contra los datos de 26.1.2 | 227 |
-| INT | apoyos, gravedad, agua y cultivos bloque a bloque | 127690 |
-| EST | mitades de puertas y camas, hojas, tierra de cultivo | 127690 |
-| ORI | escaleras de mano contra su pared, cofres que se puedan abrir | 127690 |
+| COMP | nombres y propiedades de la paleta contra los datos de 26.1.2 | 230 |
+| INT | apoyos, gravedad, agua y cultivos bloque a bloque | 127695 |
+| EST | mitades de puertas y camas, hojas, tierra de cultivo | 127695 |
+| ORI | escaleras de mano contra su pared, cofres que se puedan abrir | 127695 |
 | EST | conexiones de vallas/paneles/muros y forma de escaleras (rules.py) | 2339 |
-| INT | bloques flotantes (unión por caras con el fondo del mapa) | 127680 |
+| INT | bloques flotantes (unión por caras con el fondo del mapa) | 127685 |
 | INT | paredes de la planta baja y tejados de cada edificio | 7 |
 | ALT | suelos en G+1 y tejados por debajo del techo del mapa | 7 |
-| COL | dueño de cada bloque: ningún módulo pisa a otro (salvo el suelo base) | 20 |
-| LIM | nada fuera del mapa ni en el anillo de terreno | 20 |
+| COL | dueño de cada bloque: ningún módulo pisa a otro (salvo el suelo base) | 21 |
+| LIM | nada fuera del mapa ni en el anillo de terreno | 21 |
 | NAV | spawn: suelo, 2 de alto, 3×3 libre, mirando a la fuente y con la fuente a la vista | 1 |
 | NAV | puertas con paso desde fuera y hacia dentro | 7 |
 | NAV | plantas baja y alta de cada edificio alcanzables y con sitio | 7 |
@@ -52,8 +52,9 @@ Generado por `tools/survivalgen/check.py` sobre el mapa que se pega en el mundo.
 | caseta-mina | 0 | 0 | correcto |
 | granja | 0 | 0 | correcto |
 | seto | 0 | 0 | correcto |
+| tablon | 0 | 0 | correcto |
+| podio | 0 | 0 | correcto |
 | arboles | 0 | 0 | correcto |
 | decoracion | 0 | 0 | correcto |
-| tablon | 0 | 0 | correcto |
 | pulido | 0 | 0 | correcto |
 | farolillos | 0 | 0 | correcto |

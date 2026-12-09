@@ -152,6 +152,14 @@ final class Shop implements Listener {
         return economy;
     }
 
+    /** Paga dinero del servidor (recompensas de misiones y diaria). Sin economía no hace nada. */
+    void pay(Player p, double amount) {
+        Economy e = eco();
+        if (e != null && amount > 0) {
+            e.depositPlayer(p, amount);
+        }
+    }
+
     String money(double v) {
         Economy e = eco();
         return e == null ? "$" + Math.round(v) : e.format(v);
@@ -252,6 +260,7 @@ final class Shop implements Listener {
         p.getInventory().setStorageContents(contents);
         double pay = e.sell() * n;
         economy.depositPlayer(p, pay);
+        plugin.fun().sold(p, pay);
         if (!quiet) {
             plugin.send(p, "shop-sold", "amount", String.valueOf(n), "item", e.name(), "price", money(pay));
         }

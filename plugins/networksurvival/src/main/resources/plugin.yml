@@ -2,7 +2,7 @@ name: NetworkSurvival
 version: '${version}'
 main: com.minecaftnetwork.survival.NetworkSurvival
 api-version: '1.21'
-description: Survival de Botánica Network (pueblo inicial protegido, mina pública, tienda de minerales, spawn, kit de inicio y borde)
+description: Survival de Botánica Network (pueblo inicial protegido, mina pública, tienda de minerales, recompensa diaria, misiones, rankings, spawn, kit de inicio y borde)
 authors: [Botánica Network]
 softdepend: [Essentials, GriefPrevention, Vault, floodgate]
 commands:
@@ -26,6 +26,18 @@ commands:
     description: Vende minerales (/vender todo | mano | <mineral> [cantidad])
     aliases: [sell]
     permission: networksurvival.shop
+  diario:
+    description: Recompensa diaria con racha
+    aliases: [daily, recompensa]
+    permission: networksurvival.fun
+  misiones:
+    description: Misiones de hoy (pagan dinero)
+    aliases: [missions, quests, mision]
+    permission: networksurvival.fun
+  top:
+    description: Rankings (/top [misiones|racha|minerales|monstruos])
+    aliases: [ranking, rankings]
+    permission: networksurvival.fun
   setspawn:
     description: Fija el spawn del Survival donde estás parado
     permission: networksurvival.admin
@@ -44,6 +56,9 @@ permissions:
     description: Mandar a otro jugador al spawn
     default: op
   networksurvival.shop:
+    default: true
+  networksurvival.fun:
+    description: Recompensa diaria, misiones y rankings
     default: true
   networksurvival.admin:
     default: op
