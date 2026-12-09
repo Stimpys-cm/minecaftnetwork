@@ -56,6 +56,15 @@ public final class Msg {
         }
     }
 
+    /** "1 caja misteriosa" / "3 cajas misteriosas". */
+    public static String count(long n, String singular, String plural) {
+        return n + " " + (n == 1 ? singular : plural);
+    }
+
+    public static String boxes(long n) {
+        return count(n, "caja misteriosa", "cajas misteriosas");
+    }
+
     public static String raw(String key) {
         String v = messages == null ? null : messages.getString(key);
         return v == null ? "<red>" + key : v;

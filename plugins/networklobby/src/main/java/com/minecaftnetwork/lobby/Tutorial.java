@@ -155,7 +155,7 @@ public final class Tutorial {
         pr.petals += petals;
         pr.petalsEarned += petals;
         plugin.prefs().changed();
-        Msg.send(p, "tutorial-gift", "petals", String.valueOf(petals), "boxes", String.valueOf(boxes));
+        Msg.send(p, "tutorial-gift", "petals", String.valueOf(petals), "boxes", Msg.boxes(boxes));
         if (boxes > 0) {
             plugin.boxes().give(p, boxes, false);
         }

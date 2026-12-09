@@ -465,7 +465,7 @@ public final class Christmas implements Listener {
             prize = item.name();
         }
         plugin.prefs().changed();
-        Msg.sendRich(p, "gift-complete", "petals", String.valueOf(petals), "boxes", String.valueOf(boxes),
+        Msg.sendRich(p, "gift-complete", "petals", String.valueOf(petals), "boxes", Msg.boxes(boxes),
                 "prize", prize.isEmpty() ? "" : " <gray>y la estela " + prize);
         p.showTitle(net.kyori.adventure.title.Title.title(
                 Msg.MM.deserialize("<gradient:#E04848:#4A8B5C><bold>¡FELIZ NAVIDAD!"),

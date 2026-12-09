@@ -120,7 +120,7 @@ public final class MysteryBoxes {
         pr.boxes = Math.max(0, pr.boxes + amount);
         plugin.prefs().changed();
         if (notify && amount > 0) {
-            Msg.send(p, "box-received", "amount", String.valueOf(amount), "total", String.valueOf(pr.boxes));
+            Msg.send(p, "box-received", "amount", Msg.boxes(amount), "total", String.valueOf(pr.boxes));
             p.playSound(p.getLocation(), Sound.BLOCK_ENDER_CHEST_OPEN, 0.6f, 1.4f);
         }
     }

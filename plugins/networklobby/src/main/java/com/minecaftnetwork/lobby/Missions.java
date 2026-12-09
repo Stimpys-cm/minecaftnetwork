@@ -151,7 +151,7 @@ public final class Missions {
         if (!pr.missionsBonus && pr.missionsDone.size() >= pr.missionProgress.size()) {
             pr.missionsBonus = true;
             int boxes = bonusBoxes();
-            Msg.send(p, "missions-all-done", "boxes", String.valueOf(boxes));
+            Msg.send(p, "missions-all-done", "boxes", Msg.boxes(boxes));
             plugin.boxes().give(p, boxes, false);
             p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.6f, 1.2f);
         }
@@ -205,7 +205,7 @@ public final class Missions {
         m.set(4, item(Material.CLOCK, "<color:#F4C430><bold>Misiones de hoy", List.of(
                 "<gray>Completadas: <white>" + summary(p),
                 "<gray>Cambian en <white>" + plugin.rewards().timeLeft(),
-                "<gray>Si haces las " + list.size() + ": <color:#B57EDC>" + bonusBoxes() + " caja misteriosa",
+                "<gray>Si haces las " + list.size() + ": <color:#B57EDC>" + Msg.boxes(bonusBoxes()),
                 "",
                 "<gray>Misiones completadas en total: <white>" + pr.missionsTotal), false), null);
         int[] slots = list.size() <= 3 ? new int[]{11, 13, 15} : new int[]{10, 12, 14, 16, 22};
@@ -241,7 +241,7 @@ public final class Missions {
             List<Today> list = today(p);
             long pending = list.stream().filter(t -> !t.done()).count();
             if (pending > 0) {
-                Msg.send(p, "missions-reminder", "pending", String.valueOf(pending));
+                Msg.send(p, "missions-reminder", "pending", Msg.count(pending, "misión pendiente", "misiones pendientes"));
             }
         }, 100L);
     }

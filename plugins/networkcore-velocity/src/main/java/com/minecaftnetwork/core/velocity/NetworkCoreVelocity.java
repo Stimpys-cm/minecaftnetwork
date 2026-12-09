@@ -110,7 +110,8 @@ public final class NetworkCoreVelocity {
         events.register(this, status);
         events.register(this, new ServerListListener(proxy, configs, chat, maintenance, status));
         cm.register(cm.metaBuilder("mantenimiento").aliases("maintenance").plugin(this).build(), maintenance);
-        cm.register(cm.metaBuilder("hub").aliases("lobby").plugin(this).build(), new HubCommand(proxy, configs, chat));
+        var hub = new HubCommand(proxy, configs, chat).command();
+        cm.register(cm.metaBuilder(hub).aliases("lobby").plugin(this).build(), hub);
         new InfoCommands(proxy, configs, chat, status).register(cm, this);
         BedrockUi bedrock = createBedrockUi();
         setupSocial(chat, bedrock);

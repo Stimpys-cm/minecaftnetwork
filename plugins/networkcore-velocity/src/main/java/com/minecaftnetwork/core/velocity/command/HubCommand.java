@@ -2,15 +2,24 @@ package com.minecaftnetwork.core.velocity.command;
 
 import com.minecaftnetwork.core.velocity.chat.ChatService;
 import com.minecaftnetwork.core.velocity.config.ConfigManager;
-import com.velocitypowered.api.command.SimpleCommand;
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
+import com.velocitypowered.api.command.BrigadierCommand;
+import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
 
 /**
- * /hub y /lobby desde cualquier modalidad. Si el jugador ya está en un lobby, Velocity pasa el comando
- * al propio lobby (hasPermission devuelve false), que lo lleva al spawn o atiende /lobby reload, etc.
+ * /hub y /lobby desde cualquier modalidad.
+ *
+ * Si el jugador ya está en un lobby, el proxy no se queda con el comando: la condición está en el propio
+ * comando (no en sus argumentos), así Velocity lo pasa entero al lobby, que lo lleva al spawn o atiende
+ * /lobby navidad, /lobby cajas, /lobby save, etc. Con un SimpleCommand, "/lobby algo" daba
+ * "Incorrect argument" en el proxy y nunca llegaba al lobby.
  */
-public final class HubCommand implements SimpleCommand {
+public final class HubCommand {
 
     private final ProxyServer proxy;
     private final ConfigManager configs;
@@ -28,12 +37,26 @@ public final class HubCommand implements SimpleCommand {
                 .orElse(false);
     }
 
-    @Override
-    public void execute(Invocation inv) {
-        if (!(inv.source() instanceof Player p)) {
-            chat.send(inv.source(), "player-only");
-            return;
+    /** El comando para registrar (con el alias "lobby" en el CommandMeta). */
+    public BrigadierCommand command() {
+        LiteralArgumentBuilder<CommandSource> root = LiteralArgumentBuilder.<CommandSource>literal("hub")
+                .requires(src -> !(src instanceof Player p) || !onLobby(p))
+                .executes(ctx -> run(ctx.getSource()))
+                .then(RequiredArgumentBuilder.<CommandSource, String>argument("args", StringArgumentType.greedyString())
+                        .executes(ctx -> run(ctx.getSource())));
+        return new BrigadierCommand(root);
+    }
+
+    private int run(CommandSource source) {
+        if (!(source instanceof Player p)) {
+            chat.send(source, "player-only");
+            return Command.SINGLE_SUCCESS;
         }
+        send(p);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private void send(Player p) {
         String target = configs.get().hub.server;
         var server = proxy.getServer(target);
         if (server.isEmpty()) {
@@ -48,9 +71,4 @@ public final class HubCommand implements SimpleCommand {
         });
     }
 
-    @Override
-    public boolean hasPermission(Invocation inv) {
-        // En el lobby lo atiende el lobby (spawn y comandos de administración).
-        return !(inv.source() instanceof Player p) || !onLobby(p);
-    }
 }
