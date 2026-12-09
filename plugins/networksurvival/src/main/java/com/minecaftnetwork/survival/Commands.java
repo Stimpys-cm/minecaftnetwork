@@ -54,6 +54,7 @@ final class Commands implements TabExecutor {
             case "misiones" -> missions(sender);
             case "top" -> top(sender, a0);
             case "evento" -> event(sender);
+            case "subasta" -> auction(sender, args);
             case "networksurvival" -> admin(sender, args);
             default -> {
                 return false;
@@ -78,6 +79,7 @@ final class Commands implements TabExecutor {
         line(s, "/diario", "recompensa diaria: cuantos más días seguidos, mejor");
         line(s, "/misiones", "3 misiones nuevas cada día que pagan dinero");
         line(s, "/top", "rankings: misiones, racha, minerales, monstruos");
+        line(s, "/subasta", "comprar a otros jugadores · /subasta vender <precio> · /subasta mias");
         line(s, "/evento", "evento activo o cuánto falta para el próximo");
         line(s, "/vender todo", "vender todos tus minerales · /vender mano · /vender <mineral> [cantidad]");
         line(s, "/sethome, /home, /delhome", "guardar y volver a tus casas");
@@ -157,6 +159,28 @@ final class Commands implements TabExecutor {
     }
 
     // ------------------------------------------------------------------ diario, misiones, rankings
+
+    private void auction(CommandSender s, String[] args) {
+        if (!(s instanceof Player p)) {
+            plugin.send(s, "only-players");
+            return;
+        }
+        Auctions a = plugin.auctions();
+        String sub = args.length > 0 ? args[0].toLowerCase(Locale.ROOT) : "";
+        switch (sub) {
+            case "" -> a.open(p, 0);
+            case "vender", "sell" -> {
+                if (args.length < 2) {
+                    plugin.send(s, "usage", "usage", "/subasta vender <precio>");
+                } else {
+                    a.sell(p, args[1]);
+                }
+            }
+            case "mias", "mis", "mine" -> a.openMine(p);
+            case "recoger", "collect" -> a.collect(p);
+            default -> plugin.send(s, "usage", "usage", "/subasta [vender <precio>|mias|recoger]");
+        }
+    }
 
     private void event(CommandSender s) {
         Events.Event e = plugin.events().current();
@@ -416,6 +440,13 @@ final class Commands implements TabExecutor {
         List<String> options = new ArrayList<>();
         String name = cmd.getName().toLowerCase(Locale.ROOT);
         switch (name) {
+            case "subasta" -> {
+                if (args.length == 1) {
+                    options.addAll(Auctions.subcommands());
+                } else if (args.length == 2 && args[0].equalsIgnoreCase("vender")) {
+                    options.add("<precio>");
+                }
+            }
             case "top" -> {
                 if (args.length == 1) {
                     plugin.fun().tops().forEach(t -> options.add(t.id()));

@@ -152,6 +152,20 @@ final class Shop implements Listener {
         return economy;
     }
 
+    /** Cobra al jugador si tiene suficiente. */
+    boolean withdraw(Player p, double amount) {
+        Economy e = eco();
+        return e != null && e.has(p, amount) && e.withdrawPlayer(p, amount).transactionSuccess();
+    }
+
+    /** Paga a un jugador aunque no esté conectado (subastas). */
+    void payOffline(org.bukkit.OfflinePlayer p, double amount) {
+        Economy e = eco();
+        if (e != null && amount > 0) {
+            e.depositPlayer(p, amount);
+        }
+    }
+
     /** Paga dinero del servidor (recompensas de misiones y diaria). Sin economía no hace nada. */
     void pay(Player p, double amount) {
         Economy e = eco();

@@ -99,6 +99,14 @@ eventos:
     misiones-dobles: {nombre: "Misiones dobles", descripcion: "Las misiones avanzan el doble de rápido", tipo: misiones, multiplicador: 2}
     lluvia-de-xp: {nombre: "Lluvia de experiencia", descripcion: "Ganas el doble de experiencia", tipo: experiencia, multiplicador: 2}
 
+subastas:
+  # /subasta vender <precio> pone a la venta lo que tienes en la mano. El vendedor cobra al momento (menos la
+  # comisión, en %) aunque no esté conectado. Lo que no se vende en estas horas vuelve a "por recoger".
+  maximo-por-jugador: 5
+  comision: 5
+  horas: 48
+  precio-maximo: 10000000
+
 mine:
   # La mina pública se rellena cada estos minutos, o antes si ya se minó este porcentaje.
   reset-minutes: 15
@@ -219,6 +227,21 @@ messages:
   event-next: "<gray>Próximo evento en unos <yellow><minutes></yellow> minutos."
   event-started: "<green>Evento <event> iniciado."
   event-stopped: "<yellow>Evento parado."
+  auction-listed: "<green>Pusiste <white><item></white> a la venta por <gold><price></gold> durante <hours> h."
+  auction-bad-price: "<red>El precio tiene que ser un número entre 1 y <max>."
+  auction-empty-hand: "<red>Ten en la mano lo que quieres vender."
+  auction-limit: "<red>Ya tienes <max> cosas a la venta. Quita alguna con <yellow>/subasta mias</yellow>."
+  auction-gone: "<red>Esa venta ya no está (alguien la compró o caducó)."
+  auction-own: "<red>No puedes comprarte a ti mismo."
+  auction-bought: "<green>Compraste <white><item></white> por <gold><price></gold> a <white><seller></white>."
+  auction-sold: "<gold>¡Vendiste <white><item></white> a <white><buyer></white>! <green>+<price>"
+  auction-cancelled: "<yellow>Quitaste <white><item></white> de la venta."
+  auction-expired: "<gray>No se vendió <white><item></white>: está en <yellow>/subasta recoger</yellow>."
+  auction-nothing: "<gray>No tienes nada por recoger."
+  auction-collected: "<green>Recogiste <count> objeto(s)."
+  auction-collect-full: "<yellow>No te cabe todo: quedan <left> por recoger. Haz sitio y usa <white>/subasta recoger</white>."
+  auction-to-claims: "<yellow>No te cabía: lo tienes en <white>/subasta recoger</white>."
+  auction-claims-waiting: "<gold>Tienes objetos de subastas por recoger: <yellow>/subasta recoger</yellow>"
   mission-done: "<green>✔ Misión completada: <white><mission></white> <gold>+<reward>"
   mission-all-done: "<gold><bold>¡Hiciste todas las misiones de hoy!</bold></gold> <gray>Extra: <gold><reward></gold>. Mañana hay nuevas."
   village-view: "<gray>Vista <yellow><view></yellow> del pueblo. Pulsa F1 para quitar la interfaz y haz la captura."

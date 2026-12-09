@@ -42,6 +42,10 @@ commands:
     description: Evento activo o cuánto falta para el próximo
     aliases: [eventos, event]
     permission: networksurvival.fun
+  subasta:
+    description: Subastas entre jugadores (/subasta [vender <precio>|mias|recoger])
+    aliases: [subastas, ah, auction]
+    permission: networksurvival.fun
   setspawn:
     description: Fija el spawn del Survival donde estás parado
     permission: networksurvival.admin
