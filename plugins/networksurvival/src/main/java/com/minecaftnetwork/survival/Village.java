@@ -919,8 +919,12 @@ final class Village {
                 JsonArray pos = o.getAsJsonArray("pos");
                 List<String> lines = new ArrayList<>();
                 o.getAsJsonArray("lines").forEach(x -> lines.add(x.getAsString()));
-                hologram(new Location(w, cx + pos.get(0).getAsDouble(), pos.get(1).getAsDouble() + dy,
-                        cz + pos.get(2).getAsDouble()), lines);
+                boolean board = o.has("id") && "anuncios".equals(o.get("id").getAsString());
+                TextDisplay d = hologram(new Location(w, cx + pos.get(0).getAsDouble(), pos.get(1).getAsDouble() + dy,
+                        cz + pos.get(2).getAsDouble()), board ? announcements(lines) : lines);
+                if (board) {
+                    d.addScoreboardTag(BOARD_TAG);
+                }
             }
         }
         if (m.has("npcs")) {
@@ -947,6 +951,68 @@ final class Village {
                 }
             }
         }
+    }
+
+    static final String BOARD_TAG = "mcn_anuncios";
+
+    /** Título del tablón (las dos líneas del mapa) más los anuncios de village.announcements. */
+    private List<String> announcements(List<String> base) {
+        List<String> news = plugin.getConfig().getStringList("village.announcements");
+        if (news.isEmpty()) {
+            return base;
+        }
+        List<String> out = new ArrayList<>();
+        out.add(base.getFirst());
+        out.addAll(news.subList(0, Math.min(6, news.size())));
+        return out;
+    }
+
+    /** /networksurvival reload: actualiza el texto del tablón de anuncios sin reconstruir nada. */
+    void refreshBoard(Placed p) {
+        World w = p == null ? null : Bukkit.getWorld(p.world());
+        if (w == null) {
+            return;
+        }
+        MapFile map = readMap();
+        if (map == null || !map.markers().has("holograms")) {
+            return;
+        }
+        for (JsonElement el : map.markers().getAsJsonArray("holograms")) {
+            JsonObject o = el.getAsJsonObject();
+            if (!o.has("id") || !"anuncios".equals(o.get("id").getAsString())) {
+                continue;
+            }
+            List<String> lines = new ArrayList<>();
+            o.getAsJsonArray("lines").forEach(x -> lines.add(x.getAsString()));
+            Component text = lines(announcements(lines));
+            for (Entity e : w.getNearbyEntities(new Location(w, p.cx(), p.ground(), p.cz()), p.radius() + 2, 40, p.radius() + 2)) {
+                if (e instanceof TextDisplay d && e.getScoreboardTags().contains(BOARD_TAG)) {
+                    d.text(text);
+                }
+            }
+        }
+    }
+
+    /**
+     * Puntos de vista para revisar el pueblo con capturas reales (/networksurvival pueblo vista 1-5):
+     * 1 isométrica, 2 frontal (desde el sur), 3 lateral (desde el este), 4 cenital, 5 el spawn.
+     */
+    static Location view(World w, Placed p, int n, Location spawn) {
+        int cx = p.cx(), cz = p.cz(), g = p.ground();
+        Location l = switch (n) {
+            case 1 -> new Location(w, cx + 62.5, g + 48, cz + 62.5);
+            case 2 -> new Location(w, cx + 0.5, g + 14, cz + 78.5);
+            case 3 -> new Location(w, cx + 78.5, g + 14, cz + 0.5);
+            case 4 -> new Location(w, cx + 0.5, g + 115, cz + 0.5);
+            default -> spawn.clone();
+        };
+        if (n >= 1 && n <= 3) {
+            l.setDirection(new Location(w, cx + 0.5, g + 4, cz + 0.5).toVector().subtract(l.toVector()));
+        } else if (n == 4) {
+            l.setYaw(180f);
+            l.setPitch(90f);
+        }
+        return l;
     }
 
     static int[] parseInts(List<Integer> list, int size) {

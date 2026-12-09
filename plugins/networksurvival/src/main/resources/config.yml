@@ -34,6 +34,11 @@ village:
   # Centro desde donde se busca (y donde queda el pueblo si find-biome es false).
   center-x: 0
   center-z: 0
+  # Tablón de anuncios de la plaza (MiniMessage, hasta 6 líneas). Vacío = solo el título.
+  # Se actualiza con /networksurvival reload.
+  announcements:
+    - "<gray>¡Bienvenido al Survival de Botánica!"
+    - "<gray>Vende minerales en el <green>Mercado</green> con <yellow>/tienda</yellow>"
   # Lo siguiente lo escribe el plugin al terminar de construir. built: false = volver a construir al arrancar.
   built: false
 
@@ -147,6 +152,7 @@ messages:
   village-restore-start: "<yellow>Quitando el pueblo."
   village-restore-confirm: "<yellow>Esto quita el pueblo y devuelve el terreno que había antes. Escribe <white>/networksurvival pueblo restaurar confirmar</white> para seguir."
   village-not-built: "<red>El pueblo no está construido."
+  village-view: "<gray>Vista <yellow><view></yellow> del pueblo. Pulsa F1 para quitar la interfaz y haz la captura."
   village-no-backup: "<red>No hay copia del terreno original de este pueblo, así que no se puede deshacer."
   mine-reset: "<aqua>La mina se reinició. ¡A picar!"
   mine-reset-soon: "<yellow>La mina se reinicia en 30 segundos. Si estás en el pozo te llevaremos al pasillo."

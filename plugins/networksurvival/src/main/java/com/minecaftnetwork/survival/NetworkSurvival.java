@@ -361,6 +361,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         applyWorldBorder();
         if (placed != null) {
             mine.start();
+            village.refreshBoard(placed);
         }
     }
 

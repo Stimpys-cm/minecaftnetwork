@@ -87,6 +87,7 @@ final class Commands implements TabExecutor {
         line(s, "/ns info", "estado del pueblo, la mina, la tienda y la economía");
         line(s, "/ns reload", "recargar config.yml (precios, mina, mensajes)");
         line(s, "/ns pueblo confirmar", "reconstruir el pueblo (pisa lo que haya dentro)");
+        line(s, "/ns pueblo vista <1-5>", "puntos fijos para capturas: isométrica, frente, lado, cenital, spawn");
         line(s, "/ns pueblo cancelar", "detener la construcción y dejar el terreno como estaba");
         line(s, "/ns pueblo restaurar confirmar", "quitar el pueblo y devolver el terreno original");
         line(s, "/ns mina reiniciar", "rellenar la mina ahora");
@@ -118,6 +119,32 @@ final class Commands implements TabExecutor {
             return;
         }
         plugin.startSpawnTrip(p);
+    }
+
+    /** /ns pueblo vista <1-5>: lleva al admin a un punto fijo para hacer las capturas de revisión. */
+    private void villageView(CommandSender s, String[] args) {
+        if (!(s instanceof Player p)) {
+            plugin.send(s, "only-players");
+            return;
+        }
+        Village.Placed v = plugin.placedVillage();
+        World w = v == null ? null : Bukkit.getWorld(v.world());
+        if (w == null) {
+            plugin.send(s, "village-not-built");
+            return;
+        }
+        int n;
+        try {
+            n = Integer.parseInt(args.length >= 3 ? args[2] : "1");
+        } catch (NumberFormatException e) {
+            n = 0;
+        }
+        if (n < 1 || n > 5) {
+            plugin.send(s, "usage", "usage", "/networksurvival pueblo vista <1-5>");
+            return;
+        }
+        p.teleportAsync(Village.view(w, v, n, plugin.spawn()));
+        plugin.send(s, "village-view", "view", String.valueOf(n));
     }
 
     private void setSpawn(CommandSender s) {
@@ -223,6 +250,7 @@ final class Commands implements TabExecutor {
                 switch (what) {
                     case "confirmar" -> plugin.rebuildVillage(s);
                     case "cancelar", "cancel" -> plugin.send(s, plugin.cancelVillage() ? "village-cancelling" : "village-not-building");
+                    case "vista", "view" -> villageView(s, args);
                     case "restaurar", "restore" -> {
                         if (confirm) {
                             plugin.restoreVillage(s);
@@ -352,13 +380,15 @@ final class Commands implements TabExecutor {
                     options.addAll(List.of("ayuda", "info", "reload", "pueblo", "mina", "tienda", "setspawn"));
                 } else if (args.length == 2) {
                     switch (args[0].toLowerCase(Locale.ROOT)) {
-                        case "pueblo" -> options.addAll(List.of("confirmar", "cancelar", "restaurar"));
+                        case "pueblo" -> options.addAll(List.of("confirmar", "cancelar", "restaurar", "vista"));
                         case "mina" -> options.addAll(List.of("reiniciar", "info"));
                         case "tienda" -> options.addAll(List.of("precio", "quitar", "precios"));
                         default -> { }
                     }
                 } else if (args.length == 3 && args[0].equalsIgnoreCase("pueblo") && args[1].equalsIgnoreCase("restaurar")) {
                     options.add("confirmar");
+                } else if (args.length == 3 && args[0].equalsIgnoreCase("pueblo") && args[1].equalsIgnoreCase("vista")) {
+                    options.addAll(List.of("1", "2", "3", "4", "5"));
                 } else if (args.length == 3 && args[0].equalsIgnoreCase("tienda")) {
                     if (args[1].equalsIgnoreCase("quitar")) {
                         options.addAll(plugin.shop().ids());
