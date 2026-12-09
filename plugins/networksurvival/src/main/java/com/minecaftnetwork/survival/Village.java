@@ -23,9 +23,12 @@ import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.entity.Villager;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.scheduler.BukkitTask;
 
 import java.io.DataInputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -150,7 +153,10 @@ final class Village {
 
     /** Bloques que no cuentan como suelo: árboles, plantas, nieve, agua, lava. */
     static boolean notGround(Block b) {
-        Material m = b.getType();
+        return notGround(b.getType());
+    }
+
+    static boolean notGround(Material m) {
         return m.isAir() || !m.isSolid() || Tag.LOGS.isTagged(m) || Tag.LEAVES.isTagged(m)
                 || m == Material.MUSHROOM_STEM || m == Material.BROWN_MUSHROOM_BLOCK || m == Material.RED_MUSHROOM_BLOCK
                 || m == Material.BAMBOO || m == Material.CACTUS || m == Material.PUMPKIN || m == Material.MELON
@@ -292,124 +298,306 @@ final class Village {
     }
 
     // ------------------------------------------------------------------ construcción
+    //
+    // Fases: backup -> paste -> columns -> mine -> markers. Cada fase guarda su avance en config.yml
+    // (village.progress) cada pocos segundos. Todas las fases se pueden repetir sin duplicar nada (escriben
+    // bloques en posiciones fijas y las alturas del terreno se miden sobre la copia original), así que si el
+    // servidor se apaga a medias, al arrancar se continúa desde el último punto guardado.
+    // Si algo falla, o un admin cancela, se pega de vuelta la copia y el terreno queda como estaba.
+
+    static final String PROGRESS = "village.progress";
+    private static final List<String> PHASES = List.of("backup", "paste", "columns", "mine", "markers");
+
+    private boolean cancelRequested;
+    private BukkitTask task;
+    private List<Chunk> tickets = List.of();
+    private long lastSave;
+
+    /** Hay una construcción a medias guardada (el servidor se apagó mientras se construía). */
+    boolean hasPendingBuild() {
+        return plugin.getConfig().isString(PROGRESS + ".phase");
+    }
+
+    private void checkpoint(String phase, int index, boolean force) {
+        plugin.getConfig().set(PROGRESS + ".phase", phase);
+        plugin.getConfig().set(PROGRESS + ".index", index);
+        long now = System.currentTimeMillis();
+        if (force || now - lastSave > 5000) {
+            lastSave = now;
+            plugin.saveConfig();
+        }
+    }
+
+    private void clearProgress() {
+        plugin.getConfig().set(PROGRESS, null);
+        plugin.saveConfig();
+    }
+
+    private MapFile readMap() {
+        try (InputStream in = plugin.getResource("map/village.mcnmap")) {
+            if (in == null) {
+                throw new IOException("falta map/village.mcnmap en el plugin");
+            }
+            return read(in, plugin.getLogger());
+        } catch (IOException e) {
+            plugin.getLogger().severe("No se pudo leer el pueblo: " + e.getMessage());
+            return null;
+        }
+    }
 
     void build(World w, CommandSender who, Runnable done) {
         if (building) {
             plugin.send(who, "village-busy");
             return;
         }
-        MapFile map;
-        try (InputStream in = plugin.getResource("map/village.mcnmap")) {
-            if (in == null) {
-                throw new IOException("falta map/village.mcnmap en el plugin");
-            }
-            map = read(in, plugin.getLogger());
-        } catch (IOException e) {
-            plugin.getLogger().severe("No se pudo leer el pueblo: " + e.getMessage());
+        MapFile map = readMap();
+        if (map == null) {
             return;
         }
         building = true;
+        cancelRequested = false;
         plugin.send(who, "village-start");
         int radius = map.markers().get("radius").getAsInt();
         if (plugin.getConfig().getBoolean("village.center-chosen", false)
                 || !plugin.getConfig().getBoolean("village.find-biome", true)) {
-            buildAt(w, map, plugin.getConfig().getInt("village.center-x"), plugin.getConfig().getInt("village.center-z"), who, done);
+            begin(w, map, plugin.getConfig().getInt("village.center-x"), plugin.getConfig().getInt("village.center-z"), who, done, "backup", 0);
             return;
         }
         plugin.send(who, "village-searching");
         findSite(w, plugin.getConfig().getInt("village.center-x"), plugin.getConfig().getInt("village.center-z"), radius, site -> {
+            if (cancelRequested) {
+                stopped(who, "village-cancelled");
+                return;
+            }
             plugin.getConfig().set("village.center-x", site.x());
             plugin.getConfig().set("village.center-z", site.z());
             plugin.getConfig().set("village.center-chosen", true);
             plugin.saveConfig();
-            buildAt(w, map, site.x(), site.z(), who, done);
+            begin(w, map, site.x(), site.z(), who, done, "backup", 0);
         });
     }
 
-    private void buildAt(World w, MapFile map, int cx, int cz, CommandSender who, Runnable done) {
+    /** Continúa una construcción interrumpida (lo llama el plugin al arrancar). */
+    void resume(CommandSender who) {
+        if (building) {
+            return;
+        }
+        FileConfiguration c = plugin.getConfig();
+        String phase = c.getString(PROGRESS + ".phase", "backup");
+        World w = Bukkit.getWorld(c.getString(PROGRESS + ".world", ""));
+        MapFile map = readMap();
+        if (w == null || map == null || !PHASES.contains(phase)) {
+            plugin.getLogger().severe("No se puede continuar el pueblo a medias (mundo o mapa no encontrado). "
+                    + "Usa /networksurvival pueblo restaurar o pueblo confirmar.");
+            return;
+        }
+        building = true;
+        cancelRequested = false;
+        plugin.send(who, "village-resuming", "phase", phase);
+        begin(w, map, c.getInt(PROGRESS + ".cx"), c.getInt(PROGRESS + ".cz"), who, () -> { }, phase, c.getInt(PROGRESS + ".index", 0));
+    }
+
+    /** /networksurvival pueblo cancelar: se detiene en el siguiente tick y deja el terreno como estaba. */
+    boolean requestCancel() {
+        if (!building) {
+            return false;
+        }
+        cancelRequested = true;
+        return true;
+    }
+
+    private void begin(World w, MapFile map, int cx, int cz, CommandSender who, Runnable done, String fromPhase, int fromIndex) {
+        int blend = map.markers().get("blend").getAsInt();
+        plugin.getConfig().set(PROGRESS + ".world", w.getName());
+        plugin.getConfig().set(PROGRESS + ".cx", cx);
+        plugin.getConfig().set(PROGRESS + ".cz", cz);
+        checkpoint(fromPhase, fromIndex, true);
+        List<CompletableFuture<Chunk>> futures = loadChunks(w, cx, cz, blend + 2);
+        CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new)).whenComplete((v, err) -> Bukkit.getScheduler().runTask(plugin, () -> {
+            if (err != null) {
+                plugin.getLogger().severe("No se pudieron cargar los chunks del pueblo: " + err);
+                stopped(who, "village-failed");
+                return;
+            }
+            tickets = futures.stream().map(CompletableFuture::join).toList();
+            tickets.forEach(c -> c.addPluginChunkTicket(plugin));
+            File file = VillageBackup.file(plugin.getDataFolder(), cx, cz);
+            if (file.exists()) {
+                Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+                    try {
+                        VillageBackup b = VillageBackup.read(file);
+                        Bukkit.getScheduler().runTask(plugin, () -> afterBackup(w, map, cx, cz, b, who, done, fromPhase, fromIndex));
+                    } catch (IOException e) {
+                        Bukkit.getScheduler().runTask(plugin, () -> {
+                            plugin.getLogger().severe("La copia del terreno está dañada (" + file + "): " + e.getMessage());
+                            stopped(who, "village-no-backup");
+                        });
+                    }
+                });
+                return;
+            }
+            if (!"backup".equals(fromPhase)) {
+                // el mundo ya se tocó y no hay copia: no se puede medir el terreno original con seguridad
+                plugin.getLogger().severe("Falta la copia del terreno " + file + ": no se continúa para no deformar el pueblo.");
+                stopped(who, "village-no-backup");
+                return;
+            }
+            plugin.send(who, "village-backup");
+            VillageBackup.capture(plugin, w, cx, cz, blend, file, () -> cancelRequested,
+                    b -> {
+                        plugin.getLogger().info("Pueblo: copia del terreno original guardada en " + file.getName() + ".");
+                        afterBackup(w, map, cx, cz, b, who, done, "paste", 0);
+                    },
+                    t -> {
+                        if (!(t instanceof java.util.concurrent.CancellationException)) {
+                            plugin.getLogger().log(java.util.logging.Level.SEVERE, "No se pudo copiar el terreno", t);
+                        }
+                        // todavía no se tocó ningún bloque: no hace falta deshacer
+                        stopped(who, t instanceof java.util.concurrent.CancellationException ? "village-cancelled" : "village-failed");
+                    });
+        }));
+    }
+
+    private void afterBackup(World w, MapFile map, int cx, int cz, VillageBackup bk, CommandSender who, Runnable done,
+                             String fromPhase, int fromIndex) {
         JsonObject m = map.markers();
         int nominal = m.get("ground").getAsInt();
         int radius = m.get("radius").getAsInt();
         int blend = m.get("blend").getAsInt();
-        List<CompletableFuture<Chunk>> futures = loadChunks(w, cx, cz, blend + 2);
-        CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new)).whenComplete((v, err) -> Bukkit.getScheduler().runTask(plugin, () -> {
-            if (err != null) {
-                building = false;
-                plugin.getLogger().severe("No se pudieron cargar los chunks del pueblo: " + err);
+        // altura: mediana del suelo natural (medido en la copia original) dentro del pueblo, sin bajar del mar
+        List<Integer> samples = new ArrayList<>();
+        for (int x = -radius; x <= radius; x += 4) {
+            for (int z = -radius; z <= radius; z += 4) {
+                if (x * x + z * z <= radius * radius) {
+                    samples.add(bk.naturalGround(cx + x, cz + z));
+                }
+            }
+        }
+        samples.sort(Integer::compare);
+        int median = samples.get(samples.size() / 2);
+        int ground = Math.max(w.getSeaLevel() + 1, Math.min(w.getMaxHeight() - 80, median));
+        int dy = ground - nominal;
+        Biome biome = biomeFor(w, cx, cz);
+        // anillo: alturas y suelo originales
+        int size = 2 * blend + 1;
+        int[] ringGround = new int[size * size];
+        int[] ringTop = new int[size * size];
+        Material[] ringSoil = new Material[size * size];
+        for (int x = -blend; x <= blend; x++) {
+            for (int z = -blend; z <= blend; z++) {
+                double d = Math.hypot(x, z);
+                int i = (x + blend) * size + (z + blend);
+                if (d > radius && d <= blend) {
+                    int g = bk.naturalGround(cx + x, cz + z);
+                    ringGround[i] = g;
+                    ringTop[i] = bk.surface(cx + x, cz + z);
+                    ringSoil[i] = bk.type(cx + x, g, cz + z);
+                }
+            }
+        }
+        plugin.getLogger().info("Pueblo: suelo en y=" + ground + " (mediana del terreno " + median + "), bioma "
+                + (biome == null ? "sin cambiar" : key(biome)) + ", fase " + fromPhase + ".");
+        int[] shaft = null;
+        if (m.has("mine") && m.getAsJsonObject("mine").has("shaft")) {
+            JsonArray s = m.getAsJsonObject("mine").getAsJsonArray("shaft");
+            shaft = new int[]{s.get(0).getAsInt(), s.get(1).getAsInt()};
+        }
+        int[] farm = null;
+        if (m.has("farm")) {
+            JsonArray f = m.getAsJsonArray("farm");
+            farm = new int[]{f.get(0).getAsInt(), f.get(1).getAsInt(), f.get(2).getAsInt(), f.get(3).getAsInt()};
+        }
+        Placed placed = new Placed(w.getName(), cx, cz, ground, radius, blend, farm, shaft);
+        int start = PHASES.indexOf(fromPhase);
+        Runnable finish = () -> {
+            checkpoint("markers", 0, true);
+            tickets.forEach(c -> c.removePluginChunkTicket(plugin));
+            tickets = List.of();
+            cleanEntities(w, placed);
+            spawnMarkers(w, m, cx, cz, dy, placed);
+            JsonArray s = m.getAsJsonArray("spawn");
+            Location spawn = new Location(w, cx + s.get(0).getAsDouble(), s.get(1).getAsDouble() + dy,
+                    cz + s.get(2).getAsDouble(), s.get(3).getAsFloat(), s.size() > 4 ? s.get(4).getAsFloat() : 0f);
+            building = false;
+            task = null;
+            plugin.getConfig().set(PROGRESS, null);
+            plugin.villageBuilt(placed, spawn, biome);   // guarda config.yml
+            plugin.send(who, "village-done");
+            done.run();
+        };
+        Runnable mine = () -> {
+            if (cancelRequested) {
+                rollback(w, bk, placed, who, "village-cancelled");
                 return;
             }
-            List<Chunk> chunks = futures.stream().map(CompletableFuture::join).toList();
-            chunks.forEach(c -> c.addPluginChunkTicket(plugin));
-
-            // altura: mediana del suelo natural dentro del pueblo, sin bajar del nivel del mar
-            List<Integer> samples = new ArrayList<>();
-            for (int x = -radius; x <= radius; x += 4) {
-                for (int z = -radius; z <= radius; z += 4) {
-                    if (x * x + z * z <= radius * radius) {
-                        samples.add(naturalGround(w, cx + x, cz + z));
-                    }
-                }
+            Mine.Box box = placed.mine();
+            if (box == null || start > PHASES.indexOf("mine")) {
+                finish.run();
+                return;
             }
-            samples.sort(Integer::compare);
-            int median = samples.get(samples.size() / 2);
-            int ground = Math.max(w.getSeaLevel() + 1, Math.min(w.getMaxHeight() - 80, median));
-            int dy = ground - nominal;
-
-            // bioma del sitio: el que se guardó, o el del centro (si es de los buenos)
-            Biome biome = biomeFor(w, cx, cz);
-
-            // anillo: alturas y suelo originales (antes de tocar nada)
-            int size = 2 * blend + 1;
-            int[] ringGround = new int[size * size];
-            int[] ringTop = new int[size * size];
-            Material[] ringSoil = new Material[size * size];
-            for (int x = -blend; x <= blend; x++) {
-                for (int z = -blend; z <= blend; z++) {
-                    double d = Math.hypot(x, z);
-                    int i = (x + blend) * size + (z + blend);
-                    if (d > radius && d <= blend) {
-                        int g = naturalGround(w, cx + x, cz + z);
-                        ringGround[i] = g;
-                        ringTop[i] = w.getHighestBlockYAt(cx + x, cz + z, HeightMap.WORLD_SURFACE);
-                        ringSoil[i] = w.getBlockAt(cx + x, g, cz + z).getType();
-                    }
-                }
-            }
-            plugin.getLogger().info("Pueblo: suelo en y=" + ground + " (mediana del terreno " + median + "), bioma "
-                    + (biome == null ? "sin cambiar" : key(biome)) + ".");
-            int[] shaft = null;
-            if (m.has("mine") && m.getAsJsonObject("mine").has("shaft")) {
-                JsonArray s = m.getAsJsonObject("mine").getAsJsonArray("shaft");
-                shaft = new int[]{s.get(0).getAsInt(), s.get(1).getAsInt()};
-            }
-            int[] farm = null;
-            if (m.has("farm")) {
-                JsonArray f = m.getAsJsonArray("farm");
-                farm = new int[]{f.get(0).getAsInt(), f.get(1).getAsInt(), f.get(2).getAsInt(), f.get(3).getAsInt()};
-            }
-            Placed placed = new Placed(w.getName(), cx, cz, ground, radius, blend, farm, shaft);
-            paste(w, map, cx, cz, dy, who, () -> fixColumns(w, map, cx, cz, ground, radius, blend, biome,
-                    ringGround, ringTop, ringSoil, () -> {
-                Runnable finish = () -> {
-                    chunks.forEach(c -> c.removePluginChunkTicket(plugin));
-                    cleanEntities(w, placed);
-                    spawnMarkers(w, m, cx, cz, dy, placed);
-                    JsonArray s = m.getAsJsonArray("spawn");
-                    Location spawn = new Location(w, cx + s.get(0).getAsDouble(), s.get(1).getAsDouble() + dy,
-                            cz + s.get(2).getAsDouble(), s.get(3).getAsFloat(), s.size() > 4 ? s.get(4).getAsFloat() : 0f);
-                    building = false;
-                    plugin.villageBuilt(placed, spawn, biome);
-                    plugin.send(who, "village-done");
-                    done.run();
-                };
-                Mine.Box box = placed.mine();
-                if (box == null) {
-                    finish.run();
+            checkpoint("mine", 0, true);
+            plugin.mine().construct(w, box, () -> {
+                if (cancelRequested) {
+                    rollback(w, bk, placed, who, "village-cancelled");
                 } else {
-                    plugin.mine().construct(w, box, finish);
+                    finish.run();
                 }
-            }));
-        }));
+            });
+        };
+        Runnable columns = () -> {
+            if (start > PHASES.indexOf("columns")) {
+                mine.run();
+                return;
+            }
+            fixColumns(w, map, bk, placed, cx, cz, ground, radius, blend, biome, ringGround, ringTop, ringSoil,
+                    "columns".equals(fromPhase) ? fromIndex : 0, who, mine);
+        };
+        if (start > PHASES.indexOf("paste")) {
+            columns.run();
+        } else {
+            paste(w, map, bk, placed, cx, cz, dy, "paste".equals(fromPhase) ? fromIndex : 0, who, columns);
+        }
+    }
+
+    /** Envuelve cada tick: si hay que cancelar o algo falla, se detiene y se deshace. */
+    private abstract class Step extends BukkitRunnable {
+        final World w;
+        final VillageBackup bk;
+        final Placed placed;
+        final CommandSender who;
+
+        Step(World w, VillageBackup bk, Placed placed, CommandSender who) {
+            this.w = w;
+            this.bk = bk;
+            this.placed = placed;
+            this.who = who;
+        }
+
+        abstract boolean tick();   // true = terminó
+
+        abstract void next();
+
+        @Override
+        public final void run() {
+            if (cancelRequested) {
+                cancel();
+                rollback(w, bk, placed, who, "village-cancelled");
+                return;
+            }
+            boolean finished;
+            try {
+                finished = tick();
+            } catch (Throwable t) {
+                cancel();
+                plugin.getLogger().log(java.util.logging.Level.SEVERE, "Error construyendo el pueblo: se deshace", t);
+                rollback(w, bk, placed, who, "village-failed");
+                return;
+            }
+            if (finished) {
+                cancel();
+                next();
+            }
+        }
     }
 
     private Biome biomeFor(World w, int cx, int cz) {
@@ -427,15 +615,16 @@ final class Village {
         return b;
     }
 
-    private void paste(World w, MapFile map, int cx, int cz, int dy, CommandSender who, Runnable next) {
+    private void paste(World w, MapFile map, VillageBackup bk, Placed placed, int cx, int cz, int dy, int from,
+                       CommandSender who, Runnable next) {
         Material keep = Material.STRUCTURE_VOID;
-        new BukkitRunnable() {
-            int pos = 0;
+        int total = map.blocks().length;
+        task = new Step(w, bk, placed, who) {
+            int pos = Math.max(0, Math.min(from, total));
             int lastTenth = -1;
-            final int total = map.blocks().length;
 
             @Override
-            public void run() {
+            boolean tick() {
                 long deadline = System.nanoTime() + 30_000_000L;
                 while (pos < total) {
                     int idx = pos++;
@@ -455,15 +644,18 @@ final class Village {
                         break;
                     }
                 }
+                checkpoint("paste", pos, false);
                 int tenth = (int) (pos * 10L / total);
                 if (tenth != lastTenth) {
                     lastTenth = tenth;
                     plugin.send(who, "village-progress", "percent", String.valueOf(tenth * 8));
                 }
-                if (pos >= total) {
-                    cancel();
-                    next.run();
-                }
+                return pos >= total;
+            }
+
+            @Override
+            void next() {
+                next.run();
             }
         }.runTaskTimer(plugin, 1L, 1L);
     }
@@ -475,22 +667,23 @@ final class Village {
     }
 
     /** Relleno bajo el pueblo, limpieza encima, anillo suavizado, plantas del lugar y bioma. */
-    private void fixColumns(World w, MapFile map, int cx, int cz, int ground, int radius, int blend, Biome biome,
-                            int[] ringGround, int[] ringTop, Material[] ringSoil, Runnable next) {
+    private void fixColumns(World w, MapFile map, VillageBackup bk, Placed placed, int cx, int cz, int ground, int radius,
+                            int blend, Biome biome, int[] ringGround, int[] ringTop, Material[] ringSoil, int from,
+                            CommandSender who, Runnable next) {
         int size = 2 * blend + 1;
         int bottom = map.oy() + (ground - map.markers().get("ground").getAsInt());
         int top = bottom + map.sy();
         BlockData air = Material.AIR.createBlockData();
         BlockData dirt = Material.DIRT.createBlockData();
         BlockData stone = Material.STONE.createBlockData();
-        Random rnd = new Random(cx * 31L + cz);
         Material[] plants = {Material.SHORT_GRASS, Material.SHORT_GRASS, Material.SHORT_GRASS, Material.FERN,
                 Material.DANDELION, Material.POPPY, Material.OXEYE_DAISY, Material.CORNFLOWER};
-        new BukkitRunnable() {
-            int i = 0;
+        checkpoint("columns", from, true);
+        task = new Step(w, bk, placed, who) {
+            int i = Math.max(0, from);
 
             @Override
-            public void run() {
+            boolean tick() {
                 long deadline = System.nanoTime() + 30_000_000L;
                 while (i < size * size && System.nanoTime() < deadline) {
                     int x = i / size - blend, z = i % size - blend;
@@ -550,7 +743,9 @@ final class Village {
                         }
                         changed = true;
                     }
-                    // plantas como las de alrededor sobre el suelo nuevo (sin agua encima)
+                    // plantas como las de alrededor sobre el suelo nuevo (misma semilla por columna: al reanudar
+                    // sale lo mismo)
+                    Random rnd = new Random((cx * 31L + cz) * 1_000_003L + idx);
                     if (changed && soil == Material.GRASS_BLOCK && rnd.nextDouble() < 0.28) {
                         Block above = w.getBlockAt(wx, h + 1, wz);
                         if (above.getType().isAir()) {
@@ -558,18 +753,108 @@ final class Village {
                         }
                     }
                 }
-                if (i >= size * size) {
-                    cancel();
-                    int c1x = (cx - blend) >> 4, c2x = (cx + blend) >> 4, c1z = (cz - blend) >> 4, c2z = (cz + blend) >> 4;
-                    for (int a = c1x; a <= c2x; a++) {
-                        for (int b = c1z; b <= c2z; b++) {
-                            w.refreshChunk(a, b);
-                        }
+                checkpoint("columns", i, false);
+                return i >= size * size;
+            }
+
+            @Override
+            void next() {
+                int c1x = (cx - blend) >> 4, c2x = (cx + blend) >> 4, c1z = (cz - blend) >> 4, c2z = (cz + blend) >> 4;
+                for (int a = c1x; a <= c2x; a++) {
+                    for (int b = c1z; b <= c2z; b++) {
+                        w.refreshChunk(a, b);
                     }
-                    next.run();
                 }
+                next.run();
             }
         }.runTaskTimer(plugin, 1L, 1L);
+    }
+
+    // ------------------------------------------------------------------ deshacer
+
+    /** Se detuvo antes de tocar bloques: solo limpia el estado. */
+    private void stopped(CommandSender who, String key) {
+        tickets.forEach(c -> c.removePluginChunkTicket(plugin));
+        tickets = List.of();
+        building = false;
+        cancelRequested = false;
+        task = null;
+        clearProgress();
+        plugin.send(who, key);
+    }
+
+    /** Deja el terreno como estaba antes del pueblo, con la copia original. */
+    private void rollback(World w, VillageBackup bk, Placed placed, CommandSender who, String reason) {
+        plugin.send(who, reason);
+        plugin.send(who, "village-restoring");
+        plugin.mine().stop();
+        removeMarkers(w, placed);
+        task = bk.restore(plugin, w, pct -> plugin.send(who, "village-progress", "percent", String.valueOf(pct)), () -> {
+            tickets.forEach(c -> c.removePluginChunkTicket(plugin));
+            tickets = List.of();
+            building = false;
+            cancelRequested = false;
+            task = null;
+            plugin.getConfig().set(PROGRESS, null);
+            Location safe = new Location(w, placed.cx() + 0.5, VillageBackup.liveSurface(w, placed.cx(), placed.cz()), placed.cz() + 0.5);
+            plugin.villageRemoved(safe);   // guarda config.yml: built=false, auto-build=false
+            plugin.send(who, "village-restored");
+        });
+    }
+
+    /** /networksurvival pueblo restaurar confirmar: quita el pueblo construido y deja el terreno original. */
+    void restore(CommandSender who) {
+        if (building) {
+            plugin.send(who, "village-busy");
+            return;
+        }
+        Placed p = plugin.placedVillage();
+        World w = p == null ? null : Bukkit.getWorld(p.world());
+        if (w == null) {
+            plugin.send(who, "village-not-built");
+            return;
+        }
+        File file = VillageBackup.file(plugin.getDataFolder(), p.cx(), p.cz());
+        if (!file.exists()) {
+            plugin.send(who, "village-no-backup");
+            return;
+        }
+        building = true;
+        cancelRequested = false;
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+            try {
+                VillageBackup bk = VillageBackup.read(file);
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    List<CompletableFuture<Chunk>> futures = loadChunks(w, p.cx(), p.cz(), p.blend() + 2);
+                    CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new)).whenComplete((v, err) -> Bukkit.getScheduler().runTask(plugin, () -> {
+                        if (err != null) {
+                            stopped(who, "village-failed");
+                            return;
+                        }
+                        tickets = futures.stream().map(CompletableFuture::join).toList();
+                        tickets.forEach(c -> c.addPluginChunkTicket(plugin));
+                        rollback(w, bk, p, who, "village-restore-start");
+                    }));
+                });
+            } catch (IOException e) {
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    building = false;
+                    plugin.getLogger().severe("Copia del terreno dañada: " + e.getMessage());
+                    plugin.send(who, "village-no-backup");
+                });
+            }
+        });
+    }
+
+    /** Al apagar el servidor: el avance ya está guardado; se continúa al arrancar. */
+    void shutdown() {
+        if (task != null) {
+            task.cancel();
+        }
+        if (building) {
+            plugin.saveConfig();
+            plugin.getLogger().warning("El pueblo se estaba construyendo: se continuará al arrancar de nuevo.");
+        }
     }
 
     // ------------------------------------------------------------------ entidades

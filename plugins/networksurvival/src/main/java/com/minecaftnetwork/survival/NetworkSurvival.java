@@ -66,8 +66,11 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             mine.start();
         }
         applyWorldBorder();
-        // Primera vez: construir el pueblo inicial en cuanto el servidor termine de arrancar.
-        if (placed == null && getConfig().getBoolean("village.auto-build", true)) {
+        // Construcción a medias (el servidor se apagó mientras se construía): continuar donde quedó.
+        if (village.hasPendingBuild()) {
+            Bukkit.getScheduler().runTaskLater(this, () -> village.resume(Bukkit.getConsoleSender()), 40L);
+        } else if (placed == null && getConfig().getBoolean("village.auto-build", true)) {
+            // Primera vez: construir el pueblo inicial en cuanto el servidor termine de arrancar.
             Bukkit.getScheduler().runTaskLater(this, () -> village.build(Bukkit.getWorlds().getFirst(),
                     Bukkit.getConsoleSender(), () -> { }), 40L);
         }
@@ -140,8 +143,28 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
     }
 
+    /** Lo llama Village al deshacer el pueblo: ya no hay zona protegida y el spawn vuelve al terreno original. */
+    void villageRemoved(Location safe) {
+        FileConfiguration c = getConfig();
+        c.set("village.built", false);
+        // que no se vuelva a construir solo al arrancar: se construye con /networksurvival pueblo confirmar
+        c.set("village.auto-build", false);
+        placed = null;
+        mine.stop();
+        setSpawn(safe);   // también guarda el config
+        for (Player pl : Bukkit.getOnlinePlayers()) {
+            Location l = pl.getLocation();
+            if (l.getWorld().equals(safe.getWorld()) && Math.hypot(l.getX() - safe.getX(), l.getZ() - safe.getZ()) <= 80) {
+                pl.teleportAsync(safe);
+            }
+        }
+    }
+
     @Override
     public void onDisable() {
+        if (village != null) {
+            village.shutdown();
+        }
         if (mine != null) {
             mine.stop();
         }
@@ -306,6 +329,16 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         getLogger().info("Borde del mundo: radio " + radius + " bloques.");
     }
 
+    /** /networksurvival pueblo cancelar */
+    boolean cancelVillage() {
+        return village.requestCancel();
+    }
+
+    /** /networksurvival pueblo restaurar confirmar */
+    void restoreVillage(CommandSender sender) {
+        village.restore(sender);
+    }
+
     /** Reconstruye el pueblo (lo llama /networksurvival pueblo confirmar). */
     void rebuildVillage(CommandSender sender) {
         if (placed != null) {
@@ -335,12 +368,14 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     /** Mensaje sin prefijo (barra de acción). */
     Component text(String key) {
-        return MM.deserialize(getConfig().getString("messages." + key, ""));
+        String text = getConfig().getString("messages." + key);
+        return MM.deserialize(text == null ? "" : text);
     }
 
     void send(CommandSender to, String key, String... pairs) {
-        String text = getConfig().getString("messages." + key, "");
-        if (text.isEmpty()) {
+        // sin valor por defecto: así un config.yml antiguo usa los mensajes nuevos que trae el plugin
+        String text = getConfig().getString("messages." + key);
+        if (text == null || text.isEmpty()) {
             return;
         }
         TagResolver.Builder b = TagResolver.builder();

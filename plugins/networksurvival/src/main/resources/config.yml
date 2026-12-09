@@ -19,6 +19,10 @@ village:
   # Construir el pueblo inicial (plaza, fuente, Ayuntamiento, Biblioteca, Herrería, Mercado, granja comunal)
   # la primera vez que arranca el servidor. Se ajusta a la altura del terreno del mundo.
   # Para reconstruirlo: /networksurvival pueblo confirmar (pisa todo lo que haya en el pueblo).
+  # Antes de tocar nada se guarda una copia del terreno en plugins/NetworkSurvival/backups/.
+  # /networksurvival pueblo cancelar detiene la construcción y deja el terreno como estaba;
+  # /networksurvival pueblo restaurar confirmar quita el pueblo ya construido. Si el servidor se apaga
+  # a medias, al arrancar continúa desde donde quedó (village.progress).
   auto-build: true
   # Buscar la primera vez un sitio plano en un bioma que encaje (cerca del centro), para que el pueblo
   # parezca parte del mundo. El pueblo y sus alrededores quedan con el bioma de ese sitio.
@@ -132,6 +136,18 @@ messages:
   village-not-ripe: "<yellow>Todavía no está maduro."
   village-no-pvp: "<red>El pueblo es zona segura: sin PvP."
   village-searching: "<gray>Buscando un buen sitio para el pueblo (pradera o bosque plano)..."
+  village-backup: "<gray>Guardando una copia del terreno original (para poder deshacer)..."
+  village-resuming: "<yellow>El servidor se apagó mientras se construía el pueblo: se continúa desde donde quedó (<phase>)."
+  village-cancelling: "<yellow>Cancelando la construcción del pueblo..."
+  village-not-building: "<red>El pueblo no se está construyendo ahora."
+  village-cancelled: "<yellow>Construcción del pueblo cancelada."
+  village-failed: "<red>Falló la construcción del pueblo (mira la consola). Se devuelve el terreno original."
+  village-restoring: "<gray>Devolviendo el terreno original..."
+  village-restored: "<green>Terreno original restaurado. Para construir el pueblo otra vez: <white>/networksurvival pueblo confirmar"
+  village-restore-start: "<yellow>Quitando el pueblo."
+  village-restore-confirm: "<yellow>Esto quita el pueblo y devuelve el terreno que había antes. Escribe <white>/networksurvival pueblo restaurar confirmar</white> para seguir."
+  village-not-built: "<red>El pueblo no está construido."
+  village-no-backup: "<red>No hay copia del terreno original de este pueblo, así que no se puede deshacer."
   mine-reset: "<aqua>La mina se reinició. ¡A picar!"
   mine-reset-soon: "<yellow>La mina se reinicia en 30 segundos. Si estás en el pozo te llevaremos al pasillo."
   shop-no-economy: "<red>La economía no está disponible ahora (falta EssentialsX o VaultUnlocked)."

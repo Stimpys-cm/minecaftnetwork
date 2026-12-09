@@ -21,7 +21,7 @@ import java.util.Locale;
  * <pre>
  * Jugadores                                   Staff (networksurvival.admin)
  *   /survival            ayuda                  /ns ayuda | info | reload
- *   /spawn [jugador]     ir al spawn            /ns pueblo [confirmar]
+ *   /spawn [jugador]     ir al spawn            /ns pueblo [confirmar|cancelar|restaurar]
  *   /mina [ir|info]      mina pública           /ns mina reiniciar
  *   /tienda [precios]    tienda de minerales    /ns tienda precio &lt;item&gt; &lt;compra&gt; &lt;venta&gt;
  *   /vender mano|todo|&lt;item&gt; [cantidad]          /ns tienda quitar &lt;item&gt;
@@ -87,6 +87,8 @@ final class Commands implements TabExecutor {
         line(s, "/ns info", "estado del pueblo, la mina, la tienda y la economía");
         line(s, "/ns reload", "recargar config.yml (precios, mina, mensajes)");
         line(s, "/ns pueblo confirmar", "reconstruir el pueblo (pisa lo que haya dentro)");
+        line(s, "/ns pueblo cancelar", "detener la construcción y dejar el terreno como estaba");
+        line(s, "/ns pueblo restaurar confirmar", "quitar el pueblo y devolver el terreno original");
         line(s, "/ns mina reiniciar", "rellenar la mina ahora");
         line(s, "/ns tienda precio <item> <compra> <venta>", "cambiar o agregar un precio (0 = no)");
         line(s, "/ns tienda quitar <item>", "quitar un objeto de la tienda");
@@ -216,10 +218,19 @@ final class Commands implements TabExecutor {
                 plugin.send(s, "reloaded");
             }
             case "pueblo", "village" -> {
-                if (args.length >= 2 && args[1].equalsIgnoreCase("confirmar")) {
-                    plugin.rebuildVillage(s);
-                } else {
-                    plugin.send(s, "village-confirm");
+                String what = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "";
+                boolean confirm = args.length >= 3 && args[2].equalsIgnoreCase("confirmar");
+                switch (what) {
+                    case "confirmar" -> plugin.rebuildVillage(s);
+                    case "cancelar", "cancel" -> plugin.send(s, plugin.cancelVillage() ? "village-cancelling" : "village-not-building");
+                    case "restaurar", "restore" -> {
+                        if (confirm) {
+                            plugin.restoreVillage(s);
+                        } else {
+                            plugin.send(s, "village-restore-confirm");
+                        }
+                    }
+                    default -> plugin.send(s, "village-confirm");
                 }
             }
             case "mina", "mine" -> {
@@ -341,11 +352,13 @@ final class Commands implements TabExecutor {
                     options.addAll(List.of("ayuda", "info", "reload", "pueblo", "mina", "tienda", "setspawn"));
                 } else if (args.length == 2) {
                     switch (args[0].toLowerCase(Locale.ROOT)) {
-                        case "pueblo" -> options.add("confirmar");
+                        case "pueblo" -> options.addAll(List.of("confirmar", "cancelar", "restaurar"));
                         case "mina" -> options.addAll(List.of("reiniciar", "info"));
                         case "tienda" -> options.addAll(List.of("precio", "quitar", "precios"));
                         default -> { }
                     }
+                } else if (args.length == 3 && args[0].equalsIgnoreCase("pueblo") && args[1].equalsIgnoreCase("restaurar")) {
+                    options.add("confirmar");
                 } else if (args.length == 3 && args[0].equalsIgnoreCase("tienda")) {
                     if (args[1].equalsIgnoreCase("quitar")) {
                         options.addAll(plugin.shop().ids());
