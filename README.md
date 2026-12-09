@@ -274,6 +274,8 @@ a la altura del terreno, suaviza los bordes con el mismo suelo y plantas del lug
   con GriefPrevention dentro ni a menos de 8 bloques. El staff con `networksurvival.build` (admin) sí puede construir.
 - Mientras se construye nadie recibe daño, y al terminar quien estaba cerca aparece en la plaza.
 - Reconstruir: `/networksurvival pueblo confirmar` (pisa todo lo que haya dentro).
+- Mundo nuevo desde cero: apaga el Survival y ejecuta `scripts\reset-survival.bat` (guarda el mundo viejo en
+  `runtime\backups`, pone semilla nueva y el pueblo se vuelve a construir solo al encender).
 - Antes de tocar nada guarda una copia del terreno original (`plugins/NetworkSurvival/backups/`). Si falla o se
   cancela con `/networksurvival pueblo cancelar`, deja el terreno como estaba; si el servidor se apaga a medias,
   continúa al arrancar. `/networksurvival pueblo restaurar confirmar` quita el pueblo ya construido.

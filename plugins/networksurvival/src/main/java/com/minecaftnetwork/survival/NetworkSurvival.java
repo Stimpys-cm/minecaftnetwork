@@ -78,6 +78,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                 pc.setTabCompleter(commands);
             }
         }
+        forgetOldVillageIfReset();
         loadPlaced();
         if (placed != null) {
             mine.start();
@@ -94,6 +95,33 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     }
 
     // ------------------------------------------------------------------ Pueblo inicial
+
+    /**
+     * scripts\reset-survival deja el archivo "reiniciar-pueblo" al cambiar el mundo: se olvida el pueblo, el spawn
+     * y el sitio elegido del mundo viejo, y se vuelve a construir solo en el mundo nuevo.
+     */
+    private void forgetOldVillageIfReset() {
+        java.io.File flag = new java.io.File(getDataFolder(), "reiniciar-pueblo");
+        if (!flag.exists()) {
+            return;
+        }
+        FileConfiguration c = getConfig();
+        for (String k : new String[]{"built", "center-chosen", "ground", "radius", "blend", "farm", "mine-shaft", "biome",
+                "world", "progress"}) {
+            c.set("village." + k, null);
+        }
+        c.set("village.built", false);
+        c.set("village.center-chosen", false);
+        c.set("village.center-x", 0);
+        c.set("village.center-z", 0);
+        c.set("village.auto-build", true);
+        c.set("spawn.world", "");
+        saveConfig();
+        if (!flag.delete()) {
+            getLogger().warning("No se pudo borrar " + flag + ": bórralo a mano para no reiniciar el pueblo otra vez.");
+        }
+        getLogger().info("Mundo nuevo: se olvidó el pueblo viejo y se construirá uno nuevo.");
+    }
 
     Village.Placed placedVillage() {
         return placed;
