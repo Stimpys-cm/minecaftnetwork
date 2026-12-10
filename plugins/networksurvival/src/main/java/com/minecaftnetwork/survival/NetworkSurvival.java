@@ -52,6 +52,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Clans clans;
     private Progress progress;
     private Monitor monitor;
+    private Npcs npcs;
+    private Bosses bosses;
+    private Dungeons dungeons;
 
     @Override
     public void onLoad() {
@@ -116,6 +119,16 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         progress.start();
         getServer().getPluginManager().registerEvents(progress, this);
         bind(progress, "habilidades", "profesion", "logros", "temporada");
+        npcs = new Npcs(this);
+        getServer().getPluginManager().registerEvents(npcs, this);
+        npcs.start();
+        bosses = new Bosses(this);
+        getServer().getPluginManager().registerEvents(bosses, this);
+        bosses.start();
+        dungeons = new Dungeons(this);
+        getServer().getPluginManager().registerEvents(dungeons, this);
+        dungeons.start();
+        bind(dungeons, "mazmorra");
         forgetOldVillageIfReset();
         loadPlaced();
         if (placed != null) {
@@ -281,6 +294,15 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         if (monitor != null) {
             monitor.stop();
         }
+        if (dungeons != null) {
+            dungeons.stop();
+        }
+        if (bosses != null) {
+            bosses.stop();
+        }
+        if (npcs != null) {
+            npcs.stop();
+        }
         if (resources != null) {
             resources.stop();
         }
@@ -311,6 +333,21 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     /** Botanic Skills: habilidades, profesiones, logros y temporadas. */
     Progress progress() {
         return progress;
+    }
+
+    /** Botanic NPCs: aldeanos que abren menús. */
+    Npcs npcs() {
+        return npcs;
+    }
+
+    /** Botanic Events: jefes. */
+    Bosses bosses() {
+        return bosses;
+    }
+
+    /** Botanic Events: mazmorras. */
+    Dungeons dungeons() {
+        return dungeons;
     }
 
     /** Clanes. */

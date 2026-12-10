@@ -89,6 +89,10 @@ commands:
     description: Temporada actual y ranking
     aliases: [season, temporadas]
     permission: networksurvival.fun
+  mazmorra:
+    description: Mazmorras con oleadas y jefe
+    aliases: [mazmorras, dungeon]
+    permission: networksurvival.fun
   setspawn:
     description: Fija el spawn del Survival donde estás parado
     permission: networksurvival.admin

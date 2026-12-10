@@ -1,0 +1,190 @@
+package com.minecaftnetwork.survival;
+
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Registry;
+import org.bukkit.World;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Villager;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.world.EntitiesLoadEvent;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.scheduler.BukkitTask;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+/**
+ * Botanic NPCs: aldeanos quietos con nombre que, al hacerles clic, ejecutan un comando como el jugador (abrir el
+ * banco, las misiones, las mazmorras…). Son entidades normales, así que se ven igual en Java y Bedrock.
+ *
+ * <p>Se definen en config (npcs:) o con /ns npc crear &lt;id&gt; &lt;comando&gt; donde estás parado. Cada 5 minutos se
+ * revisa que existan (si el chunk está cargado); los que sobran (borrados de la config) se quitan.
+ */
+final class Npcs implements Listener {
+
+    private final NetworkSurvival plugin;
+    private final NamespacedKey key;
+    private BukkitTask task;
+
+    Npcs(NetworkSurvival plugin) {
+        this.plugin = plugin;
+        this.key = new NamespacedKey(plugin, "npc");
+    }
+
+    void start() {
+        stop();
+        task = Bukkit.getScheduler().runTaskTimer(plugin, this::ensureAll, 100L, 6000L);
+    }
+
+    void stop() {
+        if (task != null) {
+            task.cancel();
+            task = null;
+        }
+    }
+
+    private ConfigurationSection section() {
+        return plugin.getConfig().getConfigurationSection("npcs");
+    }
+
+    String idOf(Entity e) {
+        return e.getPersistentDataContainer().get(key, PersistentDataType.STRING);
+    }
+
+    private Location location(ConfigurationSection n) {
+        World w = Bukkit.getWorld(n.getString("mundo", ""));
+        return w == null ? null : new Location(w, n.getDouble("x"), n.getDouble("y"), n.getDouble("z"), (float) n.getDouble("yaw"), 0);
+    }
+
+    /** Crea los NPC que falten (solo si su chunk está cargado) y quita los que ya no están en la config. */
+    void ensureAll() {
+        ConfigurationSection sec = section();
+        Set<String> present = new HashSet<>();
+        for (World w : Bukkit.getWorlds()) {
+            for (Villager v : w.getEntitiesByClass(Villager.class)) {
+                String id = idOf(v);
+                if (id == null) {
+                    continue;
+                }
+                if (sec == null || !sec.isConfigurationSection(id) || present.contains(id)) {
+                    v.remove();
+                } else {
+                    present.add(id);
+                }
+            }
+        }
+        if (sec == null) {
+            return;
+        }
+        for (String id : sec.getKeys(false)) {
+            ConfigurationSection n = sec.getConfigurationSection(id);
+            if (n == null || present.contains(id)) {
+                continue;
+            }
+            Location l = location(n);
+            if (l != null && l.isChunkLoaded()) {
+                spawn(id, n, l);
+            }
+        }
+    }
+
+    private void spawn(String id, ConfigurationSection n, Location l) {
+        l.getWorld().spawn(l, Villager.class, v -> {
+            v.getPersistentDataContainer().set(key, PersistentDataType.STRING, id);
+            v.customName(Botanic.MM.deserialize(n.getString("nombre", id)));
+            v.setCustomNameVisible(true);
+            v.setAI(false);
+            v.setInvulnerable(true);
+            v.setSilent(true);
+            v.setPersistent(true);
+            v.setRemoveWhenFarAway(false);
+            v.setCollidable(false);
+            String prof = n.getString("profesion", "librarian").toLowerCase(Locale.ROOT);
+            Villager.Profession p = Registry.VILLAGER_PROFESSION.get(NamespacedKey.minecraft(prof));
+            if (p != null) {
+                v.setProfession(p);
+            }
+            v.setVillagerLevel(5);
+        });
+    }
+
+    @EventHandler
+    public void onLoad(EntitiesLoadEvent e) {
+        // al cargar un chunk con NPC, revisar en el siguiente tick (por si falta o sobra alguno)
+        for (Entity en : e.getEntities()) {
+            if (en instanceof Villager v && idOf(v) != null) {
+                Bukkit.getScheduler().runTask(plugin, this::ensureAll);
+                return;
+            }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onClick(PlayerInteractEntityEvent e) {
+        String id = idOf(e.getRightClicked());
+        if (id == null) {
+            return;
+        }
+        e.setCancelled(true);
+        ConfigurationSection sec = section();
+        ConfigurationSection n = sec == null ? null : sec.getConfigurationSection(id);
+        if (n == null) {
+            return;
+        }
+        String cmd = n.getString("comando", "");
+        if (!cmd.isEmpty()) {
+            e.getPlayer().performCommand(cmd.startsWith("/") ? cmd.substring(1) : cmd);
+        }
+        String say = n.getString("dice", "");
+        if (!say.isEmpty()) {
+            e.getPlayer().sendMessage(Botanic.MM.deserialize(n.getString("nombre", id) + "<gray>: " + say));
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onDamage(EntityDamageEvent e) {
+        if (idOf(e.getEntity()) != null) {
+            e.setCancelled(true);
+        }
+    }
+
+    /** /ns npc crear <id> <comando...> */
+    void create(Player p, String id, String command, String name) {
+        String base = "npcs." + id;
+        Location l = p.getLocation();
+        plugin.getConfig().set(base + ".nombre", name);
+        plugin.getConfig().set(base + ".comando", command);
+        plugin.getConfig().set(base + ".mundo", l.getWorld().getName());
+        plugin.getConfig().set(base + ".x", Math.floor(l.getX()) + 0.5);
+        plugin.getConfig().set(base + ".y", l.getY());
+        plugin.getConfig().set(base + ".z", Math.floor(l.getZ()) + 0.5);
+        plugin.getConfig().set(base + ".yaw", Math.round(l.getYaw() / 45f) * 45f);
+        plugin.saveConfig();
+        ensureAll();
+    }
+
+    boolean remove(String id) {
+        if (section() == null || !section().isConfigurationSection(id)) {
+            return false;
+        }
+        plugin.getConfig().set("npcs." + id, null);
+        plugin.saveConfig();
+        ensureAll();
+        return true;
+    }
+
+    List<String> ids() {
+        ConfigurationSection sec = section();
+        return sec == null ? List.of() : List.copyOf(sec.getKeys(false));
+    }
+}

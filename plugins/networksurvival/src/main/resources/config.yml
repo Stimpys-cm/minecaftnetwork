@@ -98,6 +98,92 @@ temporada:
     2: {dinero: 15000, llaves: {rara: 3}}
     3: {dinero: 10000, llaves: {rara: 2}}
 
+# Botanic NPCs: aldeanos quietos que abren un comando al tocarlos. Créalos parado donde quieras con
+# /ns npc crear <id> <comando> (por ejemplo: /ns npc crear banquero banco). Se guardan aquí.
+# Campos: nombre, comando (sin /), dice (frase opcional), profesion (aldeano: farmer, librarian…), mundo, x, y, z, yaw.
+npcs: {}
+
+# Botanic Events: jefes. tipo = monstruo de Minecraft; vida y dano en puntos (2 = un corazón).
+# habilidades: invocar (esbirros), salto (golpe en área), veneno, fuego, embestida.
+# El premio en dinero se reparte según el daño que hizo cada uno (mínimo 5 %); las llaves son para quien más dañó.
+jefes:
+  guardian-raices:
+    nombre: "<green><bold>Guardián de las Raíces"
+    tipo: zombie
+    vida: 300
+    dano: 10
+    habilidades: [invocar, salto]
+    esbirro: zombie
+    premio: {dinero: 1500, llaves: {comun: 2}}
+  bruja-pantano:
+    nombre: "<dark_green><bold>Bruja del Pantano"
+    tipo: witch
+    vida: 250
+    habilidades: [invocar, veneno]
+    esbirro: spider
+    premio: {dinero: 1500, llaves: {comun: 2}}
+  rey-esqueleto:
+    nombre: "<gold><bold>Rey Esqueleto"
+    tipo: wither_skeleton
+    vida: 400
+    dano: 12
+    habilidades: [salto, invocar, fuego]
+    esbirro: skeleton
+    premio: {dinero: 3000, llaves: {rara: 1}}
+  devastador:
+    nombre: "<gold><bold>Devastador del Bosque"
+    tipo: ravager
+    vida: 500
+    habilidades: [embestida]
+    premio: {dinero: 4000, llaves: {rara: 1}}
+
+# Jefe del mundo: aparece en el mundo de recursos cada tantas horas si hay suficientes jugadores conectados.
+# Si nadie lo derrota en minutos-para-irse, se va. cada-horas: 0 lo apaga.
+jefe-mundo:
+  cada-horas: 6
+  minimo-jugadores: 3
+  minutos-para-irse: 30
+  jefes: [devastador, rey-esqueleto]
+
+# Botanic Events: mazmorras. Un mundo vacío ("mazmorras") con una sala por mazmorra que el plugin construye solo.
+# El grupo paga la entrada, pasa las oleadas y al final pelea con el jefe. Si gana, cada uno recibe el premio.
+# En ese mundo no se pierde el inventario al morir (pero quien muere queda fuera de la partida).
+mazmorras:
+  activado: true
+  mundo: mazmorras
+  espera-segundos: 20       # tiempo para que otros se unan con /mazmorra unirse <líder>
+  lista:
+    raices:
+      nombre: "<green>Cueva de las Raíces"
+      coste: 500
+      max-jugadores: 4
+      oleadas: 3
+      por-oleada: 4
+      monstruos: [zombie, spider, skeleton]
+      jefe: guardian-raices
+      tiempo-minutos: 15
+      premio: {dinero: 1000, llaves: {comun: 1}}
+    pantano:
+      nombre: "<dark_green>Pantano Sombrío"
+      coste: 1000
+      max-jugadores: 4
+      oleadas: 4
+      por-oleada: 5
+      monstruos: [zombie, witch, slime, spider]
+      jefe: bruja-pantano
+      tiempo-minutos: 20
+      premio: {dinero: 2000, llaves: {comun: 2}}
+    fortaleza:
+      nombre: "<gold>Fortaleza de Hueso"
+      coste: 2500
+      max-jugadores: 5
+      oleadas: 5
+      por-oleada: 6
+      monstruos: [skeleton, wither_skeleton, stray, husk]
+      jefe: rey-esqueleto
+      tiempo-minutos: 25
+      premio: {dinero: 4000, llaves: {rara: 1}}
+
 economia:
   # Aviso al staff y a la consola si un jugador gana más que esto en una hora (posible duplicación o abuso).
   # 0 = sin aviso. Cada movimiento queda en MariaDB (botanic_transactions); /ns economia <jugador> los muestra.
@@ -294,6 +380,33 @@ world-border:
   center-z: 0
 
 messages:
+  dungeon-closed: "<red>Las mazmorras están cerradas ahora."
+  dungeon-header: "<dark_green>⚔ Mazmorras</dark_green>"
+  dungeon-line: "<gray>• <white><name></white> (<id>) · entrada <gold><cost></gold> · hasta <max> jugadores · <state>"
+  dungeon-help: "<gray>/mazmorra entrar <id> · /mazmorra unirse <líder> · /mazmorra empezar · /mazmorra salir"
+  dungeon-unknown: "<red>Esa mazmorra no existe.</red> <gray>Mira la lista con /mazmorra."
+  dungeon-already: "<red>Ya estás en un grupo de mazmorra.</red> <gray>Sal con /mazmorra salir."
+  dungeon-busy: "<red>Esa mazmorra está ocupada; prueba otra o espera."
+  dungeon-no-money: "<red>Necesitas <cost> para entrar."
+  dungeon-lobby: "<green>Grupo abierto para <white><name></white>.</green> <gray>Entran en <white><seconds> s</white>. Tus amigos se unen con <white>/mazmorra unirse <leader></white>; tú puedes empezar ya con <white>/mazmorra empezar</white>."
+  dungeon-invite: "<green><leader> va a entrar a <white><name></white>.</green> <gray>Únete con <white>/mazmorra unirse <leader></white>."
+  dungeon-no-lobby: "<red>Ese jugador no tiene un grupo esperando."
+  dungeon-full: "<red>Ese grupo ya está lleno."
+  dungeon-joined: "<green><player> se unió al grupo</green> <gray>(<count> jugadores)."
+  dungeon-not-leader: "<red>Solo el líder de un grupo que está esperando puede empezar."
+  dungeon-not-in: "<red>No estás en ninguna mazmorra."
+  dungeon-left: "<gray>Saliste de la mazmorra."
+  dungeon-start: "<green>⚔ ¡Adentro de <white><name></white>!</green> <gray>Tienen <white><minutes> min</white>. Vienen oleadas y al final un jefe."
+  dungeon-wave: "<gold>Oleada <wave>/<waves></gold> <gray>· <count> monstruos"
+  dungeon-boss: "<red><bold>¡Aparece <boss>!"
+  dungeon-won: "<green>🏆 ¡Superaron <white><name></white>!</green> <gray>Premio: <gold><money></gold> y llaves. Vuelven al spawn en 5 s."
+  dungeon-lost: "<red>Perdieron <name>.</red> <gray>Inténtalo otra vez cuando quieras."
+  dungeon-timeout: "<red>Se acabó el tiempo."
+  dungeon-dead: "<gray>Caíste en la mazmorra; no pierdes tus cosas, pero quedas fuera de esta partida."
+  dungeon-no-entry: "<red>Solo se entra a las mazmorras con /mazmorra."
+  boss-reward: "<green>Hiciste el <white><percent> %</white> del daño al jefe:</green> <gold>+<money>"
+  boss-defeated: "<gold>⚔ <boss> fue derrotado.</gold> <gray>Más daño: <white><player>"
+  boss-world: "<red><bold>⚔ ¡<boss> apareció en el mundo de recursos!</bold></red> <gray>Cerca de <white>x <x>, z <z></white>. Ve con /recursos."
   skill-level-up: "<green>⬆ <skill> nivel <white><level></white>.</green> <gray>Ahora: <white><perk></white>."
   profession-info: "<dark_green>Profesión:</dark_green> <white><profession></white> <gray>· Elige con <white>/profesion elegir <nombre></white>: <list>"
   profession-unknown: "<red>Esa profesión no existe.</red> <gray>Opciones: <list>"

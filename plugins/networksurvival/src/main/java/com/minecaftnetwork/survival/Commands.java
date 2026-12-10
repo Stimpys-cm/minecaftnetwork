@@ -126,6 +126,7 @@ final class Commands implements TabExecutor {
         line(s, "/cajas", "abrir cajas con tus llaves");
         line(s, "/banco", "guardar dinero con interés · /banco depositar <n|todo> · /banco retirar <n|todo>");
         line(s, "/habilidades", "tus niveles · /profesion elegir <profesión> · /logros · /temporada");
+        line(s, "/mazmorra", "mazmorras en grupo con oleadas y un jefe al final");
         line(s, "/ciudad", "funda o únete a una ciudad · /nacion · /clan · /cc <mensaje>");
         line(s, "/evento", "evento activo o cuánto falta para el próximo");
         line(s, "/vender todo", "vender todos tus minerales · /vender mano · /vender <mineral> [cantidad]");
@@ -155,6 +156,9 @@ final class Commands implements TabExecutor {
         line(s, "/ns economia <jugador>", "últimos 15 movimientos de dinero de un jugador");
         line(s, "/ns estado", "TPS, memoria, chunks, entidades y base de datos");
         line(s, "/ns recursos [reiniciar confirmar]", "estado del mundo de recursos o reiniciarlo ya");
+        line(s, "/ns npc crear <id> <comando…>", "pone un NPC donde estás que abre ese comando (sin /)");
+        line(s, "/ns npc quitar <id> · /ns npc lista", "quita o lista los NPC");
+        line(s, "/ns jefe <id>", "hace aparecer un jefe delante de ti");
         line(s, "/setspawn", "fijar el spawn donde estás");
         line(s, "/spawn <jugador>", "mandar a alguien al spawn");
     }
@@ -491,10 +495,53 @@ final class Commands implements TabExecutor {
                             + "</white> · próximo reinicio en <white>" + (left / 3_600_000L) + " h " + (left / 60_000L % 60) + " min")));
                 }
             }
+            case "npc", "npcs" -> npc(s, args);
+            case "jefe", "boss" -> {
+                if (!(s instanceof Player p)) {
+                    plugin.send(s, "only-players");
+                } else if (args.length < 2 || !plugin.bosses().ids().contains(args[1].toLowerCase(Locale.ROOT))) {
+                    s.sendMessage(MM.deserialize("<gray>Jefes: <white>" + String.join(", ", plugin.bosses().ids())));
+                } else {
+                    Location at = p.getLocation().add(p.getLocation().getDirection().setY(0).normalize().multiply(5));
+                    boolean ok = plugin.bosses().spawn(args[1].toLowerCase(Locale.ROOT), at, null) != null;
+                    s.sendMessage(MM.deserialize(ok ? "<green>Jefe invocado." : "<red>No se pudo invocar (mira la consola)."));
+                }
+            }
             default -> {
                 plugin.send(s, "unknown-subcommand", "sub", args[0]);
                 adminHelp(s);
             }
+        }
+    }
+
+    private void npc(CommandSender s, String[] args) {
+        String sub = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "lista";
+        Npcs npcs = plugin.npcs();
+        switch (sub) {
+            case "crear" -> {
+                if (!(s instanceof Player p)) {
+                    plugin.send(s, "only-players");
+                } else if (args.length < 4 || !args[2].matches("[a-z0-9_-]{1,32}")) {
+                    plugin.send(s, "usage", "usage", "/ns npc crear <id> <comando…>");
+                } else {
+                    String command = String.join(" ", java.util.Arrays.copyOfRange(args, 3, args.length));
+                    if (command.startsWith("/")) {
+                        command = command.substring(1);
+                    }
+                    String name = "<green>" + Character.toUpperCase(args[2].charAt(0)) + args[2].substring(1);
+                    npcs.create(p, args[2], command, name);
+                    s.sendMessage(MM.deserialize("<green>NPC <white>" + args[2] + "</white> creado: abre <white>/" + command
+                            + "</white>. Cambia el nombre en config.yml (npcs." + args[2] + ".nombre) y usa /ns reload."));
+                }
+            }
+            case "quitar", "borrar" -> {
+                if (args.length < 3) {
+                    plugin.send(s, "usage", "usage", "/ns npc quitar <id>");
+                } else {
+                    s.sendMessage(MM.deserialize(npcs.remove(args[2]) ? "<green>NPC quitado." : "<red>No existe ese NPC."));
+                }
+            }
+            default -> s.sendMessage(MM.deserialize("<gray>NPC: <white>" + (npcs.ids().isEmpty() ? "ninguno" : String.join(", ", npcs.ids()))));
         }
     }
 
@@ -613,7 +660,7 @@ final class Commands implements TabExecutor {
                 }
                 if (args.length == 1) {
                     options.addAll(List.of("ayuda", "info", "reload", "pueblo", "mina", "tienda", "evento", "llave", "setspawn",
-                            "economia", "estado", "recursos"));
+                            "economia", "estado", "recursos", "npc", "jefe"));
                 } else if (args.length == 2) {
                     switch (args[0].toLowerCase(Locale.ROOT)) {
                         case "pueblo" -> options.addAll(List.of("confirmar", "cancelar", "restaurar", "vista"));
@@ -624,8 +671,12 @@ final class Commands implements TabExecutor {
                             options.add("parar");
                         }
                         case "tienda" -> options.addAll(List.of("precio", "quitar", "precios"));
+                        case "npc" -> options.addAll(List.of("crear", "quitar", "lista"));
+                        case "jefe" -> options.addAll(plugin.bosses().ids());
                         default -> { }
                     }
+                } else if (args.length == 3 && args[0].equalsIgnoreCase("npc") && args[1].equalsIgnoreCase("quitar")) {
+                    options.addAll(plugin.npcs().ids());
                 } else if (args.length == 3 && args[0].equalsIgnoreCase("llave")) {
                     plugin.crates().all().forEach(c -> options.add(c.id()));
                 } else if (args.length == 3 && args[0].equalsIgnoreCase("pueblo") && args[1].equalsIgnoreCase("restaurar")) {
