@@ -2,7 +2,7 @@
 # Los cambios se aplican con /networksurvival reload (o reiniciando el servidor).
 
 # Versión de la economía (el plugin la usa para actualizar la mina y los precios una sola vez).
-version-economia: 4
+version-economia: 5
 
 spawn:
   # Mundo y posición del spawn. /setspawn los cambia sin tocar este archivo.
@@ -267,6 +267,7 @@ aldeanos-plaza:
         - "Consejo: tira un <gold>lingote de oro</gold> a la fuente"
         - "y pide un deseo (una vez al día)."
       opciones:
+        - {nombre: "<gold><bold>Cómo empezar", icono: written_book, comando: pueblo, descripcion: "Un libro con todo el pueblo:|quién es quién y qué hacer primero."}
         - {nombre: "<aqua><bold>Mina pública", icono: iron_ore, comando: "mina ir", descripcion: "Pozo de minerales que se rellena.|$50"}
         - {nombre: "<green><bold>Mundo de recursos", icono: grass_block, comando: recursos, descripcion: "Para minar y talar sin límites.|Se reinicia cada semana. $100"}
         - {nombre: "<yellow><bold>Mi ciudad", icono: bell, comando: "ciudad ir", descripcion: "El spawn de tu ciudad. $50"}
@@ -295,6 +296,35 @@ aldeanos-plaza:
       mirando: west
       texto: ["<white>«Ningún monstruo cruza esta puerta.»", "", "Los guardias echan a cualquier monstruo", "que se acerque al pueblo, de día y de noche."]
   colocados: []
+
+# Granja comunal: cada cada-segundos, cada cultivo sin madurar tiene esta probabilidad de crecer una etapa
+# (crece más rápido que una granja normal para que alcance para todos). Se cosecha rompiendo o con clic derecho.
+granja:
+  cada-segundos: 10
+  probabilidad: 0.35
+
+# Carteles flotantes del pueblo: pos [x, altura sobre el suelo, z] relativa a la fuente. Se pueden agregar más.
+carteles-pueblo:
+  fuente:
+    pos: [0.5, 3.2, -5.5]
+    lineas: ["<gold><bold>✦ Fuente de los deseos ✦", "<gray>Tira un <yellow>lingote de oro</yellow> al agua", "<gray>y recibe un premio (una vez al día)"]
+  taberna:
+    pos: [-24.5, 4.4, 10.5]
+    lineas: ["<color:#C9853B><bold>Taberna", "<gray>Bebidas con efectos por unos minutos"]
+  guia:
+    pos: [-3.5, 4.4, 11.5]
+    lineas: ["<color:#7EB8D4><bold>¿Eres nuevo?", "<gray>Habla con el Guía de viajes"]
+
+# /pueblo (y el Guía de viajes): libro con la guía del pueblo. Una entrada por página (máx. ~14 líneas cortas).
+guia-libro:
+  paginas:
+    - "<dark_green><bold>❀ Botanic Village</bold></dark_green>\n\nEl pueblo es zona segura: aquí no aparecen monstruos y nadie puede romper nada.\n\nTodo lo importante se hace hablando con los <bold>aldeanos</bold>. Pasa la página para ver quién es quién."
+    - "<bold>Al llegar</bold>\n\n<dark_green>Recompensas</dark_green> (junto al spawn): premio diario y misiones.\n\n<dark_aqua>Guía de viajes</dark_aqua> (junto al spawn): te lleva a la mina, al mundo de recursos o a tu ciudad.\n\n<gold>Fuente</gold>: tira un lingote de oro y pide un deseo."
+    - "<bold>Mercado</bold> (este)\n\n<dark_green>Comerciante</dark_green>: compra y vende minerales, cultivos, pescado y botín.\n\n<dark_aqua>Subastador</dark_aqua>: compra a otros jugadores.\n\n<dark_purple>Guardián de cajas</dark_purple>: abre tus llaves."
+    - "<bold>Herrería</bold> (noreste)\n\n<gold>Herrero</gold>: martillo 3x3, pala, hacha de leñador, azada y varita de venta.\n\n<gold>Maestro forjador</gold>: sube tu herramienta a diamante y netherita con esencias.\n\nYunques y mesa de herrería gratis."
+    - "<bold>Biblioteca y Ayuntamiento</bold> (norte)\n\n<dark_purple>Joyero</dark_purple>: accesorios con efectos hechos con esencias.\n\n<gold>Banquero</gold>: guarda tu dinero con interés.\n\nMesa de encantamientos gratis en la Biblioteca."
+    - "<bold>Más cosas</bold>\n\n<dark_red>Capitán</dark_red> (salida norte): mazmorras en grupo.\n\n<gold>Tabernero</gold> (oeste): bebidas con efectos.\n\n<dark_green>Granja comunal</dark_green> (sur): cosecha gratis, se replanta sola.\n\n<dark_aqua>Mina pública</dark_aqua> (sureste)."
+    - "<bold>Primeros pasos</bold>\n\n1. Cobra el premio diario.\n2. Sal por un camino y busca un lugar para tu casa.\n3. Protégelo con una <gold>pala de oro</gold>.\n4. Guarda tu casa con /sethome.\n5. Farmea, vende en el Mercado y mejora tus herramientas."
 
 # Menú del Comerciante del Mercado.
 menu-comerciante:
@@ -966,6 +996,7 @@ messages:
   village-building-join: "<gray>Estamos terminando de construir el pueblo. En un momento te llevamos a la plaza."
   village-protected: "<red>El pueblo está protegido."
   village-not-ripe: "<yellow>Todavía no está maduro."
+  farm-not-ripe: "<yellow>Todavía no está maduro <gray>(<percent> %). Vuelve en un rato."
   village-no-pvp: "<red>El pueblo es zona segura: sin PvP."
   village-searching: "<gray>Buscando un buen sitio para el pueblo (pradera o bosque plano)..."
   village-backup: "<gray>Guardando una copia del terreno original (para poder deshacer)..."

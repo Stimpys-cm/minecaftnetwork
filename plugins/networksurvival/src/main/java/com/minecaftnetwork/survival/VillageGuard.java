@@ -128,12 +128,20 @@ final class VillageGuard implements Listener, org.bukkit.command.TabExecutor {
             patrol.cancel();
         }
         patrol = Bukkit.getScheduler().runTaskTimer(plugin, this::sweep, 40L, 20L);
+        long every = Math.max(2, plugin.getConfig().getLong("granja.cada-segundos", 10)) * 20L;
+        farmTask = Bukkit.getScheduler().runTaskTimer(plugin, this::growFarm, every, every);
     }
+
+    private org.bukkit.scheduler.BukkitTask farmTask;
 
     void stopPatrol() {
         if (patrol != null) {
             patrol.cancel();
             patrol = null;
+        }
+        if (farmTask != null) {
+            farmTask.cancel();
+            farmTask = null;
         }
     }
 
@@ -186,22 +194,78 @@ final class VillageGuard implements Listener, org.bukkit.command.TabExecutor {
             return;
         }
         // granja comunal: lo maduro se cosecha y se vuelve a plantar
-        Village.Placed v = plugin.placedVillage();
-        if (CROPS.contains(b.getType()) && v.inFarm(b.getX(), b.getZ()) && b.getBlockData() instanceof Ageable age) {
+        if (farmCrop(b)) {
             e.setCancelled(true);
-            if (age.getAge() >= age.getMaximumAge()) {
-                ItemStack tool = e.getPlayer().getInventory().getItemInMainHand();
-                for (ItemStack drop : b.getDrops(tool, e.getPlayer())) {
-                    b.getWorld().dropItemNaturally(b.getLocation().add(0.5, 0.3, 0.5), drop);
-                }
-                age.setAge(0);
-                b.setBlockData(age, false);
-            } else {
-                e.getPlayer().sendActionBar(plugin.text("village-not-ripe"));
-            }
+            harvest(e.getPlayer(), b);
             return;
         }
         deny(e.getPlayer(), e);
+    }
+
+    // ------------------------------------------------------------------ granja comunal
+
+    /** ¿Es un cultivo de la granja comunal? */
+    private boolean farmCrop(Block b) {
+        Village.Placed v = plugin.placedVillage();
+        return v != null && CROPS.contains(b.getType()) && b.getWorld().getName().equals(v.world())
+                && v.inFarm(b.getX(), b.getZ()) && b.getBlockData() instanceof Ageable;
+    }
+
+    /**
+     * Cosecha un cultivo de la granja: si está maduro, lo que suelta va directo al inventario (lo que no cabe cae al
+     * suelo) y el cultivo vuelve a la edad 0, o sea, queda replantado. Si no está maduro, se avisa cuánto le falta.
+     */
+    private void harvest(Player p, Block b) {
+        if (!(b.getBlockData() instanceof Ageable age)) {
+            return;
+        }
+        if (age.getAge() < age.getMaximumAge()) {
+            int pct = age.getAge() * 100 / Math.max(1, age.getMaximumAge());
+            p.sendActionBar(plugin.text("farm-not-ripe", "percent", String.valueOf(pct)));
+            return;
+        }
+        ItemStack tool = p.getInventory().getItemInMainHand();
+        for (ItemStack drop : b.getDrops(tool, p)) {
+            for (ItemStack rest : p.getInventory().addItem(drop).values()) {
+                b.getWorld().dropItemNaturally(b.getLocation().add(0.5, 0.3, 0.5), rest);
+            }
+        }
+        age.setAge(0);
+        b.setBlockData(age, false);
+        b.getWorld().playSound(b.getLocation(), org.bukkit.Sound.ITEM_CROP_PLANT, 0.8f, 1f);
+        b.getWorld().spawnParticle(org.bukkit.Particle.HAPPY_VILLAGER, b.getLocation().add(0.5, 0.5, 0.5), 4, 0.3, 0.2, 0.3, 0);
+    }
+
+    /**
+     * La granja crece más rápido que un cultivo normal (si no, con varios jugadores siempre estaría verde): cada
+     * granja.cada-segundos, cada cultivo sin madurar tiene granja.probabilidad de subir una etapa.
+     */
+    private void growFarm() {
+        Village.Placed v = plugin.placedVillage();
+        org.bukkit.World w = v == null ? null : Bukkit.getWorld(v.world());
+        int[] f = v == null ? null : v.farm();
+        if (w == null || f == null) {
+            return;
+        }
+        double chance = plugin.getConfig().getDouble("granja.probabilidad", 0.35);
+        java.util.concurrent.ThreadLocalRandom r = java.util.concurrent.ThreadLocalRandom.current();
+        for (int x = v.cx() + f[0]; x <= v.cx() + f[2]; x++) {
+            for (int z = v.cz() + f[1]; z <= v.cz() + f[3]; z++) {
+                if (!w.isChunkLoaded(x >> 4, z >> 4)) {
+                    continue;
+                }
+                for (int y = v.ground() - 1; y <= v.ground() + 3; y++) {
+                    Block b = w.getBlockAt(x, y, z);
+                    if (CROPS.contains(b.getType()) && b.getBlockData() instanceof Ageable age) {
+                        if (age.getAge() < age.getMaximumAge() && r.nextDouble() < chance) {
+                            age.setAge(age.getAge() + 1);
+                            b.setBlockData(age, false);
+                        }
+                        break;
+                    }
+                }
+            }
+        }
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
@@ -240,6 +304,14 @@ final class VillageGuard implements Listener, org.bukkit.command.TabExecutor {
             return;
         }
         if (e.getAction() != Action.RIGHT_CLICK_BLOCK) {
+            return;
+        }
+        if (farmCrop(b)) {
+            // clic derecho a un cultivo de la granja: se cosecha igual que al romperlo (más cómodo, también en Bedrock)
+            e.setCancelled(true);
+            if (e.getHand() == org.bukkit.inventory.EquipmentSlot.HAND) {
+                harvest(e.getPlayer(), b);
+            }
             return;
         }
         boolean container = b.getState(false) instanceof org.bukkit.inventory.InventoryHolder;
@@ -393,6 +465,15 @@ final class VillageGuard implements Listener, org.bukkit.command.TabExecutor {
     @EventHandler(ignoreCancelled = true)
     public void onDecay(LeavesDecayEvent e) {
         if (inside(e.getBlock().getLocation())) {
+            e.setCancelled(true);
+        }
+    }
+
+    /** Los yunques del pueblo (Herrería) no se gastan con el uso. */
+    @EventHandler(ignoreCancelled = true)
+    public void onAnvil(com.destroystokyo.paper.event.block.AnvilDamagedEvent e) {
+        org.bukkit.Location l = e.getInventory().getLocation();
+        if (l != null && inside(l)) {
             e.setCancelled(true);
         }
     }

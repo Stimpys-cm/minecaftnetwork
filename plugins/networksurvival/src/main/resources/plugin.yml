@@ -117,6 +117,10 @@ commands:
     description: Bebidas de la taberna del pueblo (efectos por unos minutos)
     aliases: [bebidas]
     permission: networksurvival.fun
+  pueblo:
+    description: Guía del pueblo (dónde está cada cosa)
+    aliases: [guia, guía]
+    permission: networksurvival.fun
   buildaldea:
     description: Activa o quita el modo construcción del pueblo (también para el staff)
     aliases: [construiraldea]

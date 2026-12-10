@@ -74,6 +74,10 @@ final class Plaza implements Listener, TabExecutor {
             plugin.send(s, "only-players");
             return true;
         }
+        if (cmd.getName().equalsIgnoreCase("pueblo")) {
+            openGuide(p);
+            return true;
+        }
         ConfigurationSection all = drinks();
         if (args.length == 0 || all == null || !all.isConfigurationSection(args[0].toLowerCase(Locale.ROOT))) {
             // sin bebida: el menú del tabernero si existe, si no la lista
@@ -127,6 +131,21 @@ final class Plaza implements Listener, TabExecutor {
             }
         }
         return out;
+    }
+
+    // ---------------------------------------------------------------- guía del pueblo
+
+    /** /pueblo: libro con la guía del pueblo (guia-libro.paginas; cada página en MiniMessage). */
+    void openGuide(Player p) {
+        List<net.kyori.adventure.text.Component> pages = new ArrayList<>();
+        for (String page : plugin.getConfig().getStringList("guia-libro.paginas")) {
+            pages.add(Botanic.MM.deserialize(page));
+        }
+        if (pages.isEmpty()) {
+            return;
+        }
+        p.openBook(net.kyori.adventure.inventory.Book.book(Botanic.MM.deserialize("Guía del pueblo"),
+                Botanic.MM.deserialize("Botanic"), pages));
     }
 
     // ---------------------------------------------------------------- fuente de los deseos

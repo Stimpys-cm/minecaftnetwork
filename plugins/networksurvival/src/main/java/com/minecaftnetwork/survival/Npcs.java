@@ -149,9 +149,55 @@ final class Npcs implements Listener {
         return Integer.MIN_VALUE;
     }
 
+    /**
+     * Carteles flotantes del pueblo (carteles-pueblo): {pos: [x, y, z] relativa a la fuente y al suelo, lineas}.
+     * Se crean si faltan, se les pone el texto de la config y se quitan los que ya no están.
+     */
+    private void ensureSigns() {
+        Village.Placed v = plugin.placedVillage();
+        World w = v == null ? null : Bukkit.getWorld(v.world());
+        ConfigurationSection sec = plugin.getConfig().getConfigurationSection("carteles-pueblo");
+        if (w == null) {
+            return;
+        }
+        NamespacedKey signKey = new NamespacedKey(plugin, "cartel");
+        Set<String> present = new HashSet<>();
+        for (org.bukkit.entity.TextDisplay d : w.getEntitiesByClass(org.bukkit.entity.TextDisplay.class)) {
+            String id = d.getPersistentDataContainer().get(signKey, PersistentDataType.STRING);
+            if (id == null) {
+                continue;
+            }
+            ConfigurationSection n = sec == null ? null : sec.getConfigurationSection(id);
+            if (n == null || present.contains(id)) {
+                d.remove();
+                continue;
+            }
+            present.add(id);
+            d.text(Village.lines(n.getStringList("lineas")));
+        }
+        if (sec == null) {
+            return;
+        }
+        for (String id : sec.getKeys(false)) {
+            ConfigurationSection n = sec.getConfigurationSection(id);
+            List<Double> pos = n == null ? List.of() : n.getDoubleList("pos");
+            if (present.contains(id) || pos.size() < 3) {
+                continue;
+            }
+            Location l = new Location(w, v.cx() + pos.get(0), v.ground() + pos.get(1), v.cz() + pos.get(2));
+            if (!l.isChunkLoaded()) {
+                continue;
+            }
+            org.bukkit.entity.TextDisplay d = Village.hologram(l, n.getStringList("lineas"));
+            d.removeScoreboardTag(Village.TAG);   // no es del mapa: lo maneja la config, no la reconstrucción del pueblo
+            d.getPersistentDataContainer().set(signKey, PersistentDataType.STRING, id);
+        }
+    }
+
     /** Crea los NPC que falten (solo si su chunk está cargado) y quita los que ya no están en la config. */
     void ensureAll() {
         placePlaza();
+        ensureSigns();
         ConfigurationSection sec = section();
         Set<String> present = new HashSet<>();
         for (World w : Bukkit.getWorlds()) {
@@ -263,8 +309,13 @@ final class Npcs implements Listener {
         if (n == null) {
             return;
         }
-        if (NpcMenu.hasMenu(n)) {
-            plugin.npcMenu().open(e.getPlayer(), n);
+        // el menú se lee de aldeanos-plaza.lista (así un cambio de textos u opciones no obliga a recolocarlos)
+        ConfigurationSection menu = plugin.getConfig().getConfigurationSection("aldeanos-plaza.lista." + id);
+        if (!NpcMenu.hasMenu(menu)) {
+            menu = n;
+        }
+        if (NpcMenu.hasMenu(menu)) {
+            plugin.npcMenu().open(e.getPlayer(), menu);
             return;
         }
         String cmd = n.getString("comando", "");

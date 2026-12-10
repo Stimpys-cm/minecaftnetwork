@@ -151,7 +151,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(spawnRules, this);
         Plaza plaza = new Plaza(this);
         getServer().getPluginManager().registerEvents(plaza, this);
-        bind(plaza, "taberna");
+        bind(plaza, "taberna", "pueblo");
         menu = new MainMenu(this);
         getServer().getPluginManager().registerEvents(menu, this);
         bind(menu, "menu");
@@ -249,9 +249,19 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             placed = null;
             return;
         }
+        int[] farm = Village.parseInts(c.getIntegerList("village.farm"), 4);
+        if (farm == null && village != null) {
+            // un pueblo guardado sin la granja: se toma del mapa (si no, la granja quedaría protegida como el resto)
+            farm = village.mapFarm();
+            if (farm != null) {
+                c.set("village.farm", java.util.Arrays.stream(farm).boxed().toList());
+                saveConfig();
+                getLogger().info("Granja comunal recuperada del mapa: " + java.util.Arrays.toString(farm) + ".");
+            }
+        }
         placed = new Village.Placed(c.getString("village.world", "world"), c.getInt("village.center-x"),
                 c.getInt("village.center-z"), c.getInt("village.ground"), c.getInt("village.radius", 50),
-                c.getInt("village.blend", 70), Village.parseInts(c.getIntegerList("village.farm"), 4),
+                c.getInt("village.blend", 70), farm,
                 Village.parseInts(c.getIntegerList("village.mine-shaft"), 2));
     }
 
@@ -703,7 +713,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 4;
+        int target = 5;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -737,6 +747,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             for (String a : java.util.List.of("amuleto-minero", "pluma-viento", "ojo-noche", "concha-mar", "corazon-raiz", "trebol")) {
                 paths.add("accesorios.lista." + a + ".descripcion");
             }
+        }
+        if (current < 5) {
+            paths.addAll(java.util.List.of("aldeanos-plaza.lista.guia.opciones"));   // opción "Cómo empezar" (/pueblo)
         }
         for (String path : paths) {
             if (d.get(path) != null) {
