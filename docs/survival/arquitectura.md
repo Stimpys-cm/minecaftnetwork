@@ -252,3 +252,18 @@ apaga con `anti-xray.activado: false`. Fuente: https://docs.papermc.io/paper/ant
 - `costos-viaje`: /spawn, /mina ir, /recursos y /ciudad ir cobran al llegar (moverse cancela sin cobrar).
   /home, /tpa y /warp los cobra EssentialsX (`command-costs`, plantilla v3). Los admins tienen
   `essentials.nocommandcost.all`.
+
+## Pueblo vivo: aldeanos con menú, guardias, taberna y fuente (economía v4)
+
+- `aldeanos-plaza` v2: 10 aldeanos y 4 guardias (gólems quietos) repartidos por el pueblo con `pos` relativa a la
+  fuente (junto a la Herrería, la Biblioteca, el Ayuntamiento, el Mercado, el pozo, la salida norte y las 4 salidas).
+  `Npcs` los copia a `npcs:`, los devuelve a su sitio si se mueven y les quita los tratos.
+- `NpcMenu` / `NpcForms`: cada aldeano abre un menú (cofre en Java, formulario en Bedrock) con `texto` y `opciones`.
+  El Comerciante del Mercado usa `menu-comerciante`. Nada va al chat.
+- `SpawnRules`: título al entrar y salir del pueblo (`aviso-pueblo`).
+- `VillageGuard`: guardias que cada segundo echan a los monstruos del pueblo (`guardias`), y `/buildaldea`: nadie
+  construye en el pueblo sin activarlo, tampoco el staff (sigue haciendo falta `networksurvival.build`).
+- `Plaza`: `/taberna <bebida>` (efectos por minutos) y la fuente de los deseos (lingote de oro al agua, premio al azar
+  cada `fuente.cada-horas`, guardado en los datos del jugador).
+- Herramientas: agachado rompen un solo bloque. Descripciones nuevas en herramientas, esencias, accesorios y `/menu`.
+- `version-economia: 4` cambia una vez esas secciones en configs viejas (copia `config.yml.bak-economia-v4`).

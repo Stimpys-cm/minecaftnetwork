@@ -113,6 +113,14 @@ commands:
     description: Herramientas especiales (martillo, pala, hacha, azada, varita de venta)
     aliases: [tools, herramienta]
     permission: networksurvival.fun
+  taberna:
+    description: Bebidas de la taberna del pueblo (efectos por unos minutos)
+    aliases: [bebidas]
+    permission: networksurvival.fun
+  buildaldea:
+    description: Activa o quita el modo construcción del pueblo (también para el staff)
+    aliases: [construiraldea]
+    permission: networksurvival.build
   setspawn:
     description: Fija el spawn del Survival donde estás parado
     permission: networksurvival.admin

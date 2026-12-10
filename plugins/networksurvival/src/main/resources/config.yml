@@ -2,7 +2,7 @@
 # Los cambios se aplican con /networksurvival reload (o reiniciando el servidor).
 
 # Versión de la economía (el plugin la usa para actualizar la mina y los precios una sola vez).
-version-economia: 3
+version-economia: 4
 
 spawn:
   # Mundo y posición del spawn. /setspawn los cambia sin tocar este archivo.
@@ -106,59 +106,251 @@ temporada:
 # Campos: nombre, comando (sin /), dice (frase opcional), profesion (aldeano: farmer, librarian…), mundo, x, y, z, yaw.
 npcs: {}
 
-# Botanic Spawn: aldeanos de la plaza. La primera vez que hay pueblo se colocan en círculo alrededor de la fuente
-# (radio en bloques; el ángulo va en el orden de la lista, cada 45°) y se copian a npcs:, donde el staff los puede mover
-# o quitar con /ns npc. Los ya colocados se anotan en "colocados" y no se vuelven a crear.
+# Botanic Village: aldeanos del pueblo. La primera vez que hay pueblo (o al cambiar de versión) cada uno se coloca en
+# pos [x, z] (relativa a la fuente, como en el mapa del pueblo) mirando a "mirando", y se copia a npcs:, donde el staff
+# lo puede mover o quitar con /ns npc. Los ya colocados se anotan en "colocados" y no se vuelven a crear.
+# Al tocarlos abren su menú: texto (qué hacen) y opciones ({nombre, icono, comando, descripcion}; "|" separa líneas).
+# tipo: iron_golem para los guardias (sin opciones: solo cuentan qué hacen).
 aldeanos-plaza:
-  radio: 7.0
+  version: 2
   lista:
     herrero:
       nombre: "<gold><bold>Herrero</bold></gold> <gray>· herramientas"
-      comando: herramientas
       profesion: toolsmith
-      dice: "Martillos, palas y hachas que trabajan por ti."
-    recompensas:
-      nombre: "<green><bold>Recompensas</bold></green> <gray>· diario"
-      comando: diario
-      profesion: farmer
-      dice: "Vuelve cada día: cuantos más días seguidos, mejor el premio."
-    banquero:
-      nombre: "<yellow><bold>Banquero</bold></yellow> <gray>· banco"
-      comando: banco
-      profesion: leatherworker
-      dice: "Tu dinero gana interés aquí."
-    subastador:
-      nombre: "<aqua><bold>Subastador</bold></aqua> <gray>· subastas"
-      comando: subasta
-      profesion: librarian
-      dice: "Compra lo que venden otros jugadores."
-    guardian-cajas:
-      nombre: "<light_purple><bold>Guardián de cajas</bold></light_purple> <gray>· cajas"
-      comando: cajas
-      profesion: mason
-      dice: "¿Traes llaves? Abre una caja."
-    capitan:
-      nombre: "<red><bold>Capitán</bold></red> <gray>· mazmorras"
-      comando: mazmorra
-      profesion: armorer
-      dice: "Junta a tu grupo y entra con /mazmorra entrar."
+      pos: [27, -7]
+      mirando: south
+      texto:
+        - "<white>«El fuego de mi forja nunca se apaga.»"
+        - ""
+        - "Vendo herramientas que trabajan por ti:"
+        - "<yellow>▸</yellow> Martillo: pica 3x3 de piedra."
+        - "<yellow>▸</yellow> Pala: excava 3x3 de tierra y arena."
+        - "<yellow>▸</yellow> Hacha: tala el árbol entero."
+        - "<yellow>▸</yellow> Azada: cosecha 3x3 y replanta."
+        - "<yellow>▸</yellow> Varita: vende cofres completos."
+      opciones:
+        - {nombre: "<green><bold>Ver herramientas", icono: iron_pickaxe, comando: herramientas, descripcion: "Precios y qué hace cada una.|Se compran con dinero del juego."}
+        - {nombre: "<gold><bold>Recargar varita de venta", icono: blaze_rod, comando: mejorar, descripcion: "Con la varita en la mano:|+50 usos por dinero y esencia de mar."}
+    maestro:
+      nombre: "<color:#E8A33D><bold>Maestro forjador</bold></color> <gray>· mejoras"
+      profesion: weaponsmith
+      pos: [33, -7]
+      mirando: south
+      texto:
+        - "<white>«Tráeme esencias y haré de tu herramienta una leyenda.»"
+        - ""
+        - "<yellow>Nivel II</yellow>: se vuelve de diamante y gana encantamientos."
+        - "<light_purple>Nivel III</light_purple>: netherita, Eficiencia V y Reparación."
+        - "Necesitas dinero y esencias. El Fragmento de"
+        - "estrella sale de jefes y mazmorras."
+      opciones:
+        - {nombre: "<yellow><bold>Ver el costo", icono: smithing_table, comando: mejorar, descripcion: "Ten la herramienta en la mano.|Te digo qué falta para subirla."}
+        - {nombre: "<green><bold>Mejorar ahora", icono: anvil, comando: "mejorar confirmar", descripcion: "Cobra el dinero y las esencias|y sube la herramienta un nivel."}
+        - {nombre: "<aqua><bold>Mis esencias", icono: amethyst_shard, comando: esencias, descripcion: "Cuántas tienes de cada tipo."}
     joyero:
       nombre: "<color:#B57EDC><bold>Joyero</bold></color> <gray>· accesorios"
-      comando: accesorios
       profesion: cleric
-      dice: "Amuletos hechos con las esencias que farmeas."
-    maestro:
-      nombre: "<color:#E8A33D><bold>Maestro forjador</bold></color> <gray>· mejorar"
-      comando: mejorar
-      profesion: weaponsmith
-      dice: "Tráeme tu herramienta en la mano y la subo de nivel."
+      pos: [9, -25]
+      mirando: west
+      texto:
+        - "<white>«Cada esencia guarda un poder. Yo sé despertarlo.»"
+        - ""
+        - "Fabrico amuletos que dan efectos sin gastarse:"
+        - "prisa, velocidad, visión nocturna, respirar"
+        - "bajo el agua, más vida y suerte."
+        - "Funcionan desde tu inventario (hasta 3 a la vez)."
+      opciones:
+        - {nombre: "<light_purple><bold>Fabricar accesorios", icono: echo_shard, comando: accesorios, descripcion: "Mira qué pide cada uno|y fabrícalo con un clic."}
+        - {nombre: "<aqua><bold>Mis esencias", icono: amethyst_shard, comando: esencias, descripcion: "Cuántas tienes de cada tipo."}
+    banquero:
+      nombre: "<yellow><bold>Banquero</bold></yellow> <gray>· banco"
+      profesion: leatherworker
+      pos: [-9, -25]
+      mirando: east
+      texto:
+        - "<white>«Tu dinero, seguro y creciendo.»"
+        - ""
+        - "Lo que guardas en el banco gana interés"
+        - "y no lo pierdes al morir."
+      opciones:
+        - {nombre: "<gold><bold>Mi cuenta", icono: gold_ingot, comando: banco, descripcion: "Saldo, interés y movimientos."}
+        - {nombre: "<green><bold>Depositar todo", icono: gold_block, comando: "banco depositar todo", descripcion: "Guarda todo tu dinero en el banco."}
+        - {nombre: "<yellow><bold>Retirar todo", icono: raw_gold, comando: "banco retirar todo", descripcion: "Saca todo lo del banco a tu bolsillo."}
+    subastador:
+      nombre: "<aqua><bold>Subastador</bold></aqua> <gray>· subastas"
+      profesion: librarian
+      pos: [19, 8]
+      mirando: north
+      texto:
+        - "<white>«¡Todo se vende, todo se compra!»"
+        - ""
+        - "Aquí compras lo que venden otros jugadores."
+        - "Para vender: objeto en la mano y"
+        - "<yellow>/subasta vender <precio></yellow>"
+      opciones:
+        - {nombre: "<aqua><bold>Ver subastas", icono: oak_sign, comando: subasta, descripcion: "Todo lo que está a la venta ahora."}
+        - {nombre: "<yellow><bold>Mis subastas", icono: name_tag, comando: "subasta mias", descripcion: "Lo que tú vendes y lo que no se vendió."}
+    guardian-cajas:
+      nombre: "<light_purple><bold>Guardián de cajas</bold></light_purple> <gray>· cajas"
+      profesion: mason
+      pos: [33, 8]
+      mirando: north
+      texto:
+        - "<white>«¿Traes llaves? Veamos qué te toca.»"
+        - ""
+        - "Las llaves salen del premio diario, de los"
+        - "jefes, de las mazmorras y de la fuente."
+      opciones:
+        - {nombre: "<light_purple><bold>Abrir cajas", icono: chest, comando: cajas, descripcion: "Tus llaves y lo que puede salir|en cada caja."}
+    recompensas:
+      nombre: "<green><bold>Recompensas</bold></green> <gray>· diario y misiones"
+      profesion: farmer
+      pos: [8, 10]
+      mirando: west
+      texto:
+        - "<white>«Quien vuelve cada día, gana más.»"
+        - ""
+        - "Cobra el premio diario: cuantos más días"
+        - "seguidos, mejor (el día 7 trae un diamante)."
+        - "Cada día hay 3 misiones nuevas que pagan."
+      opciones:
+        - {nombre: "<green><bold>Premio diario", icono: clock, comando: diario, descripcion: "Cóbralo una vez al día."}
+        - {nombre: "<yellow><bold>Misiones de hoy", icono: writable_book, comando: misiones, descripcion: "3 misiones nuevas cada día."}
+        - {nombre: "<gold><bold>Logros", icono: golden_apple, comando: logros, descripcion: "Lo que has conseguido|y lo que te falta."}
+        - {nombre: "<aqua><bold>Temporada", icono: sunflower, comando: temporada, descripcion: "Tus puntos y los premios del final."}
+        - {nombre: "<white><bold>Rankings", icono: gold_block, comando: top, descripcion: "Los mejores del servidor."}
+    capitan:
+      nombre: "<red><bold>Capitán</bold></red> <gray>· mazmorras"
+      profesion: armorer
+      pos: [4, -41]
+      mirando: south
+      texto:
+        - "<white>«Más allá de esta puerta hay oro... y monstruos.»"
+        - ""
+        - "Las mazmorras son en grupo: oleadas de monstruos"
+        - "y un jefe al final. Premio: dinero, llaves,"
+        - "esencias y puntos de temporada."
+        - "Otros se unen con <yellow>/mazmorra unirse <líder></yellow>."
+      opciones:
+        - {nombre: "<gray><bold>Ver mazmorras", icono: map, comando: mazmorra, descripcion: "Cuáles están libres y su precio."}
+        - {nombre: "<green><bold>Cueva de las Raíces", icono: oak_sapling, comando: "mazmorra entrar raices", descripcion: "Fácil · 3 oleadas · entrada $500"}
+        - {nombre: "<dark_green><bold>Pantano Sombrío", icono: slime_ball, comando: "mazmorra entrar pantano", descripcion: "Media · 4 oleadas · entrada $1,000"}
+        - {nombre: "<gold><bold>Fortaleza de Hueso", icono: bone, comando: "mazmorra entrar fortaleza", descripcion: "Difícil · 5 oleadas · entrada $2,500|Premio: Fragmento de estrella."}
+        - {nombre: "<red><bold>Empezar ya", icono: iron_sword, comando: "mazmorra empezar", descripcion: "Si eres el líder, empieza sin|esperar a más jugadores."}
+    tabernero:
+      nombre: "<color:#C9853B><bold>Tabernero</bold></color> <gray>· bebidas"
+      profesion: butcher
+      pos: [-25, 10]
+      mirando: north
+      texto:
+        - "<white>«Siéntate, forastero. ¿Qué te sirvo?»"
+        - ""
+        - "Mis bebidas dan efectos por unos minutos."
+        - "Tómate una antes de salir a minar o a pelear."
+      opciones:
+        - {nombre: "<yellow><bold>Café del minero", icono: cocoa_beans, comando: "taberna cafe", descripcion: "Prisa II · 10 min · $600"}
+        - {nombre: "<aqua><bold>Jugo de viento", icono: sugar, comando: "taberna jugo", descripcion: "Velocidad II y Salto I · 10 min · $400"}
+        - {nombre: "<dark_purple><bold>Té de luna", icono: ender_eye, comando: "taberna te", descripcion: "Visión nocturna · 15 min · $250"}
+        - {nombre: "<red><bold>Sidra de lava", icono: magma_cream, comando: "taberna sidra", descripcion: "Resistencia al fuego · 10 min · $500"}
+        - {nombre: "<gold><bold>Hidromiel del guerrero", icono: honey_bottle, comando: "taberna hidromiel", descripcion: "Fuerza I y Resistencia I · 5 min · $900"}
+        - {nombre: "<green><bold>Licor de trébol", icono: fern, comando: "taberna licor", descripcion: "Suerte I · 15 min · $800|Mejor pesca."}
+    guia:
+      nombre: "<color:#7EB8D4><bold>Guía de viajes</bold></color>"
+      profesion: cartographer
+      pos: [-4, 11]
+      mirando: north
+      texto:
+        - "<white>«¿A dónde vamos hoy?»"
+        - ""
+        - "Te llevo a donde quieras por un precio."
+        - "Se cobra al llegar; si te mueves, se cancela."
+        - "Consejo: tira un <gold>lingote de oro</gold> a la fuente"
+        - "y pide un deseo (una vez al día)."
+      opciones:
+        - {nombre: "<aqua><bold>Mina pública", icono: iron_ore, comando: "mina ir", descripcion: "Pozo de minerales que se rellena.|$50"}
+        - {nombre: "<green><bold>Mundo de recursos", icono: grass_block, comando: recursos, descripcion: "Para minar y talar sin límites.|Se reinicia cada semana. $100"}
+        - {nombre: "<yellow><bold>Mi ciudad", icono: bell, comando: "ciudad ir", descripcion: "El spawn de tu ciudad. $50"}
+    guardia-norte:
+      nombre: "<gray><bold>Guardia del pueblo"
+      tipo: iron_golem
+      pos: [4, -43]
+      mirando: north
+      texto: ["<white>«Ningún monstruo cruza esta puerta.»", "", "Los guardias echan a cualquier monstruo", "que se acerque al pueblo, de día y de noche."]
+    guardia-sur:
+      nombre: "<gray><bold>Guardia del pueblo"
+      tipo: iron_golem
+      pos: [-4, 43]
+      mirando: south
+      texto: ["<white>«Ningún monstruo cruza esta puerta.»", "", "Los guardias echan a cualquier monstruo", "que se acerque al pueblo, de día y de noche."]
+    guardia-este:
+      nombre: "<gray><bold>Guardia del pueblo"
+      tipo: iron_golem
+      pos: [43, 4]
+      mirando: east
+      texto: ["<white>«Ningún monstruo cruza esta puerta.»", "", "Los guardias echan a cualquier monstruo", "que se acerque al pueblo, de día y de noche."]
+    guardia-oeste:
+      nombre: "<gray><bold>Guardia del pueblo"
+      tipo: iron_golem
+      pos: [-43, -4]
+      mirando: west
+      texto: ["<white>«Ningún monstruo cruza esta puerta.»", "", "Los guardias echan a cualquier monstruo", "que se acerque al pueblo, de día y de noche."]
   colocados: []
+
+# Menú del Comerciante del Mercado.
+menu-comerciante:
+  nombre: "<green><bold>Comerciante</bold></green> <gray>· Mercado"
+  texto:
+    - "<white>«Compro y vendo de todo, a precio justo.»"
+    - ""
+    - "Minerales, cultivos, pescado y botín de monstruos."
+    - "Vendo a 3 veces lo que pago, así que farmear"
+    - "y vender siempre deja ganancia."
+  opciones:
+    - {nombre: "<green><bold>Comprar y vender", icono: emerald, comando: tienda, descripcion: "La tienda completa."}
+    - {nombre: "<gold><bold>Vender todo", icono: hopper, comando: "vender todo", descripcion: "Vende todo lo que se pueda|de tu inventario de una vez."}
+    - {nombre: "<yellow><bold>Lista de precios", icono: paper, comando: "tienda precios", descripcion: "Qué pago por cada cosa."}
+
+# Aviso en pantalla al entrar y salir del pueblo.
+aviso-pueblo:
+  activo: true
+  entrar: {titulo: "<color:#4A8B5C><bold>❀ Botanic Village ❀", subtitulo: "<gray>Zona segura · habla con los aldeanos"}
+  salir: {titulo: "<yellow><bold>Saliste del pueblo", subtitulo: "<gray>Aquí hay monstruos y tu terreno no está protegido"}
+
+# Guardias: echan a los monstruos que entran al pueblo o se acercan a "margen" bloques del seto (cada segundo).
+guardias:
+  activo: true
+  margen: 4
+
+# Taberna (/taberna <id>, o el Tabernero): efectos por unos minutos. efectos: "efecto nivel" (0 = I).
+# Efectos: prisa, velocidad, salto, vision-nocturna, respiracion, resistencia-fuego, resistencia, fuerza, regeneracion, suerte.
+taberna:
+  bebidas:
+    cafe: {nombre: "<yellow>Café del minero", efectos: ["prisa 1"], minutos: 10, precio: 600}
+    jugo: {nombre: "<aqua>Jugo de viento", efectos: ["velocidad 1", "salto 0"], minutos: 10, precio: 400}
+    te: {nombre: "<dark_purple>Té de luna", efectos: ["vision-nocturna 0"], minutos: 15, precio: 250}
+    sidra: {nombre: "<red>Sidra de lava", efectos: ["resistencia-fuego 0"], minutos: 10, precio: 500}
+    hidromiel: {nombre: "<gold>Hidromiel del guerrero", efectos: ["fuerza 0", "resistencia 0"], minutos: 5, precio: 900}
+    licor: {nombre: "<green>Licor de trébol", efectos: ["suerte 0"], minutos: 15, precio: 800}
+
+# Fuente de los deseos: tira la moneda al agua de la fuente de la plaza para un premio al azar (una vez cada cada-horas).
+# premios: peso (probabilidad relativa), dinero, esencia ("tipo cantidad" o "aleatoria cantidad"), llave ("caja cantidad").
+fuente:
+  activo: true
+  moneda: gold_ingot
+  cada-horas: 20
+  premios:
+    - {peso: 40, dinero: 150, mensaje: "<gold>+<dinero> <gray>flotan hacia ti"}
+    - {peso: 25, dinero: 400, mensaje: "<gold>+<dinero> <gray>¡la fuente está generosa!"}
+    - {peso: 20, esencia: "aleatoria 3", mensaje: "<aqua>3 esencias <gray>brillan en el agua"}
+    - {peso: 10, llave: "comun 1", mensaje: "<green>Una llave común <gray>sale del agua"}
+    - {peso: 4, dinero: 1500, mensaje: "<gold><bold>+<dinero></bold> <gray>¡un deseo enorme!"}
+    - {peso: 1, esencia: "estrella 1", mensaje: "<light_purple><bold>¡Un Fragmento de estrella!"}
 
 # Botanic Spawn: estos comandos solo funcionan dentro del pueblo (ahí están los aldeanos que los atienden).
 # Una entrada puede llevar la primera palabra del comando ("mazmorra entrar"). El staff no tiene límite.
 solo-spawn:
   activo: true
-  comandos: [tienda, vender, herramientas, mejorar, accesorios, cajas, subasta, banco, diario, "mazmorra entrar", "mazmorra unirse"]
+  comandos: [tienda, vender, herramientas, mejorar, accesorios, cajas, subasta, banco, diario, taberna, "mazmorra entrar", "mazmorra unirse"]
 
 # Precio de los viajes (se cobra al llegar; moverse lo cancela sin cobrar). 0 = gratis. El staff viaja gratis.
 # /home, /tpa y /warp los cobra EssentialsX (command-costs en su config.yml).
@@ -433,38 +625,50 @@ shop:
 # Botanic Menus: botones de /menu (en orden; hasta 21). comando sin /; se ejecuta como si lo escribiera el jugador.
 menu:
   botones:
-    - {nombre: "<green>Mercado", icono: emerald, comando: tienda, descripcion: "Compra y vende"}
-    - {nombre: "<green>Herramientas", icono: iron_pickaxe, comando: herramientas, descripcion: "Martillo, hacha, azada, varita"}
-    - {nombre: "<light_purple>Mejorar herramienta", icono: smithing_table, comando: mejorar, descripcion: "Con la herramienta en la mano"}
-    - {nombre: "<light_purple>Accesorios", icono: echo_shard, comando: accesorios, descripcion: "Amuletos con efectos"}
-    - {nombre: "<gold>Banco", icono: gold_ingot, comando: banco, descripcion: "Guarda tu dinero con interés"}
-    - {nombre: "<green>Subastas", icono: oak_sign, comando: subasta, descripcion: "Compra y vende a otros jugadores"}
-    - {nombre: "<green>Cajas", icono: chest, comando: cajas, descripcion: "Abre tus llaves"}
-    - {nombre: "<green>Recompensa diaria", icono: clock, comando: diario, descripcion: "Cobra cada día"}
-    - {nombre: "<green>Misiones", icono: writable_book, comando: misiones, descripcion: "Tres misiones al día"}
-    - {nombre: "<green>Habilidades", icono: experience_bottle, comando: habilidades, descripcion: "Tus niveles y tu profesión"}
-    - {nombre: "<green>Logros", icono: golden_apple, comando: logros, descripcion: "Lo que has conseguido"}
-    - {nombre: "<green>Temporada", icono: sunflower, comando: temporada, descripcion: "Ranking y premios"}
-    - {nombre: "<green>Mazmorras", icono: iron_sword, comando: mazmorra, descripcion: "Oleadas y un jefe en grupo"}
-    - {nombre: "<green>Mundo de recursos", icono: grass_block, comando: recursos, descripcion: "Para minar y talar"}
-    - {nombre: "<green>Mina pública", icono: iron_ore, comando: "mina ir", descripcion: "Al lado del pueblo"}
-    - {nombre: "<green>Mi ciudad", icono: bell, comando: "ciudad info", descripcion: "Ciudades y naciones"}
-    - {nombre: "<green>Mi clan", icono: white_banner, comando: clan, descripcion: "Tu clan y su chat"}
-    - {nombre: "<green>Rankings", icono: gold_block, comando: top, descripcion: "Los mejores del servidor"}
-    - {nombre: "<green>Spawn", icono: compass, comando: spawn, descripcion: "Vuelve al pueblo"}
-    - {nombre: "<gray>Ayuda", icono: book, comando: survival, descripcion: "Todos los comandos"}
+    - {nombre: "<green><bold>Mercado", icono: emerald, comando: tienda, descripcion: "Compra y vende minerales, cultivos,|pescado y botín de monstruos.|Atiende: el Comerciante del Mercado."}
+    - {nombre: "<green><bold>Herramientas", icono: iron_pickaxe, comando: herramientas, descripcion: "Martillo 3x3, pala, hacha de leñador,|azada y varita de venta.|Atiende: el Herrero, junto a la Herrería."}
+    - {nombre: "<light_purple><bold>Mejorar herramienta", icono: smithing_table, comando: mejorar, descripcion: "Sube tu herramienta a diamante y|netherita con encantamientos.|Atiende: el Maestro forjador."}
+    - {nombre: "<light_purple><bold>Accesorios", icono: echo_shard, comando: accesorios, descripcion: "Amuletos con efectos permanentes|hechos con esencias.|Atiende: el Joyero, junto a la Biblioteca."}
+    - {nombre: "<gold><bold>Banco", icono: gold_ingot, comando: banco, descripcion: "Guarda tu dinero: gana interés|y no lo pierdes al morir.|Atiende: el Banquero, en el Ayuntamiento."}
+    - {nombre: "<aqua><bold>Subastas", icono: oak_sign, comando: subasta, descripcion: "Compra lo que venden otros jugadores|o vende lo tuyo.|Atiende: el Subastador del Mercado."}
+    - {nombre: "<light_purple><bold>Cajas", icono: chest, comando: cajas, descripcion: "Abre tus llaves y gana premios.|Atiende: el Guardián de cajas."}
+    - {nombre: "<green><bold>Recompensa diaria", icono: clock, comando: diario, descripcion: "Cóbrala cada día: cuantos más días|seguidos, mejor el premio."}
+    - {nombre: "<yellow><bold>Misiones", icono: writable_book, comando: misiones, descripcion: "3 misiones nuevas cada día|que pagan dinero."}
+    - {nombre: "<green><bold>Habilidades", icono: experience_bottle, comando: habilidades, descripcion: "Minería, tala, cultivo, pesca, combate…|Subirlas da esencias y premios."}
+    - {nombre: "<gold><bold>Logros", icono: golden_apple, comando: logros, descripcion: "Lo que has conseguido|y lo que te falta."}
+    - {nombre: "<aqua><bold>Temporada", icono: sunflower, comando: temporada, descripcion: "Tus puntos, el ranking|y los premios del final."}
+    - {nombre: "<red><bold>Mazmorras", icono: iron_sword, comando: mazmorra, descripcion: "Oleadas de monstruos y un jefe, en grupo.|Atiende: el Capitán, en la salida norte."}
+    - {nombre: "<green><bold>Mundo de recursos", icono: grass_block, comando: recursos, descripcion: "Para minar y talar sin límites.|Se reinicia cada semana."}
+    - {nombre: "<aqua><bold>Mina pública", icono: iron_ore, comando: "mina ir", descripcion: "Pozo de minerales junto al pueblo|que se rellena solo."}
+    - {nombre: "<yellow><bold>Mi ciudad", icono: bell, comando: "ciudad info", descripcion: "Tu ciudad, tu nación|y sus miembros."}
+    - {nombre: "<white><bold>Mi clan", icono: white_banner, comando: clan, descripcion: "Tu clan y su chat privado."}
+    - {nombre: "<gold><bold>Rankings", icono: gold_block, comando: top, descripcion: "Los mejores del servidor en misiones,|racha, minerales y monstruos."}
+    - {nombre: "<green><bold>Spawn", icono: compass, comando: spawn, descripcion: "Vuelve a la plaza del pueblo."}
+    - {nombre: "<gray><bold>Ayuda", icono: book, comando: survival, descripcion: "Todos los comandos del Survival."}
 
 # Botanic Items: esencias. Salen al azar al subir una habilidad (solo bloques naturales y monstruos que no son de
 # generador). probabilidad: 0.03 = 3 %. El accesorio Trébol de la suerte la duplica. Las estrellas salen de jefes y mazmorras.
 esencias:
   activado: true
   tipos:
-    piedra: {nombre: "<gray>Esencia de piedra", descripcion: ["Sale al picar minerales y excavar."]}
-    bosque: {nombre: "<green>Esencia de bosque", descripcion: ["Sale al talar árboles."]}
-    cosecha: {nombre: "<yellow>Esencia de cosecha", descripcion: ["Sale al cosechar."]}
-    mar: {nombre: "<aqua>Esencia de mar", descripcion: ["Sale al pescar."]}
-    sombra: {nombre: "<dark_purple>Esencia de sombra", descripcion: ["Sale al cazar monstruos."]}
-    estrella: {nombre: "<light_purple><bold>Fragmento de estrella", descripcion: ["Premio de jefes y mazmorras."]}
+    piedra:
+      nombre: "<gray>Esencia de piedra"
+      descripcion: ["<dark_gray><i>El latido de las montañas.", "", "<yellow>▸ <gray>Sale al picar minerales y excavar.", "<yellow>▸ <gray>Mejora el martillo y la pala.", "<yellow>▸ <gray>Fabrica el Amuleto del minero."]
+    bosque:
+      nombre: "<green>Esencia de bosque"
+      descripcion: ["<dark_gray><i>Huele a musgo y a lluvia.", "", "<yellow>▸ <gray>Sale al talar árboles.", "<yellow>▸ <gray>Mejora el hacha.", "<yellow>▸ <gray>Fabrica la Pluma del viento."]
+    cosecha:
+      nombre: "<yellow>Esencia de cosecha"
+      descripcion: ["<dark_gray><i>Tibia como el sol de la tarde.", "", "<yellow>▸ <gray>Sale al cosechar cultivos maduros.", "<yellow>▸ <gray>Mejora la azada.", "<yellow>▸ <gray>Fabrica el Corazón de raíz."]
+    mar:
+      nombre: "<aqua>Esencia de mar"
+      descripcion: ["<dark_gray><i>Suena a olas si la acercas al oído.", "", "<yellow>▸ <gray>Sale al pescar.", "<yellow>▸ <gray>Recarga la Varita de venta.", "<yellow>▸ <gray>Fabrica la Concha del mar."]
+    sombra:
+      nombre: "<dark_purple>Esencia de sombra"
+      descripcion: ["<dark_gray><i>Fría al tacto. Mejor no mirarla mucho.", "", "<yellow>▸ <gray>Sale al cazar monstruos y jefes.", "<yellow>▸ <gray>Fabrica el Ojo de la noche."]
+    estrella:
+      nombre: "<light_purple><bold>Fragmento de estrella"
+      descripcion: ["<dark_gray><i>Cayó del cielo una noche sin luna.", "", "<yellow>▸ <gray>Sale de jefes, mazmorras y (muy rara vez)", "  <gray>de la fuente de los deseos.", "<yellow>▸ <gray>Necesario para el nivel III y los", "  <gray>mejores accesorios."]
   por-habilidad:
     mineria: {esencia: piedra, probabilidad: 0.03}
     excavacion: {esencia: piedra, probabilidad: 0.005}
@@ -499,37 +703,37 @@ accesorios:
   lista:
     amuleto-minero:
       nombre: "<gray><bold>Amuleto del minero"
-      descripcion: ["Prisa I: picas más rápido."]
+      descripcion: ["<dark_gray><i>Tallado en la roca más profunda.", "", "<yellow>▸ <gray>Efecto: <white>Prisa I</white> (picas más rápido)."]
       efectos: ["prisa 0"]
       dinero: 5000
       esencias: {piedra: 32}
     pluma-viento:
       nombre: "<green><bold>Pluma del viento"
-      descripcion: ["Velocidad I."]
+      descripcion: ["<dark_gray><i>Ligera como una brisa de verano.", "", "<yellow>▸ <gray>Efecto: <white>Velocidad I</white>."]
       efectos: ["velocidad 0"]
       dinero: 5000
       esencias: {bosque: 32}
     ojo-noche:
       nombre: "<dark_purple><bold>Ojo de la noche"
-      descripcion: ["Visión nocturna."]
+      descripcion: ["<dark_gray><i>Ve lo que la oscuridad esconde.", "", "<yellow>▸ <gray>Efecto: <white>Visión nocturna</white>."]
       efectos: ["vision-nocturna 0"]
       dinero: 3000
       esencias: {sombra: 24}
     concha-mar:
       nombre: "<aqua><bold>Concha del mar"
-      descripcion: ["Respiras bajo el agua y nadas rápido."]
+      descripcion: ["<dark_gray><i>Aún guarda el canto del océano.", "", "<yellow>▸ <gray>Efecto: <white>respiras bajo el agua</white>", "  <gray>y <white>nadas como delfín</white>."]
       efectos: ["respiracion 0", "delfin 0"]
       dinero: 5000
       esencias: {mar: 32}
     corazon-raiz:
       nombre: "<red><bold>Corazón de raíz"
-      descripcion: ["Dos corazones más de vida."]
+      descripcion: ["<dark_gray><i>Late despacio, como un árbol viejo.", "", "<yellow>▸ <gray>Efecto: <white>+2 corazones</white> de vida máxima."]
       efectos: ["vida"]
       dinero: 10000
       esencias: {cosecha: 48, sombra: 16, estrella: 1}
     trebol:
       nombre: "<green><bold>Trébol de la suerte"
-      descripcion: ["Mejor pesca y el doble de esencias."]
+      descripcion: ["<dark_gray><i>Cuatro hojas. Encontrarlo ya fue suerte.", "", "<yellow>▸ <gray>Efecto: <white>Suerte</white> (mejor pesca).", "<yellow>▸ <gray>El <white>doble</white> de probabilidad de esencias."]
       efectos: ["suerte"]
       dinero: 15000
       esencias: {piedra: 16, bosque: 16, cosecha: 16, mar: 16, sombra: 16, estrella: 2}
@@ -540,25 +744,25 @@ herramientas:
   martillo:
     nombre: "<green><bold>Martillo de minero"
     precio: 2500
-    descripcion: ["Pica 3x3 de piedra y minerales.", "No rompe construcciones (solo piedra natural)."]
+    descripcion: ["<dark_gray><i>Pesado, ruidoso y muy eficaz.", "", "<yellow>▸ <gray>Pica un área de <white>3x3</white> de piedra y minerales.", "<yellow>▸ <gray>Solo rompe piedra natural: tus", "  <gray>construcciones están a salvo.", "<yellow>▸ <gray>Agáchate para picar de uno en uno."]
   pala:
     nombre: "<green><bold>Pala excavadora"
     precio: 1200
-    descripcion: ["Excava 3x3 de tierra, arena y grava."]
+    descripcion: ["<dark_gray><i>Ideal para terraformar sin cansarse.", "", "<yellow>▸ <gray>Excava <white>3x3</white> de tierra, arena, grava", "  <gray>y nieve.", "<yellow>▸ <gray>Agáchate para cavar de uno en uno."]
   hacha:
     nombre: "<green><bold>Hacha de leñador"
     precio: 1500
     max-troncos: 64
-    descripcion: ["Tala el árbol entero de un golpe.", "Solo árboles con hojas naturales."]
+    descripcion: ["<dark_gray><i>Los árboles tiemblan cuando la ves.", "", "<yellow>▸ <gray>Tala el <white>árbol entero</white> de un golpe", "  <gray>(hasta 64 troncos).", "<yellow>▸ <gray>Solo árboles naturales: no rompe", "  <gray>casas de madera.", "<yellow>▸ <gray>Agáchate para cortar un solo tronco."]
   azada:
     nombre: "<green><bold>Azada de jardinero"
     precio: 1000
-    descripcion: ["Clic derecho a un cultivo maduro:", "cosecha 3x3 y vuelve a plantar."]
+    descripcion: ["<dark_gray><i>La favorita de los granjeros del pueblo.", "", "<yellow>▸ <gray>Clic derecho a un cultivo maduro:", "  <gray>cosecha <white>3x3</white> y vuelve a plantar solo.", "<yellow>▸ <gray>Trigo, zanahoria, papa, betabel", "  <gray>y verrugas del Nether."]
   varita:
     nombre: "<gold><bold>Varita de venta"
     precio: 2000
     usos: 50
-    descripcion: ["Clic derecho a un cofre o barril:", "vende al Mercado lo que se pueda vender."]
+    descripcion: ["<dark_gray><i>El Comerciante te debe una.", "", "<yellow>▸ <gray>Clic derecho a un cofre o barril:", "  <gray>vende al Mercado todo lo que se pueda.", "<yellow>▸ <gray>Lo que no se vende se queda en el cofre.", "<yellow>▸ <gray>Recárgala con el Maestro forjador."]
 
 mob-rewards:
   # Dinero por matar monstruos (no los de generadores). Máximo por jugador y por hora.
@@ -725,6 +929,13 @@ messages:
   spawn-wait: "<gray>Yendo al spawn en <yellow><seconds></yellow> s. No te muevas."
   trip-cost: "<gray>El viaje cuesta <gold><cost></gold>; se cobra al llegar."
   trip-no-money: "<red>El viaje cuesta <cost> y tienes <balance>."
+  build-on: "<green>Modo construcción del pueblo <bold>activado</bold>.</green> <gray>Vuelve a escribir <yellow>/buildaldea</yellow> para quitarlo."
+  build-off: "<gray>Modo construcción del pueblo <red>desactivado</red>."
+  village-protected-staff: "<red>El pueblo está protegido.</red> <gray>Para construir usa <yellow>/buildaldea</yellow>."
+  tavern-list: "<gray>Bebidas: <yellow><list></yellow>. Usa <yellow>/taberna <bebida></yellow> o habla con el Tabernero."
+  tavern-drink: "<green>Bebiste <white><drink></white>: <white><minutes></white> min de efecto. <gray>(<price>)"
+  wish-wait: "<gray>La fuente ya te concedió un deseo. Vuelve en <yellow><time></yellow>."
+  wish-title: "<gold><bold>✦ Deseo concedido ✦"
   spawn-only: "<red>Eso solo se puede en el spawn.</red> <gray>Habla con los aldeanos de la plaza. Ve con <yellow>/spawn</yellow>."
   trip-wait: "<gray>Viajando en <yellow><seconds></yellow> s. No te muevas."
   spawn-cancelled: "<red>Te moviste: se canceló el viaje al spawn."

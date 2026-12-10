@@ -56,7 +56,7 @@ import java.util.Set;
  * nadie puede reclamar terreno encima (GriefPrevention) y la granja comunal se cosecha y se replanta sola.
  * Se pueden usar mesas de trabajo, yunques, encantamientos, puertas y bancos; no se pueden abrir contenedores.
  */
-final class VillageGuard implements Listener {
+final class VillageGuard implements Listener, org.bukkit.command.TabExecutor {
 
     static final String BYPASS = "networksurvival.build";
 
@@ -74,7 +74,91 @@ final class VillageGuard implements Listener {
     }
 
     private boolean denied(Player p, Location l) {
-        return inside(l) && !p.hasPermission(BYPASS);
+        return inside(l) && !canBuild(p);
+    }
+
+    // ------------------------------------------------------------------ /buildaldea
+
+    /** Quién tiene activado el modo construcción del pueblo. Nadie construye ahí sin activarlo, tampoco el staff. */
+    private final java.util.Set<java.util.UUID> builders = new java.util.HashSet<>();
+
+    boolean canBuild(Player p) {
+        return builders.contains(p.getUniqueId()) && p.hasPermission(BYPASS);
+    }
+
+    @Override
+    public boolean onCommand(org.bukkit.command.CommandSender s, org.bukkit.command.Command cmd, String label, String[] args) {
+        if (!(s instanceof Player p)) {
+            plugin.send(s, "only-players");
+            return true;
+        }
+        if (!p.hasPermission(BYPASS)) {
+            plugin.send(p, "no-permission");
+            return true;
+        }
+        if (builders.remove(p.getUniqueId())) {
+            plugin.send(p, "build-off");
+        } else {
+            builders.add(p.getUniqueId());
+            plugin.send(p, "build-on");
+        }
+        return true;
+    }
+
+    @Override
+    public java.util.List<String> onTabComplete(org.bukkit.command.CommandSender s, org.bukkit.command.Command c, String l, String[] a) {
+        return java.util.List.of();
+    }
+
+    @EventHandler
+    public void onQuit(org.bukkit.event.player.PlayerQuitEvent e) {
+        builders.remove(e.getPlayer().getUniqueId());
+    }
+
+    // ------------------------------------------------------------------ guardias
+
+    private org.bukkit.scheduler.BukkitTask patrol;
+
+    /**
+     * Guardias del pueblo: cada segundo los monstruos que entran al pueblo (o se acercan a 4 bloques del seto) se
+     * echan con humo y un golpe de gólem. Así no entra ninguno, ni de noche ni caminando desde fuera.
+     */
+    void startPatrol() {
+        if (patrol != null) {
+            patrol.cancel();
+        }
+        patrol = Bukkit.getScheduler().runTaskTimer(plugin, this::sweep, 40L, 20L);
+    }
+
+    void stopPatrol() {
+        if (patrol != null) {
+            patrol.cancel();
+            patrol = null;
+        }
+    }
+
+    private void sweep() {
+        Village.Placed v = plugin.placedVillage();
+        org.bukkit.World w = v == null ? null : Bukkit.getWorld(v.world());
+        if (w == null || !plugin.getConfig().getBoolean("guardias.activo", true)) {
+            return;
+        }
+        double margin = plugin.getConfig().getDouble("guardias.margen", 4);
+        double r = v.radius() + margin;
+        Location c = new Location(w, v.cx() + 0.5, v.ground(), v.cz() + 0.5);
+        for (Entity e : w.getNearbyEntities(c, r, 64, r, en -> en instanceof Enemy)) {
+            if (e.getScoreboardTags().contains(Village.TAG)) {
+                continue;
+            }
+            Location l = e.getLocation();
+            double dx = l.getX() - c.getX(), dz = l.getZ() - c.getZ();
+            if (dx * dx + dz * dz > r * r || l.getY() < v.ground() - 16) {
+                continue;   // fuera del círculo o bajo tierra (cuevas debajo del pueblo)
+            }
+            w.spawnParticle(org.bukkit.Particle.LARGE_SMOKE, l.clone().add(0, 1, 0), 12, 0.3, 0.5, 0.3, 0.02);
+            w.playSound(l, org.bukkit.Sound.ENTITY_IRON_GOLEM_ATTACK, 0.8f, 1f);
+            e.remove();
+        }
     }
 
     /** ¿Es un bloque del pozo de minerales de la mina pública? Ahí todos pueden picar y poner bloques. */
@@ -86,7 +170,7 @@ final class VillageGuard implements Listener {
 
     private void deny(Player p, Cancellable e) {
         e.setCancelled(true);
-        p.sendActionBar(plugin.text("village-protected"));
+        p.sendActionBar(plugin.text(p.hasPermission(BYPASS) ? "village-protected-staff" : "village-protected"));
     }
 
     // ------------------------------------------------------------------ bloques
@@ -201,7 +285,7 @@ final class VillageGuard implements Listener {
         if (remover instanceof Projectile pr && pr.getShooter() instanceof Entity shooter) {
             remover = shooter;
         }
-        if (!(remover instanceof Player p) || !p.hasPermission(BYPASS)) {
+        if (!(remover instanceof Player p) || !canBuild(p)) {
             e.setCancelled(true);
         }
     }
@@ -227,7 +311,7 @@ final class VillageGuard implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onIgnite(BlockIgniteEvent e) {
-        if (inside(e.getBlock().getLocation()) && !(e.getPlayer() != null && e.getPlayer().hasPermission(BYPASS))) {
+        if (inside(e.getBlock().getLocation()) && !(e.getPlayer() != null && canBuild(e.getPlayer()))) {
             e.setCancelled(true);
         }
     }
@@ -411,7 +495,7 @@ final class VillageGuard implements Listener {
                     Location b = (Location) claim.getClass().getMethod("getGreaterBoundaryCorner").invoke(claim);
                     Object who = getWho == null ? null : getWho.invoke(event);
                     Player p = who instanceof Player pl ? pl : null;
-                    if (p != null && p.hasPermission(BYPASS)) {
+                    if (p != null && canBuild(p)) {
                         return;
                     }
                     if (plugin.resources() != null && plugin.resources().isResourceWorld(a.getWorld())) {

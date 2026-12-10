@@ -464,7 +464,12 @@ final class Shop implements Listener {
         if (t.getScoreboardTags().contains(NPC_TAG)) {
             e.setCancelled(true);
             if (e.getHand() == org.bukkit.inventory.EquipmentSlot.HAND) {
-                open(e.getPlayer());
+                org.bukkit.configuration.ConfigurationSection m = plugin.getConfig().getConfigurationSection("menu-comerciante");
+                if (NpcMenu.hasMenu(m)) {
+                    plugin.npcMenu().open(e.getPlayer(), m);
+                } else {
+                    open(e.getPlayer());
+                }
             }
         }
     }

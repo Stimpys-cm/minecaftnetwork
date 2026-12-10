@@ -88,26 +88,45 @@ final class Npcs implements Listener {
             if (n == null || done.contains(id)) {
                 continue;
             }
-            double a = Math.toRadians(n.getDouble("angulo", 22.5 + i * 45.0));
-            double x = v.cx() + 0.5 + Math.cos(a) * radius;
-            double z = v.cz() + 0.5 + Math.sin(a) * radius;
-            int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
+            int bx, bz;
+            float yaw;
+            List<Integer> pos = n.getIntegerList("pos");
+            if (pos.size() >= 2) {
+                // posición relativa al centro del pueblo (la fuente), como en el mapa del pueblo
+                bx = v.cx() + pos.get(0);
+                bz = v.cz() + pos.get(1);
+                yaw = switch (n.getString("mirando", "south").toLowerCase(Locale.ROOT)) {
+                    case "north" -> 180f;
+                    case "east" -> -90f;
+                    case "west" -> 90f;
+                    default -> 0f;
+                };
+            } else {
+                double a = Math.toRadians(n.getDouble("angulo", 22.5 + i * 45.0));
+                bx = (int) Math.floor(v.cx() + 0.5 + Math.cos(a) * radius);
+                bz = (int) Math.floor(v.cz() + 0.5 + Math.sin(a) * radius);
+                yaw = (float) Math.toDegrees(Math.atan2(-Math.cos(a), Math.sin(a)));   // mirando hacia fuera
+            }
             int y = standY(w, bx, v.ground() + 1, bz);
             if (y == Integer.MIN_VALUE) {
-                plugin.getLogger().warning("Aldeano " + id + ": no hay sitio libre en la plaza (" + bx + ", " + bz + ").");
+                plugin.getLogger().warning("Aldeano " + id + ": no hay sitio libre en el pueblo (" + bx + ", " + bz + ").");
                 continue;
             }
-            float yaw = (float) Math.toDegrees(Math.atan2(-Math.cos(a), Math.sin(a)));   // mirando hacia fuera
             String base = "npcs." + id;
-            plugin.getConfig().set(base + ".nombre", n.getString("nombre", id));
-            plugin.getConfig().set(base + ".comando", n.getString("comando", ""));
-            plugin.getConfig().set(base + ".dice", n.getString("dice", ""));
-            plugin.getConfig().set(base + ".profesion", n.getString("profesion", "librarian"));
+            plugin.getConfig().set(base, null);
+            for (String k : List.of("nombre", "comando", "dice", "profesion", "tipo", "texto", "opciones")) {
+                if (n.isSet(k)) {
+                    plugin.getConfig().set(base + "." + k, n.get(k));
+                }
+            }
+            if (!n.isSet("nombre")) {
+                plugin.getConfig().set(base + ".nombre", id);
+            }
             plugin.getConfig().set(base + ".mundo", w.getName());
             plugin.getConfig().set(base + ".x", bx + 0.5);
             plugin.getConfig().set(base + ".y", (double) y);
             plugin.getConfig().set(base + ".z", bz + 0.5);
-            plugin.getConfig().set(base + ".yaw", (double) Math.round(yaw / 45f) * 45f);
+            plugin.getConfig().set(base + ".yaw", (double) yaw);
             done.add(id);
             changed = true;
         }
@@ -136,18 +155,26 @@ final class Npcs implements Listener {
         ConfigurationSection sec = section();
         Set<String> present = new HashSet<>();
         for (World w : Bukkit.getWorlds()) {
-            for (Villager v : w.getEntitiesByClass(Villager.class)) {
+            for (org.bukkit.entity.Mob v : w.getEntitiesByClass(org.bukkit.entity.Mob.class)) {
+                if (v instanceof Villager vi && v.getScoreboardTags().contains(Shop.NPC_TAG) && !vi.getRecipes().isEmpty()) {
+                    vi.setRecipes(List.of());   // el comerciante del Mercado abre la tienda, no tiene tratos
+                }
                 String id = idOf(v);
                 if (id == null) {
                     continue;
                 }
-                if (sec == null || !sec.isConfigurationSection(id) || present.contains(id)) {
+                ConfigurationSection n = sec == null ? null : sec.getConfigurationSection(id);
+                if (n == null || present.contains(id) || v.getType() != type(n)) {
                     v.remove();
-                } else {
-                    present.add(id);
-                    if (!v.getRecipes().isEmpty()) {
-                        v.setRecipes(List.of());
-                    }
+                    continue;
+                }
+                present.add(id);
+                if (v instanceof Villager vi && !vi.getRecipes().isEmpty()) {
+                    vi.setRecipes(List.of());
+                }
+                Location l = location(n);
+                if (l != null && (!l.getWorld().equals(v.getWorld()) || l.distanceSquared(v.getLocation()) > 1.0)) {
+                    v.teleport(l);   // se movió en la config (o lo empujaron): vuelve a su sitio
                 }
             }
         }
@@ -166,7 +193,28 @@ final class Npcs implements Listener {
         }
     }
 
+    private static org.bukkit.entity.EntityType type(ConfigurationSection n) {
+        return "iron_golem".equalsIgnoreCase(n.getString("tipo", "")) ? org.bukkit.entity.EntityType.IRON_GOLEM
+                : org.bukkit.entity.EntityType.VILLAGER;
+    }
+
     private void spawn(String id, ConfigurationSection n, Location l) {
+        if (type(n) == org.bukkit.entity.EntityType.IRON_GOLEM) {
+            // guardia: gólem quieto en una salida del pueblo
+            l.getWorld().spawn(l, org.bukkit.entity.IronGolem.class, g -> {
+                g.getPersistentDataContainer().set(key, PersistentDataType.STRING, id);
+                g.customName(Botanic.MM.deserialize(n.getString("nombre", id)));
+                g.setCustomNameVisible(true);
+                g.setAI(false);
+                g.setInvulnerable(true);
+                g.setSilent(true);
+                g.setPersistent(true);
+                g.setRemoveWhenFarAway(false);
+                g.setCollidable(false);
+                g.setPlayerCreated(true);
+            });
+            return;
+        }
         l.getWorld().spawn(l, Villager.class, v -> {
             v.getPersistentDataContainer().set(key, PersistentDataType.STRING, id);
             v.customName(Botanic.MM.deserialize(n.getString("nombre", id)));
@@ -193,7 +241,7 @@ final class Npcs implements Listener {
     public void onLoad(EntitiesLoadEvent e) {
         // al cargar un chunk con NPC, revisar en el siguiente tick (por si falta o sobra alguno)
         for (Entity en : e.getEntities()) {
-            if (en instanceof Villager v && idOf(v) != null) {
+            if (idOf(en) != null) {
                 Bukkit.getScheduler().runTask(plugin, this::ensureAll);
                 return;
             }
@@ -213,6 +261,10 @@ final class Npcs implements Listener {
         ConfigurationSection sec = section();
         ConfigurationSection n = sec == null ? null : sec.getConfigurationSection(id);
         if (n == null) {
+            return;
+        }
+        if (NpcMenu.hasMenu(n)) {
+            plugin.npcMenu().open(e.getPlayer(), n);
             return;
         }
         String cmd = n.getString("comando", "");

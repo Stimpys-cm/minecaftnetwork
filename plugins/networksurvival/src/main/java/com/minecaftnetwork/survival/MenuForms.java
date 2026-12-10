@@ -19,7 +19,7 @@ final class MenuForms {
                 .content(ShopForms.legacy("<gray>Dinero: <gold>" + plugin.shop().money(plugin.shop().balance(p)) + "\n<gray>Elige a dónde ir."));
         for (MainMenu.Button b : buttons) {
             form.button(ShopForms.legacy("<black>" + Botanic.MM.stripTags(b.name()))
-                    + (b.description().isEmpty() ? "" : "\n" + ShopForms.legacy("<dark_gray>" + b.description())));
+                    + (b.description().isEmpty() ? "" : "\n" + ShopForms.legacy("<dark_gray>" + Botanic.MM.stripTags(b.description().split("\\|")[0]))));
         }
         form.validResultHandler(r -> Bukkit.getScheduler().runTask(plugin, () -> {
             int i = r.clickedButtonId();

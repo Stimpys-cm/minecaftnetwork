@@ -199,14 +199,23 @@ final class Tools implements Listener, TabExecutor {
         for (String line : description(id)) {
             l.add(Botanic.MM.deserialize("<gray>" + line).decoration(TextDecoration.ITALIC, false));
         }
+        l.add(Component.empty());
         if (uses > 0) {
-            l.add(Botanic.MM.deserialize("<gray>Usos: <white>" + uses).decoration(TextDecoration.ITALIC, false));
+            l.add(Botanic.MM.deserialize("<gray>Usos restantes: <white>" + uses).decoration(TextDecoration.ITALIC, false));
         }
         if (!id.equals("varita")) {
-            l.add(Botanic.MM.deserialize("<gray>Nivel <white>" + roman(level) + "</white>"
-                    + (level < MAX_LEVEL ? " <dark_gray>· /mejorar" : " <dark_gray>· máximo")).decoration(TextDecoration.ITALIC, false));
+            String tier = switch (level) {
+                case 1 -> "<white>Hierro";
+                case 2 -> "<aqua>Diamante";
+                default -> "<dark_purple>Netherita";
+            };
+            l.add(Botanic.MM.deserialize("<gray>Nivel <white>" + roman(level) + "</white> <dark_gray>·</dark_gray> " + tier)
+                    .decoration(TextDecoration.ITALIC, false));
+            l.add(Botanic.MM.deserialize(level < MAX_LEVEL
+                    ? "<dark_gray>Súbela con el Maestro forjador (/mejorar)"
+                    : "<gold>★ Nivel máximo").decoration(TextDecoration.ITALIC, false));
         }
-        l.add(Botanic.MM.deserialize("<dark_green>Botanic Network").decoration(TextDecoration.ITALIC, false));
+        l.add(Botanic.MM.deserialize("<dark_green>❀ Botanic Network").decoration(TextDecoration.ITALIC, false));
         return l;
     }
 
@@ -265,8 +274,8 @@ final class Tools implements Listener, TabExecutor {
             return;
         }
         String id = idOf(p.getInventory().getItemInMainHand());
-        if (id == null || !enabled(id) || blockedHere(e.getBlock().getLocation())) {
-            return;
+        if (id == null || !enabled(id) || p.isSneaking() || blockedHere(e.getBlock().getLocation())) {
+            return;   // agachado: rompe un solo bloque, como una herramienta normal
         }
         Block b = e.getBlock();
         List<Block> extra = switch (id) {
@@ -520,8 +529,9 @@ final class Tools implements Listener, TabExecutor {
         ItemStack info = new ItemStack(Material.GOLD_INGOT);
         ItemMeta im = info.getItemMeta();
         im.displayName(Botanic.MM.deserialize("<gold>Tu dinero: " + plugin.shop().money(plugin.shop().balance(p))).decoration(TextDecoration.ITALIC, false));
-        im.lore(List.of(Botanic.MM.deserialize("<gray>En el pueblo y la mina pública funcionan").decoration(TextDecoration.ITALIC, false),
-                Botanic.MM.deserialize("<gray>como herramientas normales.").decoration(TextDecoration.ITALIC, false)));
+        im.lore(List.of(Botanic.MM.deserialize("<gray>En el pueblo, la mina pública y las").decoration(TextDecoration.ITALIC, false),
+                Botanic.MM.deserialize("<gray>mazmorras rompen de uno en uno.").decoration(TextDecoration.ITALIC, false),
+                Botanic.MM.deserialize("<dark_gray>Agáchate para romper un solo bloque.").decoration(TextDecoration.ITALIC, false)));
         info.setItemMeta(im);
         menu.inv.setItem(22, info);
         p.openInventory(menu.inv);

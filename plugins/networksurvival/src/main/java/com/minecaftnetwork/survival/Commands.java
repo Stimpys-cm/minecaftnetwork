@@ -127,7 +127,9 @@ final class Commands implements TabExecutor {
         line(s, "/banco", "guardar dinero con interés · /banco depositar <n|todo> · /banco retirar <n|todo>");
         line(s, "/habilidades", "tus niveles · /profesion elegir <profesión> · /logros · /temporada");
         line(s, "/menu", "todo el Survival en un menú (Java y Bedrock)");
-        line(s, "Aldeanos de la plaza", "tienda, herramientas, mejoras, accesorios, banco, subastas, cajas y diario solo en el spawn");
+        line(s, "Aldeanos del pueblo", "tienda, herramientas, mejoras, accesorios, banco, subastas, cajas, diario y taberna: solo en el spawn");
+        line(s, "/taberna", "bebidas con efectos por unos minutos (Tabernero)");
+        line(s, "Fuente de los deseos", "tira un lingote de oro al agua de la fuente: premio al azar una vez al día");
         line(s, "/mazmorra", "mazmorras en grupo con oleadas y un jefe al final");
         line(s, "/herramientas", "martillo 3x3, pala excavadora, hacha de leñador, azada y varita de venta");
         line(s, "/mejorar", "sube de nivel la herramienta que tienes en la mano (esencias + dinero)");
@@ -147,6 +149,7 @@ final class Commands implements TabExecutor {
 
     private void adminHelp(CommandSender s) {
         s.sendMessage(MM.deserialize("<color:#4A8B5C><bold>❀ NetworkSurvival</bold></color> <dark_gray>· <gray>administración"));
+        line(s, "/buildaldea", "activar o quitar el modo construcción del pueblo (también para admins)");
         line(s, "/ns info", "estado del pueblo, la mina, la tienda y la economía");
         line(s, "/ns reload", "recargar config.yml (precios, mina, mensajes)");
         line(s, "/ns pueblo confirmar", "reconstruir el pueblo (pisa lo que haya dentro)");

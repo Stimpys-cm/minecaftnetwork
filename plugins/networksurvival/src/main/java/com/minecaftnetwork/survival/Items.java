@@ -117,7 +117,8 @@ final class Items implements Listener, TabExecutor {
         for (String l : plugin.getConfig().getStringList("esencias.tipos." + id + ".descripcion")) {
             lore.add(line("<gray>" + l));
         }
-        lore.add(line("<dark_gray>Para /mejorar y /accesorios"));
+        lore.add(Component.empty());
+        lore.add(line("<dark_gray>Úsala con el Maestro forjador o el Joyero."));
         meta.lore(lore);
         meta.getPersistentDataContainer().set(essenceKey, PersistentDataType.STRING, id);
         meta.setEnchantmentGlintOverride(true);
@@ -325,7 +326,9 @@ final class Items implements Listener, TabExecutor {
                 lore.add(line("<gray>" + l));
             }
         }
-        lore.add(line("<dark_gray>Funciona en tu inventario"));
+        lore.add(Component.empty());
+        lore.add(line("<gray>Funciona desde tu inventario <dark_gray>(máx. " + plugin.getConfig().getInt("accesorios.maximo-activos", 3) + " a la vez)"));
+        lore.add(line("<dark_green>❀ Botanic Network"));
         meta.lore(lore);
         meta.getPersistentDataContainer().set(accessoryKey, PersistentDataType.STRING, id);
         meta.setEnchantmentGlintOverride(true);

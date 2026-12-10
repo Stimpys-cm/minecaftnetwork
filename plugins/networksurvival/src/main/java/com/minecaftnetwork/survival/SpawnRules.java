@@ -33,25 +33,7 @@ final class SpawnRules implements Listener {
         if (!plugin.getConfig().getBoolean("solo-spawn.activo", true) || p.hasPermission(Commands.ADMIN)) {
             return false;
         }
-        String[] parts = line.trim().replaceFirst("^/", "").toLowerCase(Locale.ROOT).split("\\s+");
-        if (parts.length == 0 || parts[0].isEmpty()) {
-            return false;
-        }
-        String label = parts[0].contains(":") ? parts[0].substring(parts[0].indexOf(':') + 1) : parts[0];
-        String name = canonical(label);
-        String sub = parts.length > 1 ? parts[1] : "";
-        boolean listed = false;
-        for (String entry : plugin.getConfig().getStringList("solo-spawn.comandos")) {
-            String[] e = entry.trim().toLowerCase(Locale.ROOT).split("\\s+");
-            if (e.length == 0 || !(e[0].equals(name) || e[0].equals(label))) {
-                continue;
-            }
-            if (e.length == 1 || e[1].equals(sub)) {
-                listed = true;
-                break;
-            }
-        }
-        if (!listed) {
+        if (!spawnOnly(line)) {
             return false;
         }
         Village.Placed v = plugin.placedVillage();
@@ -62,6 +44,24 @@ final class SpawnRules implements Listener {
         return true;
     }
 
+    /** ¿Ese comando está en solo-spawn.comandos? (para avisarlo en los menús) */
+    boolean spawnOnly(String line) {
+        String[] parts = line.trim().replaceFirst("^/", "").toLowerCase(Locale.ROOT).split("\\s+");
+        if (parts.length == 0 || parts[0].isEmpty()) {
+            return false;
+        }
+        String label = parts[0].substring(parts[0].indexOf(':') + 1);   // networksurvival:tienda → tienda
+        String name = canonical(label);
+        String sub = parts.length > 1 ? parts[1] : "";
+        for (String entry : plugin.getConfig().getStringList("solo-spawn.comandos")) {
+            String[] e = entry.trim().toLowerCase(Locale.ROOT).split("\\s+");
+            if (e.length > 0 && (e[0].equals(name) || e[0].equals(label)) && (e.length == 1 || e[1].equals(sub))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Nombre real del comando de este plugin para un alias (/shop → tienda). Si no es nuestro, el mismo texto. */
     private String canonical(String label) {
         Command c = Bukkit.getCommandMap().getCommand(label);
@@ -69,6 +69,63 @@ final class SpawnRules implements Listener {
             return pc.getName().toLowerCase(Locale.ROOT);
         }
         return label;
+    }
+
+    // ------------------------------------------------------------------ aviso al entrar y salir del pueblo
+
+    /** Quién está dentro del pueblo ahora (para avisar solo al cruzar el borde). */
+    private final java.util.Set<java.util.UUID> inside = new java.util.HashSet<>();
+
+    private void check(Player p, org.bukkit.Location to, boolean announce) {
+        Village.Placed v = plugin.placedVillage();
+        boolean in = v != null && v.contains(to);
+        boolean was = inside.contains(p.getUniqueId());
+        if (in == was) {
+            return;
+        }
+        if (in) {
+            inside.add(p.getUniqueId());
+        } else {
+            inside.remove(p.getUniqueId());
+        }
+        if (!announce || !plugin.getConfig().getBoolean("aviso-pueblo.activo", true)) {
+            return;
+        }
+        String k = in ? "entrar" : "salir";
+        net.kyori.adventure.title.Title t = net.kyori.adventure.title.Title.title(
+                Botanic.MM.deserialize(plugin.getConfig().getString("aviso-pueblo." + k + ".titulo", "")),
+                Botanic.MM.deserialize(plugin.getConfig().getString("aviso-pueblo." + k + ".subtitulo", "")),
+                net.kyori.adventure.title.Title.Times.times(java.time.Duration.ofMillis(300),
+                        java.time.Duration.ofMillis(2000), java.time.Duration.ofMillis(600)));
+        p.showTitle(t);
+        p.playSound(p.getLocation(), in ? org.bukkit.Sound.BLOCK_NOTE_BLOCK_CHIME : org.bukkit.Sound.BLOCK_NOTE_BLOCK_BASS, 0.6f, in ? 1.4f : 0.8f);
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+    public void onMove(org.bukkit.event.player.PlayerMoveEvent e) {
+        if (e.hasChangedBlock()) {
+            check(e.getPlayer(), e.getTo(), true);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+    public void onTeleport(org.bukkit.event.player.PlayerTeleportEvent e) {
+        check(e.getPlayer(), e.getTo(), true);
+    }
+
+    @EventHandler
+    public void onRespawn(org.bukkit.event.player.PlayerRespawnEvent e) {
+        check(e.getPlayer(), e.getRespawnLocation(), false);   // reaparecer en el spawn no necesita aviso
+    }
+
+    @EventHandler
+    public void onJoin(org.bukkit.event.player.PlayerJoinEvent e) {
+        check(e.getPlayer(), e.getPlayer().getLocation(), false);   // al entrar ya hay mensaje de bienvenida
+    }
+
+    @EventHandler
+    public void onQuit(org.bukkit.event.player.PlayerQuitEvent e) {
+        inside.remove(e.getPlayer().getUniqueId());
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)

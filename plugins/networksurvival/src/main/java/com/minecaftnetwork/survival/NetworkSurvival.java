@@ -54,6 +54,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Monitor monitor;
     private Npcs npcs;
     private SpawnRules spawnRules;
+    private NpcMenu npcMenu;
     private Bosses bosses;
     private Dungeons dungeons;
     private Tools tools;
@@ -81,6 +82,8 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(guard, this);
         // GriefPrevention puede cargar después: se engancha en el primer tick.
         Bukkit.getScheduler().runTask(this, guard::hookGriefPrevention);
+        bind(guard, "buildaldea");
+        guard.startPatrol();
         village = new Village(this);
         mine = new Mine(this);
         shop = new Shop(this);
@@ -125,6 +128,8 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         progress.start();
         getServer().getPluginManager().registerEvents(progress, this);
         bind(progress, "habilidades", "profesion", "logros", "temporada");
+        npcMenu = new NpcMenu(this);
+        getServer().getPluginManager().registerEvents(npcMenu, this);
         npcs = new Npcs(this);
         getServer().getPluginManager().registerEvents(npcs, this);
         npcs.start();
@@ -144,6 +149,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         bind(tools, "herramientas");
         spawnRules = new SpawnRules(this);
         getServer().getPluginManager().registerEvents(spawnRules, this);
+        Plaza plaza = new Plaza(this);
+        getServer().getPluginManager().registerEvents(plaza, this);
+        bind(plaza, "taberna");
         menu = new MainMenu(this);
         getServer().getPluginManager().registerEvents(menu, this);
         bind(menu, "menu");
@@ -354,6 +362,11 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     /** Botanic Skills: habilidades, profesiones, logros y temporadas. */
     Progress progress() {
         return progress;
+    }
+
+    /** Menús de los aldeanos. */
+    NpcMenu npcMenu() {
+        return npcMenu;
     }
 
     /** Botanic Spawn: servicios que solo se usan en el pueblo. */
@@ -690,7 +703,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 3;
+        int target = 4;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -714,6 +727,16 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
         if (current < 3) {
             paths.addAll(java.util.List.of("menu.botones", "jefes", "mazmorras.lista"));   // premios con esencias y botones nuevos
+        }
+        if (current < 4) {
+            // aldeanos repartidos por el pueblo con menú, descripciones nuevas y la taberna en solo-spawn
+            paths.addAll(java.util.List.of("aldeanos-plaza", "menu.botones", "esencias.tipos", "solo-spawn.comandos"));
+            for (String t : java.util.List.of("martillo", "pala", "hacha", "azada", "varita")) {
+                paths.add("herramientas." + t + ".descripcion");
+            }
+            for (String a : java.util.List.of("amuleto-minero", "pluma-viento", "ojo-noche", "concha-mar", "corazon-raiz", "trebol")) {
+                paths.add("accesorios.lista." + a + ".descripcion");
+            }
         }
         for (String path : paths) {
             if (d.get(path) != null) {
@@ -760,6 +783,16 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     Component text(String key) {
         String text = getConfig().getString("messages." + key);
         return MM.deserialize(text == null ? "" : text);
+    }
+
+    /** Mensaje sin prefijo con valores (&lt;nombre&gt; → valor, como texto). */
+    Component text(String key, String... pairs) {
+        String text = getConfig().getString("messages." + key);
+        TagResolver.Builder b = TagResolver.builder();
+        for (int i = 0; i + 1 < pairs.length; i += 2) {
+            b.resolver(Placeholder.unparsed(pairs[i], pairs[i + 1]));
+        }
+        return MM.deserialize(text == null ? "" : text, b.build());
     }
 
     void send(CommandSender to, String key, String... pairs) {
