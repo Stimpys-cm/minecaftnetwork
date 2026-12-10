@@ -30,10 +30,10 @@ public final class CoreConfig {
 
     public static final class Network {
         public String name = "BOTANIC NETWORK";
-        public String ip = "play.botanicanetwork.com";
+        public String ip = "play.botanicanetwork.online";
         public String discord = "discord.gg/botanica";
-        public String website = "botanicanetwork.com";
-        public String store = "botanicanetwork.com/tienda";
+        public String website = "botanicanetwork.online";
+        public String store = "botanicanetwork.online/tienda";
         /** Nombre bonito de cada servidor de Velocity. */
         public Map<String, String> serverNames = new LinkedHashMap<>(Map.of(
                 "lobby", "Lobby", "survival", "Survival", "skywars", "SkyWars"));
@@ -62,7 +62,7 @@ public final class CoreConfig {
         public double capsMaxRatio = 0.7;
         public int maxRepeatedChars = 4;
         public boolean blockLinks = true;
-        public List<String> allowedDomains = new ArrayList<>(List.of("botanicanetwork.com", "discord.gg", "youtube.com", "youtu.be"));
+        public List<String> allowedDomains = new ArrayList<>(List.of("botanicanetwork.online", "discord.gg", "youtube.com", "youtu.be"));
         public List<String> blockedWords = new ArrayList<>();
     }
 
@@ -159,7 +159,7 @@ public final class CoreConfig {
                 "§7",
                 "<servers>",
                 "§7",
-                "§eplay.botanicanetwork.com"));
+                "§eplay.botanicanetwork.online"));
         public String hoverServerOnline = "§7<name>: §a<count> §7jugando";
         public String hoverServerOffline = "§7<name>: §capagado";
     }

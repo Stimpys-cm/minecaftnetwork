@@ -34,8 +34,8 @@ out.append(block('sb-skywars', 110, shimmer('SKYWARS', 'F4C430', 'F9DE86', 'FFFF
 out.append('')
 out.append(block('links', 4000, [
     '&7Discord: &#7B5EA7discord.gg/botanica',
-    '&7Web: &#7EB8D4botanicanetwork.com',
-    '&7Tienda: &#F4C430botanicanetwork.com/tienda',
+    '&7Web: &#7EB8D4botanicanetwork.online',
+    '&7Tienda: &#F4C430botanicanetwork.online/tienda',
 ]))
 out.append('')
 out.append(block('tips', 7000, [

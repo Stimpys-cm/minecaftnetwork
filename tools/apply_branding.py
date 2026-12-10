@@ -13,10 +13,10 @@ p = os.path.join(rt, "plugins", "networkcore", "config.json")
 if os.path.exists(p):
     c = json.load(open(p, encoding="utf-8"))
     n = c.setdefault("network", {})
-    n.update({"name": "BOTANIC NETWORK", "ip": "play.botanicanetwork.com",
-              "discord": "discord.gg/botanica", "website": "botanicanetwork.com"})
+    n.update({"name": "BOTANIC NETWORK", "ip": "play.botanicanetwork.online",
+              "discord": "discord.gg/botanica", "website": "botanicanetwork.online"})
     dom = c.get("antiSpam", {}).get("allowedDomains", [])
-    c["antiSpam"]["allowedDomains"] = ["botanicanetwork.com" if d == "minecaftnetwork.com" else d for d in dom]
+    c["antiSpam"]["allowedDomains"] = ["botanicanetwork.online" if d == "minecaftnetwork.com" else d for d in dom]
     jq = c.setdefault("joinQuit", {})
     jq["join"] = "<dark_gray>[<color:#4A8B5C>❀</color>]</dark_gray> <prefix><name> <gray>llegó al jardín"
     jq["quit"] = "<dark_gray>[<color:#7B5EA7>❀</color>]</dark_gray> <prefix><name> <gray>se fue de vez en cuando"

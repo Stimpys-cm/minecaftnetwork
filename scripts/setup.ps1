@@ -567,7 +567,7 @@ try {
 
     # Botanic Network: el nombre visible cambió de "Botánica" a "Botanic". Las configuraciones ya instaladas no se
     # reemplazan, así que aquí solo se cambia ese texto (con copia de seguridad .bak-botanic la primera vez).
-    # El usuario del bot (BotanicaBot) no lleva tilde y no se toca.
+    # El usuario del bot (BotanicaBot) no lleva tilde y no se toca. También cambia el dominio de ejemplo por el real.
     if (-not $ResolveOnly) {
         Write-Step 'Nombre visible: Botanic Network'
         $brandFiles = @(
@@ -585,10 +585,12 @@ try {
         foreach ($f in $brandFiles) {
             if (-not (Test-Path $f)) { continue }
             $text = [IO.File]::ReadAllText($f)
-            if (-not ($text.Contains('Botánica') -or $text.Contains('BOTÁNICA'))) { continue }
+            if (-not ($text.Contains('Botánica') -or $text.Contains('BOTÁNICA') -or $text.Contains('botanicanetwork.com'))) { continue }
             if (-not (Test-Path "$f.bak-botanic")) { Copy-Item $f "$f.bak-botanic" }
             $new = $text.Replace('¡Bienvenido al Survival de Botánica!', '¡Bienvenido a Botanic Survival!')
             $new = $new.Replace('BOTÁNICA', 'BOTANIC').Replace('Botánica', 'Botanic')
+            # Dominio real del servidor (antes había uno de ejemplo).
+            $new = $new.Replace('botanicanetwork.com', 'botanicanetwork.online')
             [IO.File]::WriteAllText($f, $new, (New-Object Text.UTF8Encoding($false)))
             $renamed++
         }
