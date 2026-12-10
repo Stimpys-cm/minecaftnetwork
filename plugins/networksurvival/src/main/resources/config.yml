@@ -368,6 +368,29 @@ shop:
     obsidian: {name: Obsidiana, buy: 30, sell: 0}
     torch: {name: Antorcha, buy: 1, sell: 0}
 
+# Botanic Menus: botones de /menu (en orden; hasta 21). comando sin /; se ejecuta como si lo escribiera el jugador.
+menu:
+  botones:
+    - {nombre: "<green>Mercado", icono: emerald, comando: tienda, descripcion: "Compra y vende"}
+    - {nombre: "<green>Herramientas", icono: iron_pickaxe, comando: herramientas, descripcion: "Martillo, hacha, azada, varita"}
+    - {nombre: "<gold>Banco", icono: gold_ingot, comando: banco, descripcion: "Guarda tu dinero con interés"}
+    - {nombre: "<green>Subastas", icono: oak_sign, comando: subasta, descripcion: "Compra y vende a otros jugadores"}
+    - {nombre: "<green>Cajas", icono: chest, comando: cajas, descripcion: "Abre tus llaves"}
+    - {nombre: "<green>Recompensa diaria", icono: clock, comando: diario, descripcion: "Cobra cada día"}
+    - {nombre: "<green>Misiones", icono: writable_book, comando: misiones, descripcion: "Tres misiones al día"}
+    - {nombre: "<green>Habilidades", icono: experience_bottle, comando: habilidades, descripcion: "Tus niveles y tu profesión"}
+    - {nombre: "<green>Logros", icono: golden_apple, comando: logros, descripcion: "Lo que has conseguido"}
+    - {nombre: "<green>Temporada", icono: sunflower, comando: temporada, descripcion: "Ranking y premios"}
+    - {nombre: "<green>Mazmorras", icono: iron_sword, comando: mazmorra, descripcion: "Oleadas y un jefe en grupo"}
+    - {nombre: "<green>Mundo de recursos", icono: grass_block, comando: recursos, descripcion: "Para minar y talar"}
+    - {nombre: "<green>Mina pública", icono: iron_ore, comando: "mina ir", descripcion: "Al lado del pueblo"}
+    - {nombre: "<green>Mi ciudad", icono: bell, comando: "ciudad info", descripcion: "Ciudades y naciones"}
+    - {nombre: "<green>Mi clan", icono: white_banner, comando: clan, descripcion: "Tu clan y su chat"}
+    - {nombre: "<green>Rankings", icono: gold_block, comando: top, descripcion: "Los mejores del servidor"}
+    - {nombre: "<green>Eventos", icono: firework_rocket, comando: evento, descripcion: "El evento de ahora"}
+    - {nombre: "<green>Spawn", icono: compass, comando: spawn, descripcion: "Vuelve al pueblo"}
+    - {nombre: "<gray>Ayuda", icono: book, comando: survival, descripcion: "Todos los comandos"}
+
 # Botanic Economy: herramientas especiales (/herramientas). En el pueblo, la mina pública y las mazmorras funcionan
 # como herramientas normales. Cada bloque extra pasa por las protecciones y gasta la herramienta.
 herramientas:
@@ -422,6 +445,7 @@ world-border:
   center-z: 0
 
 messages:
+  menu-hint: "<gray>Abre el menú del servidor con <green>/menu</green>."
   tool-bought: "<green>Compraste <white><tool></white> por <gold><price></gold>.</green>"
   wand-sold: "<green>Vendiste <white><amount></white> objetos por <gold><price></gold>.</green> <gray>Usos que quedan: <white><uses>"
   wand-nothing: "<gray>Ese cofre no tiene nada que compre el Mercado."

@@ -56,6 +56,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Bosses bosses;
     private Dungeons dungeons;
     private Tools tools;
+    private MainMenu menu;
 
     @Override
     public void onLoad() {
@@ -135,6 +136,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         tools = new Tools(this);
         getServer().getPluginManager().registerEvents(tools, this);
         bind(tools, "herramientas");
+        menu = new MainMenu(this);
+        getServer().getPluginManager().registerEvents(menu, this);
+        bind(menu, "menu");
         forgetOldVillageIfReset();
         loadPlaced();
         if (placed != null) {
@@ -516,6 +520,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
         if (p.hasPlayedBefore()) {
             send(p, "welcome-back", "player", p.getName());
+            send(p, "menu-hint");
             return;
         }
         // Un tick después: el jugador ya está en el mundo y Essentials ya creó sus datos.
@@ -534,6 +539,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                 }
             }
             send(p, "welcome-first", "player", p.getName());
+            send(p, "menu-hint");
             if (getConfig().getBoolean("first-join.announce", true)) {
                 for (Player other : Bukkit.getOnlinePlayers()) {
                     if (!other.equals(p)) {

@@ -93,6 +93,10 @@ commands:
     description: Mazmorras con oleadas y jefe
     aliases: [mazmorras, dungeon]
     permission: networksurvival.fun
+  menu:
+    description: Menú principal del Survival
+    aliases: [botanic, menú]
+    permission: networksurvival.fun
   herramientas:
     description: Herramientas especiales (martillo, pala, hacha, azada, varita de venta)
     aliases: [tools, herramienta]
