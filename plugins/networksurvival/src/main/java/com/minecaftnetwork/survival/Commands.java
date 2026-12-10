@@ -55,6 +55,7 @@ final class Commands implements TabExecutor {
             case "top" -> top(sender, a0);
             case "evento" -> event(sender);
             case "subasta" -> auction(sender, args);
+            case "banco" -> bank(sender, args);
             case "recursos" -> {
                 if (sender instanceof Player p) {
                     plugin.resources().go(p);
@@ -77,6 +78,33 @@ final class Commands implements TabExecutor {
         return true;
     }
 
+    // ------------------------------------------------------------------ banco
+
+    private void bank(CommandSender s, String[] args) {
+        if (!(s instanceof Player p)) {
+            plugin.send(s, "only-players");
+            return;
+        }
+        String sub = args.length > 0 ? args[0].toLowerCase(Locale.ROOT) : "";
+        switch (sub) {
+            case "depositar", "deposit", "meter" -> {
+                if (args.length < 2) {
+                    plugin.send(p, "usage", "usage", "/banco depositar <cantidad|todo>");
+                } else {
+                    plugin.bank().deposit(p, args[1]);
+                }
+            }
+            case "retirar", "withdraw", "sacar" -> {
+                if (args.length < 2) {
+                    plugin.send(p, "usage", "usage", "/banco retirar <cantidad|todo>");
+                } else {
+                    plugin.bank().withdraw(p, args[1]);
+                }
+            }
+            default -> plugin.bank().show(p);
+        }
+    }
+
     // ------------------------------------------------------------------ ayuda
 
     /** Línea de ayuda. El comando y la descripción van como texto (los &lt;...&gt; no se leen como formato). */
@@ -96,6 +124,7 @@ final class Commands implements TabExecutor {
         line(s, "/top", "rankings: misiones, racha, minerales, monstruos");
         line(s, "/subasta", "comprar a otros jugadores · /subasta vender <precio> · /subasta mias");
         line(s, "/cajas", "abrir cajas con tus llaves");
+        line(s, "/banco", "guardar dinero con interés · /banco depositar <n|todo> · /banco retirar <n|todo>");
         line(s, "/evento", "evento activo o cuánto falta para el próximo");
         line(s, "/vender todo", "vender todos tus minerales · /vender mano · /vender <mineral> [cantidad]");
         line(s, "/sethome, /home, /delhome", "guardar y volver a tus casas");
@@ -539,6 +568,13 @@ final class Commands implements TabExecutor {
                     options.addAll(Auctions.subcommands());
                 } else if (args.length == 2 && args[0].equalsIgnoreCase("vender")) {
                     options.add("<precio>");
+                }
+            }
+            case "banco" -> {
+                if (args.length == 1) {
+                    options.addAll(List.of("depositar", "retirar"));
+                } else if (args.length == 2) {
+                    options.addAll(List.of("100", "1000", "todo"));
                 }
             }
             case "top" -> {

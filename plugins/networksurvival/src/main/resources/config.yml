@@ -35,6 +35,12 @@ recursos:
   # Segundos entre dos /recursos del mismo jugador.
   espera-segundos: 30
 
+banco:
+  # Banco en MariaDB (sin MariaDB queda cerrado). Interés diario en %, con tope por día; se cobra al entrar.
+  activado: true
+  interes-diario: 0.2
+  interes-maximo-dia: 200
+
 economia:
   # Aviso al staff y a la consola si un jugador gana más que esto en una hora (posible duplicación o abuso).
   # 0 = sin aviso. Cada movimiento queda en MariaDB (botanic_transactions); /ns economia <jugador> los muestra.
@@ -231,6 +237,14 @@ world-border:
   center-z: 0
 
 messages:
+  bank-closed: "<red>El banco está cerrado ahora (sin base de datos o sin economía)."
+  bank-busy: "<gray>Espera a que termine tu operación anterior."
+  bank-error: "<red>El banco no pudo hacer la operación; tu dinero no se movió. Avisa al staff si se repite."
+  bank-not-enough: "<red>No tienes tanto en el banco."
+  bank-balance: "<dark_green>🏦 Banco</dark_green> <gray>· en el banco: <gold><balance></gold> · en el bolsillo: <white><wallet></white>\n<gray>/banco depositar <cantidad|todo> · /banco retirar <cantidad|todo>"
+  bank-deposited: "<green>Guardaste <gold><amount></gold> en el banco.</green> <gray>Saldo: <white><balance>"
+  bank-withdrawn: "<green>Sacaste <gold><amount></gold> del banco.</green> <gray>Saldo: <white><balance>"
+  bank-interest: "<green>El banco te pagó <gold><amount></gold> de interés.</green>"
   resources-off: "<red>El mundo de recursos no está disponible ahora."
   resources-cooldown: "<gray>Espera <white><seconds> s</white> para volver a usar /recursos."
   resources-searching: "<gray>Buscando un sitio seguro en el mundo de recursos..."

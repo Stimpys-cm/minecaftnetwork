@@ -18,6 +18,8 @@ haya un solo servidor Survival; se puede hacer después sin cambiar los datos.
 | Botanic Village (parte de Core) | Pueblo inicial, mina, copia del terreno | `Village`, `VillageBackup`, `Mine` | `village`, `mine`, `world-border` | `plugins/NetworkSurvival/backups` |
 | Botanic Economy (registro) | Cada movimiento de dinero del Survival; aviso de ganancias anormales | `Ledger` | `economia` | `botanic_transactions` (o `registros/economia-*.log` sin MariaDB) |
 | Botanic Analytics | Muestra por minuto de TPS, ms por tick, jugadores, memoria, chunks y entidades; aviso de TPS bajo | `Monitor` | `monitoreo` | `botanic_stats` (30 días) |
+| Botanic Economy (banco) | Cuentas de jugadores y de ciudades, interés diario | `Bank`, `BankForms` | `banco` | `botanic_bank` |
+| Botanic Economy (tiendas de jugadores) | Cofres-tienda | QuickShop-Hikari (Modrinth) | su propia config | su propia base de datos |
 | Botanic Worlds | Mundo de recursos reiniciable, `/recursos` a un sitio seguro al azar | `Resources` | `recursos` | `recursos.yml`, `recursos-viejos/` |
 | Botanic Menus | Menús de cofre (Java) y formularios (Bedrock) | dentro de cada módulo (`*Forms`, clases `Menu`) | — | — |
 | Botanic Skills, Social, Analytics | Fases 4 a 7 del roadmap | — | — | — |
@@ -86,6 +88,16 @@ para Paper 26.1.2 (comprobado el 2026-12-09):
 - Staff: `/ns recursos`, para ver cuánto falta, y `/ns recursos reiniciar confirmar`.
 - `backup.bat` no copia `recursos-viejos`.
 
+## Banco y tiendas de jugadores (Fase 3)
+
+- `/banco`, `/banco depositar <n|todo>` y `/banco retirar <n|todo>`. En Bedrock, `/banco` abre un formulario.
+- El dinero del banco solo existe en MariaDB. Sin MariaDB, el banco se cierra en lugar de guardar en otro sitio.
+- Depositar cobra primero y después suma, y devuelve el dinero si falla. Retirar resta solo si alcanza (una sentencia)
+  y después paga, y vuelve a sumar si el pago falla. Un jugador no puede tener dos operaciones a la vez.
+- Interés: 0,2 % diario, con tope de 200 al día y como mucho 7 días acumulados. Se cobra al entrar.
+- Tiendas de jugadores: **QuickShop-Hikari** (versión para Paper 26.1.2 en Modrinth), sobre la misma economía (Vault).
+  Se crean poniendo un objeto en un cofre y haciendo clic con él. Respeta los terrenos de GriefPrevention.
+
 ## Anti-xray
 
 `AntiXray` escribe al encender, antes de cargar los mundos:
@@ -108,4 +120,6 @@ apaga con `anti-xray.activado: false`. Fuente: https://docs.papermc.io/paper/ant
 7. Registro de economía: vender, comprar, subastar y cobrar `/diario`; `/ns economia <jugador>` lo muestra.
 8. `/ns estado` y filas en `botanic_stats` cada minuto.
 9. CoreProtect: romper un bloque y verlo con `/co inspect`. GrimAC carga sin errores y no expulsa a Bedrock.
+11. Banco: depositar, retirar, `todo`, retirar más de lo que hay; formulario en Bedrock.
+12. QuickShop: crear una tienda, comprar y vender entre dos jugadores.
 10. `/recursos` lleva a un sitio seguro; `/ns recursos reiniciar confirmar` crea un mundo nuevo y guarda el viejo.

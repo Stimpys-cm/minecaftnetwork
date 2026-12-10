@@ -57,7 +57,8 @@
           "essentialsx",
           "griefprevention",
           "coreprotect",
-          "grimac"
+          "grimac",
+          "quickshop-hikari"
         ],
         "geyser": [
           "floodgate"

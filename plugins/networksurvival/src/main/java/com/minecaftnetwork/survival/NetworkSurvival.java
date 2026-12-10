@@ -46,6 +46,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private final BotanicDb db = new BotanicDb(this);
     private Ledger ledger;
     private Resources resources;
+    private Bank bank;
     private Monitor monitor;
 
     @Override
@@ -86,9 +87,12 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(shop, this);
         resources = new Resources(this);
         resources.start();
+        bank = new Bank(this);
+        bank.start();
+        getServer().getPluginManager().registerEvents(bank, this);
         Commands commands = new Commands(this);
         for (String name : new String[]{"spawn", "setspawn", "tienda", "vender", "mina", "survival", "networksurvival",
-                "diario", "misiones", "top", "evento", "subasta", "cajas", "recursos"}) {
+                "diario", "misiones", "top", "evento", "subasta", "cajas", "recursos", "banco"}) {
             org.bukkit.command.PluginCommand pc = getCommand(name);
             if (pc != null) {
                 pc.setExecutor(commands);
@@ -267,6 +271,11 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             ledger.shutdown();
         }
         db.shutdown();   // al final: espera a que terminen las escrituras de arriba
+    }
+
+    /** Botanic Economy: banco. */
+    Bank bank() {
+        return bank;
     }
 
     /** Botanic Worlds: mundo de recursos. */

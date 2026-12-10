@@ -54,6 +54,10 @@ commands:
     description: Ir al mundo de recursos (se reinicia cada semana)
     aliases: [resources, rtp]
     permission: networksurvival.fun
+  banco:
+    description: Banco (/banco [depositar|retirar] <cantidad|todo>)
+    aliases: [bank]
+    permission: networksurvival.fun
   setspawn:
     description: Fija el spawn del Survival donde estás parado
     permission: networksurvival.admin
