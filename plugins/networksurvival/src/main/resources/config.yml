@@ -21,6 +21,20 @@ anti-xray:
   # Necesita reiniciar el servidor; /networksurvival reload no lo cambia.
   activado: true
 
+recursos:
+  # Mundo de recursos: mundo aparte para minar y talar que se reinicia solo. /recursos lleva a un sitio al azar.
+  activado: true
+  mundo: recursos
+  # Cada cuántos días se reinicia, y radio del borde (bloques desde 0,0).
+  dias: 7
+  radio: 3000
+  # Avisos antes del reinicio (minutos).
+  avisos-minutos: [60, 30, 10, 5, 1]
+  # Copias del mundo viejo que se guardan en recursos-viejos/ (las más viejas se borran).
+  copias: 2
+  # Segundos entre dos /recursos del mismo jugador.
+  espera-segundos: 30
+
 economia:
   # Aviso al staff y a la consola si un jugador gana más que esto en una hora (posible duplicación o abuso).
   # 0 = sin aviso. Cada movimiento queda en MariaDB (botanic_transactions); /ns economia <jugador> los muestra.
@@ -217,6 +231,16 @@ world-border:
   center-z: 0
 
 messages:
+  resources-off: "<red>El mundo de recursos no está disponible ahora."
+  resources-cooldown: "<gray>Espera <white><seconds> s</white> para volver a usar /recursos."
+  resources-searching: "<gray>Buscando un sitio seguro en el mundo de recursos..."
+  resources-no-spot: "<red>No encontré un sitio seguro. Prueba otra vez en un momento."
+  resources-arrived: "<green>Estás en el mundo de recursos.</green> <gray>Se reinicia cada semana: no construyas aquí tu casa."
+  resources-warning: "<gold>⚠ El mundo de recursos se reinicia en <white><minutes> min</white>.</gold> <gray>Guarda tus cosas y vuelve con /spawn."
+  resources-kicked: "<gold>El mundo de recursos se está reiniciando: te llevamos al spawn."
+  resources-reset-done: "<green>¡Mundo de recursos nuevo!</green> <gray>Usa <white>/recursos</white>. Próximo reinicio en <white><days> días</white>."
+  resources-reset-failed: "<red>No se pudo reiniciar el mundo de recursos; mira la consola. Se reintenta en 1 hora."
+  resources-no-claim: "<red>En el mundo de recursos no se puede proteger terreno: se reinicia cada semana."
   prefix: "<dark_gray>[<color:#4A8B5C>❀</color> <color:#7EB8D4>Survival</color>]</dark_gray> "
   welcome-first: "<gray>¡Bienvenido al Survival, <green><player></green>! Usa <yellow>/sethome</yellow> para guardar tu casa, una <gold>pala de oro</gold> para proteger tu terreno y <yellow>/survival</yellow> para ver todos los comandos."
   announce-first: "<gray><green><player></green> entró al Survival por primera vez. ¡Denle la bienvenida!"

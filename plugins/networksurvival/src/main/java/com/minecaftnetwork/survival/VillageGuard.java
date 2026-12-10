@@ -414,6 +414,13 @@ final class VillageGuard implements Listener {
                     if (p != null && p.hasPermission(BYPASS)) {
                         return;
                     }
+                    if (plugin.resources() != null && plugin.resources().isResourceWorld(a.getWorld())) {
+                        c.setCancelled(true);
+                        if (p != null) {
+                            p.sendMessage(plugin.text("resources-no-claim"));
+                        }
+                        return;
+                    }
                     if (touchesVillage(a, b)) {
                         c.setCancelled(true);
                         if (p != null) {

@@ -43,7 +43,7 @@ if (Test-Port $port) {
 
 # 2) Archivos (a una carpeta temporal y luego ZIP; robocopy tolera archivos en uso)
 $staging = Join-Path $target 'staging'
-$excludeDirs  = @('logs', 'cache', 'libraries', 'versions', '.paper-remapped', 'crash-reports', 'app', 'bundler')
+$excludeDirs  = @('logs', 'cache', 'libraries', 'versions', '.paper-remapped', 'crash-reports', 'app', 'bundler', 'recursos-viejos')
 $excludeFiles = @('*.jar', 'session.lock', '*.download')
 foreach ($dir in Get-ChildItem $Runtime -Directory) {
     if ($dir.Name -eq 'mariadb' -and (Test-Port $port)) { continue }   # ya está en database.sql

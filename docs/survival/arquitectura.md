@@ -18,6 +18,7 @@ haya un solo servidor Survival; se puede hacer después sin cambiar los datos.
 | Botanic Village (parte de Core) | Pueblo inicial, mina, copia del terreno | `Village`, `VillageBackup`, `Mine` | `village`, `mine`, `world-border` | `plugins/NetworkSurvival/backups` |
 | Botanic Economy (registro) | Cada movimiento de dinero del Survival; aviso de ganancias anormales | `Ledger` | `economia` | `botanic_transactions` (o `registros/economia-*.log` sin MariaDB) |
 | Botanic Analytics | Muestra por minuto de TPS, ms por tick, jugadores, memoria, chunks y entidades; aviso de TPS bajo | `Monitor` | `monitoreo` | `botanic_stats` (30 días) |
+| Botanic Worlds | Mundo de recursos reiniciable, `/recursos` a un sitio seguro al azar | `Resources` | `recursos` | `recursos.yml`, `recursos-viejos/` |
 | Botanic Menus | Menús de cofre (Java) y formularios (Bedrock) | dentro de cada módulo (`*Forms`, clases `Menu`) | — | — |
 | Botanic Skills, Social, Analytics | Fases 4 a 7 del roadmap | — | — | — |
 
@@ -72,6 +73,19 @@ para Paper 26.1.2 (comprobado el 2026-12-09):
   investigar y revertir un grief.
 - **GrimAC** es el anticheat. Con Floodgate presente, no revisa a los jugadores Bedrock (su movimiento es distinto).
 
+## Mundo de recursos (Fase 2)
+
+- `/recursos` busca un sitio seguro al azar dentro del borde (radio 3000) y te lleva con la espera de `/spawn`. Se
+  puede usar cada 30 s.
+- Cada 7 días se reinicia, con avisos a 60, 30, 10, 5 y 1 minuto. Los que estén dentro vuelven al spawn. El mundo se
+  descarga y su carpeta se mueve a `recursos-viejos/<fecha>`, donde se guardan las 2 últimas copias. Después se crea
+  uno nuevo con otra semilla.
+- Si algo falla (no se descarga o no se puede mover la carpeta), el mundo viejo se queda como estaba y se reintenta
+  en 1 hora.
+- No se puede reclamar terreno ahí (se bloquea el evento de GriefPrevention).
+- Staff: `/ns recursos`, para ver cuánto falta, y `/ns recursos reiniciar confirmar`.
+- `backup.bat` no copia `recursos-viejos`.
+
 ## Anti-xray
 
 `AntiXray` escribe al encender, antes de cargar los mundos:
@@ -94,3 +108,4 @@ apaga con `anti-xray.activado: false`. Fuente: https://docs.papermc.io/paper/ant
 7. Registro de economía: vender, comprar, subastar y cobrar `/diario`; `/ns economia <jugador>` lo muestra.
 8. `/ns estado` y filas en `botanic_stats` cada minuto.
 9. CoreProtect: romper un bloque y verlo con `/co inspect`. GrimAC carga sin errores y no expulsa a Bedrock.
+10. `/recursos` lleva a un sitio seguro; `/ns recursos reiniciar confirmar` crea un mundo nuevo y guarda el viejo.

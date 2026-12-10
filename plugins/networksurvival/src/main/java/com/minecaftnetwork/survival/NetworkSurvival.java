@@ -45,6 +45,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Crates crates;
     private final BotanicDb db = new BotanicDb(this);
     private Ledger ledger;
+    private Resources resources;
     private Monitor monitor;
 
     @Override
@@ -83,9 +84,11 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         fun.start();
         getServer().getPluginManager().registerEvents(fun, this);
         getServer().getPluginManager().registerEvents(shop, this);
+        resources = new Resources(this);
+        resources.start();
         Commands commands = new Commands(this);
         for (String name : new String[]{"spawn", "setspawn", "tienda", "vender", "mina", "survival", "networksurvival",
-                "diario", "misiones", "top", "evento", "subasta", "cajas"}) {
+                "diario", "misiones", "top", "evento", "subasta", "cajas", "recursos"}) {
             org.bukkit.command.PluginCommand pc = getCommand(name);
             if (pc != null) {
                 pc.setExecutor(commands);
@@ -257,10 +260,18 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         if (monitor != null) {
             monitor.stop();
         }
+        if (resources != null) {
+            resources.stop();
+        }
         if (ledger != null) {
             ledger.shutdown();
         }
         db.shutdown();   // al final: espera a que terminen las escrituras de arriba
+    }
+
+    /** Botanic Worlds: mundo de recursos. */
+    Resources resources() {
+        return resources;
     }
 
     /** Botanic Economy: registro de movimientos de dinero. */
@@ -363,6 +374,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         cancelTrip(e.getPlayer().getUniqueId());
         shop.forget(e.getPlayer().getUniqueId());
         ledger.forget(e.getPlayer().getUniqueId());
+        resources.forget(e.getPlayer().getUniqueId());
     }
 
     @SuppressWarnings("deprecation")

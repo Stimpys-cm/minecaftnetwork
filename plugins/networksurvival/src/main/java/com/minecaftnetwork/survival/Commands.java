@@ -55,6 +55,13 @@ final class Commands implements TabExecutor {
             case "top" -> top(sender, a0);
             case "evento" -> event(sender);
             case "subasta" -> auction(sender, args);
+            case "recursos" -> {
+                if (sender instanceof Player p) {
+                    plugin.resources().go(p);
+                } else {
+                    plugin.send(sender, "only-players");
+                }
+            }
             case "cajas" -> {
                 if (sender instanceof Player p) {
                     plugin.crates().menu(p);
@@ -82,6 +89,7 @@ final class Commands implements TabExecutor {
         s.sendMessage(MM.deserialize("<color:#4A8B5C><bold>❀ Survival de Botánica</bold></color> <dark_gray>· <gray>comandos"));
         line(s, "/spawn", "volver a la plaza del pueblo");
         line(s, "/mina", "estado de la mina pública · /mina ir para ir a la entrada");
+        line(s, "/recursos", "mundo para minar y talar (se reinicia cada semana)");
         line(s, "/tienda", "comprar y vender minerales · /tienda precios");
         line(s, "/diario", "recompensa diaria: cuantos más días seguidos, mejor");
         line(s, "/misiones", "3 misiones nuevas cada día que pagan dinero");
@@ -115,6 +123,7 @@ final class Commands implements TabExecutor {
         line(s, "/ns tienda quitar <item>", "quitar un objeto de la tienda");
         line(s, "/ns economia <jugador>", "últimos 15 movimientos de dinero de un jugador");
         line(s, "/ns estado", "TPS, memoria, chunks, entidades y base de datos");
+        line(s, "/ns recursos [reiniciar confirmar]", "estado del mundo de recursos o reiniciarlo ya");
         line(s, "/setspawn", "fijar el spawn donde estás");
         line(s, "/spawn <jugador>", "mandar a alguien al spawn");
     }
@@ -438,6 +447,19 @@ final class Commands implements TabExecutor {
                 economy(s, args[1]);
             }
             case "estado", "status" -> status(s);
+            case "recursos", "resources" -> {
+                String what = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "info";
+                if (what.equals("reiniciar") && args.length >= 3 && args[2].equalsIgnoreCase("confirmar")) {
+                    s.sendMessage(MM.deserialize(plugin.resources().reset(s) ? "<green>Mundo de recursos reiniciado." : "<red>No se reinició (mira la consola)."));
+                } else if (what.equals("reiniciar")) {
+                    s.sendMessage(MM.deserialize("<gold>Esto manda a todos los que estén en recursos al spawn y crea un mundo nuevo. Escribe <white>/ns recursos reiniciar confirmar</white>."));
+                } else {
+                    Resources r = plugin.resources();
+                    long left = Math.max(0, r.nextReset() - System.currentTimeMillis());
+                    s.sendMessage(MM.deserialize("<gray>Mundo de recursos: " + (r.world() == null ? "<red>no cargado" : "<white>" + r.world().getName()
+                            + "</white> · próximo reinicio en <white>" + (left / 3_600_000L) + " h " + (left / 60_000L % 60) + " min")));
+                }
+            }
             default -> {
                 plugin.send(s, "unknown-subcommand", "sub", args[0]);
                 adminHelp(s);
@@ -553,7 +575,7 @@ final class Commands implements TabExecutor {
                 }
                 if (args.length == 1) {
                     options.addAll(List.of("ayuda", "info", "reload", "pueblo", "mina", "tienda", "evento", "llave", "setspawn",
-                            "economia", "estado"));
+                            "economia", "estado", "recursos"));
                 } else if (args.length == 2) {
                     switch (args[0].toLowerCase(Locale.ROOT)) {
                         case "pueblo" -> options.addAll(List.of("confirmar", "cancelar", "restaurar", "vista"));

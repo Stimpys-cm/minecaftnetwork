@@ -50,6 +50,10 @@ commands:
     description: Abre cajas con tus llaves
     aliases: [caja, crates]
     permission: networksurvival.fun
+  recursos:
+    description: Ir al mundo de recursos (se reinicia cada semana)
+    aliases: [resources, rtp]
+    permission: networksurvival.fun
   setspawn:
     description: Fija el spawn del Survival donde estás parado
     permission: networksurvival.admin
