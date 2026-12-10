@@ -1,4 +1,4 @@
-# NetworkSurvival: configuración del Survival de Botánica Network.
+# NetworkSurvival: configuración del Survival de Botanic Network.
 # Los cambios se aplican con /networksurvival reload (o reiniciando el servidor).
 
 spawn:
@@ -217,7 +217,7 @@ village:
   # Tablón de anuncios de la plaza (MiniMessage, hasta 6 líneas). Vacío = solo el título.
   # Se actualiza con /networksurvival reload.
   announcements:
-    - "<gray>¡Bienvenido al Survival de Botánica!"
+    - "<gray>¡Bienvenido a Botanic Survival!"
     - "<gray>Vende minerales en el <green>Mercado</green> con <yellow>/tienda</yellow>"
     - "<gray>Cobra tu premio de cada día con <yellow>/diario</yellow>"
     - "<gray>Misiones nuevas cada día: <yellow>/misiones</yellow>"

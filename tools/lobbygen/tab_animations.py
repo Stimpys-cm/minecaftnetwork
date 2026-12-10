@@ -22,11 +22,11 @@ def block(name, interval, frames):
     lines += ["    - '" + f.replace("'", "''") + "'" for f in frames]
     return '\n'.join(lines)
 
-out = ['# Animaciones de TAB para Botánica Network. Úsalas con %animation:<nombre>%.',
+out = ['# Animaciones de TAB para Botanic Network. Úsalas con %animation:<nombre>%.',
        '# change-interval en milisegundos. Generado por tools/lobbygen/tab_animations.py.', '']
-out.append(block('logo', 100, shimmer('BOTÁNICA NETWORK', '7EB8D4', 'B9DDEE', 'FFFFFF')))
+out.append(block('logo', 100, shimmer('BOTANIC NETWORK', '7EB8D4', 'B9DDEE', 'FFFFFF')))
 out.append('')
-out.append(block('sb-title', 110, shimmer('BOTÁNICA', '7EB8D4', 'B9DDEE', 'FFFFFF', hold=18)))
+out.append(block('sb-title', 110, shimmer('BOTANIC', '7EB8D4', 'B9DDEE', 'FFFFFF', hold=18)))
 out.append('')
 out.append(block('sb-survival', 110, shimmer('SURVIVAL', '4A8B5C', '8FC79E', 'FFFFFF', hold=18)))
 out.append('')
@@ -39,7 +39,7 @@ out.append(block('links', 4000, [
 ]))
 out.append('')
 out.append(block('tips', 7000, [
-    '&#F4C430☀ &fBienvenido a &#7EB8D4&lBOTÁNICA NETWORK',
+    '&#F4C430☀ &fBienvenido a &#7EB8D4&lBOTANIC NETWORK',
     '&fUsa la &#F4C430brújula &fpara elegir modalidad',
     '&fPrueba el &#7B5EA7tobogán &fy entra al top del parkour',
     '&fReclama tu &#F4C430/recompensa &fcada día y gana &#F4B6C8pétalos',

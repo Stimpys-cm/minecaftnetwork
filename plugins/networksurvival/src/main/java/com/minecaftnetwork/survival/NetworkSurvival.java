@@ -25,7 +25,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Survival de Botánica Network: pueblo inicial (spawn construido y protegido, ver Village y VillageGuard),
+ * Survival de Botanic Network: pueblo inicial (spawn construido y protegido, ver Village y VillageGuard),
  * /spawn y /setspawn, bienvenida y kit de inicio para jugadores nuevos, reaparición en el spawn y borde del mundo.
  * Lo demás (casas, /tpa, dinero, kits, protecciones) lo hacen EssentialsX y GriefPrevention.
  */
@@ -457,6 +457,25 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
         if (cancelTrip(e.getPlayer().getUniqueId())) {
             send(e.getPlayer(), "spawn-cancelled");
+        }
+    }
+
+    /**
+     * Botanic Network: los letreros flotantes del pueblo construido antes del cambio de nombre decían "Botánica".
+     * Al cargar sus entidades se cambia el texto (solo los TextDisplay que aún tienen el nombre viejo).
+     */
+    @EventHandler
+    public void onEntitiesLoad(org.bukkit.event.world.EntitiesLoadEvent e) {
+        for (org.bukkit.entity.Entity en : e.getEntities()) {
+            if (en instanceof org.bukkit.entity.TextDisplay d) {
+                String plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(d.text());
+                if (plain.contains("Botánica")) {
+                    d.text(d.text()
+                            .replaceText(b -> b.matchLiteral("Pueblo Botánica").replacement("Botanic Village"))
+                            .replaceText(b -> b.matchLiteral("Survival de Botánica Network").replacement("Botanic Survival · Botanic Network"))
+                            .replaceText(b -> b.matchLiteral("Botánica").replacement("Botanic")));
+                }
+            }
         }
     }
 

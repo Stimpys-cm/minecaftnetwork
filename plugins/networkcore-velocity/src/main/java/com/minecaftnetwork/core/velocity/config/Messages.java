@@ -9,7 +9,7 @@ public final class Messages {
     public static final Map<String, String> DEFAULTS = new LinkedHashMap<>();
 
     static {
-        put("prefix", "<dark_gray>[<color:#4A8B5C>❀</color> <color:#7EB8D4>Botánica</color>]</dark_gray> ");
+        put("prefix", "<dark_gray>[<color:#4A8B5C>❀</color> <color:#7EB8D4>Botanic</color>]</dark_gray> ");
         put("no-permission", "<red>No tienes permiso para hacer eso.");
         put("player-only", "<red>Este comando solo lo pueden usar jugadores.");
         put("player-not-found", "<red>El jugador <white><target></white> no está conectado.");
@@ -96,7 +96,7 @@ public final class Messages {
         put("online-line-offline", "<dark_gray> ▍</dark_gray><white><server></white> <red>apagado");
         put("ping-self", "<gray>Tu ping: ");
         put("ping-other", "<gray>Ping de <white><target></white>: ");
-        put("maintenance-kick", "<gradient:#7EB8D4:#4A8B5C><bold>BOTÁNICA NETWORK</bold></gradient><newline><newline><red>Estamos en mantenimiento.</red><newline><gray>Volvemos pronto. Novedades en <color:#7B5EA7><discord>");
+        put("maintenance-kick", "<gradient:#7EB8D4:#4A8B5C><bold>BOTANIC NETWORK</bold></gradient><newline><newline><red>Estamos en mantenimiento.</red><newline><gray>Volvemos pronto. Novedades en <color:#7B5EA7><discord>");
         put("maintenance-on", "<red>Mantenimiento ACTIVADO.</red> <gray>Expulsados: <white><count></white>. Solo entra quien tenga networkcore.maintenance.bypass.");
         put("maintenance-off", "<green>Mantenimiento DESACTIVADO. La network está abierta.");
         put("maintenance-already-on", "<yellow>El mantenimiento ya estaba activado.");

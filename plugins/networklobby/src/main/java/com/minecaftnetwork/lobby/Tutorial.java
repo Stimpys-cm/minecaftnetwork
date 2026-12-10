@@ -32,7 +32,7 @@ public final class Tutorial {
             new Step("<color:#7EB8D4><bold>Cosméticos", "<white>Estelas, sombreros, mascotas y gadgets", "tutorial-cosmetics", 7, false),
             new Step("<color:#7B5EA7><bold>Diversión", "<white>Parkour y PvP mientras esperas", "tutorial-games", 4, false),
             new Step("<color:#F4C430><bold>Recompensa diaria", "<white>Sigue las chispas hasta el NPC", "tutorial-reward", -1, true),
-            new Step("<color:#4A8B5C><bold>¡Listo!", "<white>Disfruta BOTÁNICA NETWORK", "tutorial-done", -1, false));
+            new Step("<color:#4A8B5C><bold>¡Listo!", "<white>Disfruta BOTANIC NETWORK", "tutorial-done", -1, false));
 
     private final NetworkLobby plugin;
     private final Map<UUID, BukkitTask> running = new ConcurrentHashMap<>();

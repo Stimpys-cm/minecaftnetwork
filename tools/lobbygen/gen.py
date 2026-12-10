@@ -1,8 +1,8 @@
 """
-Lobby de Botánica Network (versión 2, nivel detalle).
+Lobby de Botanic Network (versión 2, nivel detalle).
 
 Isla flotante con un parque infantil de madera en el centro (toboganes amarillo y morado), el gran manzano,
-casas con entramado y voladizos, la Casa Botánica, la granja de Survival, el mirador de SkyWars, río, estanque,
+casas con entramado y voladizos, la Casa Botanic (salón), la granja de Survival, el mirador de SkyWars, río, estanque,
 cascadas, colinas con estratos y un parkour sobre el vacío. Todo texturizado con degradados de bloques.
 
 python tools/lobbygen/gen.py   -> plugins/networklobby/src/main/resources/map/lobby.mcnmap
@@ -529,7 +529,7 @@ def house(cx, cz, facing, w, d, floors=2, roof=("dark_oak", "spruce", "dark_oak"
     return peak
 
 
-# ================================================================== Casa Botánica (salón principal)
+# ================================================================== Casa Botanic (salón) (salón principal)
 
 def casa_botanica():
     x1, x2, z1, z2 = -16, 16, -56, -38

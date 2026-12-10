@@ -1,5 +1,5 @@
 """
-Paquete de recursos de Botánica Network (Java): insignias de rango para el chat.
+Paquete de recursos de Botanic Network (Java): insignias de rango para el chat.
 
 Dibuja cada insignia en PNG (fondo con degradado, borde, ícono y texto con una letra pixelada propia),
 escribe la fuente mcn:badges y empaqueta todo en resourcepack/botanica-pack.zip.
@@ -304,7 +304,7 @@ def build() -> None:
     files["assets/mcn/font/badges.json"] = json.dumps({"providers": providers}, ensure_ascii=True, indent=2).encode()
     files["pack.mcmeta"] = json.dumps({
         "pack": {
-            "description": "Botánica Network: insignias de rango",
+            "description": "Botanic Network: insignias de rango",
             "min_format": MIN_FORMAT,
             "max_format": MAX_FORMAT,
         }

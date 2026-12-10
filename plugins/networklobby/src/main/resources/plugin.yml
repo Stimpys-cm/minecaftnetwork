@@ -2,8 +2,8 @@ name: NetworkLobby
 version: '${version}'
 main: com.minecaftnetwork.lobby.NetworkLobby
 api-version: '1.21'
-description: Lobby de Botánica Network (selector, NPCs, recompensas, cajas, misiones, logros, Navidad, guía, cosméticos, mascotas, gadgets, PvP y menús para Bedrock)
-authors: [Botánica Network]
+description: Lobby de Botanic Network (selector, NPCs, recompensas, cajas, misiones, logros, Navidad, guía, cosméticos, mascotas, gadgets, PvP y menús para Bedrock)
+authors: [Botanic Network]
 softdepend: [floodgate, PlaceholderAPI, LuckPerms]
 commands:
   lobby:

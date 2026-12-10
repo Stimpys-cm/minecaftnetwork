@@ -1,4 +1,4 @@
-# NetworkLobby: configuración del lobby de Botánica Network.
+# NetworkLobby: configuración del lobby de Botanic Network.
 # Textos en MiniMessage: https://docs.advntr.dev/minimessage/format.html
 # Tras editar: /lobby reload
 
@@ -29,7 +29,7 @@ launch-pad:
   height: 1.0
 
 join:
-  title: "<bold><color:#7EB8D4>BOTÁNICA</color></bold>"
+  title: "<bold><color:#7EB8D4>BOTANIC</color></bold>"
   subtitle: "<color:#F5F0E6>Bienvenido al jardín, <color:#F4C430><player></color>"
   sound: entity.player.levelup
 
@@ -93,7 +93,7 @@ holograms:
     enabled: true
     location: "0.5,104.0,16.5"
     lines:
-      - "<gradient:#7EB8D4:#4A8B5C><bold>BOTÁNICA NETWORK</bold></gradient>"
+      - "<gradient:#7EB8D4:#4A8B5C><bold>BOTANIC NETWORK</bold></gradient>"
       - "<color:#F5F0E6><italic>Crece, cae, vuelve a subir."
       - ""
       - "<gray>En la network: <color:#4A8B5C><bold><online></bold></color> <gray>jugadores"
@@ -259,7 +259,7 @@ selector:
   rows: 3
 
 messages:
-  prefix: "<dark_gray>[<color:#4A8B5C>❀</color> <color:#7EB8D4>Botánica</color>]</dark_gray> "
+  prefix: "<dark_gray>[<color:#4A8B5C>❀</color> <color:#7EB8D4>Botanic</color>]</dark_gray> "
   connecting: "<gray>Conectando a <server>..."
   players: "<color:#F4C430><count></color> <gray>jugando"
   click-to-play: "<color:#F4C430><bold>¡CLIC PARA JUGAR!"
@@ -414,7 +414,7 @@ messages:
   christmas-gift-none: "<red>No hay ningún regalo a menos de 3 bloques."
   christmas-gift-blocked: "<red>Ponte en un sitio libre con suelo debajo (el regalo va donde están tus pies)."
   # --- guía para nuevos
-  tutorial-welcome: "<color:#4A8B5C><bold>¡Hola, <player>!</bold></color> <gray>Bienvenido a BOTÁNICA NETWORK. Te enseño lo básico en medio minuto."
+  tutorial-welcome: "<color:#4A8B5C><bold>¡Hola, <player>!</bold></color> <gray>Bienvenido a BOTANIC NETWORK. Te enseño lo básico en medio minuto."
   tutorial-skip-hint: "<dark_gray>  » <click:run_command:'/guia saltar'><gray><u>Saltar la guía</u></gray></click> <dark_gray>(puedes verla otra vez con <gray>/guia</gray>)"
   tutorial-compass: "<color:#7EB8D4>Brújula</color> <gray>(primera casilla): elige <white>Survival</white> o <white>SkyWars</white>. También puedes hablar con los NPCs."
   tutorial-profile: "<color:#F4C430>Tu perfil</color> <gray>(segunda casilla): recompensa diaria, <white>misiones</white>, <white>cajas misteriosas</white>, amigos y party."

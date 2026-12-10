@@ -114,7 +114,7 @@ final class Commands implements TabExecutor {
     }
 
     private void help(CommandSender s) {
-        s.sendMessage(MM.deserialize("<color:#4A8B5C><bold>❀ Survival de Botánica</bold></color> <dark_gray>· <gray>comandos"));
+        s.sendMessage(MM.deserialize("<color:#4A8B5C><bold>❀ Botanic Survival</bold></color> <dark_gray>· <gray>comandos"));
         line(s, "/spawn", "volver a la plaza del pueblo");
         line(s, "/mina", "estado de la mina pública · /mina ir para ir a la entrada");
         line(s, "/recursos", "mundo para minar y talar (se reinicia cada semana)");

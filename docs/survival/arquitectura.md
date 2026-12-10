@@ -25,7 +25,10 @@ haya un solo servidor Survival; se puede hacer después sin cambiar los datos.
 | Botanic Social (clanes) | Clanes con etiqueta y chat, sin fuego amigo entre aliados | `Clans` | `clanes`, `social` | `botanic_clans`, `botanic_clan_members` |
 | Botanic Skills | Habilidades, profesiones, logros y temporadas | `Progress` (datos en `PlayerStore`) | `habilidades`, `profesiones`, `logros`, `temporada` | `botanic_player_skills`, `botanic_player_achievements`, `botanic_player_profile` + `jugadores.yml`; `temporadas.yml` |
 | Botanic Menus | Menús de cofre (Java) y formularios (Bedrock) | dentro de cada módulo (`*Forms`, clases `Menu`) | — | — |
-| Botanic Skills, Social, Analytics | Fases 4 a 7 del roadmap | — | — | — |
+| Botanic NPCs | Aldeanos quietos que abren un comando al tocarlos | `Npcs` | `npcs` | config (`npcs.<id>`) |
+| Botanic Events (jefes) | Jefes con barra, habilidades y premio por daño; jefe del mundo en recursos | `Bosses` | `jefes`, `jefe-mundo` | — |
+| Botanic Events (mazmorras) | Mundo vacío con salas, grupos, oleadas, jefe final y premios | `Dungeons` | `mazmorras` | `mazmorras.yml` (salas construidas) |
+| Botanic Analytics (panel) | Estadísticas de 24 h en el panel: TPS, jugadores, dinero, banco, ciudades, clanes | `tools/panel` (`/api/stats`) | — | lee `botanic_stats`, `botanic_transactions`, `botanic_bank`… |
 
 Las clases siguen en el paquete `com.minecaftnetwork.survival`. Se pasan a un paquete por módulo cuando se toca cada
 módulo en su fase, para no mover código probado sin necesidad.
@@ -151,6 +154,30 @@ GriefPrevention se usa por reflexión: si falta o cambia, las ciudades no anexan
 - Al llegar a la fecha de fin se premia a los 3 primeros (dinero y llaves), una sola vez (`temporadas.yml`).
 - Comando: `/temporada`.
 
+## NPCs, jefes y mazmorras (Fase 6)
+
+- NPCs: `/ns npc crear <id> <comando>` pone un aldeano quieto donde estás; al tocarlo, el jugador ejecuta ese comando
+  (por ejemplo `banco`, `tienda`, `mazmorra`). No recibe daño. Se revisan cada 5 minutos y al cargar su chunk.
+  `/ns npc quitar <id>` y `/ns npc lista`.
+- Jefes: monstruos de Minecraft con mucha vida y daño, barra de jefe a 48 bloques y una habilidad cada pocos segundos
+  (invocar, salto, veneno, fuego, embestida). El dinero se reparte según el daño (mínimo 5 %) y las llaves van a quien
+  más dañó. Jefe del mundo: cada `jefe-mundo.cada-horas` en el mundo de recursos si hay `minimo-jugadores`; se va a los
+  30 minutos. `/ns jefe <id>` invoca uno delante del staff. Los que quedan de un reinicio se quitan al cargar.
+- Mazmorras: mundo vacío `mazmorras` (se conserva el inventario). Cada mazmorra tiene una sala de 41x41 que el plugin
+  construye la primera vez (en x = número × 256). `/mazmorra entrar <id>` paga la entrada y abre un grupo 20 s;
+  `/mazmorra unirse <líder>`, `/mazmorra empezar`, `/mazmorra salir`. Oleadas, luego el jefe; si ganan, cada uno recibe
+  dinero, llaves y 15 puntos de temporada. Si se acaba el tiempo o no queda nadie, se pierde. Al apagar el servidor
+  se devuelve la entrada. Ahí no se rompen ni ponen bloques y solo se entra con `/mazmorra`.
+
+## Nombre visible y estadísticas (Fase 7)
+
+- El nombre visible pasa de "Botánica" a "Botanic Network" (mensajes, MOTD, TAB, prefijos, panel). Los nombres
+  internos (`NetworkSurvival`, `minecaft_network`, `BotanicaBot`) no cambian.
+- `setup` cambia ese texto en las configuraciones ya instaladas (proxy, TAB, NetworkCore, lobby, survival, EssentialsX)
+  y guarda una copia `.bak-botanic` la primera vez. Los letreros flotantes del pueblo ya construido se renombran solos
+  al cargar.
+- Panel (`panel.bat`): sección "Survival · estadísticas (24 h)" que lee MariaDB con el cliente que trae la instalación.
+
 ## Anti-xray
 
 `AntiXray` escribe al encender, antes de cargar los mundos:
@@ -162,7 +189,7 @@ GriefPrevention se usa por reflexión: si falta o cambia, las ciudades no anexan
 Usa los valores de PaperMC (engine-mode 1; End desactivado). Si el archivo ya tiene `anti-xray:`, no lo toca. Se
 apaga con `anti-xray.activado: false`. Fuente: https://docs.papermc.io/paper/anti-xray/
 
-## Pruebas pendientes (Fase 0)
+## Pruebas pendientes (todas las fases)
 
 1. Arranque con MariaDB: el log dice `MariaDB conectada` y `Jugadores: N copiados de jugadores.yml a MariaDB`.
 2. Reinicio: el log dice `cargados de MariaDB` y los datos coinciden.
@@ -180,3 +207,9 @@ apaga con `anti-xray.activado: false`. Fuente: https://docs.papermc.io/paper/ant
     clanes: crear, invitar, chat y fuego amigo.
 14. Habilidades: subir de nivel picando, doble botín (y no con toque de seda), profesión, un logro y puntos de
     temporada.
+15. NPC: crear uno con `/ns npc crear banquero banco`, tocarlo en Java y en Bedrock, reiniciar y que siga ahí.
+16. Jefe: `/ns jefe guardian-raices`, barra visible, habilidades, premio repartido al matarlo.
+17. Mazmorra: entrar, unirse con otro jugador, pasar oleadas y jefe, premio y vuelta al spawn; morir dentro (no se
+    pierde el inventario); intentar entrar con `/tp` sin partida (se bloquea).
+18. Nombre: MOTD, TAB, prefijo del chat y letreros del pueblo dicen "Botanic".
+19. Panel: la sección de estadísticas muestra datos con MariaDB encendida.

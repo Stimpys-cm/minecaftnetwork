@@ -29,7 +29,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Lobby de Botánica Network: Java y Bedrock tienen las mismas funciones. */
+/** Lobby de Botanic Network: Java y Bedrock tienen las mismas funciones. */
 public final class NetworkLobby extends JavaPlugin implements Listener {
 
     private final Map<String, Mode> modes = new LinkedHashMap<>();

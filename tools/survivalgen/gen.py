@@ -1,5 +1,5 @@
 """
-Pueblo inicial del Survival de Botánica Network (spawn).
+Pueblo inicial del Survival de Botanic Network (spawn).
 
 Plaza con fuente en el centro, cuatro caminos hacia la naturaleza con arcos de salida, Ayuntamiento, Biblioteca
 (encantamientos), Herrería, Mercado, casas, pozo y granja comunal, todo rodeado por un seto.
@@ -199,7 +199,7 @@ def plaza():
 
 
 def fountain():
-    """Fuente de piedra con un árbol de azalea en flor en el centro (el símbolo de Botánica)."""
+    """Fuente de piedra con un árbol de azalea en flor en el centro (el símbolo de Botanic)."""
     for x in range(-5, 6):
         for z in range(-5, 6):
             d = math.hypot(x, z)
@@ -230,7 +230,7 @@ def fountain():
     # luces bajo el agua
     for (x, z) in ((2, 2), (-2, 2), (2, -2), (-2, -2)):
         W.set(x, G - 1, z, "sea_lantern")
-    holo(0, G + 13.5, 0, "<color:#4A8B5C><bold>❀ Pueblo Botánica ❀</bold></color>", "<gray>Survival de Botánica Network")
+    holo(0, G + 13.5, 0, "<color:#4A8B5C><bold>❀ Botanic Village ❀</bold></color>", "<gray>Botanic Survival · Botanic Network")
 
 
 # ================================================================== caminos, seto y salidas

@@ -1,4 +1,4 @@
-# Rangos de Botánica Network para LuckPerms.
+# Rangos de Botanic Network para LuckPerms.
 # Se aplican con: /networkcore setupranks (en la consola del proxy o como OWNER).
 # Cada línea es un comando de LuckPerms del proxy (lpv). Se puede ejecutar varias veces sin problema.
 # Permisos con server=... solo valen en esa modalidad. Los demás son globales.

@@ -1,5 +1,5 @@
 /*
- * BotanicaBot: bot de pruebas y construcción para Botánica Network.
+ * BotanicaBot: bot de pruebas y construcción para Botanic Network.
  *
  * Entra por el proxy de pruebas (solo local, 127.0.0.1:25600) y obedece tareas que se dejan como archivos JSON en
  * runtime/bot/inbox/. Cada resultado queda en runtime/bot/outbox/<id>.json (y .md para leerlo fácil).

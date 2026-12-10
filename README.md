@@ -261,7 +261,7 @@ Todos tienen autocompletado con Tab, mensajes de uso y permisos. `/survival` mue
 ### Pueblo inicial (spawn)
 
 La primera vez que arranca el Survival, NetworkSurvival busca cerca del centro un sitio **plano en un bioma que encaje**
-(pradera, bosque, prado...) y construye ahí el **Pueblo Botánica** (tarda unos segundos y avisa en la consola). Se adapta
+(pradera, bosque, prado...) y construye ahí el **Pueblo Botanic** (tarda unos segundos y avisa en la consola). Se adapta
 a la altura del terreno, suaviza los bordes con el mismo suelo y plantas del lugar, y deja todo con el bioma del sitio.
 
 - Plaza con fuente y árbol de azalea en flor: ahí aparecen los jugadores (mirando a la fuente).

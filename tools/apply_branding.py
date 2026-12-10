@@ -1,4 +1,4 @@
-"""Aplica la marca Botánica a las configuraciones ya instaladas en runtime/ (setup no las sobrescribe)."""
+"""Aplica la marca Botanic a las configuraciones ya instaladas en runtime/ (setup no las sobrescribe)."""
 import json
 import os
 import re
@@ -13,16 +13,16 @@ p = os.path.join(rt, "plugins", "networkcore", "config.json")
 if os.path.exists(p):
     c = json.load(open(p, encoding="utf-8"))
     n = c.setdefault("network", {})
-    n.update({"name": "BOTÁNICA NETWORK", "ip": "play.botanicanetwork.com",
+    n.update({"name": "BOTANIC NETWORK", "ip": "play.botanicanetwork.com",
               "discord": "discord.gg/botanica", "website": "botanicanetwork.com"})
     dom = c.get("antiSpam", {}).get("allowedDomains", [])
     c["antiSpam"]["allowedDomains"] = ["botanicanetwork.com" if d == "minecaftnetwork.com" else d for d in dom]
     jq = c.setdefault("joinQuit", {})
     jq["join"] = "<dark_gray>[<color:#4A8B5C>❀</color>]</dark_gray> <prefix><name> <gray>llegó al jardín"
     jq["quit"] = "<dark_gray>[<color:#7B5EA7>❀</color>]</dark_gray> <prefix><name> <gray>se fue de vez en cuando"
-    jq["welcome"] = ["", "<bold><color:#7EB8D4>  BOTÁNICA</color></bold> <color:#F5F0E6>NETWORK</color>",
+    jq["welcome"] = ["", "<bold><color:#7EB8D4>  BOTANIC</color></bold> <color:#F5F0E6>NETWORK</color>",
                      "<color:#F5F0E6>  Bienvenido al jardín, <color:#F4C430><name></color>.",
-                     "<gray><italic>  Botánica Network — donde la infancia nunca se fue del todo.</italic>",
+                     "<gray><italic>  Botanic Network — donde la infancia nunca se fue del todo.</italic>",
                      "<gray>  Discord: <color:#7B5EA7><discord></color>  <dark_gray>|</dark_gray>  Web: <color:#7EB8D4><website></color>", ""]
     an = c.setdefault("announcements", {})
     an["prefix"] = "<dark_gray>[<color:#F4C430>☀</color>]</dark_gray> "
@@ -31,7 +31,7 @@ if os.path.exists(p):
                       "<gray>Visita nuestra web: <color:#7EB8D4><website></color>",
                       "<gray>Usa <yellow>/local</yellow> para hablar solo en tu servidor y <yellow>/global</yellow> para toda la network.",
                       "<gray>¿Problemas con un jugador? Avisa al staff en el chat o en Discord."]
-    c.setdefault("messages", {})["prefix"] = "<dark_gray>[<color:#4A8B5C>❀</color> <color:#7EB8D4>Botánica</color>]</dark_gray> "
+    c.setdefault("messages", {})["prefix"] = "<dark_gray>[<color:#4A8B5C>❀</color> <color:#7EB8D4>Botanic</color>]</dark_gray> "
     with open(p, "w", encoding="utf-8") as f:
         json.dump(c, f, ensure_ascii=False, indent=2)
     print("config.json actualizado")

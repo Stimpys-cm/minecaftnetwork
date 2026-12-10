@@ -1,4 +1,4 @@
-# TAB 6.2.1 en el proxy (Velocity) de Botánica Network. config-version 7 completo: sin avisos al arrancar.
+# TAB 6.2.1 en el proxy (Velocity) de Botanic Network. config-version 7 completo: sin avisos al arrancar.
 # Tabulador en 4 columnas con perfil y estadísticas, orden por rango, ping con color, scoreboard por modalidad y bossbar de consejos.
 # Los datos de Paper (%mcn_...%) llegan con TAB-Bridge + PlaceholderAPI + NetworkCore-Paper.
 # La IP, el Discord y la web también están en animations.yml y en plugins/networkcore/config.json.
@@ -378,4 +378,4 @@ compensate-for-packetevents-bug: false
 use-bukkit-permissions-manager: false
 use-online-uuid-in-tablist: true
 
-# Plantilla de Botánica Network, mcn-template-version: 3 (el instalador la usa para saber si actualizar).
+# Plantilla de Botanic Network, mcn-template-version: 3 (el instalador la usa para saber si actualizar).

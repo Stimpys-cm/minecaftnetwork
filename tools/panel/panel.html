@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Panel · Botánica Network</title>
+<title>Panel · Botanic Network</title>
 <style>
   :root {
     --sky: #7EB8D4; --grass: #4A8B5C; --yellow: #F4C430; --purple: #7B5EA7; --wood: #5C4033;
@@ -62,12 +62,20 @@
   form#buildForm input, form#buildForm select { font: inherit; padding: 7px 8px; border: 1px solid var(--line); border-radius: 7px; background: #08101c; color: var(--ink); }
   form#buildForm input { width: 70px; }
   h3 { font-size: 14px; margin: 14px 0 4px; color: var(--sky); }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .tile { border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; }
+  .tile b { display: block; font-size: 18px; color: var(--ink); } .tile span { font-size: 11px; color: var(--muted); }
+  .spark { width: 100%; height: 70px; display: block; } .spark .g { stroke: var(--line); stroke-width: 1; }
+  .spark path.l { fill: none; stroke: var(--grass); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .spark rect.h { fill: transparent; } .spark rect.h:hover { fill: rgba(126,184,212,.12); }
+  table.st { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 4px 0 8px; } table.st td { padding: 3px 4px; border-top: 1px solid var(--line); }
+  table.st td.n { text-align: right; font-variant-numeric: tabular-nums; }
   a { color: var(--sky); } #audit ul { margin: 8px 0; padding-left: 18px; }
 </style>
 </head>
 <body>
 <header>
-  <h1>❀ <span>Botánica</span> Network · Panel</h1>
+  <h1>❀ <span>Botanic</span> Network · Panel</h1>
   <div class="grow"></div>
   <button class="big primary" id="startAll">Encender todo</button>
   <button class="big warn" id="stopAll">Apagar todo</button>
@@ -104,6 +112,11 @@
           <button data-a="backup">Copia de seguridad</button>
         </div>
       </div>
+    </section>
+    <section>
+      <h2>Survival · estadísticas (24 h)</h2>
+      <div id="stats" class="note">Cargando… (necesita MariaDB encendida)</div>
+      <div class="row" style="margin-top:8px"><button id="statsRefresh">Actualizar</button></div>
     </section>
     <section>
       <h2>Auditoría · último informe</h2>
@@ -227,6 +240,46 @@ async function refreshAudit () {
   } catch {}
 }
 
+// ------------------------------------------------------------------ Botanic Analytics
+const fmt = (v) => v == null ? '—' : Number(v).toLocaleString('es')
+function spark (rows, key, title, max) {
+  if (!rows.length) return `<div class="note">${title}: sin datos todavía.</div>`
+  const W = 460, H = 70, n = rows.length
+  const top = Math.max(max || 0, ...rows.map((r) => Number(r[key]) || 0)) || 1
+  const x = (i) => n === 1 ? W / 2 : 4 + i * (W - 8) / (n - 1)
+  const y = (v) => H - 4 - (Number(v) || 0) / top * (H - 12)
+  const d = rows.map((r, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(r[key]).toFixed(1)}`).join('')
+  const hits = rows.map((r, i) => `<rect class="h" x="${(x(i) - W / n / 2).toFixed(1)}" y="0" width="${(W / n).toFixed(1)}" height="${H}"><title>${new Date(Number(r.t)).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })} · ${title}: ${fmt(r[key])}</title></rect>`).join('')
+  return `<div class="note">${title} (máx. ${fmt(top)})</div><svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line class="g" x1="0" x2="${W}" y1="${H - 4}" y2="${H - 4}"/><path class="l" d="${d}"/>${hits}</svg>`
+}
+async function refreshStats () {
+  try {
+    const j = await api('/api/stats')
+    const first = (k) => (j[k] && j[k].rows && j[k].rows[0]) || {}
+    if (j.now && j.now.error) { $('#stats').innerHTML = `<span class="warn">No se pudo leer la base de datos: ${esc(j.now.error)}</span>`; return }
+    const now = first('now'), money = first('money'), bank = first('bank')
+    const series = (j.series && j.series.rows) || []
+    const table = (rows, cols) => rows && rows.length ? `<table class="st">${rows.map((r) => `<tr>${cols.map((c, i) => `<td class="${i ? 'n' : ''}">${esc(String(i ? fmt(r[c]) : r[c]))}</td>`).join('')}</tr>`).join('')}</table>` : '<div class="note">Sin movimientos.</div>'
+    $('#stats').innerHTML = `
+      <div class="tiles">
+        <div class="tile"><b>${fmt(now.tps)}</b><span>TPS ahora · ${fmt(now.mspt)} ms</span></div>
+        <div class="tile"><b>${fmt(now.players)}</b><span>jugadores ahora</span></div>
+        <div class="tile"><b>${fmt(first('players').n)}</b><span>jugadores registrados</span></div>
+        <div class="tile"><b>$${fmt(money.entra)}</b><span>dinero que entró (24 h)</span></div>
+        <div class="tile"><b>$${fmt(money.sale)}</b><span>dinero que salió (24 h)</span></div>
+        <div class="tile"><b>$${fmt(bank.total)}</b><span>en el banco · ${fmt(bank.n)} cuentas</span></div>
+        <div class="tile"><b>${fmt(first('cities').n)}</b><span>ciudades</span></div>
+        <div class="tile"><b>${fmt(first('clans').n)}</b><span>clanes</span></div>
+        <div class="tile"><b>${fmt(now.memory_mb)} MB</b><span>memoria · ${fmt(now.entities)} entidades</span></div>
+      </div>
+      ${spark(series, 'tps', 'TPS', 20)}
+      ${spark(series, 'players', 'Jugadores')}
+      <h3>Movimientos por tipo (24 h)</h3>${table(j.types && j.types.rows, ['type', 'n', 'total'])}
+      <h3>Los que más ganaron (24 h)</h3>${table(j.top && j.top.rows, ['name', 'total'])}
+      <div class="note">Lo escribe el plugin del Survival cada minuto. Pasa el ratón por las líneas para ver cada media hora.</div>`
+  } catch (e) { $('#stats').textContent = 'Sin datos: ' + e.message }
+}
+
 // ------------------------------------------------------------------ BotanicaBot: analista y constructor
 let templates = []
 let lastAnalysis = null
@@ -318,6 +371,9 @@ ev.onmessage = (m) => {
 refresh().then(() => loadLog(current))
 refreshBot()
 refreshAudit()
+refreshStats()
+setInterval(refreshStats, 60000)
+document.getElementById('statsRefresh').addEventListener('click', refreshStats)
 loadTemplates()
 refreshAnalysis()
 setInterval(refresh, 5000)

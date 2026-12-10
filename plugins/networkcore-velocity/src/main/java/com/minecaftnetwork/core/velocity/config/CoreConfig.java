@@ -29,7 +29,7 @@ public final class CoreConfig {
     public Map<String, String> messages = new LinkedHashMap<>();
 
     public static final class Network {
-        public String name = "BOTÁNICA NETWORK";
+        public String name = "BOTANIC NETWORK";
         public String ip = "play.botanicanetwork.com";
         public String discord = "discord.gg/botanica";
         public String website = "botanicanetwork.com";
@@ -78,9 +78,9 @@ public final class CoreConfig {
         public String quit = "<dark_gray>[<color:#7B5EA7>❀</color>]</dark_gray> <prefix><name> <gray>se fue de vez en cuando";
         public List<String> welcome = new ArrayList<>(List.of(
                 "",
-                "<bold><color:#7EB8D4>  BOTÁNICA</color></bold> <color:#F5F0E6>NETWORK</color>",
+                "<bold><color:#7EB8D4>  BOTANIC</color></bold> <color:#F5F0E6>NETWORK</color>",
                 "<color:#F5F0E6>  Bienvenido al jardín, <color:#F4C430><name></color>.",
-                "<gray><italic>  Botánica Network — donde la infancia nunca se fue del todo.</italic>",
+                "<gray><italic>  Botanic Network — donde la infancia nunca se fue del todo.</italic>",
                 "<gray>  Discord: <color:#7B5EA7><discord></color>  <dark_gray>|</dark_gray>  Web: <color:#7EB8D4><website></color>",
                 ""));
     }
@@ -141,13 +141,13 @@ public final class CoreConfig {
     /** Lista de servidores del juego (MOTD, máximo de jugadores y texto al pasar el ratón). */
     public static final class ServerList {
         public boolean enabled = true;
-        public String line1 = "<gradient:#7EB8D4:#4A8B5C><bold>BOTÁNICA NETWORK</bold></gradient> <dark_gray>»</dark_gray> <gray>Java y Bedrock";
+        public String line1 = "<gradient:#7EB8D4:#4A8B5C><bold>BOTANIC NETWORK</bold></gradient> <dark_gray>»</dark_gray> <gray>Java y Bedrock";
         /** Segunda línea: se elige una al azar en cada ping. */
         public List<String> line2 = new ArrayList<>(List.of(
                 "<color:#F4C430>☀ Survival</color> <dark_gray>·</dark_gray> <color:#7EB8D4>SkyWars</color> <dark_gray>·</dark_gray> <color:#7B5EA7>Parkour</color>",
                 "<color:#F5F0E6><italic>Crece, cae, vuelve a subir.</italic></color>",
                 "<color:#7B5EA7>Únete al Discord:</color> <white><discord>"));
-        public String maintenanceLine1 = "<gradient:#7EB8D4:#4A8B5C><bold>BOTÁNICA NETWORK</bold></gradient> <dark_gray>»</dark_gray> <red>En mantenimiento";
+        public String maintenanceLine1 = "<gradient:#7EB8D4:#4A8B5C><bold>BOTANIC NETWORK</bold></gradient> <dark_gray>»</dark_gray> <red>En mantenimiento";
         public String maintenanceLine2 = "<gray>Volvemos pronto. Novedades en <color:#7B5EA7><discord>";
         /** Texto rojo que se ve en lugar del número de jugadores durante el mantenimiento. */
         public String maintenanceVersion = "§cMantenimiento";
@@ -155,7 +155,7 @@ public final class CoreConfig {
         public int maxPlayers = 0;
         /** Líneas al pasar el ratón por el número de jugadores (código §). <servers> = una línea por modalidad. */
         public List<String> hover = new ArrayList<>(List.of(
-                "§b§lBOTÁNICA NETWORK",
+                "§b§lBOTANIC NETWORK",
                 "§7",
                 "<servers>",
                 "§7",
@@ -189,21 +189,21 @@ public final class CoreConfig {
             String bar = "<dark_gray><strikethrough>                                        </strikethrough>";
             return new ArrayList<>(List.of(
                     new InfoCommand("discord", List.of("dc"), List.of(bar,
-                            "<color:#7B5EA7><bold>DISCORD</bold></color> <gray>de Botánica Network",
+                            "<color:#7B5EA7><bold>DISCORD</bold></color> <gray>de Botanic Network",
                             "<gray>Anuncios, soporte, eventos y apelaciones.",
                             "<click:open_url:'https://<discord>'><hover:show_text:'<gray>Abrir en el navegador'><color:#7B5EA7><underlined><discord></underlined></color></hover></click>",
                             bar)),
                     new InfoCommand("web", List.of("website", "pagina"), List.of(bar,
-                            "<color:#7EB8D4><bold>WEB</bold></color> <gray>de Botánica Network",
+                            "<color:#7EB8D4><bold>WEB</bold></color> <gray>de Botanic Network",
                             "<click:open_url:'https://<website>'><hover:show_text:'<gray>Abrir en el navegador'><color:#7EB8D4><underlined><website></underlined></color></hover></click>",
                             bar)),
                     new InfoCommand("tienda", List.of("store", "shop"), List.of(bar,
-                            "<color:#F4C430><bold>TIENDA</bold></color> <gray>de Botánica Network",
+                            "<color:#F4C430><bold>TIENDA</bold></color> <gray>de Botanic Network",
                             "<gray>Rangos y ventajas cosméticas para apoyar al servidor.",
                             "<click:open_url:'https://<store>'><hover:show_text:'<gray>Abrir en el navegador'><color:#F4C430><underlined><store></underlined></color></hover></click>",
                             bar)),
                     new InfoCommand("reglas", List.of("rules", "normas"), List.of(bar,
-                            "<color:#4A8B5C><bold>REGLAS</bold></color> <gray>de Botánica Network",
+                            "<color:#4A8B5C><bold>REGLAS</bold></color> <gray>de Botanic Network",
                             "<white>1.</white> <gray>Respeta a todos. Nada de insultos ni acoso.",
                             "<white>2.</white> <gray>Prohibidos los hacks, macros y mods con ventaja.",
                             "<white>3.</white> <gray>No hagas spam ni publicidad de otros servidores.",
@@ -211,7 +211,7 @@ public final class CoreConfig {
                             "<white>5.</white> <gray>El staff tiene la última palabra. Apelaciones en <color:#7B5EA7><discord>",
                             bar)),
                     new InfoCommand("ayuda", List.of("comandos"), List.of(bar,
-                            "<color:#7EB8D4><bold>AYUDA</bold></color> <gray>de Botánica Network",
+                            "<color:#7EB8D4><bold>AYUDA</bold></color> <gray>de Botanic Network",
                             "<yellow>/lobby</yellow> <gray>volver al lobby  <dark_gray>·</dark_gray>  <yellow>/online</yellow> <gray>quién está conectado",
                             "<yellow>/msg</yellow> <gray>mensaje privado  <dark_gray>·</dark_gray>  <yellow>/r</yellow> <gray>responder",
                             "<yellow>/global</yellow> <gray>o</gray> <yellow>/local</yellow> <gray>canal de chat  <dark_gray>·</dark_gray>  <yellow>/ping</yellow> <gray>tu conexión",
@@ -252,7 +252,7 @@ public final class CoreConfig {
         public String url = "https://raw.githubusercontent.com/stimpys-cm/minecaftnetwork/claude/project-thread-nhqfjs/resourcepack/botanica-pack.zip";
         /** true: quien lo rechace no puede jugar. Por defecto es opcional. */
         public boolean force = false;
-        public String prompt = "<color:#7EB8D4><bold>Botánica Network</bold></color><newline><gray>Insignias de rango en el chat. Es opcional y pesa unos 10 KB.";
+        public String prompt = "<color:#7EB8D4><bold>Botanic Network</bold></color><newline><gray>Insignias de rango en el chat. Es opcional y pesa unos 10 KB.";
     }
 
     /** Insignias de rango en el chat para quien tiene el paquete cargado. Los demás (y Bedrock) ven el prefijo de texto. */

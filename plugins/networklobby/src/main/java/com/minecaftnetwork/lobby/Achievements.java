@@ -32,7 +32,7 @@ public final class Achievements {
                     Material.GOLDEN_BOOTS, 10, 300, 1, c -> c.prefs().parkourRuns),
             new Achievement("streak-7", "Una semana seguida", "Llega a una racha de 7 días",
                     Material.SUNFLOWER, 7, 200, 1, c -> c.prefs().bestStreak),
-            new Achievement("streak-30", "Un mes en BOTÁNICA", "Llega a una racha de 30 días",
+            new Achievement("streak-30", "Un mes en BOTANIC", "Llega a una racha de 30 días",
                     Material.TORCHFLOWER, 30, 1500, 3, c -> c.prefs().bestStreak),
             new Achievement("pvp-10", "Peleador", "Gana 10 peleas en el PvP del lobby",
                     Material.STONE_SWORD, 10, 150, 0, c -> c.prefs().pvpKills),

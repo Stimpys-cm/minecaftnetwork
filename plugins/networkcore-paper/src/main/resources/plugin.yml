@@ -2,6 +2,6 @@ name: NetworkCore
 version: '${version}'
 main: com.minecaftnetwork.core.paper.NetworkCorePaper
 api-version: '1.21'
-description: Puente de chat con el proxy y placeholders de Botánica Network
-authors: [Botánica Network]
+description: Puente de chat con el proxy y placeholders de Botanic Network
+authors: [Botanic Network]
 softdepend: [PlaceholderAPI, Vault, VaultUnlocked, LuckPerms]

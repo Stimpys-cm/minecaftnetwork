@@ -477,7 +477,7 @@ try {
         $toml = $toml.Replace('bind = "0.0.0.0:25565"', "bind = `"127.0.0.1:$($Config.testProxy.port)`"")
         $toml = $toml.Replace('online-mode = true', 'online-mode = false')
         $toml = $toml.Replace('force-key-authentication = true', 'force-key-authentication = false')
-        $toml = [regex]::Replace($toml, '(?m)^motd = .*$', 'motd = "<gray>Botánica Network - proxy de pruebas (solo local)"')
+        $toml = [regex]::Replace($toml, '(?m)^motd = .*$', 'motd = "<gray>Botanic Network - proxy de pruebas (solo local)"')
         [IO.File]::WriteAllText((Join-Path $testDir 'velocity.toml'), $toml, (New-Object Text.UTF8Encoding($false)))
         # Solo LuckPerms y NetworkCore (sin Geyser, para no chocar con el puerto de Bedrock).
         Get-ChildItem (Join-Path $testDir 'plugins') -Filter '*.jar' | Remove-Item -Force
@@ -563,6 +563,36 @@ try {
                 Write-Ok 'GriefPrevention: bloques de terreno ajustados'
             }
         }
+    }
+
+    # Botanic Network: el nombre visible cambió de "Botánica" a "Botanic". Las configuraciones ya instaladas no se
+    # reemplazan, así que aquí solo se cambia ese texto (con copia de seguridad .bak-botanic la primera vez).
+    # El usuario del bot (BotanicaBot) no lleva tilde y no se toca.
+    if (-not $ResolveOnly) {
+        Write-Step 'Nombre visible: Botanic Network'
+        $brandFiles = @(
+            (Join-Path $Runtime 'proxy\velocity.toml'),
+            (Join-Path $Runtime 'proxy\plugins\tab\config.yml'),
+            (Join-Path $Runtime 'proxy\plugins\tab\groups.yml'),
+            (Join-Path $Runtime 'proxy\plugins\tab\animations.yml'),
+            (Join-Path $Runtime 'proxy\plugins\networkcore\config.json'),
+            (Join-Path $Runtime 'lobby\plugins\NetworkLobby\config.yml'),
+            (Join-Path $Runtime 'survival\plugins\NetworkSurvival\config.yml'),
+            (Join-Path $Runtime 'survival\plugins\Essentials\config.yml'),
+            (Join-Path $Runtime 'survival\plugins\Essentials\kits.yml')
+        )
+        $renamed = 0
+        foreach ($f in $brandFiles) {
+            if (-not (Test-Path $f)) { continue }
+            $text = [IO.File]::ReadAllText($f)
+            if (-not ($text.Contains('Botánica') -or $text.Contains('BOTÁNICA'))) { continue }
+            if (-not (Test-Path "$f.bak-botanic")) { Copy-Item $f "$f.bak-botanic" }
+            $new = $text.Replace('¡Bienvenido al Survival de Botánica!', '¡Bienvenido a Botanic Survival!')
+            $new = $new.Replace('BOTÁNICA', 'BOTANIC').Replace('Botánica', 'Botanic')
+            [IO.File]::WriteAllText($f, $new, (New-Object Text.UTF8Encoding($false)))
+            $renamed++
+        }
+        Write-Ok "Archivos con el nombre nuevo: $renamed"
     }
 
     if ($LockChanged) { Save-Lock }
