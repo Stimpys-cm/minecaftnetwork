@@ -202,7 +202,7 @@ final class Npcs implements Listener {
         Set<String> present = new HashSet<>();
         for (World w : Bukkit.getWorlds()) {
             for (org.bukkit.entity.Mob v : w.getEntitiesByClass(org.bukkit.entity.Mob.class)) {
-                if (v instanceof Villager vi && v.getScoreboardTags().contains(Shop.NPC_TAG) && !vi.getRecipes().isEmpty()) {
+                if (v instanceof Villager vi && v.getScoreboardTags().contains(Shop.NPC_TAG)) {
                     vi.setRecipes(List.of());   // el comerciante del Mercado abre la tienda, no tiene tratos
                 }
                 String id = idOf(v);
@@ -215,7 +215,14 @@ final class Npcs implements Listener {
                     continue;
                 }
                 present.add(id);
-                if (v instanceof Villager vi && !vi.getRecipes().isEmpty()) {
+                if (v instanceof Villager vi) {
+                    // Nunca leer getRecipes(): si el aldeano no tiene tratos, Minecraft los inventa en ese momento y
+                    // el cartógrafo busca una mansión en el hilo principal (el servidor se congela segundos).
+                    Villager.Profession want = profession(n);
+                    if (want != null && vi.getProfession() != want) {
+                        vi.setProfession(want);
+                        vi.setVillagerLevel(5);
+                    }
                     vi.setRecipes(List.of());
                 }
                 Location l = location(n);
@@ -237,6 +244,18 @@ final class Npcs implements Listener {
                 spawn(id, n, l);
             }
         }
+    }
+
+    /**
+     * Profesión del aldeano. El cartógrafo se cambia por flechero: sus tratos de mapas buscan estructuras lejanas y
+     * congelan el servidor cada vez que Minecraft se los genera.
+     */
+    private static Villager.Profession profession(ConfigurationSection n) {
+        String prof = n.getString("profesion", "librarian").toLowerCase(Locale.ROOT);
+        if (prof.equals("cartographer")) {
+            prof = "fletcher";
+        }
+        return Registry.VILLAGER_PROFESSION.get(NamespacedKey.minecraft(prof));
     }
 
     private static org.bukkit.entity.EntityType type(ConfigurationSection n) {
@@ -271,8 +290,7 @@ final class Npcs implements Listener {
             v.setPersistent(true);
             v.setRemoveWhenFarAway(false);
             v.setCollidable(false);
-            String prof = n.getString("profesion", "librarian").toLowerCase(Locale.ROOT);
-            Villager.Profession p = Registry.VILLAGER_PROFESSION.get(NamespacedKey.minecraft(prof));
+            Villager.Profession p = profession(n);
             if (p != null) {
                 v.setProfession(p);
             }

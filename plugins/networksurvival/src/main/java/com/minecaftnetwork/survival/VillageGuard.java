@@ -269,11 +269,13 @@ final class VillageGuard implements Listener, org.bukkit.command.TabExecutor {
         double chance = plugin.getConfig().getDouble("granja.probabilidad", 0.35);
         java.util.concurrent.ThreadLocalRandom r = java.util.concurrent.ThreadLocalRandom.current();
         int ripe = 0, total = 0, planted = 0;
+        boolean loaded = false;
         for (int x = v.cx() + f[0]; x <= v.cx() + f[2]; x++) {
             for (int z = v.cz() + f[1]; z <= v.cz() + f[3]; z++) {
                 if (!w.isChunkLoaded(x >> 4, z >> 4)) {
                     continue;
                 }
+                loaded = true;
                 for (int y = v.ground() - 1; y <= v.ground() + 2; y++) {
                     Block b = w.getBlockAt(x, y, z);
                     if (b.getType() == Material.FARMLAND) {
@@ -308,7 +310,9 @@ final class VillageGuard implements Listener, org.bukkit.command.TabExecutor {
         if (planted > 0 && firstFarmPass) {
             plugin.getLogger().info("Granja comunal: se sembraron " + planted + " cultivos que faltaban.");
         }
-        firstFarmPass = false;
+        if (loaded) {
+            firstFarmPass = false;   // la primera vez que la granja está cargada, lo que falta se siembra ya maduro
+        }
         // aviso en la barra de acción a quien está en la granja o al lado
         if (total > 0) {
             for (Player p : w.getPlayers()) {

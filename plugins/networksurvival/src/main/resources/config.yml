@@ -256,7 +256,7 @@ aldeanos-plaza:
         - {nombre: "<green><bold>Licor de trébol", icono: fern, comando: "taberna licor", descripcion: "Suerte I · 15 min · $800|Mejor pesca."}
     guia:
       nombre: "<color:#7EB8D4><bold>Guía de viajes</bold></color>"
-      profesion: cartographer
+      profesion: fletcher
       pos: [-4, 11]
       mirando: north
       texto:
