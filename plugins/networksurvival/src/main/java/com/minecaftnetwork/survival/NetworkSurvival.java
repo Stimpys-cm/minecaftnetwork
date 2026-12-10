@@ -53,6 +53,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Progress progress;
     private Monitor monitor;
     private Npcs npcs;
+    private SpawnRules spawnRules;
     private Bosses bosses;
     private Dungeons dungeons;
     private Tools tools;
@@ -141,6 +142,8 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         tools = new Tools(this);
         getServer().getPluginManager().registerEvents(tools, this);
         bind(tools, "herramientas");
+        spawnRules = new SpawnRules(this);
+        getServer().getPluginManager().registerEvents(spawnRules, this);
         menu = new MainMenu(this);
         getServer().getPluginManager().registerEvents(menu, this);
         bind(menu, "menu");
@@ -353,6 +356,11 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         return progress;
     }
 
+    /** Botanic Spawn: servicios que solo se usan en el pueblo. */
+    SpawnRules spawnRules() {
+        return spawnRules;
+    }
+
     /** Botanic NPCs: aldeanos que abren menús. */
     Npcs npcs() {
         return npcs;
@@ -440,25 +448,51 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     /** /spawn: viaje con espera (moverse lo cancela). El staff va al instante. */
     void startSpawnTrip(Player p) {
-        startTrip(p, spawn(), "spawn-done");
+        startTrip(p, spawn(), "spawn-done", "spawn");
     }
 
-    /** Viaje a un lugar después de unos segundos quieto (spawn.delay-seconds). */
+    /** Viaje a un lugar después de unos segundos quieto (spawn.delay-seconds), sin costo. */
     void startTrip(Player p, Location target, String doneKey) {
+        startTrip(p, target, doneKey, null);
+    }
+
+    /**
+     * Viaje a un lugar después de unos segundos quieto. Si costos-viaje.&lt;costKey&gt; es mayor que 0 se revisa el
+     * dinero al pedirlo y se cobra justo al viajar (si se cancela por moverse, no se cobra). El staff viaja gratis.
+     */
+    void startTrip(Player p, Location target, String doneKey, String costKey) {
         cancelTrip(p.getUniqueId());
+        boolean staff = p.hasPermission("networksurvival.admin");
+        double cost = staff || costKey == null || shop == null || !shop.hasEconomy()
+                ? 0 : Math.max(0, getConfig().getDouble("costos-viaje." + costKey, 0));
+        if (cost > 0 && shop.balance(p) < cost) {
+            send(p, "trip-no-money", "cost", shop.money(cost), "balance", shop.money(shop.balance(p)));
+            return;
+        }
         int seconds = Math.max(0, getConfig().getInt("spawn.delay-seconds", 3));
-        if (seconds == 0 || p.hasPermission("networksurvival.admin")) {
-            teleport(p, target, doneKey);
+        if (seconds == 0 || staff) {
+            paidTeleport(p, target, doneKey, cost);
             return;
         }
         send(p, "spawn-done".equals(doneKey) ? "spawn-wait" : "trip-wait", "seconds", String.valueOf(seconds));
+        if (cost > 0) {
+            send(p, "trip-cost", "cost", shop.money(cost));
+        }
         BukkitTask task = Bukkit.getScheduler().runTaskLater(this, () -> {
             pending.remove(p.getUniqueId());
             if (p.isOnline()) {
-                teleport(p, target, doneKey);
+                paidTeleport(p, target, doneKey, cost);
             }
         }, seconds * 20L);
         pending.put(p.getUniqueId(), task);
+    }
+
+    private void paidTeleport(Player p, Location target, String doneKey, double cost) {
+        if (cost > 0 && !shop.withdraw(p, cost, "viaje", doneKey)) {
+            send(p, "trip-no-money", "cost", shop.money(cost), "balance", shop.money(shop.balance(p)));
+            return;
+        }
+        teleport(p, target, doneKey);
     }
 
     void teleport(Player p, Location target, String doneKey) {

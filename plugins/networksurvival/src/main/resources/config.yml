@@ -106,6 +106,68 @@ temporada:
 # Campos: nombre, comando (sin /), dice (frase opcional), profesion (aldeano: farmer, librarian…), mundo, x, y, z, yaw.
 npcs: {}
 
+# Botanic Spawn: aldeanos de la plaza. La primera vez que hay pueblo se colocan en círculo alrededor de la fuente
+# (radio en bloques; el ángulo va en el orden de la lista, cada 45°) y se copian a npcs:, donde el staff los puede mover
+# o quitar con /ns npc. Los ya colocados se anotan en "colocados" y no se vuelven a crear.
+aldeanos-plaza:
+  radio: 7.0
+  lista:
+    herrero:
+      nombre: "<gold><bold>Herrero</bold></gold> <gray>· herramientas"
+      comando: herramientas
+      profesion: toolsmith
+      dice: "Martillos, palas y hachas que trabajan por ti."
+    recompensas:
+      nombre: "<green><bold>Recompensas</bold></green> <gray>· diario"
+      comando: diario
+      profesion: farmer
+      dice: "Vuelve cada día: cuantos más días seguidos, mejor el premio."
+    banquero:
+      nombre: "<yellow><bold>Banquero</bold></yellow> <gray>· banco"
+      comando: banco
+      profesion: cartographer
+      dice: "Tu dinero gana interés aquí."
+    subastador:
+      nombre: "<aqua><bold>Subastador</bold></aqua> <gray>· subastas"
+      comando: subasta
+      profesion: librarian
+      dice: "Compra lo que venden otros jugadores."
+    guardian-cajas:
+      nombre: "<light_purple><bold>Guardián de cajas</bold></light_purple> <gray>· cajas"
+      comando: cajas
+      profesion: mason
+      dice: "¿Traes llaves? Abre una caja."
+    capitan:
+      nombre: "<red><bold>Capitán</bold></red> <gray>· mazmorras"
+      comando: mazmorra
+      profesion: armorer
+      dice: "Junta a tu grupo y entra con /mazmorra entrar."
+    joyero:
+      nombre: "<color:#B57EDC><bold>Joyero</bold></color> <gray>· accesorios"
+      comando: accesorios
+      profesion: cleric
+      dice: "Amuletos hechos con las esencias que farmeas."
+    maestro:
+      nombre: "<color:#E8A33D><bold>Maestro forjador</bold></color> <gray>· mejorar"
+      comando: mejorar
+      profesion: weaponsmith
+      dice: "Tráeme tu herramienta en la mano y la subo de nivel."
+  colocados: []
+
+# Botanic Spawn: estos comandos solo funcionan dentro del pueblo (ahí están los aldeanos que los atienden).
+# Una entrada puede llevar la primera palabra del comando ("mazmorra entrar"). El staff no tiene límite.
+solo-spawn:
+  activo: true
+  comandos: [tienda, vender, herramientas, mejorar, accesorios, cajas, subasta, banco, diario, "mazmorra entrar", "mazmorra unirse"]
+
+# Precio de los viajes (se cobra al llegar; moverse lo cancela sin cobrar). 0 = gratis. El staff viaja gratis.
+# /home, /tpa y /warp los cobra EssentialsX (command-costs en su config.yml).
+costos-viaje:
+  spawn: 50
+  mina: 50
+  recursos: 100
+  ciudad: 50
+
 # Botanic Events: jefes. tipo = monstruo de Minecraft; vida y dano en puntos (2 = un corazón).
 # habilidades: invocar (esbirros), salto (golpe en área), veneno, fuego, embestida.
 # El premio en dinero se reparte según el daño que hizo cada uno (mínimo 5 %); las llaves son para quien más dañó.
@@ -661,6 +723,9 @@ messages:
   announce-first: "<gray><green><player></green> entró al Survival por primera vez. ¡Denle la bienvenida!"
   welcome-back: "<gray>¡Hola de nuevo, <green><player></green>!"
   spawn-wait: "<gray>Yendo al spawn en <yellow><seconds></yellow> s. No te muevas."
+  trip-cost: "<gray>El viaje cuesta <gold><cost></gold>; se cobra al llegar."
+  trip-no-money: "<red>El viaje cuesta <cost> y tienes <balance>."
+  spawn-only: "<red>Eso solo se puede en el spawn.</red> <gray>Habla con los aldeanos de la plaza. Ve con <yellow>/spawn</yellow>."
   trip-wait: "<gray>Viajando en <yellow><seconds></yellow> s. No te muevas."
   spawn-cancelled: "<red>Te moviste: se canceló el viaje al spawn."
   spawn-done: "<green>Estás en el spawn."

@@ -122,7 +122,11 @@ final class MainMenu implements Listener, TabExecutor {
 
     void run(Player p, Button b) {
         p.closeInventory();
-        Bukkit.getScheduler().runTask(plugin, () -> p.performCommand(b.command()));
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (!plugin.spawnRules().deny(p, b.command())) {
+                p.performCommand(b.command());
+            }
+        });
     }
 
     @EventHandler(priority = EventPriority.HIGH)

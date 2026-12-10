@@ -427,7 +427,7 @@ final class Cities implements CommandExecutor, TabCompleter {
                 if (c == null || c.spawn == null || (c != mine && !p.hasPermission(Commands.ADMIN))) {
                     plugin.send(p, "city-no-spawn");
                 } else {
-                    plugin.startTrip(p, c.spawn, "city-arrived");
+                    plugin.startTrip(p, c.spawn, "city-arrived", "ciudad");
                 }
             }
             case "depositar" -> cityDeposit(p, mine, args);

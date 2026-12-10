@@ -66,8 +66,73 @@ final class Npcs implements Listener {
         return w == null ? null : new Location(w, n.getDouble("x"), n.getDouble("y"), n.getDouble("z"), (float) n.getDouble("yaw"), 0);
     }
 
+    /**
+     * Aldeanos de la plaza (aldeanos-plaza.lista): la primera vez que hay pueblo, cada uno se agrega a npcs: en un
+     * círculo alrededor de la fuente (entre la fuente y los bancos), mirando hacia fuera. Los ya colocados se anotan en
+     * aldeanos-plaza.colocados, así que si el staff mueve o quita uno con /ns npc, no vuelve a aparecer.
+     */
+    void placePlaza() {
+        Village.Placed v = plugin.placedVillage();
+        ConfigurationSection list = plugin.getConfig().getConfigurationSection("aldeanos-plaza.lista");
+        World w = v == null ? null : Bukkit.getWorld(v.world());
+        if (w == null || list == null) {
+            return;
+        }
+        List<String> done = new java.util.ArrayList<>(plugin.getConfig().getStringList("aldeanos-plaza.colocados"));
+        double radius = plugin.getConfig().getDouble("aldeanos-plaza.radio", 7.0);
+        List<String> ids = List.copyOf(list.getKeys(false));
+        boolean changed = false;
+        for (int i = 0; i < ids.size(); i++) {
+            String id = ids.get(i);
+            ConfigurationSection n = list.getConfigurationSection(id);
+            if (n == null || done.contains(id)) {
+                continue;
+            }
+            double a = Math.toRadians(n.getDouble("angulo", 22.5 + i * 45.0));
+            double x = v.cx() + 0.5 + Math.cos(a) * radius;
+            double z = v.cz() + 0.5 + Math.sin(a) * radius;
+            int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
+            int y = standY(w, bx, v.ground() + 1, bz);
+            if (y == Integer.MIN_VALUE) {
+                plugin.getLogger().warning("Aldeano " + id + ": no hay sitio libre en la plaza (" + bx + ", " + bz + ").");
+                continue;
+            }
+            float yaw = (float) Math.toDegrees(Math.atan2(-Math.cos(a), Math.sin(a)));   // mirando hacia fuera
+            String base = "npcs." + id;
+            plugin.getConfig().set(base + ".nombre", n.getString("nombre", id));
+            plugin.getConfig().set(base + ".comando", n.getString("comando", ""));
+            plugin.getConfig().set(base + ".dice", n.getString("dice", ""));
+            plugin.getConfig().set(base + ".profesion", n.getString("profesion", "librarian"));
+            plugin.getConfig().set(base + ".mundo", w.getName());
+            plugin.getConfig().set(base + ".x", bx + 0.5);
+            plugin.getConfig().set(base + ".y", (double) y);
+            plugin.getConfig().set(base + ".z", bz + 0.5);
+            plugin.getConfig().set(base + ".yaw", (double) Math.round(yaw / 45f) * 45f);
+            done.add(id);
+            changed = true;
+        }
+        if (changed) {
+            plugin.getConfig().set("aldeanos-plaza.colocados", done);
+            plugin.saveConfig();
+            plugin.getLogger().info("Aldeanos de la plaza colocados: " + done + ".");
+        }
+    }
+
+    /** Altura donde se puede parar un aldeano cerca de y (suelo sólido debajo y dos bloques libres), o MIN_VALUE. */
+    private static int standY(World w, int x, int y, int z) {
+        for (int dy : new int[]{0, 1, -1, 2, -2, 3}) {
+            org.bukkit.block.Block feet = w.getBlockAt(x, y + dy, z);
+            if (feet.getRelative(0, -1, 0).getType().isSolid() && feet.isPassable() && !feet.isLiquid()
+                    && feet.getRelative(0, 1, 0).isPassable() && !feet.getRelative(0, 1, 0).isLiquid()) {
+                return y + dy;
+            }
+        }
+        return Integer.MIN_VALUE;
+    }
+
     /** Crea los NPC que falten (solo si su chunk está cargado) y quita los que ya no están en la config. */
     void ensureAll() {
+        placePlaza();
         ConfigurationSection sec = section();
         Set<String> present = new HashSet<>();
         for (World w : Bukkit.getWorlds()) {
@@ -136,6 +201,9 @@ final class Npcs implements Listener {
             return;
         }
         e.setCancelled(true);
+        if (e.getHand() != org.bukkit.inventory.EquipmentSlot.HAND) {
+            return;   // el clic llega una vez por cada mano
+        }
         ConfigurationSection sec = section();
         ConfigurationSection n = sec == null ? null : sec.getConfigurationSection(id);
         if (n == null) {

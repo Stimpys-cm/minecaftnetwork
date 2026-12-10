@@ -24,7 +24,9 @@ final class MenuForms {
         form.validResultHandler(r -> Bukkit.getScheduler().runTask(plugin, () -> {
             int i = r.clickedButtonId();
             if (i >= 0 && i < buttons.size()) {
-                p.performCommand(buttons.get(i).command());
+                if (!plugin.spawnRules().deny(p, buttons.get(i).command())) {
+                    p.performCommand(buttons.get(i).command());
+                }
             }
         }));
         FloodgateApi.getInstance().sendForm(p.getUniqueId(), form.build());

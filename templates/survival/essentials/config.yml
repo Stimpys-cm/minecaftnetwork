@@ -1,4 +1,4 @@
-# Plantilla de Botanic Network, mcn-template-version: 2 (el instalador la usa para saber si actualizar).
+# Plantilla de Botanic Network, mcn-template-version: 3 (el instalador la usa para saber si actualizar).
 # Basada en el config.yml de EssentialsX 2.22.0. Cambios de Botanic marcados con  # MCN
 
 ############################################################
@@ -865,6 +865,11 @@ command-costs:
   #example: 1000
   # To make '/kit tools' cost $1500 PER USE:
   #kit-tools: 1500
+  # MCN: los viajes cuestan dinero para que el spawn y los caminos sigan teniendo sentido.
+  # El staff no paga (essentials.nocommandcost.all). /spawn, /mina ir y /recursos los cobra NetworkSurvival.
+  home: 50  # MCN
+  tpa: 100  # MCN
+  warp: 50  # MCN
 
 # Set this to a currency symbol you want to use.
 # Remember, if you want to use special characters in this document, such as accented letters,

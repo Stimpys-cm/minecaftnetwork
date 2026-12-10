@@ -115,7 +115,7 @@ final class Commands implements TabExecutor {
 
     private void help(CommandSender s) {
         s.sendMessage(MM.deserialize("<color:#4A8B5C><bold>❀ Botanic Survival</bold></color> <dark_gray>· <gray>comandos"));
-        line(s, "/spawn", "volver a la plaza del pueblo");
+        line(s, "/spawn", "volver a la plaza del pueblo (los viajes cuestan dinero)");
         line(s, "/mina", "estado de la mina pública · /mina ir para ir a la entrada");
         line(s, "/recursos", "mundo para minar y talar (se reinicia cada semana)");
         line(s, "/tienda", "comprar y vender minerales · /tienda precios");
@@ -127,6 +127,7 @@ final class Commands implements TabExecutor {
         line(s, "/banco", "guardar dinero con interés · /banco depositar <n|todo> · /banco retirar <n|todo>");
         line(s, "/habilidades", "tus niveles · /profesion elegir <profesión> · /logros · /temporada");
         line(s, "/menu", "todo el Survival en un menú (Java y Bedrock)");
+        line(s, "Aldeanos de la plaza", "tienda, herramientas, mejoras, accesorios, banco, subastas, cajas y diario solo en el spawn");
         line(s, "/mazmorra", "mazmorras en grupo con oleadas y un jefe al final");
         line(s, "/herramientas", "martillo 3x3, pala excavadora, hacha de leñador, azada y varita de venta");
         line(s, "/mejorar", "sube de nivel la herramienta que tienes en la mano (esencias + dinero)");
@@ -134,8 +135,8 @@ final class Commands implements TabExecutor {
         line(s, "/ciudad", "funda o únete a una ciudad · /nacion · /clan · /cc <mensaje>");
         line(s, "/evento", "evento activo o cuánto falta para el próximo");
         line(s, "/vender todo", "vender todos tus minerales · /vender mano · /vender <mineral> [cantidad]");
-        line(s, "/sethome, /home, /delhome", "guardar y volver a tus casas");
-        line(s, "/tpa <jugador>", "pedir ir con alguien · /tpaccept · /tpdeny");
+        line(s, "/sethome, /home, /delhome", "guardar y volver a tus casas (/home cuesta dinero)");
+        line(s, "/tpa <jugador>", "pedir ir con alguien (cuesta dinero) · /tpaccept · /tpdeny");
         line(s, "/bal, /pay, /baltop", "tu dinero, pagar a alguien y los más ricos");
         line(s, "/kit inicial", "kit de inicio (una vez al día)");
         s.sendMessage(MM.deserialize("<gray>Protege tu terreno con una <gold>pala de oro</gold>: clic derecho en dos esquinas."));
@@ -338,7 +339,7 @@ final class Commands implements TabExecutor {
             case "", "info" -> mineInfo(s, b);
             case "ir", "tp" -> {
                 if (s instanceof Player p) {
-                    plugin.startTrip(p, Mine.entrance(w, b), "mine-arrived");
+                    plugin.startTrip(p, Mine.entrance(w, b), "mine-arrived", "mina");
                 } else {
                     plugin.send(s, "only-players");
                 }
