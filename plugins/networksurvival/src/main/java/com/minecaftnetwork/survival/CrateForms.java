@@ -14,7 +14,7 @@ final class CrateForms {
 
     static void list(NetworkSurvival plugin, Crates crates, Player p) {
         List<Crates.Crate> all = crates.all();
-        SimpleForm.Builder f = SimpleForm.builder().title(ShopForms.legacy("<dark_aqua>Cajas"))
+        SimpleForm.Builder f = SimpleForm.builder().title(ShopForms.legacy("<dark_green>Cajas"))
                 .content(ShopForms.legacy("<gray>Llaves: racha de 7 días con /diario, todas las misiones del día y eventos."));
         for (Crates.Crate c : all) {
             StringBuilder odds = new StringBuilder();

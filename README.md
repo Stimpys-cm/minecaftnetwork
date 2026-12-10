@@ -307,6 +307,14 @@ Todo funciona en Java (menús de cofre) y Bedrock (formularios), y se configura 
 
 Siguientes etapas: menú principal (Java y Bedrock) y scoreboard propio.
 
+### Datos y seguridad del Survival (Fase 0 de Botanic)
+
+- Jugadores (misiones, racha, llaves) y subastas se guardan en **MariaDB** y además en `jugadores.yml` y
+  `subastas.yml` como copia; al encender se usa la más nueva. La primera vez se copian los YAML a MariaDB.
+- Anti-xray de Paper activado en los tres mundos (`anti-xray.activado` en `config.yml`; necesita reiniciar).
+- Colores de la paleta Botanic en menús y mensajes.
+- Detalle de módulos, tablas y pruebas: [docs/survival/arquitectura.md](docs/survival/arquitectura.md).
+
 ## Chat
 
 Formato: `[OWNER] Moises » mensaje`, con prefijo y color tomados de LuckPerms. Al pasar el mouse por el nombre

@@ -39,7 +39,7 @@ import java.util.UUID;
 final class Shop implements Listener {
 
     static final String NPC_TAG = "mcn_shop";
-    private static final MiniMessage MM = MiniMessage.miniMessage();
+    private static final MiniMessage MM = Botanic.MM;
 
     record Entry(Material material, String name, double buy, double sell) {}
 

@@ -62,7 +62,7 @@ import java.util.function.ToIntFunction;
  */
 final class Fun implements Listener {
 
-    private static final MiniMessage MM = MiniMessage.miniMessage();
+    private static final MiniMessage MM = Botanic.MM;
     static final String RANKING_TAG = "mcn_ranking";
 
     enum Kind { MINE, KILL, HARVEST, FISH, SELL }
@@ -262,7 +262,7 @@ final class Fun implements Listener {
         d.streak = day;
         d.bestStreak = Math.max(d.bestStreak, day);
         d.name = p.getName();
-        store.changed();
+        store.saveSoon();   // ya cobró: si el servidor se cae, no puede volver a cobrar
         double money = r.getDouble("dinero");
         if (money > 0) {
             plugin.shop().pay(p, money);
@@ -334,8 +334,9 @@ final class Fun implements Listener {
         return store.get(id);
     }
 
+    /** Cambiaron llaves u otra cosa con valor: se guarda en seguida. */
     void changed() {
-        store.changed();
+        store.saveSoon();
     }
 
     /** Suma progreso a las misiones de ese tipo que coincidan. */
@@ -357,6 +358,7 @@ final class Fun implements Listener {
             d.progress.set(i, now);
             store.changed();
             if (now >= m.amount()) {
+                store.saveSoon();
                 d.done.set(i, true);
                 d.missionsDone++;
                 plugin.shop().pay(p, m.reward());

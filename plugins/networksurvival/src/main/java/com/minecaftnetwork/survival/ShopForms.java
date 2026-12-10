@@ -17,7 +17,7 @@ final class ShopForms {
     private ShopForms() {}
 
     static String legacy(String mini) {
-        return LegacyComponentSerializer.legacySection().serialize(MiniMessage.miniMessage().deserialize(mini));
+        return LegacyComponentSerializer.legacySection().serialize(Botanic.MM.deserialize(mini));
     }
 
     static boolean isBedrock(UUID id) {

@@ -31,7 +31,7 @@ import java.util.UUID;
  */
 public final class NetworkSurvival extends JavaPlugin implements Listener {
 
-    private static final MiniMessage MM = MiniMessage.miniMessage();
+    private static final MiniMessage MM = Botanic.MM;
 
     /** Viajes a /spawn esperando el retraso: jugador → tarea. */
     private final Map<UUID, BukkitTask> pending = new HashMap<>();
@@ -43,10 +43,18 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Events events;
     private Auctions auctions;
     private Crates crates;
+    private final BotanicDb db = new BotanicDb(this);
+
+    @Override
+    public void onLoad() {
+        // Antes de que Paper cargue los mundos: anti-xray del Nether y del End (Botanic Protection).
+        AntiXray.writeWorldOverrides(this);
+    }
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        db.start();
         getServer().getPluginManager().registerEvents(this, this);
         VillageGuard guard = new VillageGuard(this);
         getServer().getPluginManager().registerEvents(guard, this);
@@ -240,6 +248,12 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
         pending.values().forEach(BukkitTask::cancel);
         pending.clear();
+        db.shutdown();   // al final: espera a que terminen las escrituras de arriba
+    }
+
+    /** Botanic Core: base de datos compartida por los módulos. */
+    BotanicDb db() {
+        return db;
     }
 
     // ------------------------------------------------------------------ Spawn

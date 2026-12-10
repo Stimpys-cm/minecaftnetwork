@@ -58,7 +58,7 @@ final class Village {
 
     static final String TAG = "mcn_village";
     private static final int MAGIC = 0x4D434E4D;
-    private static final MiniMessage MM = MiniMessage.miniMessage();
+    private static final MiniMessage MM = Botanic.MM;
 
     record MapFile(int sx, int sy, int sz, int ox, int oy, int oz, BlockData[] palette, short[] blocks, JsonObject markers) {}
 

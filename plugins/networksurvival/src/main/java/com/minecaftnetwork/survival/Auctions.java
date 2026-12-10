@@ -29,6 +29,11 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -41,12 +46,13 @@ import java.util.UUID;
  * Subastas entre jugadores (precio fijo): /subasta vender &lt;precio&gt; pone lo que tienes en la mano;
  * /subasta abre el mercado para comprar; /subasta mias para ver y quitar lo tuyo y recoger lo que no se vendió.
  * El vendedor cobra al momento aunque no esté conectado (menos una comisión). Lo que caduca vuelve al vendedor
- * (a "por recoger"). Todo se guarda en plugins/NetworkSurvival/subastas.yml.
+ * (a "por recoger"). Botanic Economy: se guarda en MariaDB (botanic_auctions y botanic_auction_claims) y además en
+ * plugins/NetworkSurvival/subastas.yml como copia local; al encender se carga la copia más nueva.
  * Java: menú de cofre con confirmación. Bedrock: formularios (AuctionForms).
  */
 final class Auctions implements Listener {
 
-    private static final MiniMessage MM = MiniMessage.miniMessage();
+    private static final MiniMessage MM = Botanic.MM;
 
     static final class Listing {
         final UUID id;
@@ -91,16 +97,81 @@ final class Auctions implements Listener {
     void load() {
         listings.clear();
         claims.clear();
-        if (!file.exists()) {
-            return;
+        YamlConfiguration y = null;
+        long yamlAt = -1;
+        if (file.exists()) {
+            y = new YamlConfiguration();
+            try {
+                y.load(file);
+                yamlAt = y.getLong("_guardado", 0);
+            } catch (IOException | InvalidConfigurationException e) {
+                plugin.getLogger().severe("No se pudo leer subastas.yml: " + e.getMessage());
+                y = null;
+            }
         }
-        YamlConfiguration y = new YamlConfiguration();
-        try {
-            y.load(file);
-        } catch (IOException | InvalidConfigurationException e) {
-            plugin.getLogger().severe("No se pudo leer subastas.yml: " + e.getMessage());
-            return;
+        BotanicDb db = plugin.db();
+        if (db.available()) {
+            try {
+                long dbAt = db.runSync(c -> BotanicDb.savedAt(c, "auctions_saved_at"), 15);
+                if (dbAt >= 0 && dbAt >= yamlAt) {
+                    apply(db.runSync(Auctions::readDb, 30));
+                    plugin.getLogger().info("Subastas: " + listings.size() + " ventas cargadas de MariaDB.");
+                    return;
+                }
+            } catch (SQLException e) {
+                listings.clear();
+                claims.clear();
+                plugin.getLogger().severe("No se pudieron leer las subastas de MariaDB (" + e.getMessage() + "); se usa subastas.yml.");
+            }
         }
+        if (y != null) {
+            loadYaml(y);
+        }
+        if (db.available()) {
+            plugin.getLogger().info("Subastas: " + listings.size() + " ventas copiadas de subastas.yml a MariaDB.");
+            save();
+        }
+    }
+
+    /** Lee las tablas en el hilo de la base de datos; los objetos se rearman después en el hilo principal. */
+    private static Snapshot readDb(Connection c) throws SQLException {
+        List<Row> ls = new ArrayList<>();
+        try (Statement st = c.createStatement();
+             ResultSet rs = st.executeQuery("SELECT id, seller, seller_name, item, price, expires FROM botanic_auctions")) {
+            while (rs.next()) {
+                ls.add(new Row(rs.getString(1), rs.getString(2), rs.getString(3), rs.getBytes(4), rs.getDouble(5), rs.getLong(6)));
+            }
+        }
+        List<Row> cs = new ArrayList<>();
+        try (Statement st = c.createStatement();
+             ResultSet rs = st.executeQuery("SELECT owner, item FROM botanic_auction_claims ORDER BY id")) {
+            while (rs.next()) {
+                cs.add(new Row(null, rs.getString(1), "", rs.getBytes(2), 0, 0));
+            }
+        }
+        return new Snapshot(ls, cs, 0);
+    }
+
+    private void apply(Snapshot s) {
+        for (Row r : s.listings()) {
+            try {
+                Listing x = new Listing(UUID.fromString(r.id()), UUID.fromString(r.seller()), r.sellerName(),
+                        ItemStack.deserializeBytes(r.item()), r.price(), r.expires());
+                listings.put(x.id, x);
+            } catch (RuntimeException e) {
+                plugin.getLogger().warning("MariaDB: venta " + r.id() + " dañada, se ignora (" + e.getMessage() + ")");
+            }
+        }
+        for (Row r : s.claims()) {
+            try {
+                claims.computeIfAbsent(UUID.fromString(r.seller()), k -> new ArrayList<>()).add(ItemStack.deserializeBytes(r.item()));
+            } catch (RuntimeException e) {
+                plugin.getLogger().warning("MariaDB: objeto por recoger dañado de " + r.seller());
+            }
+        }
+    }
+
+    private void loadYaml(YamlConfiguration y) {
         ConfigurationSection l = y.getConfigurationSection("ventas");
         if (l != null) {
             for (String k : l.getKeys(false)) {
@@ -130,8 +201,9 @@ final class Auctions implements Listener {
         }
     }
 
-    private String serialize() {
+    private String serialize(long at) {
         YamlConfiguration y = new YamlConfiguration();
+        y.set("_guardado", at);
         for (Listing x : listings.values()) {
             String k = "ventas." + x.id;
             y.set(k + ".vendedor", x.seller.toString());
@@ -162,11 +234,72 @@ final class Auctions implements Listener {
         }
     }
 
-    /** Cada venta o compra se guarda enseguida (en otro hilo): un apagado no puede duplicar ni perder objetos. */
+    /** Una venta o un objeto por recoger, ya convertido a bytes en el hilo principal. */
+    private record Row(String id, String seller, String sellerName, byte[] item, double price, long expires) {}
+
+    private record Snapshot(List<Row> listings, List<Row> claims, long at) {}
+
+    private Snapshot snapshot(long at) {
+        List<Row> ls = new ArrayList<>();
+        for (Listing x : listings.values()) {
+            String n = x.sellerName.length() > 32 ? x.sellerName.substring(0, 32) : x.sellerName;
+            ls.add(new Row(x.id.toString(), x.seller.toString(), n, x.item.serializeAsBytes(), x.price, x.expires));
+        }
+        List<Row> cs = new ArrayList<>();
+        for (Map.Entry<UUID, List<ItemStack>> e : claims.entrySet()) {
+            for (ItemStack it : e.getValue()) {
+                cs.add(new Row(null, e.getKey().toString(), "", it.serializeAsBytes(), 0, 0));
+            }
+        }
+        return new Snapshot(ls, cs, at);
+    }
+
+    /** Reemplaza el contenido de las tablas por la foto actual, en una transacción (todo o nada). */
+    private static Void writeDb(Connection c, Snapshot s) throws SQLException {
+        return BotanicDb.transaction(c, conn -> {
+            try (Statement st = conn.createStatement()) {
+                st.executeUpdate("DELETE FROM botanic_auctions");
+                st.executeUpdate("DELETE FROM botanic_auction_claims");
+            }
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "INSERT INTO botanic_auctions (id, seller, seller_name, item, price, expires) VALUES (?, ?, ?, ?, ?, ?)")) {
+                for (Row r : s.listings()) {
+                    ps.setString(1, r.id());
+                    ps.setString(2, r.seller());
+                    ps.setString(3, r.sellerName());
+                    ps.setBytes(4, r.item());
+                    ps.setDouble(5, r.price());
+                    ps.setLong(6, r.expires());
+                    ps.addBatch();
+                }
+                ps.executeBatch();
+            }
+            try (PreparedStatement ps = conn.prepareStatement("INSERT INTO botanic_auction_claims (owner, item) VALUES (?, ?)")) {
+                for (Row r : s.claims()) {
+                    ps.setString(1, r.seller());
+                    ps.setBytes(2, r.item());
+                    ps.addBatch();
+                }
+                ps.executeBatch();
+            }
+            BotanicDb.setSavedAt(conn, "auctions_saved_at", s.at());
+            return null;
+        });
+    }
+
+    /**
+     * Cada venta o compra se guarda enseguida (en otro hilo): un apagado no puede duplicar ni perder objetos.
+     * MariaDB recibe las fotos en orden (un solo hilo), así que siempre queda la última.
+     */
     private void save() {
         dirty = false;
-        String text = serialize();
+        long at = System.currentTimeMillis();
+        String text = serialize(at);
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> write(text));
+        if (plugin.db().available()) {
+            Snapshot snap = snapshot(at);
+            plugin.db().write("subastas", c -> writeDb(c, snap));
+        }
     }
 
     void start() {
@@ -184,7 +317,17 @@ final class Auctions implements Listener {
 
     void shutdown() {
         stop();
-        write(serialize());
+        long at = System.currentTimeMillis();
+        write(serialize(at));
+        if (plugin.db().available()) {
+            Snapshot snap = snapshot(at);
+            try {
+                plugin.db().runSync(c -> writeDb(c, snap), 15);
+            } catch (SQLException e) {
+                plugin.getLogger().severe("No se pudieron guardar las subastas en MariaDB al apagar (están en subastas.yml): "
+                        + e.getMessage());
+            }
+        }
     }
 
     // ------------------------------------------------------------------ reglas
@@ -394,7 +537,7 @@ final class Auctions implements Listener {
         int pages = Math.max(1, (all.size() + 44) / 45);
         page = Math.max(0, Math.min(page, pages - 1));
         Menu m = new Menu("lista", page);
-        m.inv = Bukkit.createInventory(m, 54, MM.deserialize("<dark_purple>Subastas <dark_gray>(" + (page + 1) + "/" + pages + ")"));
+        m.inv = Bukkit.createInventory(m, 54, MM.deserialize("<dark_green>Subastas <dark_gray>(" + (page + 1) + "/" + pages + ")"));
         for (int i = 0; i < 45 && page * 45 + i < all.size(); i++) {
             Listing x = all.get(page * 45 + i);
             m.inv.setItem(i, display(x, x.seller.equals(p.getUniqueId()) ? "<red>Es tuyo: clic para quitarlo" : "<green>Clic para comprar"));
@@ -426,7 +569,7 @@ final class Auctions implements Listener {
             return;
         }
         Menu m = new Menu("mias", 0);
-        m.inv = Bukkit.createInventory(m, 54, MM.deserialize("<dark_purple>Mis subastas"));
+        m.inv = Bukkit.createInventory(m, 54, MM.deserialize("<dark_green>Mis subastas"));
         int i = 0;
         for (Listing x : of(p.getUniqueId())) {
             m.inv.setItem(i, display(x, "<red>Clic para quitarla"));
@@ -446,7 +589,7 @@ final class Auctions implements Listener {
     private void openConfirm(Player p, Listing x) {
         Menu m = new Menu("confirmar", 0);
         m.confirm = x.id;
-        m.inv = Bukkit.createInventory(m, 27, MM.deserialize("<dark_purple>¿Comprar?"));
+        m.inv = Bukkit.createInventory(m, 27, MM.deserialize("<dark_green>¿Comprar?"));
         m.inv.setItem(13, display(x, ""));
         m.inv.setItem(11, item(Material.LIME_CONCRETE, "<green><bold>Comprar por " + plugin.shop().money(x.price), List.of()));
         m.inv.setItem(15, item(Material.RED_CONCRETE, "<red><bold>Cancelar", List.of()));

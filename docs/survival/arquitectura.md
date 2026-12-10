@@ -1,0 +1,82 @@
+# Botanic Survival: arquitectura por módulos
+
+Estado: Fase 0 en código (2026-12-10). Compila en GitHub Actions; falta probarla en vivo.
+
+El Survival es **un solo plugin** (`NetworkSurvival.jar`) dividido en módulos Botanic. Cada módulo tiene sus
+clases, su sección en `config.yml` y sus tablas en MariaDB. Separarlos en plugins distintos no aporta nada mientras
+haya un solo servidor Survival; se puede hacer después sin cambiar los datos.
+
+## Módulos y clases
+
+| Módulo | Responsabilidad | Clases hoy | Config | Datos |
+| --- | --- | --- | --- | --- |
+| Botanic Core | Arranque, base de datos, paleta y mensajes | `NetworkSurvival`, `BotanicDb`, `Botanic`, `Commands` | `messages`, `spawn`, `first-join` | `botanic_meta`, `database.json` |
+| Botanic Economy | Tienda oficial, venta, recompensas por monstruos, subastas, cajas | `Shop`, `ShopForms`, `Auctions`, `AuctionForms`, `Crates`, `CrateForms` | `shop`, `mob-rewards`, `subastas`, `cajas` | `botanic_auctions`, `botanic_auction_claims`; el dinero sigue en EssentialsX (vía Vault) |
+| Botanic Protection | Protección del pueblo, enlace con GriefPrevention, anti-xray | `VillageGuard`, `AntiXray` | `anti-xray`, `village` | claims en GriefPrevention |
+| Botanic Quests | Recompensa diaria, misiones, rankings | `Fun`, `FunForms`, `PlayerStore` | `diario`, `misiones` | `botanic_players`, `botanic_player_keys` |
+| Botanic Events | Eventos automáticos | `Events` | `eventos` | — |
+| Botanic Village (parte de Core) | Pueblo inicial, mina, copia del terreno | `Village`, `VillageBackup`, `Mine` | `village`, `mine`, `world-border` | `plugins/NetworkSurvival/backups` |
+| Botanic Menus | Menús de cofre (Java) y formularios (Bedrock) | dentro de cada módulo (`*Forms`, clases `Menu`) | — | — |
+| Botanic Skills, Social, Analytics | Fases 4 a 7 del roadmap | — | — | — |
+
+Las clases siguen en el paquete `com.minecaftnetwork.survival`. Se pasan a un paquete por módulo cuando se toca cada
+módulo en su fase, para no mover código probado sin necesidad.
+
+## Interfaces entre módulos
+
+- `NetworkSurvival.db()` → `BotanicDb`: `available()`, `write(qué, trabajo)` (en segundo plano, en orden),
+  `runSync(trabajo, segundos)` (solo al encender y al apagar), `transaction(...)`.
+- `Botanic.MM`: el MiniMessage de todos los textos. Cambia `<green>`, `<dark_green>`, `<gray>`, `<white>` y `<gold>`
+  por la paleta, y añade `<bosque>`, `<esmeralda>`, `<salvia>`, `<crema>`, `<madera>` y `<madera-clara>`.
+- `NetworkSurvival.shop()`: `pay`, `withdraw`, `payOffline`, `balance`, `money` (economía por Vault).
+- `NetworkSurvival.fun()`: `progress(...)`, `data(uuid)`, `changed()` (guarda en 1 segundo).
+
+## Base de datos
+
+Misma base que LuckPerms y NetworkCore (`minecaft_network`, usuario `mcn`). `scripts/setup.ps1` escribe
+`runtime/survival/plugins/NetworkSurvival/database.json`.
+
+| Tabla | Qué guarda |
+| --- | --- |
+| `botanic_meta` | Hora del último guardado de cada módulo (`players_saved_at`, `auctions_saved_at`) |
+| `botanic_players` | Racha diaria, misiones del día, estadísticas |
+| `botanic_player_keys` | Llaves de cajas por jugador |
+| `botanic_auctions` | Ventas activas (objeto en bytes de Paper) |
+| `botanic_auction_claims` | Objetos por recoger |
+
+**Doble copia.** Cada guardado escribe MariaDB y también el YAML de siempre (`jugadores.yml`, `subastas.yml`), con
+la hora del guardado (`_guardado`). Al encender se carga la copia más nueva. Así:
+
+- la primera vez, MariaDB está vacía y se copian los YAML (no se borran);
+- si MariaDB se cae, el Survival sigue con los YAML y al volver se pone al día;
+- si alguna escritura falla, se avisa en la consola y la otra copia tiene los datos.
+
+**Cuándo se guarda.**
+
+- Subastas: en cada venta, compra, cancelación, recogida y caducidad.
+- Llaves, recompensa diaria y misión pagada: en 1 segundo.
+- Lo demás: cada 5 minutos.
+- Todo, al apagar.
+
+Las escrituras van en un hilo propio, en orden y en transacción. El hilo de Minecraft no espera, salvo al encender y
+al apagar (con límite de tiempo).
+
+## Anti-xray
+
+`AntiXray` escribe al encender, antes de cargar los mundos:
+
+- `world/dimensions/minecraft/overworld/paper-world.yml`;
+- `world/dimensions/minecraft/the_nether/paper-world.yml`;
+- `world/dimensions/minecraft/the_end/paper-world.yml`.
+
+Usa los valores de PaperMC (engine-mode 1; End desactivado). Si el archivo ya tiene `anti-xray:`, no lo toca. Se
+apaga con `anti-xray.activado: false`. Fuente: https://docs.papermc.io/paper/anti-xray/
+
+## Pruebas pendientes (Fase 0)
+
+1. Arranque con MariaDB: el log dice `MariaDB conectada` y `Jugadores: N copiados de jugadores.yml a MariaDB`.
+2. Reinicio: el log dice `cargados de MariaDB` y los datos coinciden.
+3. Subasta, compra y caducidad: las tablas y `subastas.yml` coinciden.
+4. Corte de MariaDB con el Survival encendido: el juego sigue y la consola avisa; al reiniciar se recupera.
+5. Anti-xray: los `paper-world.yml` existen y un cliente con x-ray no ve minerales escondidos.
+6. Paleta: menús y mensajes en Java y Bedrock.

@@ -34,7 +34,7 @@ import java.util.Random;
  */
 final class Events implements Listener {
 
-    private static final MiniMessage MM = MiniMessage.miniMessage();
+    private static final MiniMessage MM = Botanic.MM;
 
     record Event(String id, String name, String description, String type, double multiplier) {}
 

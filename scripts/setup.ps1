@@ -540,6 +540,11 @@ try {
         if ($name -eq 'survival') {
             Copy-Item -Force $own.survival (Join-Path $pluginDir 'NetworkSurvival.jar')
             Write-Ok 'NetworkSurvival.jar'
+            # Botanic Core: credenciales de MariaDB para el Survival (se reescribe siempre; JSON sin BOM).
+            $nsDir = Join-Path $pluginDir 'NetworkSurvival'
+            New-Item -ItemType Directory -Force -Path $nsDir | Out-Null
+            [IO.File]::WriteAllText((Join-Path $nsDir 'database.json'), ($ncDb | ConvertTo-Json), (New-Object Text.UTF8Encoding($false)))
+            Write-Ok 'NetworkSurvival: MariaDB configurada'
             # EssentialsX: casas por rango, dinero, kits, español. Se actualiza (con copia de seguridad) si no es la versión actual.
             foreach ($f in 'config.yml', 'kits.yml') {
                 Update-Template (Join-Path $Templates "survival\essentials\$f") (Join-Path $pluginDir "Essentials\$f") 'mcn-template-version: 2'

@@ -32,7 +32,7 @@ final class Commands implements TabExecutor {
 
     static final String ADMIN = "networksurvival.admin";
     static final String SPAWN_OTHERS = "networksurvival.spawn.others";
-    private static final MiniMessage MM = MiniMessage.miniMessage();
+    private static final MiniMessage MM = Botanic.MM;
 
     private final NetworkSurvival plugin;
 

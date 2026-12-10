@@ -1,3 +1,7 @@
+plugins {
+    id("com.gradleup.shadow") version "9.2.2"
+}
+
 repositories {
     // Floodgate API (formularios de Bedrock).
     maven("https://repo.opencollab.dev/main/")
@@ -10,6 +14,8 @@ dependencies {
     compileOnly("com.github.MilkBowl:VaultAPI:1.7.1") {
         isTransitive = false
     }
+    // Botanic Core: MariaDB (va dentro del jar, en otro paquete para no chocar con otros plugins).
+    implementation("org.mariadb.jdbc:mariadb-java-client:3.5.6")
 }
 
 tasks.processResources {
@@ -18,6 +24,21 @@ tasks.processResources {
     filesMatching("plugin.yml") { expand(props) }
 }
 
-tasks.jar {
+tasks.shadowJar {
     archiveFileName.set("NetworkSurvival.jar")
+    relocate("org.mariadb.jdbc", "com.minecaftnetwork.survival.libs.mariadb")
+    mergeServiceFiles()
+    // El driver trae dependencias opcionales que no usamos.
+    dependencies {
+        exclude(dependency("com.github.waffle:.*"))
+        exclude(dependency("net.java.dev.jna:.*"))
+    }
+}
+
+tasks.jar {
+    archiveClassifier.set("plain")
+}
+
+tasks.build {
+    dependsOn(tasks.shadowJar)
 }

@@ -15,6 +15,12 @@ spawn:
   # Al morir sin cama ni ancla de reaparición, reaparecer en el spawn.
   respawn-at-spawn: true
 
+anti-xray:
+  # Activa el anti-xray de Paper en el mundo normal, el Nether y el End (se escribe en
+  # world/dimensions/minecraft/*/paper-world.yml al encender, solo si ese archivo no tiene ya anti-xray).
+  # Necesita reiniciar el servidor; /networksurvival reload no lo cambia.
+  activado: true
+
 village:
   # Construir el pueblo inicial (plaza, fuente, Ayuntamiento, Biblioteca, Herrería, Mercado, granja comunal)
   # la primera vez que arranca el servidor. Se ajusta a la altura del terreno del mundo.

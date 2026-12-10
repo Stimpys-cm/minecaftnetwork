@@ -4,12 +4,18 @@ import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.scheduler.BukkitTask;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -18,8 +24,12 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Datos de cada jugador para la recompensa diaria, las misiones y los rankings (plugins/NetworkSurvival/jugadores.yml).
- * Todo vive en memoria; se guarda cada 5 minutos en otro hilo (a un temporal que luego se renombra) y al apagar.
+ * Botanic Quests: datos de cada jugador para la recompensa diaria, las misiones, las llaves y los rankings.
+ *
+ * <p>Todo vive en memoria y se guarda en MariaDB (tablas botanic_players y botanic_player_keys) y además en
+ * plugins/NetworkSurvival/jugadores.yml como copia local. Se guarda cada 5 minutos, enseguida cuando cambian llaves o
+ * recompensas ({@link #saveSoon()}), y al apagar. Las dos copias llevan la hora del guardado: al encender se carga la
+ * más nueva, así nunca se pierde lo que solo llegó a una de las dos.
  */
 final class PlayerStore {
 
@@ -45,6 +55,7 @@ final class PlayerStore {
     private final File file;
     private final Map<UUID, Data> data = new HashMap<>();
     private boolean dirty;
+    private BukkitTask soon;
 
     PlayerStore(NetworkSurvival plugin) {
         this.plugin = plugin;
@@ -63,18 +74,133 @@ final class PlayerStore {
         dirty = true;
     }
 
+    /** Cambió algo que vale dinero u objetos (llaves, recompensa diaria, misión pagada): se guarda en 1 segundo. */
+    void saveSoon() {
+        dirty = true;
+        if (soon == null) {
+            soon = Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                soon = null;
+                saveAsync();
+            }, 20L);
+        }
+    }
+
+    // ------------------------------------------------------------------ cargar
+
     void load() {
         data.clear();
-        if (!file.exists()) {
-            return;
+        YamlConfiguration y = null;
+        long yamlAt = -1;
+        if (file.exists()) {
+            y = new YamlConfiguration();
+            try {
+                y.load(file);
+                yamlAt = y.getLong("_guardado", 0);
+            } catch (IOException | InvalidConfigurationException e) {
+                plugin.getLogger().severe("No se pudo leer jugadores.yml: " + e.getMessage());
+                y = null;
+            }
         }
-        YamlConfiguration y = new YamlConfiguration();
+        BotanicDb db = plugin.db();
+        if (db.available()) {
+            try {
+                long dbAt = db.runSync(c -> BotanicDb.savedAt(c, "players_saved_at"), 15);
+                if (dbAt >= 0 && dbAt >= yamlAt) {
+                    Map<UUID, Data> loaded = db.runSync(PlayerStore::loadDb, 30);
+                    data.putAll(loaded);
+                    plugin.getLogger().info("Jugadores: " + data.size() + " cargados de MariaDB.");
+                    return;
+                }
+            } catch (SQLException e) {
+                plugin.getLogger().severe("No se pudieron leer los jugadores de MariaDB (" + e.getMessage() + "); se usa jugadores.yml.");
+            }
+        }
+        if (y != null) {
+            loadYaml(y);
+        }
+        if (db.available()) {
+            // MariaDB vacía o más vieja: se copia lo de jugadores.yml (el archivo no se borra).
+            plugin.getLogger().info("Jugadores: " + data.size() + " copiados de jugadores.yml a MariaDB.");
+            dirty = true;
+            saveAsync();
+        }
+    }
+
+    private static Map<UUID, Data> loadDb(Connection c) throws SQLException {
+        Map<UUID, Data> out = new HashMap<>();
+        try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery("SELECT * FROM botanic_players")) {
+            while (rs.next()) {
+                UUID id;
+                try {
+                    id = UUID.fromString(rs.getString("uuid"));
+                } catch (IllegalArgumentException e) {
+                    continue;
+                }
+                Data d = new Data();
+                d.name = rs.getString("name");
+                d.dailyDay = rs.getLong("daily_day");
+                d.streak = rs.getInt("streak");
+                d.bestStreak = rs.getInt("best_streak");
+                d.missionDay = rs.getLong("mission_day");
+                d.missions = splitStrings(rs.getString("missions"));
+                for (String v : splitStrings(rs.getString("progress"))) {
+                    d.progress.add(parseInt(v));
+                }
+                for (String v : splitStrings(rs.getString("done"))) {
+                    d.done.add("1".equals(v));
+                }
+                d.bonusPaid = rs.getBoolean("bonus_paid");
+                d.missionsDone = rs.getInt("missions_done");
+                d.ores = rs.getInt("ores");
+                d.kills = rs.getInt("kills");
+                d.cratesOpened = rs.getInt("crates_opened");
+                pad(d);
+                out.put(id, d);
+            }
+        }
+        try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery("SELECT uuid, crate, amount FROM botanic_player_keys")) {
+            while (rs.next()) {
+                try {
+                    Data d = out.get(UUID.fromString(rs.getString(1)));
+                    if (d != null && rs.getInt(3) > 0) {
+                        d.keys.put(rs.getString(2), rs.getInt(3));
+                    }
+                } catch (IllegalArgumentException ignored) {
+                    // uuid dañado
+                }
+            }
+        }
+        return out;
+    }
+
+    private static List<String> splitStrings(String s) {
+        List<String> out = new ArrayList<>();
+        if (s != null && !s.isEmpty()) {
+            for (String part : s.split(",")) {
+                out.add(part);
+            }
+        }
+        return out;
+    }
+
+    private static int parseInt(String s) {
         try {
-            y.load(file);
-        } catch (IOException | InvalidConfigurationException e) {
-            plugin.getLogger().severe("No se pudo leer jugadores.yml: " + e.getMessage());
-            return;
+            return Integer.parseInt(s.trim());
+        } catch (NumberFormatException e) {
+            return 0;
         }
+    }
+
+    private static void pad(Data d) {
+        while (d.progress.size() < d.missions.size()) {
+            d.progress.add(0);
+        }
+        while (d.done.size() < d.missions.size()) {
+            d.done.add(false);
+        }
+    }
+
+    private void loadYaml(YamlConfiguration y) {
         for (String k : y.getKeys(false)) {
             UUID id;
             try {
@@ -106,18 +232,16 @@ final class PlayerStore {
                     d.keys.put(k2, keys.getInt(k2));
                 }
             }
-            while (d.progress.size() < d.missions.size()) {
-                d.progress.add(0);
-            }
-            while (d.done.size() < d.missions.size()) {
-                d.done.add(false);
-            }
+            pad(d);
             data.put(id, d);
         }
     }
 
-    private String serialize() {
+    // ------------------------------------------------------------------ guardar
+
+    private String serialize(long at) {
         YamlConfiguration y = new YamlConfiguration();
+        y.set("_guardado", at);
         for (Map.Entry<UUID, Data> e : data.entrySet()) {
             Data d = e.getValue();
             String k = e.getKey().toString();
@@ -157,23 +281,119 @@ final class PlayerStore {
         }
     }
 
-    /** Guardado periódico: se arma el texto aquí (hilo principal) y se escribe en otro hilo. */
+    /** Una fila de botanic_players, copiada en el hilo principal para escribirla en otro. */
+    private record Row(String uuid, String name, long dailyDay, int streak, int bestStreak, long missionDay,
+                       String missions, String progress, String done, boolean bonusPaid, int missionsDone, int ores,
+                       int kills, int cratesOpened, Map<String, Integer> keys) {}
+
+    private List<Row> rows() {
+        List<Row> out = new ArrayList<>(data.size());
+        for (Map.Entry<UUID, Data> e : data.entrySet()) {
+            Data d = e.getValue();
+            StringBuilder done = new StringBuilder();
+            for (Boolean b : d.done) {
+                if (!done.isEmpty()) {
+                    done.append(',');
+                }
+                done.append(Boolean.TRUE.equals(b) ? '1' : '0');
+            }
+            String name = d.name == null ? "" : d.name;
+            out.add(new Row(e.getKey().toString(), name.length() > 32 ? name.substring(0, 32) : name, d.dailyDay, d.streak,
+                    d.bestStreak, d.missionDay, String.join(",", d.missions),
+                    String.join(",", d.progress.stream().map(String::valueOf).toList()), done.toString(), d.bonusPaid,
+                    d.missionsDone, d.ores, d.kills, d.cratesOpened, new HashMap<>(d.keys)));
+        }
+        return out;
+    }
+
+    /** Escribe todos los jugadores en una transacción. */
+    private static Void writeDb(Connection c, List<Row> rows, long at) throws SQLException {
+        return BotanicDb.transaction(c, conn -> {
+            try (PreparedStatement ps = conn.prepareStatement("""
+                    INSERT INTO botanic_players (uuid, name, daily_day, streak, best_streak, mission_day, missions, progress,
+                      done, bonus_paid, missions_done, ores, kills, crates_opened)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON DUPLICATE KEY UPDATE name = VALUES(name), daily_day = VALUES(daily_day), streak = VALUES(streak),
+                      best_streak = VALUES(best_streak), mission_day = VALUES(mission_day), missions = VALUES(missions),
+                      progress = VALUES(progress), done = VALUES(done), bonus_paid = VALUES(bonus_paid),
+                      missions_done = VALUES(missions_done), ores = VALUES(ores), kills = VALUES(kills),
+                      crates_opened = VALUES(crates_opened)""")) {
+                for (Row r : rows) {
+                    ps.setString(1, r.uuid());
+                    ps.setString(2, r.name());
+                    ps.setLong(3, r.dailyDay());
+                    ps.setInt(4, r.streak());
+                    ps.setInt(5, r.bestStreak());
+                    ps.setLong(6, r.missionDay());
+                    ps.setString(7, r.missions());
+                    ps.setString(8, r.progress());
+                    ps.setString(9, r.done());
+                    ps.setBoolean(10, r.bonusPaid());
+                    ps.setInt(11, r.missionsDone());
+                    ps.setInt(12, r.ores());
+                    ps.setInt(13, r.kills());
+                    ps.setInt(14, r.cratesOpened());
+                    ps.addBatch();
+                }
+                ps.executeBatch();
+            }
+            try (Statement st = conn.createStatement()) {
+                st.executeUpdate("DELETE FROM botanic_player_keys");
+            }
+            try (PreparedStatement ps = conn.prepareStatement("INSERT INTO botanic_player_keys (uuid, crate, amount) VALUES (?, ?, ?)")) {
+                for (Row r : rows) {
+                    for (Map.Entry<String, Integer> k : r.keys().entrySet()) {
+                        if (k.getValue() != null && k.getValue() > 0) {
+                            ps.setString(1, r.uuid());
+                            ps.setString(2, k.getKey());
+                            ps.setInt(3, k.getValue());
+                            ps.addBatch();
+                        }
+                    }
+                }
+                ps.executeBatch();
+            }
+            BotanicDb.setSavedAt(conn, "players_saved_at", at);
+            return null;
+        });
+    }
+
+    /** Guardado normal: se copian los datos aquí (hilo principal) y se escriben en otros hilos. */
     void saveAsync() {
         if (!dirty) {
             return;
         }
         dirty = false;
-        String text = serialize();
+        long at = System.currentTimeMillis();
+        String text = serialize(at);
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             synchronized (this) {
                 write(text);
             }
         });
+        if (plugin.db().available()) {
+            List<Row> rows = rows();
+            plugin.db().write("jugadores", c -> writeDb(c, rows, at));
+        }
     }
 
-    /** Al apagar: en este mismo hilo. */
+    /** Al apagar: se espera a que se escriba todo. */
     synchronized void saveNow() {
-        write(serialize());
+        if (soon != null) {
+            soon.cancel();
+            soon = null;
+        }
+        long at = System.currentTimeMillis();
+        write(serialize(at));
         dirty = false;
+        if (plugin.db().available()) {
+            List<Row> rows = rows();
+            try {
+                plugin.db().runSync(c -> writeDb(c, rows, at), 15);
+            } catch (SQLException e) {
+                plugin.getLogger().severe("No se pudieron guardar los jugadores en MariaDB al apagar (están en jugadores.yml): "
+                        + e.getMessage());
+            }
+        }
     }
 }

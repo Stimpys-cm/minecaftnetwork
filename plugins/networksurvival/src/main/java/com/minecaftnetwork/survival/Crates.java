@@ -38,7 +38,7 @@ import java.util.UUID;
  */
 final class Crates implements Listener {
 
-    private static final MiniMessage MM = MiniMessage.miniMessage();
+    private static final MiniMessage MM = Botanic.MM;
 
     record Prize(String name, int weight, double money, List<String> items, Map<String, Integer> keys) {}
 
@@ -240,7 +240,7 @@ final class Crates implements Listener {
             return;
         }
         Menu m = new Menu();
-        m.inv = Bukkit.createInventory(m, 27, MM.deserialize("<dark_aqua>Cajas"));
+        m.inv = Bukkit.createInventory(m, 27, MM.deserialize("<dark_green>Cajas"));
         ItemStack pane = item(Material.CYAN_STAINED_GLASS_PANE, " ", List.of());
         for (int i = 0; i < 27; i++) {
             m.inv.setItem(i, pane);
