@@ -2,7 +2,7 @@
 # Los cambios se aplican con /networksurvival reload (o reiniciando el servidor).
 
 # Versión de la economía (el plugin la usa para actualizar la mina y los precios una sola vez).
-version-economia: 2
+version-economia: 3
 
 spawn:
   # Mundo y posición del spawn. /setspawn los cambia sin tocar este archivo.
@@ -117,14 +117,14 @@ jefes:
     dano: 10
     habilidades: [invocar, salto]
     esbirro: zombie
-    premio: {dinero: 1500, llaves: {comun: 2}}
+    premio: {dinero: 1500, llaves: {comun: 2}, esencias: {sombra: 4}}
   bruja-pantano:
     nombre: "<dark_green><bold>Bruja del Pantano"
     tipo: witch
     vida: 250
     habilidades: [invocar, veneno]
     esbirro: spider
-    premio: {dinero: 1500, llaves: {comun: 2}}
+    premio: {dinero: 1500, llaves: {comun: 2}, esencias: {sombra: 4, cosecha: 4}}
   rey-esqueleto:
     nombre: "<gold><bold>Rey Esqueleto"
     tipo: wither_skeleton
@@ -132,13 +132,13 @@ jefes:
     dano: 12
     habilidades: [salto, invocar, fuego]
     esbirro: skeleton
-    premio: {dinero: 3000, llaves: {rara: 1}}
+    premio: {dinero: 3000, llaves: {rara: 1}, esencias: {sombra: 8, estrella: 1}}
   devastador:
     nombre: "<gold><bold>Devastador del Bosque"
     tipo: ravager
     vida: 500
     habilidades: [embestida]
-    premio: {dinero: 4000, llaves: {rara: 1}}
+    premio: {dinero: 4000, llaves: {rara: 1}, esencias: {estrella: 2}}
 
 # Jefe del mundo: aparece en el mundo de recursos cada tantas horas si hay suficientes jugadores conectados.
 # Si nadie lo derrota en minutos-para-irse, se va. cada-horas: 0 lo apaga.
@@ -165,7 +165,7 @@ mazmorras:
       monstruos: [zombie, spider, skeleton]
       jefe: guardian-raices
       tiempo-minutos: 15
-      premio: {dinero: 1000, llaves: {comun: 1}}
+      premio: {dinero: 1000, llaves: {comun: 1}, esencias: {piedra: 4, sombra: 4}}
     pantano:
       nombre: "<dark_green>Pantano Sombrío"
       coste: 1000
@@ -175,7 +175,7 @@ mazmorras:
       monstruos: [zombie, witch, slime, spider]
       jefe: bruja-pantano
       tiempo-minutos: 20
-      premio: {dinero: 2000, llaves: {comun: 2}}
+      premio: {dinero: 2000, llaves: {comun: 2}, esencias: {mar: 6, cosecha: 6}}
     fortaleza:
       nombre: "<gold>Fortaleza de Hueso"
       coste: 2500
@@ -185,7 +185,7 @@ mazmorras:
       monstruos: [skeleton, wither_skeleton, stray, husk]
       jefe: rey-esqueleto
       tiempo-minutos: 25
-      premio: {dinero: 4000, llaves: {rara: 1}}
+      premio: {dinero: 4000, llaves: {rara: 1}, esencias: {estrella: 1, sombra: 8}}
 
 economia:
   # Aviso al staff y a la consola si un jugador gana más que esto en una hora (posible duplicación o abuso).
@@ -373,6 +373,8 @@ menu:
   botones:
     - {nombre: "<green>Mercado", icono: emerald, comando: tienda, descripcion: "Compra y vende"}
     - {nombre: "<green>Herramientas", icono: iron_pickaxe, comando: herramientas, descripcion: "Martillo, hacha, azada, varita"}
+    - {nombre: "<light_purple>Mejorar herramienta", icono: smithing_table, comando: mejorar, descripcion: "Con la herramienta en la mano"}
+    - {nombre: "<light_purple>Accesorios", icono: echo_shard, comando: accesorios, descripcion: "Amuletos con efectos"}
     - {nombre: "<gold>Banco", icono: gold_ingot, comando: banco, descripcion: "Guarda tu dinero con interés"}
     - {nombre: "<green>Subastas", icono: oak_sign, comando: subasta, descripcion: "Compra y vende a otros jugadores"}
     - {nombre: "<green>Cajas", icono: chest, comando: cajas, descripcion: "Abre tus llaves"}
@@ -387,9 +389,88 @@ menu:
     - {nombre: "<green>Mi ciudad", icono: bell, comando: "ciudad info", descripcion: "Ciudades y naciones"}
     - {nombre: "<green>Mi clan", icono: white_banner, comando: clan, descripcion: "Tu clan y su chat"}
     - {nombre: "<green>Rankings", icono: gold_block, comando: top, descripcion: "Los mejores del servidor"}
-    - {nombre: "<green>Eventos", icono: firework_rocket, comando: evento, descripcion: "El evento de ahora"}
     - {nombre: "<green>Spawn", icono: compass, comando: spawn, descripcion: "Vuelve al pueblo"}
     - {nombre: "<gray>Ayuda", icono: book, comando: survival, descripcion: "Todos los comandos"}
+
+# Botanic Items: esencias. Salen al azar al subir una habilidad (solo bloques naturales y monstruos que no son de
+# generador). probabilidad: 0.03 = 3 %. El accesorio Trébol de la suerte la duplica. Las estrellas salen de jefes y mazmorras.
+esencias:
+  activado: true
+  tipos:
+    piedra: {nombre: "<gray>Esencia de piedra", descripcion: ["Sale al picar minerales y excavar."]}
+    bosque: {nombre: "<green>Esencia de bosque", descripcion: ["Sale al talar árboles."]}
+    cosecha: {nombre: "<yellow>Esencia de cosecha", descripcion: ["Sale al cosechar."]}
+    mar: {nombre: "<aqua>Esencia de mar", descripcion: ["Sale al pescar."]}
+    sombra: {nombre: "<dark_purple>Esencia de sombra", descripcion: ["Sale al cazar monstruos."]}
+    estrella: {nombre: "<light_purple><bold>Fragmento de estrella", descripcion: ["Premio de jefes y mazmorras."]}
+  por-habilidad:
+    mineria: {esencia: piedra, probabilidad: 0.03}
+    excavacion: {esencia: piedra, probabilidad: 0.005}
+    tala: {esencia: bosque, probabilidad: 0.02}
+    agricultura: {esencia: cosecha, probabilidad: 0.015}
+    pesca: {esencia: mar, probabilidad: 0.08}
+    combate: {esencia: sombra, probabilidad: 0.04}
+
+# /mejorar: con una herramienta Botanic en la mano. Nivel II = diamante, nivel III = netherita.
+# encantamientos: "id nivel" (ids de Minecraft). La varita no sube de nivel: se recarga.
+mejoras:
+  martillo:
+    nivel-2: {dinero: 3000, esencias: {piedra: 16}, encantamientos: ["efficiency 3", "unbreaking 2"]}
+    nivel-3: {dinero: 8000, esencias: {piedra: 48, estrella: 1}, encantamientos: ["efficiency 5", "unbreaking 3", "fortune 2", "mending 1"]}
+  pala:
+    nivel-2: {dinero: 2000, esencias: {piedra: 12}, encantamientos: ["efficiency 3", "unbreaking 2"]}
+    nivel-3: {dinero: 6000, esencias: {piedra: 32, estrella: 1}, encantamientos: ["efficiency 5", "unbreaking 3", "mending 1"]}
+  hacha:
+    nivel-2: {dinero: 2500, esencias: {bosque: 16}, encantamientos: ["efficiency 3", "unbreaking 2"]}
+    nivel-3: {dinero: 7000, esencias: {bosque: 48, estrella: 1}, encantamientos: ["efficiency 5", "unbreaking 3", "mending 1"]}
+  azada:
+    nivel-2: {dinero: 2000, esencias: {cosecha: 16}, encantamientos: ["fortune 2", "unbreaking 2"]}
+    nivel-3: {dinero: 6000, esencias: {cosecha: 48, estrella: 1}, encantamientos: ["fortune 3", "unbreaking 3", "mending 1"]}
+  varita: {dinero: 1500, esencias: {mar: 8}, usos: 50}
+
+# /accesorios: se fabrican con esencias y dinero y funcionan desde el inventario (mano izquierda primero).
+# efectos: prisa, velocidad, vision-nocturna, respiracion, delfin, salto, resistencia-fuego ("efecto nivel", 0 = I),
+# vida (+vida-extra puntos de vida; 2 = un corazón) y suerte (mejor pesca y el doble de esencias).
+accesorios:
+  maximo-activos: 3
+  vida-extra: 4
+  lista:
+    amuleto-minero:
+      nombre: "<gray><bold>Amuleto del minero"
+      descripcion: ["Prisa I: picas más rápido."]
+      efectos: ["prisa 0"]
+      dinero: 5000
+      esencias: {piedra: 32}
+    pluma-viento:
+      nombre: "<green><bold>Pluma del viento"
+      descripcion: ["Velocidad I."]
+      efectos: ["velocidad 0"]
+      dinero: 5000
+      esencias: {bosque: 32}
+    ojo-noche:
+      nombre: "<dark_purple><bold>Ojo de la noche"
+      descripcion: ["Visión nocturna."]
+      efectos: ["vision-nocturna 0"]
+      dinero: 3000
+      esencias: {sombra: 24}
+    concha-mar:
+      nombre: "<aqua><bold>Concha del mar"
+      descripcion: ["Respiras bajo el agua y nadas rápido."]
+      efectos: ["respiracion 0", "delfin 0"]
+      dinero: 5000
+      esencias: {mar: 32}
+    corazon-raiz:
+      nombre: "<red><bold>Corazón de raíz"
+      descripcion: ["Dos corazones más de vida."]
+      efectos: ["vida"]
+      dinero: 10000
+      esencias: {cosecha: 48, sombra: 16, estrella: 1}
+    trebol:
+      nombre: "<green><bold>Trébol de la suerte"
+      descripcion: ["Mejor pesca y el doble de esencias."]
+      efectos: ["suerte"]
+      dinero: 15000
+      esencias: {piedra: 16, bosque: 16, cosecha: 16, mar: 16, sombra: 16, estrella: 2}
 
 # Botanic Economy: herramientas especiales (/herramientas). En el pueblo, la mina pública y las mazmorras funcionan
 # como herramientas normales. Cada bloque extra pasa por las protecciones y gasta la herramienta.
@@ -445,6 +526,14 @@ world-border:
   center-z: 0
 
 messages:
+  items-missing-essence: "<red>Te faltan esencias:</red> <gray>necesitas <white><need></white> de <white><essence></white> y tienes <white><have></white>."
+  upgrade-hold-tool: "<red>Ten en la mano una herramienta de /herramientas para mejorarla."
+  upgrade-max: "<gray>Esa herramienta ya está al máximo."
+  upgrade-info: "<light_purple>Mejorar <white><tool></white>:</light_purple> <gray><what></gray>\n<gray>Cuesta: <cost>\n<gray>Escribe <green>/mejorar confirmar</green> para hacerlo."
+  upgrade-done: "<light_purple>✦ <white><tool></white> mejorada:</light_purple> <white><level></white>."
+  accessory-made: "<light_purple>✦ Fabricaste <white><accessory></white>.</light_purple> <gray>Llévalo en el inventario (mejor en la mano izquierda)."
+  essences-header: "<light_purple>✦ Tus esencias</light_purple> <gray>(se usan en /mejorar y /accesorios)"
+  essences-line: "<gray>• <white><essence></white>: <green><amount>"
   menu-hint: "<gray>Abre el menú del servidor con <green>/menu</green>."
   tool-bought: "<green>Compraste <white><tool></white> por <gold><price></gold>.</green>"
   wand-sold: "<green>Vendiste <white><amount></white> objetos por <gold><price></gold>.</green> <gray>Usos que quedan: <white><uses>"

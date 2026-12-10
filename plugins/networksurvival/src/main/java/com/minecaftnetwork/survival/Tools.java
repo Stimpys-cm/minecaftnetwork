@@ -65,6 +65,7 @@ import java.util.UUID;
 final class Tools implements Listener, TabExecutor {
 
     static final List<String> IDS = List.of("martillo", "pala", "hacha", "azada", "varita");
+    static final int MAX_LEVEL = 3;
 
     private static final Set<Material> STONE = materials(
             "stone", "cobblestone", "deepslate", "cobbled_deepslate", "granite", "diorite", "andesite", "tuff", "calcite",
@@ -81,12 +82,14 @@ final class Tools implements Listener, TabExecutor {
     private final NetworkSurvival plugin;
     private final NamespacedKey toolKey;
     private final NamespacedKey usesKey;
+    private final NamespacedKey levelKey;
     private final Set<UUID> busy = new HashSet<>();
 
     Tools(NetworkSurvival plugin) {
         this.plugin = plugin;
         this.toolKey = new NamespacedKey(plugin, "tool");
         this.usesKey = new NamespacedKey(plugin, "tool_uses");
+        this.levelKey = new NamespacedKey(plugin, "tool_level");
     }
 
     private static Set<Material> materials(String... names) {
@@ -100,14 +103,32 @@ final class Tools implements Listener, TabExecutor {
         return out;
     }
 
-    private static Material base(String id) {
-        return switch (id) {
-            case "martillo" -> Material.IRON_PICKAXE;
-            case "pala" -> Material.IRON_SHOVEL;
-            case "hacha" -> Material.IRON_AXE;
-            case "azada" -> Material.IRON_HOE;
-            default -> Material.BLAZE_ROD;
+    /** Material de la herramienta por nivel: I hierro, II diamante, III netherita. */
+    static Material base(String id, int level) {
+        String tier = level >= 3 ? "netherite" : level == 2 ? "diamond" : "iron";
+        String kind = switch (id) {
+            case "martillo" -> "pickaxe";
+            case "pala" -> "shovel";
+            case "hacha" -> "axe";
+            case "azada" -> "hoe";
+            default -> null;
         };
+        return kind == null ? Material.BLAZE_ROD : Material.valueOf((tier + "_" + kind).toUpperCase(java.util.Locale.ROOT));
+    }
+
+    static String roman(int level) {
+        return switch (level) {
+            case 2 -> "II";
+            case 3 -> "III";
+            default -> "I";
+        };
+    }
+
+    int levelOf(ItemStack it) {
+        if (it == null || !it.hasItemMeta()) {
+            return 1;
+        }
+        return it.getItemMeta().getPersistentDataContainer().getOrDefault(levelKey, PersistentDataType.INTEGER, 1);
     }
 
     private ConfigurationSection cfg(String id) {
@@ -152,21 +173,28 @@ final class Tools implements Listener, TabExecutor {
     }
 
     ItemStack create(String id) {
-        ItemStack it = new ItemStack(base(id));
+        ItemStack it = new ItemStack(base(id, 1));
         ItemMeta meta = it.getItemMeta();
-        meta.displayName(Botanic.MM.deserialize(name(id)).decoration(TextDecoration.ITALIC, false));
         PersistentDataContainer pdc = meta.getPersistentDataContainer();
         pdc.set(toolKey, PersistentDataType.STRING, id);
+        pdc.set(levelKey, PersistentDataType.INTEGER, 1);
         int uses = id.equals("varita") ? Math.max(1, cfg(id).getInt("usos", 50)) : 0;
         if (uses > 0) {
             pdc.set(usesKey, PersistentDataType.INTEGER, uses);
         }
-        meta.lore(lore(id, uses));
+        decorate(meta, id, 1, uses);
         it.setItemMeta(meta);
         return it;
     }
 
-    private List<Component> lore(String id, int uses) {
+    private void decorate(ItemMeta meta, String id, int level, int uses) {
+        String title = name(id) + (id.equals("varita") ? "" : " " + roman(level));
+        meta.displayName(Botanic.MM.deserialize(title).decoration(TextDecoration.ITALIC, false));
+        meta.lore(lore(id, uses, level));
+        Items.model(meta, id);
+    }
+
+    private List<Component> lore(String id, int uses, int level) {
         List<Component> l = new ArrayList<>();
         for (String line : description(id)) {
             l.add(Botanic.MM.deserialize("<gray>" + line).decoration(TextDecoration.ITALIC, false));
@@ -174,8 +202,45 @@ final class Tools implements Listener, TabExecutor {
         if (uses > 0) {
             l.add(Botanic.MM.deserialize("<gray>Usos: <white>" + uses).decoration(TextDecoration.ITALIC, false));
         }
+        if (!id.equals("varita")) {
+            l.add(Botanic.MM.deserialize("<gray>Nivel <white>" + roman(level) + "</white>"
+                    + (level < MAX_LEVEL ? " <dark_gray>· /mejorar" : " <dark_gray>· máximo")).decoration(TextDecoration.ITALIC, false));
+        }
         l.add(Botanic.MM.deserialize("<dark_green>Botanic Network").decoration(TextDecoration.ITALIC, false));
         return l;
+    }
+
+    /** La misma herramienta en otro nivel: cambia el material y pone los encantamientos de mejoras.&lt;id&gt;.nivel-N. */
+    ItemStack withLevel(ItemStack old, String id, int level) {
+        ItemStack it = old.withType(base(id, level));
+        ItemMeta meta = it.getItemMeta();
+        if (meta instanceof org.bukkit.inventory.meta.Damageable d) {
+            d.setDamage(0);   // la mejora la deja como nueva
+        }
+        for (String e : plugin.getConfig().getStringList("mejoras." + id + ".nivel-" + level + ".encantamientos")) {
+            String[] parts = e.trim().split(" ");
+            org.bukkit.enchantments.Enchantment ench = org.bukkit.Registry.ENCHANTMENT.get(
+                    NamespacedKey.minecraft(parts[0].toLowerCase(java.util.Locale.ROOT)));
+            int lvl = parts.length > 1 ? Integer.parseInt(parts[1]) : 1;
+            if (ench != null && meta.getEnchantLevel(ench) < lvl) {
+                meta.addEnchant(ench, lvl, true);
+            }
+        }
+        meta.getPersistentDataContainer().set(levelKey, PersistentDataType.INTEGER, level);
+        decorate(meta, id, level, 0);
+        it.setItemMeta(meta);
+        return it;
+    }
+
+    /** Varita de venta con más usos. */
+    ItemStack recharge(ItemStack wand, int add) {
+        ItemStack it = wand.clone();
+        ItemMeta meta = it.getItemMeta();
+        int uses = meta.getPersistentDataContainer().getOrDefault(usesKey, PersistentDataType.INTEGER, 0) + Math.max(1, add);
+        meta.getPersistentDataContainer().set(usesKey, PersistentDataType.INTEGER, uses);
+        decorate(meta, "varita", 1, uses);
+        it.setItemMeta(meta);
+        return it;
     }
 
     /** En el pueblo (y su mina) y en las mazmorras no hay efecto en área. */
@@ -390,7 +455,7 @@ final class Tools implements Listener, TabExecutor {
             return;
         }
         meta.getPersistentDataContainer().set(usesKey, PersistentDataType.INTEGER, uses);
-        meta.lore(lore("varita", uses));
+        meta.lore(lore("varita", uses, 1));
         wand.setItemMeta(meta);
     }
 

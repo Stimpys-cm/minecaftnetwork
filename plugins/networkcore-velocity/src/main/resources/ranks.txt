@@ -211,6 +211,7 @@ lpv group admin permission set minecraft.command.gamemode true server=lobby
 lpv group admin permission set minecraft.command.teleport true server=lobby
 lpv group admin permission set networklobby.admin true server=lobby
 lpv group admin permission set worldedit.* true server=lobby
+lpv group admin permission set worldedit.* true server=survival
 lpv group admin permission set minecraft.command.gamemode true server=skywars
 lpv group admin permission set minecraft.command.teleport true server=skywars
 

@@ -193,6 +193,7 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
         }
         addXp(p, skill, xp);
         rollDouble(p, b, skill);
+        plugin.items().roll(p, skill, b.getLocation());
     }
 
     /** Cosecha madura (Fun la detecta). */
@@ -200,17 +201,20 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
         addXp(p, "agricultura", 3);
         if (!farm) {
             rollDouble(p, b, "agricultura");
+            plugin.items().roll(p, "agricultura", b.getLocation());
         }
     }
 
     void kill(Player p, LivingEntity e) {
         if (e instanceof Enemy) {
             addXp(p, "combate", 8);
+            plugin.items().roll(p, "combate", e.getLocation());
         }
     }
 
     void fish(Player p, Item caught) {
         addXp(p, "pesca", 15);
+        plugin.items().roll(p, "pesca", p.getLocation());
         if (ThreadLocalRandom.current().nextDouble() < perk(level(p, "pesca"))) {
             ItemStack extra = caught.getItemStack().clone();
             p.getInventory().addItem(extra).values().forEach(left -> p.getWorld().dropItemNaturally(p.getLocation(), left));

@@ -129,6 +129,8 @@ final class Commands implements TabExecutor {
         line(s, "/menu", "todo el Survival en un menú (Java y Bedrock)");
         line(s, "/mazmorra", "mazmorras en grupo con oleadas y un jefe al final");
         line(s, "/herramientas", "martillo 3x3, pala excavadora, hacha de leñador, azada y varita de venta");
+        line(s, "/mejorar", "sube de nivel la herramienta que tienes en la mano (esencias + dinero)");
+        line(s, "/accesorios · /esencias", "amuletos con efectos; tus esencias");
         line(s, "/ciudad", "funda o únete a una ciudad · /nacion · /clan · /cc <mensaje>");
         line(s, "/evento", "evento activo o cuánto falta para el próximo");
         line(s, "/vender todo", "vender todos tus minerales · /vender mano · /vender <mineral> [cantidad]");

@@ -308,6 +308,7 @@ final class Bosses implements Listener {
                 plugin.shop().pay(p, pay, "jefe", a.id);
                 plugin.send(p, "boss-reward", "money", plugin.shop().money(pay), "percent", String.valueOf(Math.round(share * 100)));
                 plugin.progress().seasonPoints(p, 10);
+                giveEssences(p, c.getConfigurationSection("premio.esencias"));
             }
             if (d.getValue() > bestDmg) {
                 bestDmg = d.getValue();
@@ -324,6 +325,14 @@ final class Bosses implements Listener {
         String top = best == null ? "?" : String.valueOf(Bukkit.getOfflinePlayer(best).getName());
         for (Player p : a.entity.getWorld().getPlayers()) {
             plugin.send(p, "boss-defeated", "boss", Botanic.MM.stripTags(name), "player", top);
+        }
+    }
+
+    private void giveEssences(Player p, ConfigurationSection s) {
+        if (s != null && plugin.items() != null) {
+            for (String k : s.getKeys(false)) {
+                plugin.items().giveEssence(p, k, s.getInt(k));
+            }
         }
     }
 

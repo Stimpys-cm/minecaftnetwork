@@ -97,6 +97,18 @@ commands:
     description: Menú principal del Survival
     aliases: [botanic, menú]
     permission: networksurvival.fun
+  mejorar:
+    description: Mejora la herramienta Botanic que tienes en la mano
+    aliases: [upgrade, herrero]
+    permission: networksurvival.fun
+  accesorios:
+    description: Fabrica accesorios con esencias
+    aliases: [accesorio, amuletos]
+    permission: networksurvival.fun
+  esencias:
+    description: Cuántas esencias tienes
+    aliases: [essences]
+    permission: networksurvival.fun
   herramientas:
     description: Herramientas especiales (martillo, pala, hacha, azada, varita de venta)
     aliases: [tools, herramienta]

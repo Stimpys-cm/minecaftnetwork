@@ -58,7 +58,8 @@
           "griefprevention",
           "coreprotect",
           "grimac",
-          "quickshop-hikari"
+          "quickshop-hikari",
+          "worldedit"
         ],
         "geyser": [
           "floodgate"

@@ -57,6 +57,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Dungeons dungeons;
     private Tools tools;
     private MainMenu menu;
+    private Items items;
 
     @Override
     public void onLoad() {
@@ -133,6 +134,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(dungeons, this);
         dungeons.start();
         bind(dungeons, "mazmorra");
+        items = new Items(this);
+        getServer().getPluginManager().registerEvents(items, this);
+        items.start();
+        bind(items, "mejorar", "accesorios", "esencias");
         tools = new Tools(this);
         getServer().getPluginManager().registerEvents(tools, this);
         bind(tools, "herramientas");
@@ -307,6 +312,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         if (dungeons != null) {
             dungeons.stop();
         }
+        if (items != null) {
+            items.stop();
+        }
         if (bosses != null) {
             bosses.stop();
         }
@@ -353,6 +361,11 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     /** Botanic Events: jefes. */
     Bosses bosses() {
         return bosses;
+    }
+
+    /** Botanic Items: esencias, mejoras y accesorios. */
+    Items items() {
+        return items;
     }
 
     /** Botanic Economy: herramientas especiales. */
@@ -643,8 +656,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 2;
-        if (c.isSet("version-economia") && c.getInt("version-economia") >= target) {
+        int target = 3;
+        int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
+        if (current >= target) {
             return;
         }
         org.bukkit.configuration.Configuration d = c.getDefaults();
@@ -653,20 +667,29 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
         java.io.File file = new java.io.File(getDataFolder(), "config.yml");
         try {
-            java.nio.file.Files.copy(file.toPath(), new java.io.File(getDataFolder(), "config.yml.bak-economia-v2").toPath(),
+            java.nio.file.Files.copy(file.toPath(), new java.io.File(getDataFolder(), "config.yml.bak-economia-v" + target).toPath(),
                     java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         } catch (java.io.IOException e) {
             getLogger().warning("No se pudo copiar config.yml antes de ordenar la economía; no se cambia nada: " + e.getMessage());
             return;
         }
-        for (String path : new String[]{"mine.reset-minutes", "mine.reset-when-mined", "mine.ores", "shop.items",
-                "diario.recompensas", "mob-rewards.max-per-hour"}) {
-            c.set(path, plain(d.get(path)));
+        java.util.List<String> paths = new java.util.ArrayList<>();
+        if (current < 2) {
+            paths.addAll(java.util.List.of("mine.reset-minutes", "mine.reset-when-mined", "mine.ores", "shop.items",
+                    "diario.recompensas", "mob-rewards.max-per-hour"));
+        }
+        if (current < 3) {
+            paths.addAll(java.util.List.of("menu.botones", "jefes", "mazmorras.lista"));   // premios con esencias y botones nuevos
+        }
+        for (String path : paths) {
+            if (d.get(path) != null) {
+                c.set(path, plain(d.get(path)));
+            }
         }
         c.set("version-economia", target);
         saveConfig();
         reloadConfig();
-        getLogger().info("Economía v2 aplicada: mina sin diamantes, precios nuevos (copia en config.yml.bak-economia-v2).");
+        getLogger().info("Economía v" + target + " aplicada: " + paths + " (copia en config.yml.bak-economia-v" + target + ").");
     }
 
     /** Copia una sección como mapas normales (para no enlazar la config del jugador con la de fábrica). */
