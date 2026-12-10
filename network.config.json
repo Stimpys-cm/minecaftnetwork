@@ -55,7 +55,11 @@
           "tab-bridge",
           "vaultunlocked",
           "essentialsx",
-          "griefprevention"
+          "griefprevention",
+          "coreprotect",
+          "grimac",
+          "quickshop-hikari",
+          "worldedit"
         ],
         "geyser": [
           "floodgate"

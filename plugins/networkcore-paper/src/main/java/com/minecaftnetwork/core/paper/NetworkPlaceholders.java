@@ -37,7 +37,7 @@ final class NetworkPlaceholders extends PlaceholderExpansion {
 
     @Override
     public String getAuthor() {
-        return "Botánica Network";
+        return "Botanic Network";
     }
 
     @Override

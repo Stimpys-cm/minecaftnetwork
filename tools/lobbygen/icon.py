@@ -1,4 +1,4 @@
-"""Icono del servidor de Botánica Network (pixel art 16x16 escalado): estructura de parque, tobogán y una hoja."""
+"""Icono del servidor de Botanic Network (pixel art 16x16 escalado): estructura de parque, tobogán y una hoja."""
 import os
 import sys
 

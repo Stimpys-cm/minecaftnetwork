@@ -42,10 +42,30 @@ public final class InfoCommands {
             String name = info.name.toLowerCase();
             registered.add(name);
             String[] aliases = info.aliases.stream().map(String::toLowerCase).toArray(String[]::new);
-            cm.register(cm.metaBuilder(name).aliases(aliases).plugin(plugin).build(), (SimpleCommand) inv -> show(inv, name));
+            cm.register(cm.metaBuilder(name).aliases(aliases).plugin(plugin).build(), new SimpleCommand() {
+                @Override
+                public void execute(Invocation inv) {
+                    show(inv, name);
+                }
+
+                /** false = Velocity manda el comando al servidor del jugador (ver backendCommands). */
+                @Override
+                public boolean hasPermission(Invocation inv) {
+                    return !passToBackend(inv);
+                }
+            });
         }
         cm.register(cm.metaBuilder("online").aliases("jugadores", "lista").plugin(plugin).build(), new Online());
         cm.register(cm.metaBuilder("ping").plugin(plugin).build(), new Ping());
+    }
+
+    private boolean passToBackend(SimpleCommand.Invocation inv) {
+        if (!(inv.source() instanceof Player p) || configs.get().backendCommands == null) {
+            return false;
+        }
+        String server = p.getCurrentServer().map(c -> c.getServerInfo().getName().toLowerCase()).orElse("");
+        List<String> list = configs.get().backendCommands.get(server);
+        return list != null && list.stream().anyMatch(c -> c.equalsIgnoreCase(inv.alias()));
     }
 
     /** Lee las líneas en cada uso: /networkcore reload cambia el texto sin reiniciar. */

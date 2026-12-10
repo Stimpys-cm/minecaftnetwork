@@ -45,8 +45,8 @@ import java.util.concurrent.TimeUnit;
         id = "networkcore",
         name = "NetworkCore",
         version = "1.0.0",
-        description = "Chat, moderación, antispam, anuncios, MOTD, mantenimiento y comandos de la network para Botanica Network",
-        authors = {"Botanica Network"},
+        description = "Chat, moderación, antispam, anuncios, MOTD, mantenimiento y comandos de la network para Botanic Network",
+        authors = {"Botanic Network"},
         dependencies = {
                 @Dependency(id = "luckperms"),
                 @Dependency(id = "floodgate", optional = true)

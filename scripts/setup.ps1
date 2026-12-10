@@ -216,6 +216,18 @@ function Update-Template($src, $dest, [string]$marker) {
     Write-Ok "Plantilla actualizada: $dest"
 }
 
+# Cambia el valor de una clave YAML que aparece una sola vez en el archivo (por su nombre, a cualquier nivel).
+# Si el archivo no existe, no hace nada: el plugin lo crea al primer arranque y se ajusta en el siguiente setup.
+function Set-YamlLeaf($file, [string]$key, [string]$value) {
+    if (-not (Test-Path $file)) { return $false }
+    $text = [IO.File]::ReadAllText($file)
+    $pattern = '(?m)^(\s*' + [regex]::Escape($key) + ':[ \t]*)[^\r\n]*'
+    if ([regex]::Matches($text, $pattern).Count -ne 1) { Write-Warn2 "No se pudo ajustar $key en $file"; return $false }
+    $new = [regex]::Replace($text, $pattern, '${1}' + $value)
+    if ($new -ne $text) { [IO.File]::WriteAllText($file, $new, (New-Object Text.UTF8Encoding($false))) }
+    return $true
+}
+
 function New-Secret([int]$length = 24) {
     $bytes = New-Object byte[] ($length * 2)
     [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
@@ -344,11 +356,12 @@ function Build-OwnPlugins {
         $ErrorActionPreference = 'Stop'
         if ($code -ne 0) { throw 'No se pudieron compilar los plugins propios (plugins\). Revisa el error de arriba.' }
     } finally { Pop-Location }
-    Write-Ok 'NetworkCore y NetworkLobby compilados'
+    Write-Ok 'NetworkCore, NetworkLobby y NetworkSurvival compilados'
     @{
         velocity = Join-Path $pluginsSrc 'networkcore-velocity\build\libs\NetworkCore-Velocity.jar'
         paper    = Join-Path $pluginsSrc 'networkcore-paper\build\libs\NetworkCore-Paper.jar'
         lobby    = Join-Path $pluginsSrc 'networklobby\build\libs\NetworkLobby.jar'
+        survival = Join-Path $pluginsSrc 'networksurvival\build\libs\NetworkSurvival.jar'
     }
 }
 
@@ -464,7 +477,7 @@ try {
         $toml = $toml.Replace('bind = "0.0.0.0:25565"', "bind = `"127.0.0.1:$($Config.testProxy.port)`"")
         $toml = $toml.Replace('online-mode = true', 'online-mode = false')
         $toml = $toml.Replace('force-key-authentication = true', 'force-key-authentication = false')
-        $toml = [regex]::Replace($toml, '(?m)^motd = .*$', 'motd = "<gray>Botánica Network - proxy de pruebas (solo local)"')
+        $toml = [regex]::Replace($toml, '(?m)^motd = .*$', 'motd = "<gray>Botanic Network - proxy de pruebas (solo local)"')
         [IO.File]::WriteAllText((Join-Path $testDir 'velocity.toml'), $toml, (New-Object Text.UTF8Encoding($false)))
         # Solo LuckPerms y NetworkCore (sin Geyser, para no chocar con el puerto de Bedrock).
         Get-ChildItem (Join-Path $testDir 'plugins') -Filter '*.jar' | Remove-Item -Force
@@ -524,6 +537,67 @@ try {
             Copy-Item -Force $own.lobby (Join-Path $pluginDir 'NetworkLobby.jar')
             Write-Ok 'NetworkLobby.jar'
         }
+        if ($name -eq 'survival') {
+            Copy-Item -Force $own.survival (Join-Path $pluginDir 'NetworkSurvival.jar')
+            Write-Ok 'NetworkSurvival.jar'
+            # Botanic Core: credenciales de MariaDB para el Survival (se reescribe siempre; JSON sin BOM).
+            $nsDir = Join-Path $pluginDir 'NetworkSurvival'
+            New-Item -ItemType Directory -Force -Path $nsDir | Out-Null
+            [IO.File]::WriteAllText((Join-Path $nsDir 'database.json'), ($ncDb | ConvertTo-Json), (New-Object Text.UTF8Encoding($false)))
+            Write-Ok 'NetworkSurvival: MariaDB configurada'
+            # EssentialsX: casas por rango, dinero, kits, español. Se actualiza (con copia de seguridad) si no es la versión actual.
+            foreach ($f in 'config.yml', 'kits.yml') {
+                Update-Template (Join-Path $Templates "survival\essentials\$f") (Join-Path $pluginDir "Essentials\$f") 'mcn-template-version: 2'
+            }
+            # GriefPrevention reescribe su config al arrancar: si no existe, se crea con lo nuestro y él completa el resto;
+            # si existe, solo se cambian estos valores.
+            $gp = Join-Path $pluginDir 'GriefPreventionData\config.yml'
+            if (-not (Test-Path $gp)) {
+                Copy-Template (Join-Path $Templates 'survival\griefprevention.yml') $gp
+            } else {
+                $null = Set-YamlLeaf $gp 'InitialBlocks' '250'
+                # Esta clave vive como "Claim Blocks Accrued Per Hour:" con "Default:" debajo.
+                $gpText = [IO.File]::ReadAllText($gp)
+                $gpNew = [regex]::Replace($gpText, '(?m)(^\s*Claim Blocks Accrued Per Hour:\s*\r?\n\s*Default:[ \t]*)\d+', '${1}150')
+                if ($gpNew -ne $gpText) { [IO.File]::WriteAllText($gp, $gpNew, (New-Object Text.UTF8Encoding($false))) }
+                Write-Ok 'GriefPrevention: bloques de terreno ajustados'
+            }
+        }
+    }
+
+    # Botanic Network: el nombre visible cambió de "Botánica" a "Botanic". Las configuraciones ya instaladas no se
+    # reemplazan, así que aquí solo se cambia ese texto (con copia de seguridad .bak-botanic la primera vez).
+    # El usuario del bot (BotanicaBot) no lleva tilde y no se toca. También cambia el dominio de ejemplo por el real.
+    if (-not $ResolveOnly) {
+        Write-Step 'Nombre visible: Botanic Network'
+        $brandFiles = @(
+            (Join-Path $Runtime 'proxy\velocity.toml'),
+            (Join-Path $Runtime 'proxy\plugins\tab\config.yml'),
+            (Join-Path $Runtime 'proxy\plugins\tab\groups.yml'),
+            (Join-Path $Runtime 'proxy\plugins\tab\animations.yml'),
+            (Join-Path $Runtime 'proxy\plugins\networkcore\config.json'),
+            (Join-Path $Runtime 'lobby\plugins\NetworkLobby\config.yml'),
+            (Join-Path $Runtime 'survival\plugins\NetworkSurvival\config.yml'),
+            (Join-Path $Runtime 'survival\plugins\Essentials\config.yml'),
+            (Join-Path $Runtime 'survival\plugins\Essentials\kits.yml')
+        )
+        $renamed = 0
+        foreach ($f in $brandFiles) {
+            if (-not (Test-Path $f)) { continue }
+            $text = [IO.File]::ReadAllText($f)
+            $oldPrompt = 'Insignias de rango en el chat. Es opcional y pesa unos 10 KB.'
+            if (-not ($text.Contains('Botánica') -or $text.Contains('BOTÁNICA') -or $text.Contains('botanicanetwork.com') -or $text.Contains($oldPrompt))) { continue }
+            if (-not (Test-Path "$f.bak-botanic")) { Copy-Item $f "$f.bak-botanic" }
+            $new = $text.Replace('¡Bienvenido al Survival de Botánica!', '¡Bienvenido a Botanic Survival!')
+            $new = $new.Replace('BOTÁNICA', 'BOTANIC').Replace('Botánica', 'Botanic')
+            # Dominio real del servidor (antes había uno de ejemplo).
+            $new = $new.Replace('botanicanetwork.com', 'botanicanetwork.online')
+            # El paquete de recursos ahora también trae las texturas de los objetos del Survival.
+            $new = $new.Replace($oldPrompt, 'Insignias de rango y texturas de las herramientas, esencias y accesorios. Es opcional y pesa unos 30 KB.')
+            [IO.File]::WriteAllText($f, $new, (New-Object Text.UTF8Encoding($false)))
+            $renamed++
+        }
+        Write-Ok "Archivos con el nombre nuevo: $renamed"
     }
 
     if ($LockChanged) { Save-Lock }

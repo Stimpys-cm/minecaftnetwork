@@ -1,4 +1,4 @@
-# Rangos de Botánica Network para LuckPerms.
+# Rangos de Botanic Network para LuckPerms.
 # Se aplican con: /networkcore setupranks (en la consola del proxy o como OWNER).
 # Cada línea es un comando de LuckPerms del proxy (lpv). Se puede ejecutar varias veces sin problema.
 # Permisos con server=... solo valen en esa modalidad. Los demás son globales.
@@ -82,7 +82,7 @@ lpv track staff append admin
 lpv track staff append owner
 
 # ---------- DEFAULT ----------
-lpv group default permission set essentials.spawn true server=survival
+lpv group default permission set networksurvival.spawn true server=survival
 lpv group default permission set essentials.home true server=survival
 lpv group default permission set essentials.sethome true server=survival
 lpv group default permission set essentials.delhome true server=survival
@@ -202,6 +202,7 @@ lpv group admin permission set essentials.broadcast true server=survival
 lpv group admin permission set essentials.setwarp true server=survival
 lpv group admin permission set essentials.delwarp true server=survival
 lpv group admin permission set essentials.setspawn true server=survival
+lpv group admin permission set networksurvival.admin true server=survival
 lpv group admin permission set griefprevention.ignoreclaims true server=survival
 lpv group admin permission set griefprevention.adminclaims true server=survival
 lpv group admin permission set griefprevention.deleteclaims true server=survival
@@ -210,6 +211,7 @@ lpv group admin permission set minecraft.command.gamemode true server=lobby
 lpv group admin permission set minecraft.command.teleport true server=lobby
 lpv group admin permission set networklobby.admin true server=lobby
 lpv group admin permission set worldedit.* true server=lobby
+lpv group admin permission set worldedit.* true server=survival
 lpv group admin permission set minecraft.command.gamemode true server=skywars
 lpv group admin permission set minecraft.command.teleport true server=skywars
 
@@ -235,5 +237,6 @@ lpv group bot permission set minecraft.command.gamemode true server=lobby
 lpv group bot permission set minecraft.command.execute true server=lobby
 lpv group bot permission set worldedit.* true server=lobby
 lpv group bot permission set velocity.command.server true
+lpv group bot permission set grim.exempt true
 
 lpv sync

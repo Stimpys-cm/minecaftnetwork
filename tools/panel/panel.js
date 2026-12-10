@@ -1,5 +1,5 @@
 /*
- * Panel de control de Botánica Network.
+ * Panel de control de Botanic Network.
  *
  * Una sola ventana: este proceso enciende y apaga MariaDB, los servidores Paper, el proxy, el proxy de pruebas y el bot,
  * guarda sus consolas y las muestra en el navegador (http://127.0.0.1:<puerto>/?k=<clave>).
@@ -392,6 +392,46 @@ function body (req) {
   })
 }
 
+// ------------------------------------------------------------------ Botanic Analytics (estadísticas del Survival)
+// Lee las tablas que escribe NetworkSurvival (botanic_stats, botanic_transactions…) con el cliente de MariaDB
+// que trae la instalación (sin dependencias). La contraseña va por variable de entorno, no en la línea de comandos.
+function dbQuery (sql) {
+  return new Promise((resolve) => {
+    const bin = path.join(RUNTIME, 'mariadb', 'app', 'bin')
+    const exe = [IS_WIN ? 'mariadb.exe' : 'mariadb', IS_WIN ? 'mysql.exe' : 'mysql'].map((f) => path.join(bin, f)).find((f) => fs.existsSync(f))
+    if (!exe) return resolve({ error: 'No se encontró el cliente de MariaDB en runtime/mariadb' })
+    const sec = secrets()
+    const args = ['-h', '127.0.0.1', `--port=${dbPort}`, '-u', 'mcn', '--batch', '--default-character-set=utf8mb4', 'minecaft_network', '-e', sql]
+    require('child_process').execFile(exe, args, { env: Object.assign({}, process.env, { MYSQL_PWD: sec.dbPassword || '' }), timeout: 15000, windowsHide: true },
+      (err, out, errOut) => {
+        if (err) return resolve({ error: String(errOut || err.message).trim().split('\n')[0] })
+        const lines = out.replace(/\r/g, '').split('\n').filter((l) => l.length)
+        if (!lines.length) return resolve({ rows: [] })
+        const head = lines[0].split('\t')
+        resolve({ rows: lines.slice(1).map((l) => Object.fromEntries(l.split('\t').map((v, i) => [head[i], v === 'NULL' ? null : v]))) })
+      })
+  })
+}
+
+async function survivalStats () {
+  const day = Date.now() - 86400000
+  const q = {
+    // TPS y jugadores de las últimas 24 h, agrupados cada 30 min
+    series: `SELECT FLOOR(at/1800000)*1800000 AS t, ROUND(AVG(tps),2) AS tps, MAX(players) AS players FROM botanic_stats WHERE at >= ${day} GROUP BY t ORDER BY t`,
+    now: 'SELECT at, tps, mspt, players, memory_mb, chunks, entities FROM botanic_stats ORDER BY at DESC LIMIT 1',
+    money: `SELECT ROUND(SUM(CASE WHEN amount > 0 THEN amount ELSE 0 END)) AS entra, ROUND(-SUM(CASE WHEN amount < 0 THEN amount ELSE 0 END)) AS sale, COUNT(*) AS n FROM botanic_transactions WHERE at >= ${day}`,
+    types: `SELECT type, COUNT(*) AS n, ROUND(SUM(amount)) AS total FROM botanic_transactions WHERE at >= ${day} GROUP BY type ORDER BY ABS(SUM(amount)) DESC LIMIT 8`,
+    top: `SELECT name, ROUND(SUM(amount)) AS total FROM botanic_transactions WHERE at >= ${day} AND amount > 0 GROUP BY uuid, name ORDER BY SUM(amount) DESC LIMIT 5`,
+    players: 'SELECT COUNT(*) AS n FROM botanic_players',
+    bank: 'SELECT COUNT(*) AS n, ROUND(SUM(balance)) AS total FROM botanic_bank',
+    cities: 'SELECT COUNT(*) AS n FROM botanic_cities',
+    clans: 'SELECT COUNT(*) AS n FROM botanic_clans'
+  }
+  const out = {}
+  for (const [k, sql] of Object.entries(q)) out[k] = await dbQuery(sql)
+  return out
+}
+
 function json (res, code, obj) {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
   res.end(JSON.stringify(obj))
@@ -433,6 +473,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' })
       return res.end(md)
     }
+    if (req.method === 'GET' && url.pathname === '/api/stats') return json(res, 200, await survivalStats())
     if (req.method === 'GET' && url.pathname === '/api/bot/templates') return json(res, 200, { templates: Builder.list() })
     if (req.method === 'GET' && url.pathname === '/api/bot/analysis') return json(res, 200, { report: latestAnalysis() })
     if (req.method === 'GET' && (url.pathname === '/api/bot/analysis/map' || url.pathname === '/api/bot/analysis/report')) {
@@ -480,7 +521,7 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, '127.0.0.1', () => {
   const link = `http://127.0.0.1:${PORT}/?k=${TOKEN}`
   console.log('')
-  console.log('  Panel de Botánica Network')
+  console.log('  Panel de Botanic Network')
   console.log(`  ${link}`)
   console.log('')
   console.log('  Deja esta ventana abierta (puedes minimizarla). Al cerrarla, el panel apaga los servidores que encendió.')

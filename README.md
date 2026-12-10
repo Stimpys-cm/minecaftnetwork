@@ -204,6 +204,117 @@ Placeholders nuevos para TAB: `%lobby_boxes%`, `%lobby_missions%`, `%lobby_achie
 El top y el cartero vienen colocados junto al spawn de tu lobby guardado; muévelos con esos comandos si quieres.
 Configuración: `runtime/lobby/plugins/NetworkLobby/config.yml`.
 
+## Survival (NetworkSurvival + EssentialsX + GriefPrevention)
+
+Etapa 1 (la base). Lo configura `setup.bat`: copia `templates/survival/essentials/` (config y kits, con copia de
+seguridad si ya había uno) y ajusta GriefPrevention.
+
+| Qué | Cómo |
+|---|---|
+| Spawn | `/spawn` (3 s quieto). El staff lo fija con `/setspawn`. Al morir sin cama se vuelve al spawn. |
+| Jugadores nuevos | Aparecen en el spawn, reciben el kit `inicial` y un mensaje de bienvenida. |
+| Casas | `/sethome`, `/home`, `/delhome`. Default 2, VIP 3, MVP 5, MVP+ 8. |
+| Teletransporte | `/tpa`, `/tpaccept`, `/tpdeny` (3 s quieto, 5 s entre usos). |
+| Dinero | Empiezas con $500. `/bal`, `/pay`, `/baltop`. Sin deudas. |
+| Kits | `/kit inicial` (una vez al día) y uno por rango: `vip`, `mvp`, `mvpplus`, `youtuber`. |
+| Terrenos | Pala de oro (viene en el kit). 250 bloques al empezar y 150 más por hora jugada. |
+| Mundo | Borde de 10.000 bloques desde el centro (Nether: un octavo). Se cambia en `plugins/NetworkSurvival/config.yml`. |
+
+### Comandos del Survival
+
+Todos tienen autocompletado con Tab, mensajes de uso y permisos. `/survival` muestra la ayuda en el juego.
+
+| Jugadores | Qué hace |
+|---|---|
+| `/survival` | Ayuda con todos los comandos |
+| `/spawn` | Volver a la plaza (3 s quieto) |
+| `/mina`, `/mina ir` | Estado de la mina (minado y tiempo para reiniciarse) / ir a la entrada |
+| `/tienda`, `/tienda precios` | Tienda de minerales / lista de precios en el chat |
+| `/vender todo`, `/vender mano`, `/vender <mineral> [cantidad]` | Vender minerales sin abrir el menú |
+| `/sethome`, `/home`, `/tpa`, `/bal`, `/pay`, `/baltop`, `/kit` | De EssentialsX |
+
+| Staff (`networksurvival.admin`) | Qué hace |
+|---|---|
+| `/ns ayuda`, `/ns info` | Ayuda / estado del pueblo, mina, spawn, economía, Floodgate y GriefPrevention |
+| `/ns reload` | Recargar precios, mina y mensajes |
+| `/ns pueblo confirmar` | Reconstruir el pueblo |
+| `/ns pueblo cancelar` | Parar la construcción y dejar el terreno como estaba |
+| `/ns pueblo restaurar confirmar` | Quitar el pueblo y devolver el terreno original |
+| `/ns pueblo vista <1-5>` | Ir a un punto fijo para hacer capturas |
+| `/ns mina reiniciar` | Rellenar la mina ahora |
+| `/ns tienda precio <item> <compra> <venta>`, `/ns tienda quitar <item>` | Cambiar precios sin tocar archivos (la venta nunca puede superar la compra) |
+| `/setspawn`, `/spawn <jugador>` | Fijar el spawn / mandar a alguien al spawn |
+
+`/sell` y `/worth` de EssentialsX quedan desactivados para que no choquen con la tienda.
+
+### Dinero, tienda y mina
+
+- **Tienda de minerales** en el Mercado: clic al **Comerciante** o `/tienda`. En Java es un menú de cofre (clic
+  izquierdo compra, derecho vende; con Shift compra 16 o vende todo). En Bedrock son formularios nativos.
+  `/vender mano` y `/vender todo` venden sin abrir el menú. Precios en `shop.items` de `plugins/NetworkSurvival/config.yml`.
+- **Mina pública** bajo el pueblo: se baja por la escalera de la caseta de la mina. Es un pozo de 21×21×21 con
+  carbón, hierro, cobre, oro, redstone, lapislázuli, diamante y esmeralda (abajo en versión deepslate). Se rellena
+  sola cada 15 minutos o al 70 % minado; quien esté dentro pasa al pasillo. Sin daño por caída. Escaleras en los 4 lados.
+- **Dinero por monstruos**: $2 por monstruo (más por creeper, enderman, bruja...), máximo $300 por hora, nada de
+  generadores.
+
+### Pueblo inicial (spawn)
+
+La primera vez que arranca el Survival, NetworkSurvival busca cerca del centro un sitio **plano en un bioma que encaje**
+(pradera, bosque, prado...) y construye ahí el **Pueblo Botanic** (tarda unos segundos y avisa en la consola). Se adapta
+a la altura del terreno, suaviza los bordes con el mismo suelo y plantas del lugar, y deja todo con el bioma del sitio.
+
+- Plaza con fuente y árbol de azalea en flor: ahí aparecen los jugadores (mirando a la fuente).
+- **Ayuntamiento** (reglas), **Biblioteca** (mesa de encantamientos con estanterías), **Herrería** (yunques,
+  mesa de herrería, afiladora, cortapiedras), **Mercado** (puestos; la tienda llega en la etapa 2), casas y pozo.
+- **Granja comunal** de trigo, zanahorias y papas: lo maduro se cosecha y se replanta solo.
+- Cuatro caminos con arcos de salida (norte, sur, este, oeste) y un seto alrededor. Carteles flotantes con ayuda.
+- **Zona segura**: no se puede construir ni romper, no hay PvP, no aparecen ni atacan monstruos, las explosiones, el
+  fuego, los pistones y el agua o lava de fuera no lo dañan, no se abren contenedores y no se puede reclamar terreno
+  con GriefPrevention dentro ni a menos de 8 bloques. El staff con `networksurvival.build` (admin) sí puede construir.
+- Mientras se construye nadie recibe daño, y al terminar quien estaba cerca aparece en la plaza.
+- Reconstruir: `/networksurvival pueblo confirmar` (pisa todo lo que haya dentro).
+- Mundo nuevo desde cero: apaga el Survival y ejecuta `scripts\reset-survival.bat` (guarda el mundo viejo en
+  `runtime\backups`, pone semilla nueva y el pueblo se vuelve a construir solo al encender).
+- Antes de tocar nada guarda una copia del terreno original (`plugins/NetworkSurvival/backups/`). Si falla o se
+  cancela con `/networksurvival pueblo cancelar`, deja el terreno como estaba; si el servidor se apaga a medias,
+  continúa al arrancar. `/networksurvival pueblo restaurar confirmar` quita el pueblo ya construido.
+- Tablón de anuncios en la plaza: el texto sale de `village.announcements` en el `config.yml` del plugin.
+- `/networksurvival pueblo vista 1-5`: puntos fijos para hacer capturas (isométrica, frente, lado, cenital, spawn).
+- El diseño se genera con `python tools/survivalgen/gen.py`, se ve con `render.py` y se revisa bloque por bloque con
+  `check.py`: bloques y propiedades válidos en 26.1.2, apoyos, gravedad, agua contenida, cultivos regados, nada
+  flotando, paredes sin huecos, tejados completos, vallas/cristales/muros conectados y escaleras con la forma que les
+  da el juego (se pega sin física, así que todo queda calculado de antemano), y ningún módulo pisa a otro ni sale del
+  pueblo. También recorre el pueblo desde el spawn (puertas, plantas altas, granja, mercado, mina, salidas) y
+  calcula la luz de noche. `test_check.py` mete fallos a propósito para comprobar que el revisor los detecta.
+  `plano.py` saca el plano por módulos en [docs/survival/pueblo-plano.md](docs/survival/pueblo-plano.md) y el informe
+  en [docs/survival/revision-pueblo.md](docs/survival/revision-pueblo.md). Auditoría completa:
+  [docs/survival/auditoria-pueblo.md](docs/survival/auditoria-pueblo.md). GitHub lo revisa en cada cambio.
+
+### Diversión
+
+Todo funciona en Java (menús de cofre) y Bedrock (formularios), y se configura en el `config.yml` del plugin.
+
+| Comando | Qué hace |
+|---|---|
+| `/diario` | Recompensa diaria con racha: cada día seguido da más; el día 7 da una llave de caja |
+| `/misiones` | 3 misiones al día por jugador (picar, cazar, cosechar, pescar, talar, vender) que pagan dinero; hacer las 3 da extra y una llave |
+| `/top` | Rankings de misiones, racha, minerales y monstruos (el podio de la plaza los va rotando) |
+| `/evento` | Eventos automáticos cada hora: fiebre minera, noche de caza, misiones dobles, lluvia de experiencia |
+| `/subasta` | Subastas entre jugadores a precio fijo (`/subasta vender <precio>`, `/subasta mias`, `/subasta recoger`) |
+| `/cajas` | Cajas común y rara que se abren con llaves |
+| `/ns evento <id>\|parar`, `/ns llave <jugador> <caja> [n]` | Staff: lanzar eventos y dar llaves |
+
+Siguientes etapas: menú principal (Java y Bedrock) y scoreboard propio.
+
+### Datos y seguridad del Survival (Fase 0 de Botanic)
+
+- Jugadores (misiones, racha, llaves) y subastas se guardan en **MariaDB** y además en `jugadores.yml` y
+  `subastas.yml` como copia; al encender se usa la más nueva. La primera vez se copian los YAML a MariaDB.
+- Anti-xray de Paper activado en los tres mundos (`anti-xray.activado` en `config.yml`; necesita reiniciar).
+- Colores de la paleta Botanic en menús y mensajes.
+- Detalle de módulos, tablas y pruebas: [docs/survival/arquitectura.md](docs/survival/arquitectura.md).
+
 ## Chat
 
 Formato: `[OWNER] Moises » mensaje`, con prefijo y color tomados de LuckPerms. Al pasar el mouse por el nombre

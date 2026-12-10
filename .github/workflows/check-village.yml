@@ -1,0 +1,25 @@
+name: Revisar pueblo del Survival
+
+on:
+  push:
+    paths:
+      - "tools/survivalgen/**"
+      - "tools/lobbygen/**"
+      - ".github/workflows/check-village.yml"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy pillow
+      - name: Generar, revisar bloque por bloque y sacar el plano por módulos
+        run: python tools/survivalgen/plano.py
+      - name: El mapa y el plano guardados son los que salen del código
+        run: git diff --exit-code -- plugins/networksurvival/src/main/resources/map/village.mcnmap docs/survival/pueblo-plano.md docs/survival/revision-pueblo.md
+      - name: El revisor detecta fallos metidos a propósito
+        run: python tools/survivalgen/test_check.py

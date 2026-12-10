@@ -1,4 +1,4 @@
-# BotanicaBot: asistente técnico de Botánica Network
+# BotanicaBot: asistente técnico de Botanic Network
 
 Este documento recoge el análisis de lo que existe hoy, el diseño por módulos y el estado real de cada fase.
 Solo se marca algo como hecho cuando se probó. Lo que no se pudo probar se marca como pendiente.

@@ -1,4 +1,4 @@
-# Animaciones de TAB para Botánica Network. Úsalas con %animation:<nombre>%.
+# Animaciones de TAB para Botanic Network. Úsalas con %animation:<nombre>%.
 # change-interval en milisegundos. Generado por tools/lobbygen/tab_animations.py.
 
 logo:
@@ -142,13 +142,13 @@ links:
   change-interval: 4000
   texts:
     - '&7Discord: &#7B5EA7discord.gg/botanica'
-    - '&7Web: &#7EB8D4botanicanetwork.com'
-    - '&7Tienda: &#F4C430botanicanetwork.com/tienda'
+    - '&7Web: &#7EB8D4botanicanetwork.online'
+    - '&7Tienda: &#F4C430botanicanetwork.online/tienda'
 
 tips:
   change-interval: 7000
   texts:
-    - '&#F4C430☀ &fBienvenido a &#7EB8D4&lBOTÁNICA NETWORK'
+    - '&#F4C430☀ &fBienvenido a &#7EB8D4&lBOTANIC NETWORK'
     - '&fUsa la &#F4C430brújula &fpara elegir modalidad'
     - '&fPrueba el &#7B5EA7tobogán &fy entra al top del parkour'
     - '&fReclama tu &#F4C430/recompensa &fcada día y gana &#F4B6C8pétalos'
@@ -159,4 +159,4 @@ tips:
     - '&fÚnete al Discord: &#7B5EA7discord.gg/botanica'
 
 
-# Plantilla de Botánica Network, mcn-template-version: 2 (el instalador la usa para saber si actualizar).
+# Plantilla de Botanic Network, mcn-template-version: 2 (el instalador la usa para saber si actualizar).

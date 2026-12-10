@@ -1,0 +1,145 @@
+name: NetworkSurvival
+version: '${version}'
+main: com.minecaftnetwork.survival.NetworkSurvival
+api-version: '1.21'
+description: Survival de Botanic Network (pueblo inicial protegido, mina pública, tienda de minerales, recompensa diaria, misiones, rankings, spawn, kit de inicio y borde)
+authors: [Botanic Network]
+softdepend: [Essentials, GriefPrevention, Vault, floodgate]
+commands:
+  survival:
+    description: Ayuda con los comandos del Survival
+    aliases: [comandos, ayudasurvival]
+    permission: networksurvival.help
+  spawn:
+    description: Vuelve al spawn del Survival (/spawn [jugador])
+    aliases: [inicio]
+    permission: networksurvival.spawn
+  mina:
+    description: Mina pública (/mina [ir|info])
+    aliases: [mine]
+    permission: networksurvival.mine
+  tienda:
+    description: Tienda de minerales del Mercado (/tienda [precios])
+    aliases: [shop, mercado]
+    permission: networksurvival.shop
+  vender:
+    description: Vende minerales (/vender todo | mano | <mineral> [cantidad])
+    aliases: [sell]
+    permission: networksurvival.shop
+  diario:
+    description: Recompensa diaria con racha
+    aliases: [daily, recompensa]
+    permission: networksurvival.fun
+  misiones:
+    description: Misiones de hoy (pagan dinero)
+    aliases: [missions, quests, mision]
+    permission: networksurvival.fun
+  top:
+    description: Rankings (/top [misiones|racha|minerales|monstruos])
+    aliases: [ranking, rankings]
+    permission: networksurvival.fun
+  evento:
+    description: Evento activo o cuánto falta para el próximo
+    aliases: [eventos, event]
+    permission: networksurvival.fun
+  subasta:
+    description: Subastas entre jugadores (/subasta [vender <precio>|mias|recoger])
+    aliases: [subastas, ah, auction]
+    permission: networksurvival.fun
+  cajas:
+    description: Abre cajas con tus llaves
+    aliases: [caja, crates]
+    permission: networksurvival.fun
+  recursos:
+    description: Ir al mundo de recursos (se reinicia cada semana)
+    aliases: [resources, rtp]
+    permission: networksurvival.fun
+  banco:
+    description: Banco (/banco [depositar|retirar] <cantidad|todo>)
+    aliases: [bank]
+    permission: networksurvival.fun
+  ciudad:
+    description: Ciudades sobre tus terrenos (/ciudad ayuda)
+    aliases: [ciudades, city, town]
+    permission: networksurvival.fun
+  nacion:
+    description: Naciones de ciudades (/nacion)
+    aliases: [naciones, nation]
+    permission: networksurvival.fun
+  clan:
+    description: Clanes (/clan crear <nombre> <etiqueta>)
+    aliases: [clanes]
+    permission: networksurvival.fun
+  cc:
+    description: Chat del clan (/cc <mensaje>)
+    permission: networksurvival.fun
+  habilidades:
+    description: Tus habilidades y niveles
+    aliases: [skills, habilidad, nivel]
+    permission: networksurvival.fun
+  profesion:
+    description: Profesión (/profesion elegir <minero|lenador|granjero|pescador|cazador|explorador>)
+    aliases: [profesiones, job, trabajo]
+    permission: networksurvival.fun
+  logros:
+    description: Tus logros
+    aliases: [achievements, logro]
+    permission: networksurvival.fun
+  temporada:
+    description: Temporada actual y ranking
+    aliases: [season, temporadas]
+    permission: networksurvival.fun
+  mazmorra:
+    description: Mazmorras con oleadas y jefe
+    aliases: [mazmorras, dungeon]
+    permission: networksurvival.fun
+  menu:
+    description: Menú principal del Survival
+    aliases: [botanic, menú]
+    permission: networksurvival.fun
+  mejorar:
+    description: Mejora la herramienta Botanic que tienes en la mano
+    aliases: [upgrade, herrero]
+    permission: networksurvival.fun
+  accesorios:
+    description: Fabrica accesorios con esencias
+    aliases: [accesorio, amuletos]
+    permission: networksurvival.fun
+  esencias:
+    description: Cuántas esencias tienes
+    aliases: [essences]
+    permission: networksurvival.fun
+  herramientas:
+    description: Herramientas especiales (martillo, pala, hacha, azada, varita de venta)
+    aliases: [tools, herramienta]
+    permission: networksurvival.fun
+  setspawn:
+    description: Fija el spawn del Survival donde estás parado
+    permission: networksurvival.admin
+  networksurvival:
+    description: Administración del Survival (/ns ayuda)
+    aliases: [ns]
+    permission: networksurvival.admin
+permissions:
+  networksurvival.help:
+    default: true
+  networksurvival.spawn:
+    default: true
+  networksurvival.mine:
+    default: true
+  networksurvival.spawn.others:
+    description: Mandar a otro jugador al spawn
+    default: op
+  networksurvival.shop:
+    default: true
+  networksurvival.fun:
+    description: Recompensa diaria, misiones y rankings
+    default: true
+  networksurvival.admin:
+    default: op
+    children:
+      networksurvival.build: true
+      networksurvival.spawn.others: true
+  networksurvival.build:
+    description: Construir y romper dentro del pueblo inicial
+    default: op

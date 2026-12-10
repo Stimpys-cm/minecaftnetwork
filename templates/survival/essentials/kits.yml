@@ -1,0 +1,52 @@
+# Kits del Survival de Botanic Network (EssentialsX).
+# Plantilla de Botanic Network, mcn-template-version: 2 (el instalador la usa para saber si actualizar).
+#
+# Formato: - material cantidad [encantamiento:nivel] [name:Texto_con_guiones_bajos]
+# delay = segundos entre usos (86400 = una vez al día).
+# Permiso para usar cada kit: essentials.kits.<nombre> (ver ranks.txt).
+# El kit "inicial" lo recibe gratis cada jugador nuevo al entrar (NetworkSurvival, first-join.kit).
+
+kits:
+  inicial:
+    delay: 86400
+    items:
+      - stone_sword 1
+      - stone_pickaxe 1
+      - stone_axe 1
+      - stone_shovel 1
+      - bread 16
+      - torch 16
+      - oak_log 16
+      - golden_shovel 1 name:&6Pala_de_terrenos lore:&7Click_derecho_en_dos_esquinas|&7para_proteger_tu_terreno
+      - red_bed 1
+  vip:
+    delay: 86400
+    items:
+      - iron_sword 1
+      - iron_pickaxe 1
+      - iron_axe 1
+      - cooked_beef 16
+      - iron_ingot 8
+  mvp:
+    delay: 86400
+    items:
+      - iron_helmet 1
+      - iron_chestplate 1
+      - iron_leggings 1
+      - iron_boots 1
+      - golden_apple 2
+      - cooked_beef 32
+  mvpplus:
+    delay: 86400
+    items:
+      - diamond_sword 1 sharpness:1
+      - diamond_pickaxe 1 efficiency:2
+      - golden_apple 4
+      - experience_bottle 16
+      - cooked_beef 32
+  youtuber:
+    delay: 86400
+    items:
+      - diamond_pickaxe 1 efficiency:3 unbreaking:2
+      - golden_apple 6
+      - experience_bottle 32

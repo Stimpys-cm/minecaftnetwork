@@ -1,0 +1,743 @@
+package com.minecaftnetwork.survival;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitTask;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Survival de Botanic Network: pueblo inicial (spawn construido y protegido, ver Village y VillageGuard),
+ * /spawn y /setspawn, bienvenida y kit de inicio para jugadores nuevos, reaparición en el spawn y borde del mundo.
+ * Lo demás (casas, /tpa, dinero, kits, protecciones) lo hacen EssentialsX y GriefPrevention.
+ */
+public final class NetworkSurvival extends JavaPlugin implements Listener {
+
+    private static final MiniMessage MM = Botanic.MM;
+
+    /** Viajes a /spawn esperando el retraso: jugador → tarea. */
+    private final Map<UUID, BukkitTask> pending = new HashMap<>();
+    private Village village;
+    private Village.Placed placed;
+    private Mine mine;
+    private Shop shop;
+    private Fun fun;
+    private Events events;
+    private Auctions auctions;
+    private Crates crates;
+    private final BotanicDb db = new BotanicDb(this);
+    private Ledger ledger;
+    private Resources resources;
+    private Bank bank;
+    private GpBridge gp;
+    private Cities cities;
+    private Clans clans;
+    private Progress progress;
+    private Monitor monitor;
+    private Npcs npcs;
+    private Bosses bosses;
+    private Dungeons dungeons;
+    private Tools tools;
+    private MainMenu menu;
+    private Items items;
+
+    @Override
+    public void onLoad() {
+        // Antes de que Paper cargue los mundos: anti-xray del Nether y del End (Botanic Protection).
+        AntiXray.writeWorldOverrides(this);
+    }
+
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        migrateEconomy();
+        addMissingDefaults();
+        db.start();
+        ledger = new Ledger(this);
+        ledger.start();
+        monitor = new Monitor(this);
+        monitor.start();
+        getServer().getPluginManager().registerEvents(this, this);
+        VillageGuard guard = new VillageGuard(this);
+        getServer().getPluginManager().registerEvents(guard, this);
+        // GriefPrevention puede cargar después: se engancha en el primer tick.
+        Bukkit.getScheduler().runTask(this, guard::hookGriefPrevention);
+        village = new Village(this);
+        mine = new Mine(this);
+        shop = new Shop(this);
+        shop.load();
+        events = new Events(this);
+        events.start();
+        getServer().getPluginManager().registerEvents(events, this);
+        crates = new Crates(this);
+        crates.load();
+        getServer().getPluginManager().registerEvents(crates, this);
+        auctions = new Auctions(this);
+        auctions.start();
+        getServer().getPluginManager().registerEvents(auctions, this);
+        progress = new Progress(this);
+        fun = new Fun(this);
+        fun.start();
+        getServer().getPluginManager().registerEvents(fun, this);
+        getServer().getPluginManager().registerEvents(shop, this);
+        resources = new Resources(this);
+        resources.start();
+        bank = new Bank(this);
+        bank.start();
+        getServer().getPluginManager().registerEvents(bank, this);
+        Commands commands = new Commands(this);
+        for (String name : new String[]{"spawn", "setspawn", "tienda", "vender", "mina", "survival", "networksurvival",
+                "diario", "misiones", "top", "evento", "subasta", "cajas", "recursos", "banco"}) {
+            org.bukkit.command.PluginCommand pc = getCommand(name);
+            if (pc != null) {
+                pc.setExecutor(commands);
+                pc.setTabCompleter(commands);
+            }
+        }
+        gp = new GpBridge(this);
+        Bukkit.getScheduler().runTask(this, gp::hook);
+        cities = new Cities(this, gp);
+        cities.start();
+        clans = new Clans(this);
+        clans.start();
+        getServer().getPluginManager().registerEvents(clans, this);
+        bind(cities, "ciudad", "nacion");
+        bind(clans, "clan", "cc");
+        progress.start();
+        getServer().getPluginManager().registerEvents(progress, this);
+        bind(progress, "habilidades", "profesion", "logros", "temporada");
+        npcs = new Npcs(this);
+        getServer().getPluginManager().registerEvents(npcs, this);
+        npcs.start();
+        bosses = new Bosses(this);
+        getServer().getPluginManager().registerEvents(bosses, this);
+        bosses.start();
+        dungeons = new Dungeons(this);
+        getServer().getPluginManager().registerEvents(dungeons, this);
+        dungeons.start();
+        bind(dungeons, "mazmorra");
+        items = new Items(this);
+        getServer().getPluginManager().registerEvents(items, this);
+        items.start();
+        bind(items, "mejorar", "accesorios", "esencias");
+        tools = new Tools(this);
+        getServer().getPluginManager().registerEvents(tools, this);
+        bind(tools, "herramientas");
+        menu = new MainMenu(this);
+        getServer().getPluginManager().registerEvents(menu, this);
+        bind(menu, "menu");
+        forgetOldVillageIfReset();
+        loadPlaced();
+        if (placed != null) {
+            mine.start();
+        }
+        applyWorldBorder();
+        // Construcción a medias (el servidor se apagó mientras se construía): continuar donde quedó.
+        if (village.hasPendingBuild()) {
+            Bukkit.getScheduler().runTaskLater(this, () -> village.resume(Bukkit.getConsoleSender()), 40L);
+        } else if (placed == null && getConfig().getBoolean("village.auto-build", true)) {
+            // Primera vez: construir el pueblo inicial en cuanto el servidor termine de arrancar.
+            Bukkit.getScheduler().runTaskLater(this, () -> village.build(Bukkit.getWorlds().getFirst(),
+                    Bukkit.getConsoleSender(), () -> { }), 40L);
+        }
+    }
+
+    // ------------------------------------------------------------------ Pueblo inicial
+
+    /**
+     * scripts\reset-survival deja el archivo "reiniciar-pueblo" al cambiar el mundo: se olvida el pueblo, el spawn
+     * y el sitio elegido del mundo viejo, y se vuelve a construir solo en el mundo nuevo.
+     */
+    private void forgetOldVillageIfReset() {
+        java.io.File flag = new java.io.File(getDataFolder(), "reiniciar-pueblo");
+        if (!flag.exists()) {
+            return;
+        }
+        FileConfiguration c = getConfig();
+        for (String k : new String[]{"built", "center-chosen", "ground", "radius", "blend", "farm", "mine-shaft", "biome",
+                "world", "progress"}) {
+            c.set("village." + k, null);
+        }
+        c.set("village.built", false);
+        c.set("village.center-chosen", false);
+        c.set("village.center-x", 0);
+        c.set("village.center-z", 0);
+        c.set("village.auto-build", true);
+        c.set("spawn.world", "");
+        saveConfig();
+        if (!flag.delete()) {
+            getLogger().warning("No se pudo borrar " + flag + ": bórralo a mano para no reiniciar el pueblo otra vez.");
+        }
+        getLogger().info("Mundo nuevo: se olvidó el pueblo viejo y se construirá uno nuevo.");
+    }
+
+    Village.Placed placedVillage() {
+        return placed;
+    }
+
+    Mine mine() {
+        return mine;
+    }
+
+    Crates crates() {
+        return crates;
+    }
+
+    Auctions auctions() {
+        return auctions;
+    }
+
+    Events events() {
+        return events;
+    }
+
+    Fun fun() {
+        return fun;
+    }
+
+    Shop shop() {
+        return shop;
+    }
+
+    boolean isBedrock(Player p) {
+        if (!Bukkit.getPluginManager().isPluginEnabled("floodgate")) {
+            return false;
+        }
+        try {
+            return ShopForms.isBedrock(p.getUniqueId());
+        } catch (NoClassDefFoundError e) {
+            return false;
+        }
+    }
+
+    boolean villageBuilding() {
+        return village != null && village.isBuilding();
+    }
+
+    private void loadPlaced() {
+        FileConfiguration c = getConfig();
+        if (!c.getBoolean("village.built", false)) {
+            placed = null;
+            return;
+        }
+        placed = new Village.Placed(c.getString("village.world", "world"), c.getInt("village.center-x"),
+                c.getInt("village.center-z"), c.getInt("village.ground"), c.getInt("village.radius", 50),
+                c.getInt("village.blend", 70), Village.parseInts(c.getIntegerList("village.farm"), 4),
+                Village.parseInts(c.getIntegerList("village.mine-shaft"), 2));
+    }
+
+    /** Lo llama Village al terminar: guarda la zona protegida y mueve el spawn a la plaza. */
+    void villageBuilt(Village.Placed p, Location spawn, org.bukkit.block.Biome biome) {
+        FileConfiguration c = getConfig();
+        c.set("village.built", true);
+        c.set("village.blend", p.blend());
+        c.set("village.mine-shaft", p.shaft() == null ? null : java.util.Arrays.stream(p.shaft()).boxed().toList());
+        if (biome != null) {
+            c.set("village.biome", biome.getKey().getKey());
+        }
+        c.set("village.world", p.world());
+        c.set("village.ground", p.ground());
+        c.set("village.radius", p.radius());
+        c.set("village.farm", p.farm() == null ? null : java.util.Arrays.stream(p.farm()).boxed().toList());
+        placed = p;
+        setSpawn(spawn);   // también guarda el config
+        mine.start();
+        // quien estaba dentro del pueblo mientras se construía va a la plaza (así nadie queda atrapado)
+        for (Player pl : Bukkit.getOnlinePlayers()) {
+            Location l = pl.getLocation();
+            if (l.getWorld().getName().equals(p.world())
+                    && Math.hypot(l.getX() - p.cx(), l.getZ() - p.cz()) <= p.blend()) {
+                pl.teleportAsync(spawn);
+            }
+        }
+    }
+
+    /** Lo llama Village al deshacer el pueblo: ya no hay zona protegida y el spawn vuelve al terreno original. */
+    void villageRemoved(Location safe) {
+        FileConfiguration c = getConfig();
+        c.set("village.built", false);
+        // que no se vuelva a construir solo al arrancar: se construye con /networksurvival pueblo confirmar
+        c.set("village.auto-build", false);
+        placed = null;
+        mine.stop();
+        setSpawn(safe);   // también guarda el config
+        for (Player pl : Bukkit.getOnlinePlayers()) {
+            Location l = pl.getLocation();
+            if (l.getWorld().equals(safe.getWorld()) && Math.hypot(l.getX() - safe.getX(), l.getZ() - safe.getZ()) <= 80) {
+                pl.teleportAsync(safe);
+            }
+        }
+    }
+
+    @Override
+    public void onDisable() {
+        if (village != null) {
+            village.shutdown();
+        }
+        if (fun != null) {
+            fun.shutdown();
+        }
+        if (events != null) {
+            events.stop();
+        }
+        if (auctions != null) {
+            auctions.shutdown();
+        }
+        if (mine != null) {
+            mine.stop();
+        }
+        pending.values().forEach(BukkitTask::cancel);
+        pending.clear();
+        if (monitor != null) {
+            monitor.stop();
+        }
+        if (dungeons != null) {
+            dungeons.stop();
+        }
+        if (items != null) {
+            items.stop();
+        }
+        if (bosses != null) {
+            bosses.stop();
+        }
+        if (npcs != null) {
+            npcs.stop();
+        }
+        if (resources != null) {
+            resources.stop();
+        }
+        if (progress != null) {
+            progress.stop();
+        }
+        if (ledger != null) {
+            ledger.shutdown();
+        }
+        db.shutdown();   // al final: espera a que terminen las escrituras de arriba
+    }
+
+    private <T extends org.bukkit.command.CommandExecutor & org.bukkit.command.TabCompleter> void bind(T handler, String... names) {
+        for (String name : names) {
+            org.bukkit.command.PluginCommand pc = getCommand(name);
+            if (pc != null) {
+                pc.setExecutor(handler);
+                pc.setTabCompleter(handler);
+            }
+        }
+    }
+
+    /** Ciudades y naciones (null hasta que arranca). */
+    Cities cities() {
+        return cities;
+    }
+
+    /** Botanic Skills: habilidades, profesiones, logros y temporadas. */
+    Progress progress() {
+        return progress;
+    }
+
+    /** Botanic NPCs: aldeanos que abren menús. */
+    Npcs npcs() {
+        return npcs;
+    }
+
+    /** Botanic Events: jefes. */
+    Bosses bosses() {
+        return bosses;
+    }
+
+    /** Botanic Items: esencias, mejoras y accesorios. */
+    Items items() {
+        return items;
+    }
+
+    /** Botanic Economy: herramientas especiales. */
+    Tools tools() {
+        return tools;
+    }
+
+    /** Botanic Events: mazmorras. */
+    Dungeons dungeons() {
+        return dungeons;
+    }
+
+    /** Clanes. */
+    Clans clans() {
+        return clans;
+    }
+
+    /** Botanic Economy: banco. */
+    Bank bank() {
+        return bank;
+    }
+
+    /** Botanic Worlds: mundo de recursos. */
+    Resources resources() {
+        return resources;
+    }
+
+    /** Botanic Economy: registro de movimientos de dinero. */
+    Ledger ledger() {
+        return ledger;
+    }
+
+    /** Botanic Analytics: muestras de rendimiento. */
+    Monitor monitor() {
+        return monitor;
+    }
+
+    /** Botanic Core: base de datos compartida por los módulos. */
+    BotanicDb db() {
+        return db;
+    }
+
+    // ------------------------------------------------------------------ Spawn
+
+    /** Spawn configurado, o el spawn del mundo principal si no hay uno guardado o su mundo no existe. */
+    Location spawn() {
+        FileConfiguration c = getConfig();
+        String worldName = c.getString("spawn.world", "");
+        World world = worldName.isEmpty() ? null : Bukkit.getWorld(worldName);
+        if (world == null) {
+            return Bukkit.getWorlds().getFirst().getSpawnLocation();
+        }
+        return new Location(world, c.getDouble("spawn.x"), c.getDouble("spawn.y"), c.getDouble("spawn.z"),
+                (float) c.getDouble("spawn.yaw"), (float) c.getDouble("spawn.pitch"));
+    }
+
+    void setSpawn(Location l) {
+        FileConfiguration c = getConfig();
+        c.set("spawn.world", l.getWorld().getName());
+        c.set("spawn.x", round(l.getX()));
+        c.set("spawn.y", round(l.getY()));
+        c.set("spawn.z", round(l.getZ()));
+        c.set("spawn.yaw", round(l.getYaw()));
+        c.set("spawn.pitch", round(l.getPitch()));
+        saveConfig();
+        l.getWorld().setSpawnLocation(l);
+    }
+
+    private static double round(double v) {
+        return Math.round(v * 100.0) / 100.0;
+    }
+
+    /** /spawn: viaje con espera (moverse lo cancela). El staff va al instante. */
+    void startSpawnTrip(Player p) {
+        startTrip(p, spawn(), "spawn-done");
+    }
+
+    /** Viaje a un lugar después de unos segundos quieto (spawn.delay-seconds). */
+    void startTrip(Player p, Location target, String doneKey) {
+        cancelTrip(p.getUniqueId());
+        int seconds = Math.max(0, getConfig().getInt("spawn.delay-seconds", 3));
+        if (seconds == 0 || p.hasPermission("networksurvival.admin")) {
+            teleport(p, target, doneKey);
+            return;
+        }
+        send(p, "spawn-done".equals(doneKey) ? "spawn-wait" : "trip-wait", "seconds", String.valueOf(seconds));
+        BukkitTask task = Bukkit.getScheduler().runTaskLater(this, () -> {
+            pending.remove(p.getUniqueId());
+            if (p.isOnline()) {
+                teleport(p, target, doneKey);
+            }
+        }, seconds * 20L);
+        pending.put(p.getUniqueId(), task);
+    }
+
+    void teleport(Player p, Location target, String doneKey) {
+        p.teleportAsync(target).thenAccept(ok -> {
+            if (ok) {
+                send(p, doneKey);
+            }
+        });
+    }
+
+    boolean cancelTrip(UUID id) {
+        BukkitTask t = pending.remove(id);
+        if (t != null) {
+            t.cancel();
+            return true;
+        }
+        return false;
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+    public void onMove(PlayerMoveEvent e) {
+        if (pending.isEmpty() || !e.hasChangedBlock()) {
+            return;
+        }
+        if (cancelTrip(e.getPlayer().getUniqueId())) {
+            send(e.getPlayer(), "spawn-cancelled");
+        }
+    }
+
+    /**
+     * Botanic Network: los letreros flotantes del pueblo construido antes del cambio de nombre decían "Botánica".
+     * Al cargar sus entidades se cambia el texto (solo los TextDisplay que aún tienen el nombre viejo).
+     */
+    @EventHandler
+    public void onEntitiesLoad(org.bukkit.event.world.EntitiesLoadEvent e) {
+        for (org.bukkit.entity.Entity en : e.getEntities()) {
+            if (en instanceof org.bukkit.entity.TextDisplay d) {
+                String plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(d.text());
+                if (plain.contains("Botánica")) {
+                    d.text(d.text()
+                            .replaceText(b -> b.matchLiteral("Pueblo Botánica").replacement("Botanic Village"))
+                            .replaceText(b -> b.matchLiteral("Survival de Botánica Network").replacement("Botanic Survival · Botanic Network"))
+                            .replaceText(b -> b.matchLiteral("Botánica").replacement("Botanic")));
+                }
+            }
+        }
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent e) {
+        cancelTrip(e.getPlayer().getUniqueId());
+        shop.forget(e.getPlayer().getUniqueId());
+        ledger.forget(e.getPlayer().getUniqueId());
+        resources.forget(e.getPlayer().getUniqueId());
+    }
+
+    @SuppressWarnings("deprecation")
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onRespawn(PlayerRespawnEvent e) {
+        if (getConfig().getBoolean("spawn.respawn-at-spawn", true) && !e.isBedSpawn() && !e.isAnchorSpawn()) {
+            e.setRespawnLocation(spawn());
+        }
+    }
+
+    // ------------------------------------------------------------------ Jugadores nuevos
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent e) {
+        Player p = e.getPlayer();
+        if (village.isBuilding()) {
+            send(p, "village-building-join");
+        }
+        if (p.hasPlayedBefore()) {
+            send(p, "welcome-back", "player", p.getName());
+            send(p, "menu-hint");
+            return;
+        }
+        // Un tick después: el jugador ya está en el mundo y Essentials ya creó sus datos.
+        Bukkit.getScheduler().runTask(this, () -> {
+            if (!p.isOnline()) {
+                return;
+            }
+            p.teleportAsync(spawn());
+            String kit = getConfig().getString("first-join.kit", "");
+            if (!kit.isBlank() && Bukkit.getPluginManager().isPluginEnabled("Essentials")) {
+                // Solo letras, números, - y _: el nombre del kit sale del config, pero igual no se arma un comando con otra cosa.
+                if (kit.matches("[A-Za-z0-9_-]+")) {
+                    Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "essentials:kit " + kit + " " + p.getName());
+                } else {
+                    getLogger().warning("first-join.kit tiene caracteres no válidos: " + kit);
+                }
+            }
+            send(p, "welcome-first", "player", p.getName());
+            send(p, "menu-hint");
+            if (getConfig().getBoolean("first-join.announce", true)) {
+                for (Player other : Bukkit.getOnlinePlayers()) {
+                    if (!other.equals(p)) {
+                        send(other, "announce-first", "player", p.getName());
+                    }
+                }
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------ Borde del mundo
+
+    private void applyWorldBorder() {
+        int radius = getConfig().getInt("world-border.radius", 0);
+        if (radius <= 0) {
+            return;
+        }
+        double cx = getConfig().getDouble("world-border.center-x");
+        double cz = getConfig().getDouble("world-border.center-z");
+        for (World w : Bukkit.getWorlds()) {
+            // el mundo de recursos y el de mazmorras tienen su propio borde
+            if ((resources != null && resources.isResourceWorld(w)) || (dungeons != null && dungeons.isDungeonWorld(w))) {
+                continue;
+            }
+            switch (w.getEnvironment()) {
+                case NORMAL -> {
+                    w.getWorldBorder().setCenter(cx, cz);
+                    w.getWorldBorder().setSize(radius * 2.0);
+                }
+                case NETHER -> {
+                    w.getWorldBorder().setCenter(cx / 8.0, cz / 8.0);
+                    w.getWorldBorder().setSize(Math.max(64, radius / 4.0));
+                }
+                default -> { }
+            }
+        }
+        getLogger().info("Borde del mundo: radio " + radius + " bloques.");
+    }
+
+    /** /networksurvival pueblo cancelar */
+    boolean cancelVillage() {
+        return village.requestCancel();
+    }
+
+    /** /networksurvival pueblo restaurar confirmar */
+    void restoreVillage(CommandSender sender) {
+        village.restore(sender);
+    }
+
+    /** Reconstruye el pueblo (lo llama /networksurvival pueblo confirmar). */
+    void rebuildVillage(CommandSender sender) {
+        if (placed != null) {
+            World w = Bukkit.getWorld(placed.world());
+            if (w != null) {
+                village.removeMarkers(w, placed);
+            }
+        }
+        mine.stop();
+        World target = placed != null && Bukkit.getWorld(placed.world()) != null
+                ? Bukkit.getWorld(placed.world()) : Bukkit.getWorlds().getFirst();
+        village.build(target, sender, () -> { });
+    }
+
+    /**
+     * Un config.yml de una versión anterior no tiene las secciones nuevas (logros, mazmorras, jefes…): Bukkit las lee
+     * como vacías. Aquí se agregan las secciones de primer nivel y los mensajes que falten, sin tocar lo que ya existe.
+     */
+    private void addMissingDefaults() {
+        FileConfiguration c = getConfig();
+        org.bukkit.configuration.Configuration d = c.getDefaults();
+        if (d == null) {
+            return;
+        }
+        java.util.List<String> added = new java.util.ArrayList<>();
+        for (String key : d.getKeys(false)) {
+            if (!c.isSet(key)) {
+                c.set(key, plain(d.get(key)));
+                added.add(key);
+            }
+        }
+        int messages = 0;
+        org.bukkit.configuration.ConfigurationSection dm = d.getConfigurationSection("messages");
+        if (dm != null && !added.contains("messages")) {
+            for (String k : dm.getKeys(false)) {
+                if (!c.isSet("messages." + k)) {
+                    c.set("messages." + k, plain(dm.get(k)));
+                    messages++;
+                }
+            }
+        }
+        if (!added.isEmpty() || messages > 0) {
+            saveConfig();
+            reloadConfig();   // vuelve a leer el archivo: así las secciones nuevas se leen como secciones, no como mapas
+            getLogger().info("config.yml completado: secciones nuevas " + added + ", mensajes nuevos " + messages + ".");
+        }
+    }
+
+    /**
+     * Economía v2 (mina sin diamantes, precios ordenados). Un config.yml anterior conserva la mina y los precios
+     * viejos, así que una sola vez se cambian esas secciones por las de fábrica, con copia config.yml.bak-economia-v2.
+     */
+    private void migrateEconomy() {
+        FileConfiguration c = getConfig();
+        int target = 3;
+        int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
+        if (current >= target) {
+            return;
+        }
+        org.bukkit.configuration.Configuration d = c.getDefaults();
+        if (d == null) {
+            return;
+        }
+        java.io.File file = new java.io.File(getDataFolder(), "config.yml");
+        try {
+            java.nio.file.Files.copy(file.toPath(), new java.io.File(getDataFolder(), "config.yml.bak-economia-v" + target).toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } catch (java.io.IOException e) {
+            getLogger().warning("No se pudo copiar config.yml antes de ordenar la economía; no se cambia nada: " + e.getMessage());
+            return;
+        }
+        java.util.List<String> paths = new java.util.ArrayList<>();
+        if (current < 2) {
+            paths.addAll(java.util.List.of("mine.reset-minutes", "mine.reset-when-mined", "mine.ores", "shop.items",
+                    "diario.recompensas", "mob-rewards.max-per-hour"));
+        }
+        if (current < 3) {
+            paths.addAll(java.util.List.of("menu.botones", "jefes", "mazmorras.lista"));   // premios con esencias y botones nuevos
+        }
+        for (String path : paths) {
+            if (d.get(path) != null) {
+                c.set(path, plain(d.get(path)));
+            }
+        }
+        c.set("version-economia", target);
+        saveConfig();
+        reloadConfig();
+        getLogger().info("Economía v" + target + " aplicada: " + paths + " (copia en config.yml.bak-economia-v" + target + ").");
+    }
+
+    /** Copia una sección como mapas normales (para no enlazar la config del jugador con la de fábrica). */
+    private static Object plain(Object v) {
+        if (v instanceof org.bukkit.configuration.ConfigurationSection s) {
+            Map<String, Object> m = new java.util.LinkedHashMap<>();
+            for (String k : s.getKeys(false)) {
+                m.put(k, plain(s.get(k)));
+            }
+            return m;
+        }
+        return v;
+    }
+
+    /** /networksurvival reload */
+    void reloadAll() {
+        reloadConfig();
+        addMissingDefaults();
+        shop.load();
+        fun.load();
+        events.load();
+        crates.load();
+        loadPlaced();
+        applyWorldBorder();
+        if (placed != null) {
+            mine.start();
+            village.refreshBoard(placed);
+        }
+    }
+
+    // ------------------------------------------------------------------ Mensajes
+
+    /** Mensaje sin prefijo (barra de acción). */
+    Component text(String key) {
+        String text = getConfig().getString("messages." + key);
+        return MM.deserialize(text == null ? "" : text);
+    }
+
+    void send(CommandSender to, String key, String... pairs) {
+        // sin valor por defecto: así un config.yml antiguo usa los mensajes nuevos que trae el plugin
+        String text = getConfig().getString("messages." + key);
+        if (text == null || text.isEmpty()) {
+            return;
+        }
+        TagResolver.Builder b = TagResolver.builder();
+        for (int i = 0; i + 1 < pairs.length; i += 2) {
+            b.resolver(Placeholder.unparsed(pairs[i], pairs[i + 1]));
+        }
+        to.sendMessage(MM.deserialize(getConfig().getString("messages.prefix", "") + text, b.build()));
+    }
+}

@@ -1,4 +1,4 @@
-# TAB 6.2.1 en el proxy (Velocity) de Botánica Network. config-version 7 completo: sin avisos al arrancar.
+# TAB 6.2.1 en el proxy (Velocity) de Botanic Network. config-version 7 completo: sin avisos al arrancar.
 # Tabulador en 4 columnas con perfil y estadísticas, orden por rango, ping con color, scoreboard por modalidad y bossbar de consejos.
 # Los datos de Paper (%mcn_...%) llegan con TAB-Bridge + PlaceholderAPI + NetworkCore-Paper.
 # La IP, el Discord y la web también están en animations.yml y en plugins/networkcore/config.json.
@@ -18,7 +18,7 @@ header-footer:
         - ""
         - "&7Estás en %condition:server%  &8┃  &7Jugadores en línea: &#4A8B5C&l%online%"
         - ""
-        - "&7Juega en &#F4C430&lplay.botanicanetwork.com"
+        - "&7Juega en &#F4C430&lplay.botanicanetwork.online"
         - "%animation:links%"
         - ""
 
@@ -99,7 +99,7 @@ scoreboard:
         - ""
         - "&fPing: %condition:ping%"
         - ""
-        - "&#F4C430play.botanicanetwork.com"
+        - "&#F4C430play.botanicanetwork.online"
     survival:
       display-condition: "%server%=survival"
       title: "%animation:sb-survival%"
@@ -117,7 +117,7 @@ scoreboard:
         - ""
         - "&fEn Survival: &a%online_survival%"
         - ""
-        - "&#F4C430play.botanicanetwork.com"
+        - "&#F4C430play.botanicanetwork.online"
     skywars:
       display-condition: "%server%=skywars"
       title: "%animation:sb-skywars%"
@@ -130,7 +130,7 @@ scoreboard:
         - "&fEn SkyWars: &a%online_skywars%"
         - "&fEn la network: &a%online%"
         - ""
-        - "&#F4C430play.botanicanetwork.com"
+        - "&#F4C430play.botanicanetwork.online"
 
 # Tabulador en 4 columnas (solo Java: Bedrock no tiene columnas y TAB le deja la lista normal).
 # Columna 1: tu perfil y tus estadísticas. Columna 2: staff y jugadores. Columnas 3 y 4: más jugadores.
@@ -161,7 +161,7 @@ layout:
         - "13|&7Muertes PvP: &f%lobby_pvp_deaths%"
         - "14|&7Tiempo jugado: &f%mcn_playtime%"
         - "17|<sprite:items:item/emerald> &#4A8B5C&lVISITA LA TIENDA"
-        - "18|&#4A8B5Cbotanicanetwork.com/tienda"
+        - "18|&#4A8B5Cbotanicanetwork.online/tienda"
         - "20|&7Discord: &#7B5EA7discord.gg/botanica"
         - "21|<sprite:items:item/golden_helmet> &#E8636B&lSTAFF EN LÍNEA &7(%staffonline%)"
         - "31|<sprite:items:item/totem_of_undying> &#7EB8D4&lJUGADORES &7(%nonstaffonline%)"
@@ -188,7 +188,7 @@ layout:
         - "13|&7Muertes: &f%mcn_deaths%"
         - "14|&7Nivel: &f%mcn_level%"
         - "17|<sprite:items:item/emerald> &#4A8B5C&lVISITA LA TIENDA"
-        - "18|&#4A8B5Cbotanicanetwork.com/tienda"
+        - "18|&#4A8B5Cbotanicanetwork.online/tienda"
         - "20|&7Discord: &#7B5EA7discord.gg/botanica"
         - "21|<sprite:items:item/golden_helmet> &#E8636B&lSTAFF EN LÍNEA &7(%staffonline%)"
         - "31|<sprite:items:item/totem_of_undying> &#7EB8D4&lJUGADORES &7(%nonstaffonline%)"
@@ -378,4 +378,4 @@ compensate-for-packetevents-bug: false
 use-bukkit-permissions-manager: false
 use-online-uuid-in-tablist: true
 
-# Plantilla de Botánica Network, mcn-template-version: 3 (el instalador la usa para saber si actualizar).
+# Plantilla de Botanic Network, mcn-template-version: 3 (el instalador la usa para saber si actualizar).

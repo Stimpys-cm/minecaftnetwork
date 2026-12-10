@@ -1,0 +1,538 @@
+package com.minecaftnetwork.survival;
+
+import net.kyori.adventure.title.Title;
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.Sound;
+import org.bukkit.block.Block;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandExecutor;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabCompleter;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.Enemy;
+import org.bukkit.entity.Item;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockDropItemEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.scheduler.BukkitTask;
+
+import java.io.File;
+import java.io.IOException;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+
+/**
+ * Botanic Skills: habilidades, profesiones, logros y temporadas. Los datos van en PlayerStore (MariaDB + YAML).
+ *
+ * <ul>
+ *   <li><b>Habilidades</b> (minería, tala, agricultura, pesca, combate, excavación): se sube haciendo la actividad, con
+ *   bloques naturales (no los puestos por jugadores) y monstruos que no salen de jaulas. Cada nivel da más probabilidad
+ *   de doble botín (no con toque de seda) o más daño contra monstruos.</li>
+ *   <li><b>Profesión</b>: una a la vez; +50 % de experiencia en su habilidad y, minero y cazador, +10 % de dinero de
+ *   venta de minerales y de monstruos. Cambiarla espera 7 días.</li>
+ *   <li><b>Logros</b>: metas en config (logros:) que pagan dinero una vez.</li>
+ *   <li><b>Temporadas</b>: puntos por misiones, diario, niveles y logros; al terminar se premia a los primeros.</li>
+ * </ul>
+ */
+final class Progress implements Listener, CommandExecutor, TabCompleter {
+
+    static final Map<String, String> SKILLS = new LinkedHashMap<>();
+    static final Map<String, String> PROFESSIONS = new LinkedHashMap<>();   // profesión → habilidad
+
+    static {
+        SKILLS.put("mineria", "Minería");
+        SKILLS.put("tala", "Tala");
+        SKILLS.put("agricultura", "Agricultura");
+        SKILLS.put("pesca", "Pesca");
+        SKILLS.put("combate", "Combate");
+        SKILLS.put("excavacion", "Excavación");
+        PROFESSIONS.put("minero", "mineria");
+        PROFESSIONS.put("lenador", "tala");
+        PROFESSIONS.put("granjero", "agricultura");
+        PROFESSIONS.put("pescador", "pesca");
+        PROFESSIONS.put("cazador", "combate");
+        PROFESSIONS.put("explorador", "excavacion");
+    }
+
+    static final int MAX_LEVEL = 50;
+
+    private final NetworkSurvival plugin;
+    private final Set<String> doubleDrops = new HashSet<>();
+    private final File seasonFile;
+    private BukkitTask task;
+
+    Progress(NetworkSurvival plugin) {
+        this.plugin = plugin;
+        this.seasonFile = new File(plugin.getDataFolder(), "temporadas.yml");
+    }
+
+    void start() {
+        stop();
+        task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 600L, 600L);
+    }
+
+    void stop() {
+        if (task != null) {
+            task.cancel();
+            task = null;
+        }
+    }
+
+    private PlayerStore.Data data(Player p) {
+        return plugin.fun().data(p);
+    }
+
+    // ------------------------------------------------------------------ niveles
+
+    /** Experiencia para pasar del nivel l-1 al l. */
+    static int need(int level) {
+        return (int) Math.round(50 * Math.pow(level, 1.6));
+    }
+
+    static int level(int xp) {
+        int l = 0;
+        int left = xp;
+        while (l < MAX_LEVEL && left >= need(l + 1)) {
+            left -= need(l + 1);
+            l++;
+        }
+        return l;
+    }
+
+    /** Experiencia que lleva dentro del nivel actual. */
+    static int into(int xp) {
+        int l = 0;
+        int left = xp;
+        while (l < MAX_LEVEL && left >= need(l + 1)) {
+            left -= need(l + 1);
+            l++;
+        }
+        return left;
+    }
+
+    int level(Player p, String skill) {
+        return level(data(p).skills.getOrDefault(skill, 0));
+    }
+
+    void addXp(Player p, String skill, int base) {
+        if (base <= 0 || !SKILLS.containsKey(skill) || !plugin.getConfig().getBoolean("habilidades.activado", true)) {
+            return;
+        }
+        PlayerStore.Data d = data(p);
+        int amount = base;
+        if (skill.equals(PROFESSIONS.get(d.profession))) {
+            amount = (int) Math.ceil(amount * 1.5);
+        }
+        int before = d.skills.getOrDefault(skill, 0);
+        int after = before + amount;
+        d.skills.put(skill, after);
+        plugin.fun().store().changed();
+        int lb = level(before);
+        int la = level(after);
+        if (la > lb) {
+            p.showTitle(Title.title(Botanic.MM.deserialize("<green>" + SKILLS.get(skill) + " " + la),
+                    Botanic.MM.deserialize("<gray>¡Subiste de nivel!"), Title.Times.times(Duration.ofMillis(200), Duration.ofSeconds(2), Duration.ofMillis(500))));
+            p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.2f);
+            plugin.send(p, "skill-level-up", "skill", SKILLS.get(skill), "level", String.valueOf(la), "perk", perkText(skill, la));
+            seasonPoints(p, 3 * (la - lb));
+            checkAchievements(p);
+        } else if (ThreadLocalRandom.current().nextInt(4) == 0) {
+            p.sendActionBar(Botanic.MM.deserialize("<green>+" + amount + " <gray>" + SKILLS.get(skill) + " · <white>"
+                    + into(after) + "/" + need(Math.min(MAX_LEVEL, la + 1))));
+        }
+    }
+
+    /** Probabilidad (0-1) de doble botín o bonus de daño según el nivel. */
+    static double perk(int level) {
+        return Math.min(0.25, level * 0.005);
+    }
+
+    static String perkText(String skill, int level) {
+        double pct = Math.round(perk(level) * 1000) / 10.0;
+        return skill.equals("combate") ? "+" + Math.round(Math.min(0.2, level * 0.004) * 1000) / 10.0 + "% de daño a monstruos"
+                : pct + "% de doble botín";
+    }
+
+    // ------------------------------------------------------------------ llamadas desde Fun (bloques naturales)
+
+    /** Bloque natural roto (Fun ya descartó los puestos por jugadores). */
+    void naturalBreak(Player p, Block b) {
+        Material m = b.getType();
+        String id = m.getKey().getKey();
+        String skill;
+        int xp;
+        if (id.endsWith("_ore") || m == Material.ANCIENT_DEBRIS) {
+            skill = "mineria";
+            xp = m == Material.ANCIENT_DEBRIS ? 40 : id.contains("diamond") || id.contains("emerald") ? 25 : 10;
+        } else if (id.endsWith("_log") || id.endsWith("_stem")) {
+            skill = "tala";
+            xp = 4;
+        } else if (m == Material.DIRT || m == Material.GRASS_BLOCK || m == Material.SAND || m == Material.RED_SAND
+                || m == Material.GRAVEL || m == Material.CLAY || m == Material.MUD || m == Material.PODZOL || m == Material.SOUL_SAND) {
+            skill = "excavacion";
+            xp = 1;
+        } else {
+            return;
+        }
+        addXp(p, skill, xp);
+        rollDouble(p, b, skill);
+        plugin.items().roll(p, skill, b.getLocation());
+    }
+
+    /** Cosecha madura (Fun la detecta). */
+    void harvest(Player p, Block b, boolean farm) {
+        addXp(p, "agricultura", 3);
+        if (!farm) {
+            rollDouble(p, b, "agricultura");
+            plugin.items().roll(p, "agricultura", b.getLocation());
+        }
+    }
+
+    void kill(Player p, LivingEntity e) {
+        if (e instanceof Enemy) {
+            addXp(p, "combate", 8);
+            plugin.items().roll(p, "combate", e.getLocation());
+        }
+    }
+
+    void fish(Player p, Item caught) {
+        addXp(p, "pesca", 15);
+        plugin.items().roll(p, "pesca", p.getLocation());
+        if (ThreadLocalRandom.current().nextDouble() < perk(level(p, "pesca"))) {
+            ItemStack extra = caught.getItemStack().clone();
+            p.getInventory().addItem(extra).values().forEach(left -> p.getWorld().dropItemNaturally(p.getLocation(), left));
+        }
+    }
+
+    private void rollDouble(Player p, Block b, String skill) {
+        ItemStack tool = p.getInventory().getItemInMainHand();
+        if (tool.containsEnchantment(Enchantment.SILK_TOUCH)) {
+            return;
+        }
+        if (ThreadLocalRandom.current().nextDouble() < perk(level(p, skill))) {
+            doubleDrops.add(key(b));
+        }
+    }
+
+    private static String key(Block b) {
+        return b.getWorld().getName() + ";" + b.getX() + ";" + b.getY() + ";" + b.getZ();
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onDrop(BlockDropItemEvent e) {
+        if (!doubleDrops.remove(key(e.getBlock()))) {
+            return;
+        }
+        List<Item> extra = new ArrayList<>();
+        for (Item it : e.getItems()) {
+            extra.add(e.getBlock().getWorld().dropItem(it.getLocation(), it.getItemStack().clone()));
+        }
+        if (!extra.isEmpty()) {
+            e.getPlayer().sendActionBar(Botanic.MM.deserialize("<gold>¡Doble botín!"));
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onHit(EntityDamageByEntityEvent e) {
+        if (e.getDamager() instanceof Player p && e.getEntity() instanceof LivingEntity le && !(le instanceof Player)) {
+            int l = level(p, "combate");
+            if (l > 0) {
+                e.setDamage(e.getDamage() * (1 + Math.min(0.2, l * 0.004)));
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ profesión
+
+    /** Bonus de dinero de la profesión (1.10 si la profesión coincide). */
+    double moneyBonus(Player p, String profession) {
+        return profession.equals(data(p).profession) ? 1 + plugin.getConfig().getDouble("profesiones.bonus-dinero", 10) / 100.0 : 1;
+    }
+
+    private void profession(Player p, String[] args) {
+        PlayerStore.Data d = data(p);
+        if (args.length < 2 || !args[0].equalsIgnoreCase("elegir")) {
+            plugin.send(p, "profession-info", "profession", d.profession.isEmpty() ? "ninguna" : d.profession,
+                    "list", String.join(", ", PROFESSIONS.keySet()));
+            return;
+        }
+        String choice = args[1].toLowerCase(Locale.ROOT).replace("ñ", "n");
+        if (!PROFESSIONS.containsKey(choice)) {
+            plugin.send(p, "profession-unknown", "list", String.join(", ", PROFESSIONS.keySet()));
+            return;
+        }
+        long days = plugin.getConfig().getLong("profesiones.dias-para-cambiar", 7);
+        long wait = d.professionChanged + days * 86_400_000L - System.currentTimeMillis();
+        if (!d.profession.isEmpty() && wait > 0 && !p.hasPermission(Commands.ADMIN)) {
+            plugin.send(p, "profession-wait", "days", String.valueOf(wait / 86_400_000L + 1));
+            return;
+        }
+        d.profession = choice;
+        d.professionChanged = System.currentTimeMillis();
+        plugin.fun().store().saveSoon();
+        plugin.send(p, "profession-chosen", "profession", choice, "skill", SKILLS.get(PROFESSIONS.get(choice)));
+    }
+
+    // ------------------------------------------------------------------ logros
+
+    private void tick() {
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            checkAchievements(p);
+        }
+        seasonEnd();
+    }
+
+    private int value(Player p, String type) {
+        PlayerStore.Data d = data(p);
+        if (type.startsWith("nivel:")) {
+            return level(d.skills.getOrDefault(type.substring(6), 0));
+        }
+        return switch (type) {
+            case "minerales" -> d.ores;
+            case "monstruos" -> d.kills;
+            case "misiones" -> d.missionsDone;
+            case "racha" -> d.bestStreak;
+            case "cajas" -> d.cratesOpened;
+            case "niveles" -> {
+                int t = 0;
+                for (int xp : d.skills.values()) {
+                    t += level(xp);
+                }
+                yield t;
+            }
+            case "ciudad" -> plugin.cities() != null && plugin.cities().cityOf(p.getUniqueId()) != null ? 1 : 0;
+            case "clan" -> plugin.clans() != null && plugin.clans().clanOf(p.getUniqueId()) != null ? 1 : 0;
+            default -> 0;
+        };
+    }
+
+    void checkAchievements(Player p) {
+        ConfigurationSection sec = plugin.getConfig().getConfigurationSection("logros");
+        if (sec == null) {
+            return;
+        }
+        PlayerStore.Data d = data(p);
+        for (String id : sec.getKeys(false)) {
+            if (d.achievements.contains(id)) {
+                continue;
+            }
+            ConfigurationSection a = sec.getConfigurationSection(id);
+            if (a == null || value(p, a.getString("tipo", "")) < a.getInt("cantidad", 1)) {
+                continue;
+            }
+            d.achievements.add(id);
+            plugin.fun().store().saveSoon();
+            double money = a.getDouble("dinero", 0);
+            if (money > 0) {
+                plugin.shop().pay(p, money, "logro", id);
+            }
+            p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.7f, 1f);
+            plugin.send(p, "achievement-unlocked", "name", a.getString("nombre", id), "money", plugin.shop().money(money));
+            seasonPoints(p, 15);
+        }
+    }
+
+    private void achievements(Player p) {
+        ConfigurationSection sec = plugin.getConfig().getConfigurationSection("logros");
+        if (sec == null) {
+            return;
+        }
+        PlayerStore.Data d = data(p);
+        int got = 0;
+        List<String> lines = new ArrayList<>();
+        for (String id : sec.getKeys(false)) {
+            ConfigurationSection a = sec.getConfigurationSection(id);
+            if (a == null) {
+                continue;
+            }
+            boolean done = d.achievements.contains(id);
+            if (done) {
+                got++;
+            }
+            int now = Math.min(value(p, a.getString("tipo", "")), a.getInt("cantidad", 1));
+            lines.add((done ? "<green>✔ " : "<gray>• ") + Botanic.MM.escapeTags(a.getString("nombre", id)) + " <dark_gray>— <gray>"
+                    + Botanic.MM.escapeTags(a.getString("descripcion", "")) + (done ? "" : " <white>(" + now + "/" + a.getInt("cantidad", 1) + ")"));
+        }
+        p.sendMessage(Botanic.MM.deserialize("<dark_green><bold>Logros</bold></dark_green> <gray>(" + got + "/" + lines.size() + ")"));
+        for (String l : lines) {
+            p.sendMessage(Botanic.MM.deserialize(l));
+        }
+    }
+
+    // ------------------------------------------------------------------ temporadas
+
+    private String seasonName() {
+        return plugin.getConfig().getString("temporada.nombre", "");
+    }
+
+    private boolean seasonActive() {
+        if (!plugin.getConfig().getBoolean("temporada.activado", true) || seasonName().isEmpty()) {
+            return false;
+        }
+        LocalDate today = LocalDate.ofEpochDay(plugin.fun().today());
+        try {
+            LocalDate start = LocalDate.parse(plugin.getConfig().getString("temporada.inicio", "2000-01-01"));
+            LocalDate end = LocalDate.parse(plugin.getConfig().getString("temporada.fin", "2000-01-01"));
+            return !today.isBefore(start) && today.isBefore(end);
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** Suma puntos de temporada (misiones, diario, niveles, logros). */
+    void seasonPoints(Player p, int points) {
+        if (points <= 0 || !seasonActive()) {
+            return;
+        }
+        PlayerStore.Data d = data(p);
+        if (!seasonName().equals(d.season)) {
+            d.season = seasonName();
+            d.seasonPoints = 0;
+        }
+        d.seasonPoints += points;
+        plugin.fun().store().changed();
+    }
+
+    private List<Map.Entry<UUID, PlayerStore.Data>> seasonRanking() {
+        String name = seasonName();
+        List<Map.Entry<UUID, PlayerStore.Data>> list = new ArrayList<>();
+        for (Map.Entry<UUID, PlayerStore.Data> e : plugin.fun().store().all()) {
+            if (name.equals(e.getValue().season) && e.getValue().seasonPoints > 0) {
+                list.add(e);
+            }
+        }
+        list.sort((a, b) -> Integer.compare(b.getValue().seasonPoints, a.getValue().seasonPoints));
+        return list;
+    }
+
+    /** Al terminar la temporada (fecha fin) se premia a los primeros, una sola vez por temporada. */
+    private void seasonEnd() {
+        String name = seasonName();
+        if (name.isEmpty() || !plugin.getConfig().getBoolean("temporada.activado", true)) {
+            return;
+        }
+        LocalDate end;
+        try {
+            end = LocalDate.parse(plugin.getConfig().getString("temporada.fin", "2000-01-01"));
+        } catch (RuntimeException e) {
+            return;
+        }
+        if (LocalDate.ofEpochDay(plugin.fun().today()).isBefore(end)) {
+            return;
+        }
+        org.bukkit.configuration.file.YamlConfiguration y = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(seasonFile);
+        if (y.getBoolean("premiadas." + name)) {
+            return;
+        }
+        y.set("premiadas." + name, true);
+        try {
+            y.save(seasonFile);
+        } catch (IOException e) {
+            plugin.getLogger().severe("No se pudo guardar temporadas.yml; no se premia para no premiar dos veces: " + e.getMessage());
+            return;
+        }
+        List<Map.Entry<UUID, PlayerStore.Data>> rank = seasonRanking();
+        ConfigurationSection prizes = plugin.getConfig().getConfigurationSection("temporada.premios");
+        for (int i = 0; i < rank.size() && prizes != null; i++) {
+            ConfigurationSection pr = prizes.getConfigurationSection(String.valueOf(i + 1));
+            if (pr == null) {
+                break;
+            }
+            UUID id = rank.get(i).getKey();
+            String pname = rank.get(i).getValue().name;
+            double money = pr.getDouble("dinero", 0);
+            if (money > 0) {
+                plugin.shop().payOffline(Bukkit.getOfflinePlayer(id), money, "temporada", name + " puesto " + (i + 1));
+            }
+            ConfigurationSection keys = pr.getConfigurationSection("llaves");
+            if (keys != null) {
+                for (String crate : keys.getKeys(false)) {
+                    plugin.crates().giveKeys(id, crate, keys.getInt(crate));
+                }
+            }
+            for (Player o : Bukkit.getOnlinePlayers()) {
+                plugin.send(o, "season-winner", "place", String.valueOf(i + 1), "player", pname, "season", name);
+            }
+        }
+        plugin.fun().store().saveSoon();
+        plugin.getLogger().info("Temporada " + name + " terminada y premiada.");
+    }
+
+    private void season(Player p) {
+        String name = seasonName();
+        if (name.isEmpty()) {
+            plugin.send(p, "season-none");
+            return;
+        }
+        PlayerStore.Data d = data(p);
+        int mine = name.equals(d.season) ? d.seasonPoints : 0;
+        plugin.send(p, "season-info", "season", name, "end", plugin.getConfig().getString("temporada.fin", "?"),
+                "points", String.valueOf(mine), "state", seasonActive() ? "en curso" : "cerrada");
+        List<Map.Entry<UUID, PlayerStore.Data>> rank = seasonRanking();
+        for (int i = 0; i < Math.min(5, rank.size()); i++) {
+            p.sendMessage(Botanic.MM.deserialize("<dark_gray>" + (i + 1) + ". <white>" + Botanic.MM.escapeTags(rank.get(i).getValue().name)
+                    + " <gray>· " + rank.get(i).getValue().seasonPoints + " puntos"));
+        }
+    }
+
+    // ------------------------------------------------------------------ /habilidades, /profesion, /logros, /temporada
+
+    @Override
+    public boolean onCommand(CommandSender s, Command cmd, String label, String[] args) {
+        if (!(s instanceof Player p)) {
+            plugin.send(s, "only-players");
+            return true;
+        }
+        switch (cmd.getName().toLowerCase(Locale.ROOT)) {
+            case "profesion" -> profession(p, args);
+            case "logros" -> achievements(p);
+            case "temporada" -> season(p);
+            default -> skills(p);
+        }
+        return true;
+    }
+
+    private void skills(Player p) {
+        PlayerStore.Data d = data(p);
+        p.sendMessage(Botanic.MM.deserialize("<dark_green><bold>Habilidades</bold></dark_green> <gray>· profesión: <white>"
+                + (d.profession.isEmpty() ? "ninguna (/profesion)" : d.profession)));
+        for (Map.Entry<String, String> sk : SKILLS.entrySet()) {
+            int xp = d.skills.getOrDefault(sk.getKey(), 0);
+            int l = level(xp);
+            String bar = l >= MAX_LEVEL ? "<gold>MÁX" : Fun.bar(into(xp), need(l + 1)) + " <white>" + into(xp) + "/" + need(l + 1);
+            p.sendMessage(Botanic.MM.deserialize("<dark_gray>» <white>" + sk.getValue() + " <green>" + l + " " + bar
+                    + " <dark_gray>· <gray>" + perkText(sk.getKey(), l)));
+        }
+    }
+
+    @Override
+    public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] args) {
+        List<String> out = new ArrayList<>();
+        if (cmd.getName().equalsIgnoreCase("profesion")) {
+            if (args.length == 1) {
+                out.add("elegir");
+            } else if (args.length == 2) {
+                out.addAll(PROFESSIONS.keySet());
+            }
+        }
+        return out;
+    }
+
+}

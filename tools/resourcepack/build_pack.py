@@ -1,5 +1,5 @@
 """
-Paquete de recursos de Botánica Network (Java): insignias de rango para el chat.
+Paquete de recursos de Botanic Network (Java): insignias de rango para el chat y texturas de los objetos del Survival.
 
 Dibuja cada insignia en PNG (fondo con degradado, borde, ícono y texto con una letra pixelada propia),
 escribe la fuente mcn:badges y empaqueta todo en resourcepack/botanica-pack.zip.
@@ -302,9 +302,16 @@ def build() -> None:
             "chars": [char],
         })
     files["assets/mcn/font/badges.json"] = json.dumps({"providers": providers}, ensure_ascii=True, indent=2).encode()
+    # texturas de herramientas, esencias y accesorios del Survival (tools/resourcepack/items.py)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import items as botanic_items
+    item_files = botanic_items.files()
+    with open(os.path.join(OUT_DIR, "items-preview.png"), "wb") as f:
+        f.write(item_files.pop("__preview__"))
+    files.update(item_files)
     files["pack.mcmeta"] = json.dumps({
         "pack": {
-            "description": "Botánica Network: insignias de rango",
+            "description": "Botanic Network: insignias de rango y objetos del Survival",
             "min_format": MIN_FORMAT,
             "max_format": MAX_FORMAT,
         }
