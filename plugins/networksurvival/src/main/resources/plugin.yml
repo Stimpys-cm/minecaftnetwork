@@ -73,6 +73,22 @@ commands:
   cc:
     description: Chat del clan (/cc <mensaje>)
     permission: networksurvival.fun
+  habilidades:
+    description: Tus habilidades y niveles
+    aliases: [skills, habilidad, nivel]
+    permission: networksurvival.fun
+  profesion:
+    description: Profesión (/profesion elegir <minero|lenador|granjero|pescador|cazador|explorador>)
+    aliases: [profesiones, job, trabajo]
+    permission: networksurvival.fun
+  logros:
+    description: Tus logros
+    aliases: [achievements, logro]
+    permission: networksurvival.fun
+  temporada:
+    description: Temporada actual y ranking
+    aliases: [season, temporadas]
+    permission: networksurvival.fun
   setspawn:
     description: Fija el spawn del Survival donde estás parado
     permission: networksurvival.admin

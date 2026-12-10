@@ -23,6 +23,7 @@ haya un solo servidor Survival; se puede hacer después sin cambiar los datos.
 | Botanic Worlds | Mundo de recursos reiniciable, `/recursos` a un sitio seguro al azar | `Resources` | `recursos` | `recursos.yml`, `recursos-viejos/` |
 | Botanic Protection (ciudades) | Ciudades y naciones sobre terrenos de GriefPrevention | `Cities`, `GpBridge` | `ciudades`, `naciones` | `botanic_cities`, `botanic_city_members`, `botanic_city_claims`, `botanic_nations`; banco `c:<id>` |
 | Botanic Social (clanes) | Clanes con etiqueta y chat, sin fuego amigo entre aliados | `Clans` | `clanes`, `social` | `botanic_clans`, `botanic_clan_members` |
+| Botanic Skills | Habilidades, profesiones, logros y temporadas | `Progress` (datos en `PlayerStore`) | `habilidades`, `profesiones`, `logros`, `temporada` | `botanic_player_skills`, `botanic_player_achievements`, `botanic_player_profile` + `jugadores.yml`; `temporadas.yml` |
 | Botanic Menus | Menús de cofre (Java) y formularios (Bedrock) | dentro de cada módulo (`*Forms`, clases `Menu`) | — | — |
 | Botanic Skills, Social, Analytics | Fases 4 a 7 del roadmap | — | — | — |
 
@@ -126,6 +127,30 @@ flechas.
 
 GriefPrevention se usa por reflexión: si falta o cambia, las ciudades no anexan terrenos y la consola lo dice.
 
+## Habilidades, profesiones, logros y temporadas (Fase 5)
+
+**Habilidades.** Seis: minería, tala, agricultura, pesca, combate y excavación, con nivel máximo 50.
+
+- Suben con bloques naturales (los puestos por jugadores no cuentan) y con monstruos que no salen de jaulas.
+- Cada nivel da +0,5 % de doble botín, con tope del 25 % y nunca con toque de seda. En combate da +0,4 % de daño a
+  monstruos, con tope del 20 %.
+- Comando: `/habilidades`.
+
+**Profesión.** `/profesion elegir <minero|lenador|granjero|pescador|cazador|explorador>`.
+
+- Da +50 % de experiencia en su habilidad.
+- Minero y cazador ganan además +10 % de dinero vendiendo minerales y cazando monstruos.
+- Para cambiarla hay que esperar 7 días.
+
+**Logros.** Están definidos en `config.yml` (`logros:`), pagan dinero una sola vez y se revisan cada 30 s. Comando:
+`/logros`.
+
+**Temporadas.** Nombre y fechas en `config.yml`.
+
+- Puntos: misión 10, todas las misiones del día 20, diario 5, nivel de habilidad 3 y logro 15.
+- Al llegar a la fecha de fin se premia a los 3 primeros (dinero y llaves), una sola vez (`temporadas.yml`).
+- Comando: `/temporada`.
+
 ## Anti-xray
 
 `AntiXray` escribe al encender, antes de cargar los mundos:
@@ -153,3 +178,5 @@ apaga con `anti-xray.activado: false`. Fuente: https://docs.papermc.io/paper/ant
 12. QuickShop: crear una tienda, comprar y vender entre dos jugadores.
 13. Ciudades: crear en un terreno propio, invitar y que el invitado pueda construir; salir y que ya no pueda. Naciones y
     clanes: crear, invitar, chat y fuego amigo.
+14. Habilidades: subir de nivel picando, doble botín (y no con toque de seda), profesión, un logro y puntos de
+    temporada.

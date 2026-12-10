@@ -61,6 +61,43 @@ social:
   # false = no se puede dañar a alguien del mismo clan, ciudad o nación.
   fuego-amigo: false
 
+habilidades:
+  # Minería, tala, agricultura, pesca, combate y excavación (nivel máximo 50). Cada nivel: +0,5 % de doble botín
+  # (tope 25 %, nunca con toque de seda) o, en combate, +0,4 % de daño a monstruos (tope 20 %).
+  activado: true
+
+profesiones:
+  # +50 % de experiencia en su habilidad. Minero (+venta de minerales) y cazador (+monstruos) ganan este % más de dinero.
+  bonus-dinero: 10
+  dias-para-cambiar: 7
+
+logros:
+  # tipo: minerales, monstruos, misiones, racha, cajas, niveles (suma de niveles), nivel:<habilidad>, ciudad, clan
+  primer-mineral: {nombre: "Primer brillo", descripcion: "Pica 10 minerales", tipo: minerales, cantidad: 10, dinero: 100}
+  minero-experto: {nombre: "Corazón de piedra", descripcion: "Pica 1000 minerales", tipo: minerales, cantidad: 1000, dinero: 2000}
+  cazador: {nombre: "Guardián del bosque", descripcion: "Derrota 100 monstruos", tipo: monstruos, cantidad: 100, dinero: 500}
+  cazador-experto: {nombre: "Terror de la noche", descripcion: "Derrota 1000 monstruos", tipo: monstruos, cantidad: 1000, dinero: 3000}
+  misionero: {nombre: "Manos a la obra", descripcion: "Completa 25 misiones", tipo: misiones, cantidad: 25, dinero: 750}
+  constante: {nombre: "Constancia", descripcion: "Racha diaria de 7 días", tipo: racha, cantidad: 7, dinero: 1000}
+  aprendiz: {nombre: "Aprendiz", descripcion: "Suma 25 niveles de habilidad", tipo: niveles, cantidad: 25, dinero: 1000}
+  maestro: {nombre: "Maestro botánico", descripcion: "Suma 150 niveles de habilidad", tipo: niveles, cantidad: 150, dinero: 10000}
+  granjero: {nombre: "Mano verde", descripcion: "Agricultura nivel 20", tipo: "nivel:agricultura", cantidad: 20, dinero: 1500}
+  vecino: {nombre: "Vecino", descripcion: "Únete a una ciudad", tipo: ciudad, cantidad: 1, dinero: 250}
+  hermandad: {nombre: "Hermandad", descripcion: "Únete a un clan", tipo: clan, cantidad: 1, dinero: 250}
+  suerte: {nombre: "Buena suerte", descripcion: "Abre 20 cajas", tipo: cajas, cantidad: 20, dinero: 500}
+
+temporada:
+  # Puntos: misión 10, todas las misiones 20, diario 5, nivel de habilidad 3, logro 15.
+  # Al llegar a "fin" se premia una sola vez a los primeros. Para una temporada nueva cambia nombre y fechas.
+  activado: true
+  nombre: "Temporada 1: Brotes"
+  inicio: "2026-12-01"
+  fin: "2027-03-01"
+  premios:
+    1: {dinero: 25000, llaves: {rara: 5}}
+    2: {dinero: 15000, llaves: {rara: 3}}
+    3: {dinero: 10000, llaves: {rara: 2}}
+
 economia:
   # Aviso al staff y a la consola si un jugador gana más que esto en una hora (posible duplicación o abuso).
   # 0 = sin aviso. Cada movimiento queda en MariaDB (botanic_transactions); /ns economia <jugador> los muestra.
@@ -257,6 +294,15 @@ world-border:
   center-z: 0
 
 messages:
+  skill-level-up: "<green>⬆ <skill> nivel <white><level></white>.</green> <gray>Ahora: <white><perk></white>."
+  profession-info: "<dark_green>Profesión:</dark_green> <white><profession></white> <gray>· Elige con <white>/profesion elegir <nombre></white>: <list>"
+  profession-unknown: "<red>Esa profesión no existe.</red> <gray>Opciones: <list>"
+  profession-wait: "<red>Puedes cambiar de profesión en <days> día(s)."
+  profession-chosen: "<green>Ahora eres <white><profession></white>: +50 % de experiencia en <skill>."
+  achievement-unlocked: "<gold>🏆 Logro: <white><name></white></gold> <gray>· premio <gold><money></gold>"
+  season-none: "<gray>No hay temporada activa."
+  season-info: "<dark_green><bold><season></bold></dark_green> <gray>(<state>, termina el <white><end></white>) · tus puntos: <white><points>"
+  season-winner: "<gold>🏆 <season>: puesto <place> para <white><player></white>."
   city-closed: "<red>Ciudades y clanes no están disponibles ahora (sin base de datos)."
   city-bad-name: "<red>Nombre no válido: 3 a 20 letras, números o _."
   city-already-member: "<red>Ya eres de una ciudad. Sal primero con /ciudad salir."

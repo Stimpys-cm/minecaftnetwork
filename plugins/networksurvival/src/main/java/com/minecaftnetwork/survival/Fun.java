@@ -263,6 +263,7 @@ final class Fun implements Listener {
         d.bestStreak = Math.max(d.bestStreak, day);
         d.name = p.getName();
         store.saveSoon();   // ya cobró: si el servidor se cae, no puede volver a cobrar
+        plugin.progress().seasonPoints(p, 5);
         double money = r.getDouble("dinero");
         if (money > 0) {
             plugin.shop().pay(p, money, "diario", "día " + day);
@@ -326,6 +327,10 @@ final class Fun implements Listener {
         return out;
     }
 
+    PlayerStore store() {
+        return store;
+    }
+
     PlayerStore.Data data(Player p) {
         return store.get(p.getUniqueId());
     }
@@ -359,6 +364,7 @@ final class Fun implements Listener {
             store.changed();
             if (now >= m.amount()) {
                 store.saveSoon();
+                plugin.progress().seasonPoints(p, 10);
                 d.done.set(i, true);
                 d.missionsDone++;
                 plugin.shop().pay(p, m.reward(), "mision", Botanic.MM.stripTags(m.name()));
@@ -369,6 +375,7 @@ final class Fun implements Listener {
                     double bonus = plugin.getConfig().getDouble("misiones.bonus-todas", 0);
                     if (bonus > 0) {
                         plugin.shop().pay(p, bonus, "mision-bonus", "todas las misiones");
+                        plugin.progress().seasonPoints(p, 20);
                     }
                     plugin.send(p, "mission-all-done", "reward", plugin.shop().money(bonus));
                     String crate = plugin.getConfig().getString("misiones.llave-bonus", "");
@@ -424,6 +431,7 @@ final class Fun implements Listener {
             boolean farm = v != null && v.contains(b.getLocation()) && v.inFarm(b.getX(), b.getZ());
             if (!e.isCancelled() || farm) {
                 progress(p, Kind.HARVEST, crop.substring(crop.indexOf('|') + 1), 1);
+                plugin.progress().harvest(p, b, farm);
             }
             return;
         }
@@ -439,6 +447,7 @@ final class Fun implements Listener {
             store.changed();
         }
         progress(p, Kind.MINE, id, 1);
+        plugin.progress().naturalBreak(p, b);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -451,6 +460,7 @@ final class Fun implements Listener {
             store.get(p.getUniqueId()).kills++;
             store.changed();
         }
+        plugin.progress().kill(p, e.getEntity());
         EntityType t = e.getEntityType();
         String id = t.getKey().getKey();
         // "monstruo" = cualquier enemigo
@@ -464,6 +474,7 @@ final class Fun implements Listener {
     public void onFish(PlayerFishEvent e) {
         if (e.getState() == PlayerFishEvent.State.CAUGHT_FISH && e.getCaught() instanceof org.bukkit.entity.Item item) {
             progress(e.getPlayer(), Kind.FISH, item.getItemStack().getType().getKey().getKey(), 1);
+            plugin.progress().fish(e.getPlayer(), item);
         }
     }
 

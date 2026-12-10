@@ -49,6 +49,13 @@ final class PlayerStore {
         int kills;                   // monstruos
         Map<String, Integer> keys = new HashMap<>();   // llaves de cajas
         int cratesOpened;
+        // Botanic Skills (Fase 5)
+        Map<String, Integer> skills = new HashMap<>(); // habilidad → experiencia total
+        String profession = "";
+        long professionChanged;
+        java.util.Set<String> achievements = new java.util.HashSet<>();
+        String season = "";
+        int seasonPoints;
     }
 
     private final NetworkSurvival plugin;
@@ -170,7 +177,43 @@ final class PlayerStore {
                 }
             }
         }
+        try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery("SELECT uuid, skill, xp FROM botanic_player_skills")) {
+            while (rs.next()) {
+                Data d = byId(out, rs.getString(1));
+                if (d != null) {
+                    d.skills.put(rs.getString(2), rs.getInt(3));
+                }
+            }
+        }
+        try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery("SELECT uuid, achievement FROM botanic_player_achievements")) {
+            while (rs.next()) {
+                Data d = byId(out, rs.getString(1));
+                if (d != null) {
+                    d.achievements.add(rs.getString(2));
+                }
+            }
+        }
+        try (Statement st = c.createStatement();
+             ResultSet rs = st.executeQuery("SELECT uuid, profession, profession_changed, season, season_points FROM botanic_player_profile")) {
+            while (rs.next()) {
+                Data d = byId(out, rs.getString(1));
+                if (d != null) {
+                    d.profession = rs.getString(2);
+                    d.professionChanged = rs.getLong(3);
+                    d.season = rs.getString(4);
+                    d.seasonPoints = rs.getInt(5);
+                }
+            }
+        }
         return out;
+    }
+
+    private static Data byId(Map<UUID, Data> map, String id) {
+        try {
+            return map.get(UUID.fromString(id));
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     private static List<String> splitStrings(String s) {
@@ -226,6 +269,17 @@ final class PlayerStore {
             d.ores = s.getInt("stats.minerales");
             d.kills = s.getInt("stats.monstruos");
             d.cratesOpened = s.getInt("stats.cajas");
+            ConfigurationSection sk = s.getConfigurationSection("habilidades");
+            if (sk != null) {
+                for (String k2 : sk.getKeys(false)) {
+                    d.skills.put(k2, sk.getInt(k2));
+                }
+            }
+            d.profession = s.getString("profesion.nombre", "");
+            d.professionChanged = s.getLong("profesion.cambio");
+            d.achievements.addAll(s.getStringList("logros"));
+            d.season = s.getString("temporada.nombre", "");
+            d.seasonPoints = s.getInt("temporada.puntos");
             ConfigurationSection keys = s.getConfigurationSection("llaves");
             if (keys != null) {
                 for (String k2 : keys.getKeys(false)) {
@@ -263,6 +317,22 @@ final class PlayerStore {
                     y.set(k + ".llaves." + key.getKey(), key.getValue());
                 }
             }
+            for (Map.Entry<String, Integer> sk : d.skills.entrySet()) {
+                if (sk.getValue() > 0) {
+                    y.set(k + ".habilidades." + sk.getKey(), sk.getValue());
+                }
+            }
+            if (!d.profession.isEmpty()) {
+                y.set(k + ".profesion.nombre", d.profession);
+                y.set(k + ".profesion.cambio", d.professionChanged);
+            }
+            if (!d.achievements.isEmpty()) {
+                y.set(k + ".logros", new ArrayList<>(d.achievements));
+            }
+            if (!d.season.isEmpty()) {
+                y.set(k + ".temporada.nombre", d.season);
+                y.set(k + ".temporada.puntos", d.seasonPoints);
+            }
         }
         return y.saveToString();
     }
@@ -284,7 +354,8 @@ final class PlayerStore {
     /** Una fila de botanic_players, copiada en el hilo principal para escribirla en otro. */
     private record Row(String uuid, String name, long dailyDay, int streak, int bestStreak, long missionDay,
                        String missions, String progress, String done, boolean bonusPaid, int missionsDone, int ores,
-                       int kills, int cratesOpened, Map<String, Integer> keys) {}
+                       int kills, int cratesOpened, Map<String, Integer> keys, Map<String, Integer> skills,
+                       String profession, long professionChanged, List<String> achievements, String season, int seasonPoints) {}
 
     private List<Row> rows() {
         List<Row> out = new ArrayList<>(data.size());
@@ -301,7 +372,8 @@ final class PlayerStore {
             out.add(new Row(e.getKey().toString(), name.length() > 32 ? name.substring(0, 32) : name, d.dailyDay, d.streak,
                     d.bestStreak, d.missionDay, String.join(",", d.missions),
                     String.join(",", d.progress.stream().map(String::valueOf).toList()), done.toString(), d.bonusPaid,
-                    d.missionsDone, d.ores, d.kills, d.cratesOpened, new HashMap<>(d.keys)));
+                    d.missionsDone, d.ores, d.kills, d.cratesOpened, new HashMap<>(d.keys), new HashMap<>(d.skills),
+                    d.profession, d.professionChanged, new ArrayList<>(d.achievements), d.season, d.seasonPoints));
         }
         return out;
     }
@@ -350,6 +422,47 @@ final class PlayerStore {
                             ps.addBatch();
                         }
                     }
+                }
+                ps.executeBatch();
+            }
+            try (Statement st = conn.createStatement()) {
+                st.executeUpdate("DELETE FROM botanic_player_skills");
+                st.executeUpdate("DELETE FROM botanic_player_achievements");
+            }
+            try (PreparedStatement ps = conn.prepareStatement("INSERT INTO botanic_player_skills (uuid, skill, xp) VALUES (?, ?, ?)")) {
+                for (Row r : rows) {
+                    for (Map.Entry<String, Integer> k : r.skills().entrySet()) {
+                        if (k.getValue() != null && k.getValue() > 0) {
+                            ps.setString(1, r.uuid());
+                            ps.setString(2, k.getKey());
+                            ps.setInt(3, k.getValue());
+                            ps.addBatch();
+                        }
+                    }
+                }
+                ps.executeBatch();
+            }
+            try (PreparedStatement ps = conn.prepareStatement("INSERT INTO botanic_player_achievements (uuid, achievement) VALUES (?, ?)")) {
+                for (Row r : rows) {
+                    for (String a : r.achievements()) {
+                        ps.setString(1, r.uuid());
+                        ps.setString(2, a);
+                        ps.addBatch();
+                    }
+                }
+                ps.executeBatch();
+            }
+            try (PreparedStatement ps = conn.prepareStatement("""
+                    INSERT INTO botanic_player_profile (uuid, profession, profession_changed, season, season_points) VALUES (?, ?, ?, ?, ?)
+                    ON DUPLICATE KEY UPDATE profession = VALUES(profession), profession_changed = VALUES(profession_changed),
+                      season = VALUES(season), season_points = VALUES(season_points)""")) {
+                for (Row r : rows) {
+                    ps.setString(1, r.uuid());
+                    ps.setString(2, r.profession());
+                    ps.setLong(3, r.professionChanged());
+                    ps.setString(4, r.season());
+                    ps.setInt(5, r.seasonPoints());
+                    ps.addBatch();
                 }
                 ps.executeBatch();
             }

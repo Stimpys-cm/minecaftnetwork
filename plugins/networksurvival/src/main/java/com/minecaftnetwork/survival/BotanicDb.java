@@ -177,6 +177,27 @@ final class BotanicDb {
                       PRIMARY KEY (uuid, crate)
                     ) CHARACTER SET utf8mb4""");
             st.executeUpdate("""
+                    CREATE TABLE IF NOT EXISTS botanic_player_skills (
+                      uuid CHAR(36) NOT NULL,
+                      skill VARCHAR(32) NOT NULL,
+                      xp INT NOT NULL,
+                      PRIMARY KEY (uuid, skill)
+                    ) CHARACTER SET utf8mb4""");
+            st.executeUpdate("""
+                    CREATE TABLE IF NOT EXISTS botanic_player_achievements (
+                      uuid CHAR(36) NOT NULL,
+                      achievement VARCHAR(64) NOT NULL,
+                      PRIMARY KEY (uuid, achievement)
+                    ) CHARACTER SET utf8mb4""");
+            st.executeUpdate("""
+                    CREATE TABLE IF NOT EXISTS botanic_player_profile (
+                      uuid CHAR(36) NOT NULL PRIMARY KEY,
+                      profession VARCHAR(32) NOT NULL,
+                      profession_changed BIGINT NOT NULL,
+                      season VARCHAR(64) NOT NULL,
+                      season_points INT NOT NULL
+                    ) CHARACTER SET utf8mb4""");
+            st.executeUpdate("""
                     CREATE TABLE IF NOT EXISTS botanic_auctions (
                       id CHAR(36) NOT NULL PRIMARY KEY,
                       seller CHAR(36) NOT NULL,

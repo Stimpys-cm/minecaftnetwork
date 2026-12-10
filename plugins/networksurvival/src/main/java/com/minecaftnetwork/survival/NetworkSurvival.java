@@ -50,6 +50,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private GpBridge gp;
     private Cities cities;
     private Clans clans;
+    private Progress progress;
     private Monitor monitor;
 
     @Override
@@ -84,6 +85,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         auctions = new Auctions(this);
         auctions.start();
         getServer().getPluginManager().registerEvents(auctions, this);
+        progress = new Progress(this);
         fun = new Fun(this);
         fun.start();
         getServer().getPluginManager().registerEvents(fun, this);
@@ -111,6 +113,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(clans, this);
         bind(cities, "ciudad", "nacion");
         bind(clans, "clan", "cc");
+        progress.start();
+        getServer().getPluginManager().registerEvents(progress, this);
+        bind(progress, "habilidades", "profesion", "logros", "temporada");
         forgetOldVillageIfReset();
         loadPlaced();
         if (placed != null) {
@@ -279,6 +284,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         if (resources != null) {
             resources.stop();
         }
+        if (progress != null) {
+            progress.stop();
+        }
         if (ledger != null) {
             ledger.shutdown();
         }
@@ -298,6 +306,11 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     /** Ciudades y naciones (null hasta que arranca). */
     Cities cities() {
         return cities;
+    }
+
+    /** Botanic Skills: habilidades, profesiones, logros y temporadas. */
+    Progress progress() {
+        return progress;
     }
 
     /** Clanes. */
