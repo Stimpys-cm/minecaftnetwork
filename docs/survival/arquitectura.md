@@ -120,6 +120,6 @@ apaga con `anti-xray.activado: false`. Fuente: https://docs.papermc.io/paper/ant
 7. Registro de economía: vender, comprar, subastar y cobrar `/diario`; `/ns economia <jugador>` lo muestra.
 8. `/ns estado` y filas en `botanic_stats` cada minuto.
 9. CoreProtect: romper un bloque y verlo con `/co inspect`. GrimAC carga sin errores y no expulsa a Bedrock.
+10. `/recursos` lleva a un sitio seguro; `/ns recursos reiniciar confirmar` crea un mundo nuevo y guarda el viejo.
 11. Banco: depositar, retirar, `todo`, retirar más de lo que hay; formulario en Bedrock.
 12. QuickShop: crear una tienda, comprar y vender entre dos jugadores.
-10. `/recursos` lleva a un sitio seguro; `/ns recursos reiniciar confirmar` crea un mundo nuevo y guarda el viejo.
