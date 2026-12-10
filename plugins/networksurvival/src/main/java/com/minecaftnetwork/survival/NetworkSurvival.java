@@ -544,6 +544,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         double cx = getConfig().getDouble("world-border.center-x");
         double cz = getConfig().getDouble("world-border.center-z");
         for (World w : Bukkit.getWorlds()) {
+            // el mundo de recursos y el de mazmorras tienen su propio borde
+            if ((resources != null && resources.isResourceWorld(w)) || (dungeons != null && dungeons.isDungeonWorld(w))) {
+                continue;
+            }
             switch (w.getEnvironment()) {
                 case NORMAL -> {
                     w.getWorldBorder().setCenter(cx, cz);
@@ -612,6 +616,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
         if (!added.isEmpty() || messages > 0) {
             saveConfig();
+            reloadConfig();   // vuelve a leer el archivo: así las secciones nuevas se leen como secciones, no como mapas
             getLogger().info("config.yml completado: secciones nuevas " + added + ", mensajes nuevos " + messages + ".");
         }
     }
