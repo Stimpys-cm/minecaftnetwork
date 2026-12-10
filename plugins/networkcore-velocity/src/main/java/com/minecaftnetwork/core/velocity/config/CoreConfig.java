@@ -26,6 +26,12 @@ public final class CoreConfig {
     public Badges badges = new Badges();
     public Reports reports = new Reports();
     public List<InfoCommand> infoCommands = InfoCommand.defaults();
+    /**
+     * Comandos de información que se dejan pasar al servidor donde está el jugador, porque ese servidor tiene su propio
+     * comando con el mismo nombre (en el Survival, /tienda y /shop abren el Mercado).
+     */
+    public Map<String, List<String>> backendCommands = new LinkedHashMap<>(Map.of(
+            "survival", new ArrayList<>(List.of("tienda", "shop"))));
     public Map<String, String> messages = new LinkedHashMap<>();
 
     public static final class Network {
