@@ -93,6 +93,10 @@ commands:
     description: Mazmorras con oleadas y jefe
     aliases: [mazmorras, dungeon]
     permission: networksurvival.fun
+  herramientas:
+    description: Herramientas especiales (martillo, pala, hacha, azada, varita de venta)
+    aliases: [tools, herramienta]
+    permission: networksurvival.fun
   setspawn:
     description: Fija el spawn del Survival donde estás parado
     permission: networksurvival.admin

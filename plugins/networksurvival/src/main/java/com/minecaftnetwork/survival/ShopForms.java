@@ -27,9 +27,9 @@ final class ShopForms {
     static void list(NetworkSurvival plugin, Shop shop, Player p) {
         List<Shop.Entry> entries = shop.entries();
         SimpleForm.Builder form = SimpleForm.builder()
-                .title(legacy("<dark_green>Mercado · Minerales"))
-                .content(legacy("<gray>Tu dinero: <gold>" + shop.money(shop.balance(p)) + "\n<gray>Toca un mineral para comprar o vender."));
-        form.button(legacy("<dark_green>Vender todos mis minerales"));
+                .title(legacy("<dark_green>Mercado"))
+                .content(legacy("<gray>Tu dinero: <gold>" + shop.money(shop.balance(p)) + "\n<gray>Toca un objeto para comprar o vender."));
+        form.button(legacy("<dark_green>Vender todo"));
         for (Shop.Entry e : entries) {
             form.button(legacy("<black>" + e.name()) + "\n" + legacy(
                     (e.buy() > 0 ? "<dark_gray>Compra " + shop.money(e.buy()) : "<dark_gray>-") + "  "

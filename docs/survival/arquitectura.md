@@ -213,3 +213,19 @@ apaga con `anti-xray.activado: false`. Fuente: https://docs.papermc.io/paper/ant
     pierde el inventario); intentar entrar con `/tp` sin partida (se bloquea).
 18. Nombre: MOTD, TAB, prefijo del chat y letreros del pueblo dicen "Botanic".
 19. Panel: la sección de estadísticas muestra datos con MariaDB encendida.
+
+## Economía v2 y herramientas
+
+- Mina pública más pobre y sin diamantes (se rellena cada 30 min o al 80 % minado). Los diamantes se buscan en el mundo
+  de recursos; el Mercado los compra a $100.
+- Regla de precios: el Mercado paga un tercio de lo que cobra. Además de minerales compra cosechas, pescado y botín de
+  monstruos (28 objetos, ordenados por grupo).
+- `version-economia: 2`: un config.yml anterior recibe una sola vez la mina, los precios, las recompensas diarias y el
+  tope de monstruos nuevos, con copia `config.yml.bak-economia-v2`.
+- `/herramientas` (clase `Tools`, formulario en `ToolForms`): martillo 3x3, pala excavadora 3x3, hacha de leñador,
+  azada de jardinero (cosecha y replanta 3x3) y varita de venta (vende un cofre o barril, 50 usos). Los bloques extra
+  se rompen con `Player#breakBlock` (pasan por GriefPrevention y CoreProtect). En el pueblo, la mina y las mazmorras no
+  hay efecto en área.
+20. Herramientas: comprar cada una, usarla fuera del pueblo, comprobar que en la mina pública pica de uno en uno y que en
+    el terreno de otro jugador no rompe nada.
+21. Economía v2: el log dice `Economía v2 aplicada` una vez; `/tienda` muestra 28 objetos; la mina no saca diamantes.

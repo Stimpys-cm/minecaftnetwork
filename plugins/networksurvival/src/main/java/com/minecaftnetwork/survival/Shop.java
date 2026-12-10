@@ -292,6 +292,38 @@ final class Shop implements Listener {
         return pay;
     }
 
+    /**
+     * Vende lo que se compra en el Mercado desde un inventario (cofre o barril, con la varita de venta).
+     * Devuelve {dinero cobrado, objetos vendidos}.
+     */
+    double[] sellFrom(Player p, org.bukkit.inventory.Inventory inv, String detail) {
+        if (!ready(p)) {
+            return new double[]{0, 0};
+        }
+        double base = 0;
+        int n = 0;
+        ItemStack[] contents = inv.getContents();
+        for (int i = 0; i < contents.length; i++) {
+            ItemStack it = contents[i];
+            Entry e = it == null ? null : entries.get(it.getType());
+            if (e == null || e.sell() <= 0 || !it.isSimilar(new ItemStack(e.material()))) {
+                continue;
+            }
+            base += e.sell() * it.getAmount();
+            n += it.getAmount();
+            contents[i] = null;
+        }
+        if (n == 0) {
+            return new double[]{0, 0};
+        }
+        inv.setContents(contents);
+        double pay = base * plugin.events().multiplier("venta") * plugin.progress().moneyBonus(p, "minero");
+        economy.depositPlayer(p, pay);
+        plugin.ledger().log(p, "tienda-venta", pay, n + " objetos (" + detail + ")");
+        plugin.fun().sold(p, pay);
+        return new double[]{pay, n};
+    }
+
     void sellAll(Player p) {
         if (!ready(p)) {
             return;
@@ -343,7 +375,7 @@ final class Shop implements Listener {
             return;
         }
         Menu menu = new Menu();
-        menu.inv = Bukkit.createInventory(menu, 54, MM.deserialize("<dark_green>Mercado · Minerales"));
+        menu.inv = Bukkit.createInventory(menu, 54, MM.deserialize("<dark_green>Mercado"));
         ItemStack pane = item(Material.GREEN_STAINED_GLASS_PANE, " ", List.of());
         for (int i = 0; i < 54; i++) {
             if (i < 9 || i >= 45 || i % 9 == 0 || i % 9 == 8) {
@@ -367,9 +399,9 @@ final class Shop implements Listener {
             k++;
         }
         menu.inv.setItem(INFO_SLOT, item(Material.GOLD_INGOT, "<gold>Tu dinero: " + money(balance(p)),
-                List.of("<gray>Consigue dinero vendiendo minerales", "<gray>de la <aqua>mina pública</aqua> o de tus aventuras.")));
-        menu.inv.setItem(SELL_ALL_SLOT, item(Material.HOPPER, "<green><bold>Vender todos mis minerales</bold>",
-                List.of("<gray>Vende todo lo de esta tienda", "<gray>que tengas en el inventario.")));
+                List.of("<gray>Vende minerales, cosechas, pescado", "<gray>y botín de monstruos. Herramientas: <white>/herramientas")));
+        menu.inv.setItem(SELL_ALL_SLOT, item(Material.HOPPER, "<green><bold>Vender todo</bold>",
+                List.of("<gray>Vende todo lo que compra el Mercado", "<gray>y tengas en el inventario.")));
         p.openInventory(menu.inv);
     }
 

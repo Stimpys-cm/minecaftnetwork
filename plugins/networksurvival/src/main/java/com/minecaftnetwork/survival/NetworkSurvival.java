@@ -55,6 +55,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Npcs npcs;
     private Bosses bosses;
     private Dungeons dungeons;
+    private Tools tools;
 
     @Override
     public void onLoad() {
@@ -65,6 +66,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        migrateEconomy();
         addMissingDefaults();
         db.start();
         ledger = new Ledger(this);
@@ -130,6 +132,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(dungeons, this);
         dungeons.start();
         bind(dungeons, "mazmorra");
+        tools = new Tools(this);
+        getServer().getPluginManager().registerEvents(tools, this);
+        bind(tools, "herramientas");
         forgetOldVillageIfReset();
         loadPlaced();
         if (placed != null) {
@@ -344,6 +349,11 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     /** Botanic Events: jefes. */
     Bosses bosses() {
         return bosses;
+    }
+
+    /** Botanic Economy: herramientas especiales. */
+    Tools tools() {
+        return tools;
     }
 
     /** Botanic Events: mazmorras. */
@@ -619,6 +629,38 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             reloadConfig();   // vuelve a leer el archivo: así las secciones nuevas se leen como secciones, no como mapas
             getLogger().info("config.yml completado: secciones nuevas " + added + ", mensajes nuevos " + messages + ".");
         }
+    }
+
+    /**
+     * Economía v2 (mina sin diamantes, precios ordenados). Un config.yml anterior conserva la mina y los precios
+     * viejos, así que una sola vez se cambian esas secciones por las de fábrica, con copia config.yml.bak-economia-v2.
+     */
+    private void migrateEconomy() {
+        FileConfiguration c = getConfig();
+        int target = 2;
+        if (c.isSet("version-economia") && c.getInt("version-economia") >= target) {
+            return;
+        }
+        org.bukkit.configuration.Configuration d = c.getDefaults();
+        if (d == null) {
+            return;
+        }
+        java.io.File file = new java.io.File(getDataFolder(), "config.yml");
+        try {
+            java.nio.file.Files.copy(file.toPath(), new java.io.File(getDataFolder(), "config.yml.bak-economia-v2").toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } catch (java.io.IOException e) {
+            getLogger().warning("No se pudo copiar config.yml antes de ordenar la economía; no se cambia nada: " + e.getMessage());
+            return;
+        }
+        for (String path : new String[]{"mine.reset-minutes", "mine.reset-when-mined", "mine.ores", "shop.items",
+                "diario.recompensas", "mob-rewards.max-per-hour"}) {
+            c.set(path, plain(d.get(path)));
+        }
+        c.set("version-economia", target);
+        saveConfig();
+        reloadConfig();
+        getLogger().info("Economía v2 aplicada: mina sin diamantes, precios nuevos (copia en config.yml.bak-economia-v2).");
     }
 
     /** Copia una sección como mapas normales (para no enlazar la config del jugador con la de fábrica). */

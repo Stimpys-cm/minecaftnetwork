@@ -1,6 +1,9 @@
 # NetworkSurvival: configuración del Survival de Botanic Network.
 # Los cambios se aplican con /networksurvival reload (o reiniciando el servidor).
 
+# Versión de la economía (el plugin la usa para actualizar la mina y los precios una sola vez).
+version-economia: 2
+
 spawn:
   # Mundo y posición del spawn. /setspawn los cambia sin tocar este archivo.
   # Si world está vacío se usa el spawn del mundo principal.
@@ -236,7 +239,7 @@ diario:
     4: {dinero: 250, objetos: ["cooked_beef 16"]}
     5: {dinero: 300, objetos: ["gold_ingot 6"]}
     6: {dinero: 400, objetos: ["experience_bottle 16"]}
-    7: {dinero: 750, objetos: ["diamond 2", "golden_apple 1"], llaves: {comun: 1}}
+    7: {dinero: 750, objetos: ["diamond 1", "golden_apple 1"], llaves: {comun: 1}}
 
 misiones:
   # Cada jugador recibe estas misiones al azar cada día (las mismas todo el día). Se cobran solas al completarse.
@@ -318,39 +321,78 @@ subastas:
 
 mine:
   # La mina pública se rellena cada estos minutos, o antes si ya se minó este porcentaje.
-  reset-minutes: 15
-  reset-when-mined: 70
+  reset-minutes: 30
+  reset-when-mined: 80
   # Probabilidad de cada bloque (peso relativo). Abajo salen las versiones de pizarra profunda (deepslate).
+  # Sin diamantes: la mina pública es para empezar; los diamantes se buscan en el mundo de recursos.
   ores:
-    stone: 52
-    coal_ore: 14
-    iron_ore: 11
-    copper_ore: 8
-    gold_ore: 4
-    redstone_ore: 4
-    lapis_ore: 3
-    diamond_ore: 1.2
-    emerald_ore: 0.6
+    stone: 70
+    coal_ore: 12
+    copper_ore: 7
+    iron_ore: 6
+    gold_ore: 2
+    redstone_ore: 2
+    lapis_ore: 1
+    emerald_ore: 0.2
 
 shop:
   # buy = lo que paga el jugador por 1; sell = lo que recibe por vender 1 (0 = no se compra o no se vende).
+  # Regla: el Mercado paga un tercio de lo que cobra. Orden del menú: minerales, granja, pesca y caza, útiles.
   items:
-    coal: {name: Carbón, buy: 4, sell: 1}
-    raw_copper: {name: Cobre en bruto, buy: 4, sell: 1}
-    copper_ingot: {name: Lingote de cobre, buy: 6, sell: 2}
+    coal: {name: Carbón, buy: 3, sell: 1}
+    raw_copper: {name: Cobre en bruto, buy: 3, sell: 1}
+    copper_ingot: {name: Lingote de cobre, buy: 4.5, sell: 1.5}
     raw_iron: {name: Hierro en bruto, buy: 12, sell: 4}
     iron_ingot: {name: Lingote de hierro, buy: 15, sell: 5}
-    raw_gold: {name: Oro en bruto, buy: 25, sell: 8}
+    raw_gold: {name: Oro en bruto, buy: 24, sell: 8}
     gold_ingot: {name: Lingote de oro, buy: 30, sell: 10}
     redstone: {name: Polvo de redstone, buy: 3, sell: 1}
     lapis_lazuli: {name: Lapislázuli, buy: 6, sell: 2}
     quartz: {name: Cuarzo, buy: 6, sell: 2}
     amethyst_shard: {name: Fragmento de amatista, buy: 6, sell: 2}
-    diamond: {name: Diamante, buy: 150, sell: 50}
-    emerald: {name: Esmeralda, buy: 100, sell: 35}
-    netherite_scrap: {name: Chatarra de netherita, buy: 600, sell: 200}
-    obsidian: {name: Obsidiana, buy: 20, sell: 0}
+    diamond: {name: Diamante, buy: 300, sell: 100}
+    emerald: {name: Esmeralda, buy: 120, sell: 40}
+    netherite_scrap: {name: Chatarra de netherita, buy: 900, sell: 300}
+    wheat: {name: Trigo, buy: 1.5, sell: 0.5}
+    carrot: {name: Zanahoria, buy: 1.5, sell: 0.5}
+    potato: {name: Papa, buy: 1.5, sell: 0.5}
+    pumpkin: {name: Calabaza, buy: 6, sell: 2}
+    melon_slice: {name: Rodaja de sandía, buy: 1, sell: 0.3}
+    sugar_cane: {name: Caña de azúcar, buy: 1.5, sell: 0.5}
+    cod: {name: Bacalao, buy: 3, sell: 1}
+    salmon: {name: Salmón, buy: 4.5, sell: 1.5}
+    bone: {name: Hueso, buy: 1.5, sell: 0.5}
+    string: {name: Hilo, buy: 1.5, sell: 0.5}
+    gunpowder: {name: Pólvora, buy: 6, sell: 2}
+    ender_pearl: {name: Perla de ender, buy: 30, sell: 10}
+    obsidian: {name: Obsidiana, buy: 30, sell: 0}
     torch: {name: Antorcha, buy: 1, sell: 0}
+
+# Botanic Economy: herramientas especiales (/herramientas). En el pueblo, la mina pública y las mazmorras funcionan
+# como herramientas normales. Cada bloque extra pasa por las protecciones y gasta la herramienta.
+herramientas:
+  martillo:
+    nombre: "<green><bold>Martillo de minero"
+    precio: 2500
+    descripcion: ["Pica 3x3 de piedra y minerales.", "No rompe construcciones (solo piedra natural)."]
+  pala:
+    nombre: "<green><bold>Pala excavadora"
+    precio: 1200
+    descripcion: ["Excava 3x3 de tierra, arena y grava."]
+  hacha:
+    nombre: "<green><bold>Hacha de leñador"
+    precio: 1500
+    max-troncos: 64
+    descripcion: ["Tala el árbol entero de un golpe.", "Solo árboles con hojas naturales."]
+  azada:
+    nombre: "<green><bold>Azada de jardinero"
+    precio: 1000
+    descripcion: ["Clic derecho a un cultivo maduro:", "cosecha 3x3 y vuelve a plantar."]
+  varita:
+    nombre: "<gold><bold>Varita de venta"
+    precio: 2000
+    usos: 50
+    descripcion: ["Clic derecho a un cofre o barril:", "vende al Mercado lo que se pueda vender."]
 
 mob-rewards:
   # Dinero por matar monstruos (no los de generadores). Máximo por jugador y por hora.
@@ -380,6 +422,10 @@ world-border:
   center-z: 0
 
 messages:
+  tool-bought: "<green>Compraste <white><tool></white> por <gold><price></gold>.</green>"
+  wand-sold: "<green>Vendiste <white><amount></white> objetos por <gold><price></gold>.</green> <gray>Usos que quedan: <white><uses>"
+  wand-nothing: "<gray>Ese cofre no tiene nada que compre el Mercado."
+  wand-broken: "<red>Tu varita de venta se gastó."
   dungeon-closed: "<red>Las mazmorras están cerradas ahora."
   dungeon-header: "<dark_green>⚔ Mazmorras</dark_green>"
   dungeon-line: "<gray>• <white><name></white> (<id>) · entrada <gold><cost></gold> · hasta <max> jugadores · <state>"
@@ -587,9 +633,9 @@ messages:
   shop-full: "<yellow>No te cabía todo: te devolvimos el dinero de lo que faltó."
   shop-bought: "<green>Compraste <white><amount> <item></white> por <gold><price></gold>."
   shop-sold: "<green>Vendiste <white><amount> <item></white> por <gold><price></gold>."
-  shop-sold-all: "<green>Vendiste tus minerales por <gold><price></gold>. Ahora tienes <gold><balance></gold>."
+  shop-sold-all: "<green>Vendiste todo por <gold><price></gold>. Ahora tienes <gold><balance></gold>."
   shop-none: "<red>No tienes <item> para vender."
-  shop-nothing: "<red>No tienes minerales que la tienda compre."
+  shop-nothing: "<red>No tienes nada que el Mercado compre."
   shop-hand-no: "<red>La tienda no compra lo que tienes en la mano."
   sell-usage: "<gray>Uso: <yellow>/vender todo</yellow>, <yellow>/vender mano</yellow> o <yellow>/vender diamond 10</yellow>. Precios: <yellow>/tienda precios</yellow>"
   village-no-claim: "<red>No puedes proteger terreno dentro del pueblo ni pegado a él (8 bloques). Aléjate un poco."

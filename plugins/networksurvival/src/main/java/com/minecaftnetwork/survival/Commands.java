@@ -127,6 +127,7 @@ final class Commands implements TabExecutor {
         line(s, "/banco", "guardar dinero con interés · /banco depositar <n|todo> · /banco retirar <n|todo>");
         line(s, "/habilidades", "tus niveles · /profesion elegir <profesión> · /logros · /temporada");
         line(s, "/mazmorra", "mazmorras en grupo con oleadas y un jefe al final");
+        line(s, "/herramientas", "martillo 3x3, pala excavadora, hacha de leñador, azada y varita de venta");
         line(s, "/ciudad", "funda o únete a una ciudad · /nacion · /clan · /cc <mensaje>");
         line(s, "/evento", "evento activo o cuánto falta para el próximo");
         line(s, "/vender todo", "vender todos tus minerales · /vender mano · /vender <mineral> [cantidad]");
