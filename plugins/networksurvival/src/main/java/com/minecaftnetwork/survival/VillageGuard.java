@@ -193,13 +193,32 @@ final class VillageGuard implements Listener, org.bukkit.command.TabExecutor {
         if (!denied(e.getPlayer(), b.getLocation())) {
             return;
         }
-        // granja comunal: lo maduro se cosecha y se vuelve a plantar
-        if (farmCrop(b)) {
+        deny(e.getPlayer(), e);
+    }
+
+    /**
+     * Granja comunal: romper un cultivo siempre lo cosecha y lo deja replantado, para todos (también con
+     * /buildaldea activo) y aunque otro plugin haya cancelado la rotura antes.
+     */
+    @EventHandler(priority = EventPriority.LOW)
+    public void onFarmBreak(BlockBreakEvent e) {
+        if (farmCrop(e.getBlock())) {
             e.setCancelled(true);
-            harvest(e.getPlayer(), b);
+            harvest(e.getPlayer(), e.getBlock());
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOW)
+    public void onFarmClick(PlayerInteractEvent e) {
+        Block b = e.getClickedBlock();
+        if (b == null || e.getAction() != Action.RIGHT_CLICK_BLOCK || !farmCrop(b)) {
             return;
         }
-        deny(e.getPlayer(), e);
+        // clic derecho a un cultivo de la granja: se cosecha igual que al romperlo (más cómodo, también en Bedrock)
+        e.setCancelled(true);
+        if (e.getHand() == org.bukkit.inventory.EquipmentSlot.HAND) {
+            harvest(e.getPlayer(), b);
+        }
     }
 
     // ------------------------------------------------------------------ granja comunal
@@ -249,24 +268,59 @@ final class VillageGuard implements Listener, org.bukkit.command.TabExecutor {
         }
         double chance = plugin.getConfig().getDouble("granja.probabilidad", 0.35);
         java.util.concurrent.ThreadLocalRandom r = java.util.concurrent.ThreadLocalRandom.current();
+        int ripe = 0, total = 0, planted = 0;
         for (int x = v.cx() + f[0]; x <= v.cx() + f[2]; x++) {
             for (int z = v.cz() + f[1]; z <= v.cz() + f[3]; z++) {
                 if (!w.isChunkLoaded(x >> 4, z >> 4)) {
                     continue;
                 }
-                for (int y = v.ground() - 1; y <= v.ground() + 3; y++) {
+                for (int y = v.ground() - 1; y <= v.ground() + 2; y++) {
                     Block b = w.getBlockAt(x, y, z);
+                    if (b.getType() == Material.FARMLAND) {
+                        // tierra de cultivo vacía: se vuelve a sembrar (zanahorias al sur, papas al norte, trigo en medio)
+                        Block above = b.getRelative(0, 1, 0);
+                        if (above.getType().isAir()) {
+                            int rz = z - v.cz();
+                            Material crop = rz > f[3] - 4 ? Material.CARROTS : rz < f[1] + 3 ? Material.POTATOES : Material.WHEAT;
+                            above.setType(crop, false);
+                            if (firstFarmPass && above.getBlockData() instanceof Ageable a) {
+                                a.setAge(a.getMaximumAge());   // al arrancar el servidor la granja ya está lista
+                                above.setBlockData(a, false);
+                            }
+                            planted++;
+                        }
+                        continue;
+                    }
                     if (CROPS.contains(b.getType()) && b.getBlockData() instanceof Ageable age) {
+                        total++;
                         if (age.getAge() < age.getMaximumAge() && r.nextDouble() < chance) {
                             age.setAge(age.getAge() + 1);
                             b.setBlockData(age, false);
+                        }
+                        if (age.getAge() >= age.getMaximumAge()) {
+                            ripe++;
                         }
                         break;
                     }
                 }
             }
         }
+        if (planted > 0 && firstFarmPass) {
+            plugin.getLogger().info("Granja comunal: se sembraron " + planted + " cultivos que faltaban.");
+        }
+        firstFarmPass = false;
+        // aviso en la barra de acción a quien está en la granja o al lado
+        if (total > 0) {
+            for (Player p : w.getPlayers()) {
+                int px = p.getLocation().getBlockX() - v.cx(), pz = p.getLocation().getBlockZ() - v.cz();
+                if (px >= f[0] - 4 && px <= f[2] + 4 && pz >= f[1] - 4 && pz <= f[3] + 4) {
+                    p.sendActionBar(plugin.text("farm-status", "ripe", String.valueOf(ripe), "total", String.valueOf(total)));
+                }
+            }
+        }
     }
+
+    private boolean firstFarmPass = true;
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
     public void onPlace(BlockPlaceEvent e) {
@@ -304,14 +358,6 @@ final class VillageGuard implements Listener, org.bukkit.command.TabExecutor {
             return;
         }
         if (e.getAction() != Action.RIGHT_CLICK_BLOCK) {
-            return;
-        }
-        if (farmCrop(b)) {
-            // clic derecho a un cultivo de la granja: se cosecha igual que al romperlo (más cómodo, también en Bedrock)
-            e.setCancelled(true);
-            if (e.getHand() == org.bukkit.inventory.EquipmentSlot.HAND) {
-                harvest(e.getPlayer(), b);
-            }
             return;
         }
         boolean container = b.getState(false) instanceof org.bukkit.inventory.InventoryHolder;

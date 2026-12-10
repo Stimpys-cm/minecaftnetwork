@@ -996,6 +996,7 @@ messages:
   village-building-join: "<gray>Estamos terminando de construir el pueblo. En un momento te llevamos a la plaza."
   village-protected: "<red>El pueblo está protegido."
   village-not-ripe: "<yellow>Todavía no está maduro."
+  farm-status: "<yellow>❀ Granja comunal: <white><ripe></white>/<white><total></white> cultivos listos <gray>· clic derecho para cosechar"
   farm-not-ripe: "<yellow>Todavía no está maduro <gray>(<percent> %). Vuelve en un rato."
   village-no-pvp: "<red>El pueblo es zona segura: sin PvP."
   village-searching: "<gray>Buscando un buen sitio para el pueblo (pradera o bosque plano)..."
