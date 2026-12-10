@@ -236,5 +236,6 @@ lpv group bot permission set minecraft.command.gamemode true server=lobby
 lpv group bot permission set minecraft.command.execute true server=lobby
 lpv group bot permission set worldedit.* true server=lobby
 lpv group bot permission set velocity.command.server true
+lpv group bot permission set grim.exempt true
 
 lpv sync

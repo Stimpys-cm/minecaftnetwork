@@ -90,6 +90,16 @@ final class AntiXray {
         write(plugin, new File(dims, "the_end"), END);
     }
 
+    /** Anti-xray para un mundo extra (recursos), antes de crearlo o cargarlo. */
+    static void writeForWorld(NetworkSurvival plugin, String worldName) {
+        if (!plugin.getConfig().getBoolean("anti-xray.activado", true)) {
+            return;
+        }
+        File root = Bukkit.getWorldContainer();
+        File level = new File(root, levelName(root));
+        write(plugin, new File(level, "dimensions" + File.separator + "minecraft" + File.separator + worldName), OVERWORLD);
+    }
+
     private static String levelName(File root) {
         Properties p = new Properties();
         try (InputStream in = new FileInputStream(new File(root, "server.properties"))) {

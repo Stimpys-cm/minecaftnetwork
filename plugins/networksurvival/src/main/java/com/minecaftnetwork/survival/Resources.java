@@ -102,6 +102,7 @@ final class Resources {
 
     private World create(long seed) {
         World w;
+        AntiXray.writeForWorld(plugin, worldName());
         try {
             w = new WorldCreator(worldName()).environment(World.Environment.NORMAL).seed(seed).generateStructures(true).createWorld();
         } catch (RuntimeException e) {

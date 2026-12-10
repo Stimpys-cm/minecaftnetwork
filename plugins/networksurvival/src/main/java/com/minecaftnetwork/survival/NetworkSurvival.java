@@ -65,6 +65,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        addMissingDefaults();
         db.start();
         ledger = new Ledger(this);
         ledger.start();
@@ -582,9 +583,55 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         village.build(target, sender, () -> { });
     }
 
+    /**
+     * Un config.yml de una versión anterior no tiene las secciones nuevas (logros, mazmorras, jefes…): Bukkit las lee
+     * como vacías. Aquí se agregan las secciones de primer nivel y los mensajes que falten, sin tocar lo que ya existe.
+     */
+    private void addMissingDefaults() {
+        FileConfiguration c = getConfig();
+        org.bukkit.configuration.Configuration d = c.getDefaults();
+        if (d == null) {
+            return;
+        }
+        java.util.List<String> added = new java.util.ArrayList<>();
+        for (String key : d.getKeys(false)) {
+            if (!c.isSet(key)) {
+                c.set(key, plain(d.get(key)));
+                added.add(key);
+            }
+        }
+        int messages = 0;
+        org.bukkit.configuration.ConfigurationSection dm = d.getConfigurationSection("messages");
+        if (dm != null && !added.contains("messages")) {
+            for (String k : dm.getKeys(false)) {
+                if (!c.isSet("messages." + k)) {
+                    c.set("messages." + k, plain(dm.get(k)));
+                    messages++;
+                }
+            }
+        }
+        if (!added.isEmpty() || messages > 0) {
+            saveConfig();
+            getLogger().info("config.yml completado: secciones nuevas " + added + ", mensajes nuevos " + messages + ".");
+        }
+    }
+
+    /** Copia una sección como mapas normales (para no enlazar la config del jugador con la de fábrica). */
+    private static Object plain(Object v) {
+        if (v instanceof org.bukkit.configuration.ConfigurationSection s) {
+            Map<String, Object> m = new java.util.LinkedHashMap<>();
+            for (String k : s.getKeys(false)) {
+                m.put(k, plain(s.get(k)));
+            }
+            return m;
+        }
+        return v;
+    }
+
     /** /networksurvival reload */
     void reloadAll() {
         reloadConfig();
+        addMissingDefaults();
         shop.load();
         fun.load();
         events.load();

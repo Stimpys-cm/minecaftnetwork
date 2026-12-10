@@ -497,10 +497,11 @@ final class Commands implements TabExecutor {
             }
             case "npc", "npcs" -> npc(s, args);
             case "jefe", "boss" -> {
-                if (!(s instanceof Player p)) {
+                if (args.length < 2 || !plugin.bosses().ids().contains(args[1].toLowerCase(Locale.ROOT))) {
+                    s.sendMessage(MM.deserialize("<gray>Jefes: <white>" + String.join(", ", plugin.bosses().ids())
+                            + "</white> · <white>/ns jefe <id></white> (en el juego)"));
+                } else if (!(s instanceof Player p)) {
                     plugin.send(s, "only-players");
-                } else if (args.length < 2 || !plugin.bosses().ids().contains(args[1].toLowerCase(Locale.ROOT))) {
-                    s.sendMessage(MM.deserialize("<gray>Jefes: <white>" + String.join(", ", plugin.bosses().ids())));
                 } else {
                     Location at = p.getLocation().add(p.getLocation().getDirection().setY(0).normalize().multiply(5));
                     boolean ok = plugin.bosses().spawn(args[1].toLowerCase(Locale.ROOT), at, null) != null;

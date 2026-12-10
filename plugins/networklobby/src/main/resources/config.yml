@@ -400,7 +400,7 @@ messages:
   # --- Navidad
   christmas-join: "<gradient:#E04848:#4A8B5C><bold>¡Llegó la Navidad!</bold></gradient> <gray>Hay regalos escondidos por el lobby: llevas <white><found>/<total></white>. Tócalos para abrirlos."
   christmas-join-done: "<gradient:#E04848:#4A8B5C><bold>¡Feliz Navidad!</bold></gradient> <gray>Ya encontraste los <white><total></white> regalos."
-  gift-found: "<color:#E04848>🎁 <bold>¡Regalo!</bold></color> <white><found>/<total></white> <gray>· <color:#F4B6C8>+<petals> pétalos"
+  gift-found: "<color:#E04848>✦ <bold>¡Regalo!</bold></color> <white><found>/<total></white> <gray>· <color:#F4B6C8>+<petals> pétalos"
   gift-already: "<gray>Ya abriste este regalo. Llevas <white><found>/<total></white>: busca los demás."
   gift-decoration: "<gray>Ese regalo es de adorno. Los de verdad están escondidos por el lobby (<white><found>/<total></white>)."
   gift-complete: "<gradient:#E04848:#4A8B5C><bold>¡Encontraste todos los regalos!</bold></gradient> <color:#F4B6C8>+<petals> pétalos</color>, <color:#B57EDC><boxes></color><prize>"

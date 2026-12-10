@@ -530,7 +530,7 @@ final class Fun implements Listener {
 
     List<String> rankingLines(Top t, int n) {
         List<String> lines = new ArrayList<>();
-        lines.add("<gold><bold>🏆 " + t.title() + "</bold></gold>");
+        lines.add("<gold><bold>★ " + t.title() + "</bold></gold>");
         List<Map.Entry<String, Integer>> r = ranking(t, n);
         if (r.isEmpty()) {
             lines.add("<gray>Todavía nadie. ¡Sé el primero!");
