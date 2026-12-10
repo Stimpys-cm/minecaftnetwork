@@ -258,7 +258,7 @@ public final class CoreConfig {
         public String url = "https://raw.githubusercontent.com/stimpys-cm/minecaftnetwork/claude/project-thread-nhqfjs/resourcepack/botanica-pack.zip";
         /** true: quien lo rechace no puede jugar. Por defecto es opcional. */
         public boolean force = false;
-        public String prompt = "<color:#7EB8D4><bold>Botanic Network</bold></color><newline><gray>Insignias de rango en el chat. Es opcional y pesa unos 10 KB.";
+        public String prompt = "<color:#7EB8D4><bold>Botanic Network</bold></color><newline><gray>Insignias de rango y texturas de las herramientas, esencias y accesorios. Es opcional y pesa unos 30 KB.";
     }
 
     /** Insignias de rango en el chat para quien tiene el paquete cargado. Los demás (y Bedrock) ven el prefijo de texto. */

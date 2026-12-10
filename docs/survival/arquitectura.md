@@ -229,3 +229,15 @@ apaga con `anti-xray.activado: false`. Fuente: https://docs.papermc.io/paper/ant
 20. Herramientas: comprar cada una, usarla fuera del pueblo, comprobar que en la mina pública pica de uno en uno y que en
     el terreno de otro jugador no rompe nada.
 21. Economía v2: el log dice `Economía v2 aplicada` una vez; `/tienda` muestra 28 objetos; la mina no saca diamantes.
+
+## Esencias, mejoras, accesorios y texturas
+
+- `Items`: esencias (piedra, bosque, cosecha, mar, sombra) salen al subir una habilidad, con la probabilidad de
+  `esencias.por-habilidad`; el fragmento de estrella sale de jefes y mazmorras (`premio.esencias`).
+- `/mejorar` (`mejoras.<herramienta>.nivel-N`): nivel II diamante y III netherita con encantamientos; la varita se recarga.
+- `/accesorios` (`accesorios.lista`): hasta 3 activos desde el inventario; efectos de poción que se renuevan cada 2 s y,
+  para vida y suerte, modificadores de atributo que se quitan al salir o al soltar el accesorio.
+- Esencias, accesorios y herramientas no sirven para fabricar ni en la mesa de herrería.
+- Texturas: `tools/resourcepack/items.py` las dibuja y `build_pack.py` las mete en `botanica-pack.zip`. Los objetos
+  llevan `custom_model_data` `botanic:<id>`; sin el paquete (o en Bedrock) se ven como el objeto normal.
+- `version-economia: 3` actualiza una vez los botones de `/menu`, los jefes y las mazmorras de configs viejas.

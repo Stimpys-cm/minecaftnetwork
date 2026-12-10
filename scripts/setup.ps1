@@ -585,12 +585,15 @@ try {
         foreach ($f in $brandFiles) {
             if (-not (Test-Path $f)) { continue }
             $text = [IO.File]::ReadAllText($f)
-            if (-not ($text.Contains('Botánica') -or $text.Contains('BOTÁNICA') -or $text.Contains('botanicanetwork.com'))) { continue }
+            $oldPrompt = 'Insignias de rango en el chat. Es opcional y pesa unos 10 KB.'
+            if (-not ($text.Contains('Botánica') -or $text.Contains('BOTÁNICA') -or $text.Contains('botanicanetwork.com') -or $text.Contains($oldPrompt))) { continue }
             if (-not (Test-Path "$f.bak-botanic")) { Copy-Item $f "$f.bak-botanic" }
             $new = $text.Replace('¡Bienvenido al Survival de Botánica!', '¡Bienvenido a Botanic Survival!')
             $new = $new.Replace('BOTÁNICA', 'BOTANIC').Replace('Botánica', 'Botanic')
             # Dominio real del servidor (antes había uno de ejemplo).
             $new = $new.Replace('botanicanetwork.com', 'botanicanetwork.online')
+            # El paquete de recursos ahora también trae las texturas de los objetos del Survival.
+            $new = $new.Replace($oldPrompt, 'Insignias de rango y texturas de las herramientas, esencias y accesorios. Es opcional y pesa unos 30 KB.')
             [IO.File]::WriteAllText($f, $new, (New-Object Text.UTF8Encoding($false)))
             $renamed++
         }
