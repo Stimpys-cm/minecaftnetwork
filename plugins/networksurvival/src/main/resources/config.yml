@@ -21,6 +21,17 @@ anti-xray:
   # Necesita reiniciar el servidor; /networksurvival reload no lo cambia.
   activado: true
 
+economia:
+  # Aviso al staff y a la consola si un jugador gana más que esto en una hora (posible duplicación o abuso).
+  # 0 = sin aviso. Cada movimiento queda en MariaDB (botanic_transactions); /ns economia <jugador> los muestra.
+  alerta-por-hora: 50000
+
+monitoreo:
+  # Una muestra por minuto (TPS, memoria, chunks, entidades) en MariaDB (botanic_stats). /ns estado la muestra.
+  dias: 30
+  # Aviso si el TPS queda por debajo de esto 3 minutos seguidos.
+  tps-alerta: 15
+
 village:
   # Construir el pueblo inicial (plaza, fuente, Ayuntamiento, Biblioteca, Herrería, Mercado, granja comunal)
   # la primera vez que arranca el servidor. Se ajusta a la altura del terreno del mundo.

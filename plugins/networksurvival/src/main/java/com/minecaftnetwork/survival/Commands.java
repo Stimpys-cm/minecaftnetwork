@@ -113,8 +113,39 @@ final class Commands implements TabExecutor {
         line(s, "/ns llave <jugador> <caja> [cantidad]", "dar llaves de cajas");
         line(s, "/ns tienda precio <item> <compra> <venta>", "cambiar o agregar un precio (0 = no)");
         line(s, "/ns tienda quitar <item>", "quitar un objeto de la tienda");
+        line(s, "/ns economia <jugador>", "últimos 15 movimientos de dinero de un jugador");
+        line(s, "/ns estado", "TPS, memoria, chunks, entidades y base de datos");
         line(s, "/setspawn", "fijar el spawn donde estás");
         line(s, "/spawn <jugador>", "mandar a alguien al spawn");
+    }
+
+    private void economy(CommandSender s, String name) {
+        if (!plugin.db().available()) {
+            s.sendMessage(MM.deserialize("<red>Sin MariaDB: el registro está en plugins/NetworkSurvival/registros/."));
+            return;
+        }
+        plugin.ledger().recent(name, 15, list -> {
+            if (list.isEmpty()) {
+                s.sendMessage(MM.deserialize("<gray>No hay movimientos de <white>" + MM.escapeTags(name) + "</white>."));
+                return;
+            }
+            s.sendMessage(MM.deserialize("<dark_green><bold>Economía de " + MM.escapeTags(name) + "</bold></dark_green> <gray>(más nuevos primero)"));
+            for (Ledger.Entry e : list) {
+                String color = e.amount() >= 0 ? "<green>+" : "<red>";
+                s.sendMessage(MM.deserialize("<dark_gray>" + Ledger.time(e.at()) + " " + color + plugin.shop().money(e.amount())
+                        + " <gray>" + e.type() + " <dark_gray>" + MM.escapeTags(e.detail())));
+            }
+        });
+    }
+
+    private void status(CommandSender s) {
+        Monitor.Sample m = plugin.monitor().now();
+        s.sendMessage(MM.deserialize("<dark_green><bold>Estado del Survival</bold></dark_green>"));
+        s.sendMessage(MM.deserialize("<gray>TPS: <white>" + m.tps() + "</white> · ms por tick: <white>" + m.mspt()
+                + "</white> · jugadores: <white>" + m.players()));
+        s.sendMessage(MM.deserialize("<gray>Memoria: <white>" + m.memoryMb() + " MB</white> · chunks: <white>" + m.chunks()
+                + "</white> · entidades: <white>" + m.entities()));
+        s.sendMessage(MM.deserialize("<gray>MariaDB: " + (plugin.db().available() ? "<green>conectada" : "<red>no (solo YAML)")));
     }
 
     // ------------------------------------------------------------------ spawn
@@ -399,6 +430,14 @@ final class Commands implements TabExecutor {
                 }
             }
             case "setspawn" -> setSpawn(s);
+            case "economia", "economía", "eco" -> {
+                if (args.length < 2) {
+                    plugin.send(s, "usage", "usage", "/ns economia <jugador>");
+                    return;
+                }
+                economy(s, args[1]);
+            }
+            case "estado", "status" -> status(s);
             default -> {
                 plugin.send(s, "unknown-subcommand", "sub", args[0]);
                 adminHelp(s);
@@ -513,7 +552,8 @@ final class Commands implements TabExecutor {
                     break;
                 }
                 if (args.length == 1) {
-                    options.addAll(List.of("ayuda", "info", "reload", "pueblo", "mina", "tienda", "evento", "llave", "setspawn"));
+                    options.addAll(List.of("ayuda", "info", "reload", "pueblo", "mina", "tienda", "evento", "llave", "setspawn",
+                            "economia", "estado"));
                 } else if (args.length == 2) {
                     switch (args[0].toLowerCase(Locale.ROOT)) {
                         case "pueblo" -> options.addAll(List.of("confirmar", "cancelar", "restaurar", "vista"));

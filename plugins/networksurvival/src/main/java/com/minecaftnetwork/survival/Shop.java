@@ -152,25 +152,31 @@ final class Shop implements Listener {
         return economy;
     }
 
-    /** Cobra al jugador si tiene suficiente. */
-    boolean withdraw(Player p, double amount) {
+    /** Cobra al jugador si tiene suficiente, y lo anota en el registro de economía. */
+    boolean withdraw(Player p, double amount, String type, String detail) {
         Economy e = eco();
-        return e != null && e.has(p, amount) && e.withdrawPlayer(p, amount).transactionSuccess();
-    }
-
-    /** Paga a un jugador aunque no esté conectado (subastas). */
-    void payOffline(org.bukkit.OfflinePlayer p, double amount) {
-        Economy e = eco();
-        if (e != null && amount > 0) {
-            e.depositPlayer(p, amount);
+        boolean ok = e != null && e.has(p, amount) && e.withdrawPlayer(p, amount).transactionSuccess();
+        if (ok) {
+            plugin.ledger().log(p, type, -amount, detail);
         }
+        return ok;
     }
 
-    /** Paga dinero del servidor (recompensas de misiones y diaria). Sin economía no hace nada. */
-    void pay(Player p, double amount) {
+    /** Paga a un jugador aunque no esté conectado (subastas, tiendas). */
+    boolean payOffline(org.bukkit.OfflinePlayer p, double amount, String type, String detail) {
         Economy e = eco();
-        if (e != null && amount > 0) {
-            e.depositPlayer(p, amount);
+        if (e != null && amount > 0 && e.depositPlayer(p, amount).transactionSuccess()) {
+            plugin.ledger().log(p.getUniqueId(), p.getName(), type, amount, detail);
+            return true;
+        }
+        return false;
+    }
+
+    /** Paga dinero del servidor (recompensas). Sin economía no hace nada. */
+    void pay(Player p, double amount, String type, String detail) {
+        Economy e = eco();
+        if (e != null && amount > 0 && e.depositPlayer(p, amount).transactionSuccess()) {
+            plugin.ledger().log(p, type, amount, detail);
         }
     }
 
@@ -218,7 +224,10 @@ final class Shop implements Listener {
             plugin.send(p, "shop-no-money", "price", money(cost), "balance", money(balance(p)));
             return;
         }
-        economy.withdrawPlayer(p, cost);
+        if (!economy.withdrawPlayer(p, cost).transactionSuccess()) {
+            plugin.send(p, "shop-no-money", "price", money(cost), "balance", money(balance(p)));
+            return;
+        }
         int left = 0;
         for (ItemStack rest : p.getInventory().addItem(splitStacks(e.material(), amount)).values()) {
             left += rest.getAmount();
@@ -228,6 +237,7 @@ final class Shop implements Listener {
             plugin.send(p, "shop-full");
         }
         int got = amount - left;
+        plugin.ledger().log(p, "tienda-compra", -e.buy() * got, got + " " + e.material().getKey().getKey());
         if (got > 0) {
             plugin.send(p, "shop-bought", "amount", String.valueOf(got), "item", e.name(), "price", money(e.buy() * got));
         }
@@ -274,6 +284,7 @@ final class Shop implements Listener {
         p.getInventory().setStorageContents(contents);
         double pay = e.sell() * n * plugin.events().multiplier("venta");
         economy.depositPlayer(p, pay);
+        plugin.ledger().log(p, "tienda-venta", pay, n + " " + e.material().getKey().getKey());
         plugin.fun().sold(p, pay);
         if (!quiet) {
             plugin.send(p, "shop-sold", "amount", String.valueOf(n), "item", e.name(), "price", money(pay));
@@ -461,6 +472,7 @@ final class Shop implements Listener {
         st[0] += reward;
         reward *= plugin.events().multiplier("caza");   // el evento de caza no cuenta para el límite por hora
         economy.depositPlayer(killer, reward);
+        plugin.ledger().log(killer, "monstruo", reward, type);
         killer.sendActionBar(MM.deserialize("<gold>+" + money(reward) + " <gray>por el monstruo"));
     }
 

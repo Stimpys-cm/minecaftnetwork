@@ -55,7 +55,9 @@
           "tab-bridge",
           "vaultunlocked",
           "essentialsx",
-          "griefprevention"
+          "griefprevention",
+          "coreprotect",
+          "grimac"
         ],
         "geyser": [
           "floodgate"

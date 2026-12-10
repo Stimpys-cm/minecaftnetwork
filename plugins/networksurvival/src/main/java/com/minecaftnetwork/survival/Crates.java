@@ -188,7 +188,7 @@ final class Crates implements Listener {
 
     private void give(Player p, Prize prize) {
         if (prize.money() > 0) {
-            plugin.shop().pay(p, prize.money());
+            plugin.shop().pay(p, prize.money(), "caja", Botanic.MM.stripTags(prize.name()));
         }
         prize.keys().forEach((crate, n) -> giveKeys(p.getUniqueId(), crate, n));
         for (String it : prize.items()) {

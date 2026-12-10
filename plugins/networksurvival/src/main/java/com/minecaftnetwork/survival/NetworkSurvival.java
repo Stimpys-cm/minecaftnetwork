@@ -44,6 +44,8 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Auctions auctions;
     private Crates crates;
     private final BotanicDb db = new BotanicDb(this);
+    private Ledger ledger;
+    private Monitor monitor;
 
     @Override
     public void onLoad() {
@@ -55,6 +57,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     public void onEnable() {
         saveDefaultConfig();
         db.start();
+        ledger = new Ledger(this);
+        ledger.start();
+        monitor = new Monitor(this);
+        monitor.start();
         getServer().getPluginManager().registerEvents(this, this);
         VillageGuard guard = new VillageGuard(this);
         getServer().getPluginManager().registerEvents(guard, this);
@@ -248,7 +254,23 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
         pending.values().forEach(BukkitTask::cancel);
         pending.clear();
+        if (monitor != null) {
+            monitor.stop();
+        }
+        if (ledger != null) {
+            ledger.shutdown();
+        }
         db.shutdown();   // al final: espera a que terminen las escrituras de arriba
+    }
+
+    /** Botanic Economy: registro de movimientos de dinero. */
+    Ledger ledger() {
+        return ledger;
+    }
+
+    /** Botanic Analytics: muestras de rendimiento. */
+    Monitor monitor() {
+        return monitor;
     }
 
     /** Botanic Core: base de datos compartida por los módulos. */
@@ -340,6 +362,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     public void onQuit(PlayerQuitEvent e) {
         cancelTrip(e.getPlayer().getUniqueId());
         shop.forget(e.getPlayer().getUniqueId());
+        ledger.forget(e.getPlayer().getUniqueId());
     }
 
     @SuppressWarnings("deprecation")

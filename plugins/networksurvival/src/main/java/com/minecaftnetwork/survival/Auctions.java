@@ -413,13 +413,13 @@ final class Auctions implements Listener {
             plugin.send(p, "auction-own");
             return;
         }
-        if (!plugin.shop().withdraw(p, x.price)) {
+        if (!plugin.shop().withdraw(p, x.price, "subasta-compra", name(x.item) + " de " + x.sellerName)) {
             plugin.send(p, "shop-no-money", "price", plugin.shop().money(x.price), "balance", plugin.shop().money(plugin.shop().balance(p)));
             return;
         }
         listings.remove(id);
         double payout = x.price * (1 - tax());
-        plugin.shop().payOffline(Bukkit.getOfflinePlayer(x.seller), payout);
+        plugin.shop().payOffline(Bukkit.getOfflinePlayer(x.seller), payout, "subasta-venta", name(x.item) + " a " + p.getName());
         giveOrClaim(p, x.item.clone());
         save();
         p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1f);

@@ -16,6 +16,8 @@ haya un solo servidor Survival; se puede hacer después sin cambiar los datos.
 | Botanic Quests | Recompensa diaria, misiones, rankings | `Fun`, `FunForms`, `PlayerStore` | `diario`, `misiones` | `botanic_players`, `botanic_player_keys` |
 | Botanic Events | Eventos automáticos | `Events` | `eventos` | — |
 | Botanic Village (parte de Core) | Pueblo inicial, mina, copia del terreno | `Village`, `VillageBackup`, `Mine` | `village`, `mine`, `world-border` | `plugins/NetworkSurvival/backups` |
+| Botanic Economy (registro) | Cada movimiento de dinero del Survival; aviso de ganancias anormales | `Ledger` | `economia` | `botanic_transactions` (o `registros/economia-*.log` sin MariaDB) |
+| Botanic Analytics | Muestra por minuto de TPS, ms por tick, jugadores, memoria, chunks y entidades; aviso de TPS bajo | `Monitor` | `monitoreo` | `botanic_stats` (30 días) |
 | Botanic Menus | Menús de cofre (Java) y formularios (Bedrock) | dentro de cada módulo (`*Forms`, clases `Menu`) | — | — |
 | Botanic Skills, Social, Analytics | Fases 4 a 7 del roadmap | — | — | — |
 
@@ -61,6 +63,15 @@ la hora del guardado (`_guardado`). Al encender se carga la copia más nueva. As
 Las escrituras van en un hilo propio, en orden y en transacción. El hilo de Minecraft no espera, salvo al encender y
 al apagar (con límite de tiempo).
 
+## Seguridad con plugins de terceros (Fase 1)
+
+Se instalan con `setup.bat` desde Modrinth, con la versión fijada en `versions.lock.json`. Ambos publican versión
+para Paper 26.1.2 (comprobado el 2026-12-09):
+
+- **CoreProtect** registra cada bloque puesto, roto o sacado de un cofre. `/co inspect` y `/co rollback` sirven para
+  investigar y revertir un grief.
+- **GrimAC** es el anticheat. Con Floodgate presente, no revisa a los jugadores Bedrock (su movimiento es distinto).
+
 ## Anti-xray
 
 `AntiXray` escribe al encender, antes de cargar los mundos:
@@ -80,3 +91,6 @@ apaga con `anti-xray.activado: false`. Fuente: https://docs.papermc.io/paper/ant
 4. Corte de MariaDB con el Survival encendido: el juego sigue y la consola avisa; al reiniciar se recupera.
 5. Anti-xray: los `paper-world.yml` existen y un cliente con x-ray no ve minerales escondidos.
 6. Paleta: menús y mensajes en Java y Bedrock.
+7. Registro de economía: vender, comprar, subastar y cobrar `/diario`; `/ns economia <jugador>` lo muestra.
+8. `/ns estado` y filas en `botanic_stats` cada minuto.
+9. CoreProtect: romper un bloque y verlo con `/co inspect`. GrimAC carga sin errores y no expulsa a Bedrock.

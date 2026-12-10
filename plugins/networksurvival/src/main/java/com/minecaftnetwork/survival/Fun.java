@@ -265,7 +265,7 @@ final class Fun implements Listener {
         store.saveSoon();   // ya cobró: si el servidor se cae, no puede volver a cobrar
         double money = r.getDouble("dinero");
         if (money > 0) {
-            plugin.shop().pay(p, money);
+            plugin.shop().pay(p, money, "diario", "día " + day);
         }
         for (String it : r.getStringList("objetos")) {
             String[] a = it.trim().split("\\s+");
@@ -361,14 +361,14 @@ final class Fun implements Listener {
                 store.saveSoon();
                 d.done.set(i, true);
                 d.missionsDone++;
-                plugin.shop().pay(p, m.reward());
+                plugin.shop().pay(p, m.reward(), "mision", Botanic.MM.stripTags(m.name()));
                 p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.7f, 1.1f);
                 plugin.send(p, "mission-done", "mission", m.name(), "reward", plugin.shop().money(m.reward()));
                 if (!d.bonusPaid && d.done.stream().allMatch(b -> b)) {
                     d.bonusPaid = true;
                     double bonus = plugin.getConfig().getDouble("misiones.bonus-todas", 0);
                     if (bonus > 0) {
-                        plugin.shop().pay(p, bonus);
+                        plugin.shop().pay(p, bonus, "mision-bonus", "todas las misiones");
                     }
                     plugin.send(p, "mission-all-done", "reward", plugin.shop().money(bonus));
                     String crate = plugin.getConfig().getString("misiones.llave-bonus", "");
