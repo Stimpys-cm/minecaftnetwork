@@ -502,6 +502,7 @@ messages:
   announce-first: "<gray><green><player></green> entró al Survival por primera vez. ¡Denle la bienvenida!"
   welcome-back: "<gray>¡Hola de nuevo, <green><player></green>!"
   spawn-wait: "<gray>Yendo al spawn en <yellow><seconds></yellow> s. No te muevas."
+  trip-wait: "<gray>Viajando en <yellow><seconds></yellow> s. No te muevas."
   spawn-cancelled: "<red>Te moviste: se canceló el viaje al spawn."
   spawn-done: "<green>Estás en el spawn."
   spawn-set: "<green>Spawn del Survival fijado aquí."

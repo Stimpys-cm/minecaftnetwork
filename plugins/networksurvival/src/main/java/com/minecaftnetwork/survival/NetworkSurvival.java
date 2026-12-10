@@ -424,7 +424,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             teleport(p, target, doneKey);
             return;
         }
-        send(p, "spawn-wait", "seconds", String.valueOf(seconds));
+        send(p, "spawn-done".equals(doneKey) ? "spawn-wait" : "trip-wait", "seconds", String.valueOf(seconds));
         BukkitTask task = Bukkit.getScheduler().runTaskLater(this, () -> {
             pending.remove(p.getUniqueId());
             if (p.isOnline()) {
