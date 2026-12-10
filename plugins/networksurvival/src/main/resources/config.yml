@@ -41,6 +41,26 @@ banco:
   interes-diario: 0.2
   interes-maximo-dia: 200
 
+ciudades:
+  # Ciudades sobre terrenos de GriefPrevention (MariaDB). Se funda dentro de un terreno propio.
+  activado: true
+  coste-fundar: 5000
+  area-minima: 400
+  maximo-terrenos: 10
+  maximo-ciudadanos: 50
+
+naciones:
+  coste-fundar: 20000
+
+clanes:
+  activado: true
+  coste-fundar: 1000
+  maximo-miembros: 20
+
+social:
+  # false = no se puede dañar a alguien del mismo clan, ciudad o nación.
+  fuego-amigo: false
+
 economia:
   # Aviso al staff y a la consola si un jugador gana más que esto en una hora (posible duplicación o abuso).
   # 0 = sin aviso. Cada movimiento queda en MariaDB (botanic_transactions); /ns economia <jugador> los muestra.
@@ -237,6 +257,69 @@ world-border:
   center-z: 0
 
 messages:
+  city-closed: "<red>Ciudades y clanes no están disponibles ahora (sin base de datos)."
+  city-bad-name: "<red>Nombre no válido: 3 a 20 letras, números o _."
+  city-already-member: "<red>Ya eres de una ciudad. Sal primero con /ciudad salir."
+  city-name-taken: "<red>Ese nombre ya existe."
+  city-need-own-claim: "<red>Tienes que estar dentro de un terreno tuyo.</red> <gray>Crea uno con una pala de oro."
+  city-claim-taken: "<red>Ese terreno ya es de una ciudad."
+  city-claim-small: "<red>El terreno es muy pequeño: necesita al menos <white><min></white> bloques de área."
+  city-founded: "<dark_green>🏰 Nueva ciudad:</dark_green> <white><city></white> <gray>fundada por <white><player></white>."
+  city-none: "<red>No perteneces a ninguna ciudad (o no existe).</red> <gray>/ciudad crear <nombre> · /ciudad lista"
+  city-none-exist: "<gray>Todavía no hay ciudades. ¡Funda la primera con /ciudad crear!"
+  city-no-rights: "<red>No tienes permiso para eso."
+  city-target-has-city: "<red><player> ya es de una ciudad."
+  city-full: "<red>Está lleno (máximo <max>)."
+  city-invited: "<green>Invitaste a <white><player></white>. Tiene 5 minutos para aceptar."
+  city-invite: "<gold><player> te invita a la ciudad <white><city></white>.</gold> <gray>Escribe <white>/ciudad unirse <city></white>."
+  city-no-invite: "<red>No tienes una invitación válida (duran 5 minutos)."
+  city-joined: "<green><player> ahora es ciudadano de <city>."
+  city-mayor-cant-leave: "<red>El alcalde no puede salir; usa /ciudad disolver confirmar."
+  city-left: "<gray>Saliste de <white><city></white>."
+  city-member-left: "<gray><player> salió de <city>."
+  city-kicked: "<gray><player> fue expulsado de <city>."
+  city-you-were-kicked: "<red>Te expulsaron de <city>."
+  city-promoted: "<green><player> ahora es asistente de <city>."
+  city-demoted: "<gray><player> ya no es asistente de <city>."
+  city-max-claims: "<red>La ciudad ya tiene el máximo de terrenos (<max>)."
+  city-annexed: "<green>Terreno anexado a <city>: los ciudadanos ya pueden construir aquí."
+  city-not-city-claim: "<red>No estás dentro de un terreno de tu ciudad."
+  city-core-claim: "<red>Ese es el terreno principal de la ciudad: no se puede soltar."
+  city-released: "<gray>Terreno soltado de <city>."
+  city-spawn-set: "<green>Punto de aparición de la ciudad fijado aquí."
+  city-no-spawn: "<red>Esa ciudad no tiene punto de aparición o no es la tuya."
+  city-arrived: "<green>Bienvenido a tu ciudad."
+  city-deposit: "<green><player> depositó <gold><amount></gold> en el banco de <city>."
+  city-withdraw: "<gold><player> retiró <amount> del banco de <city>."
+  city-chat: "<dark_green>[<city>]</dark_green> <white><player></white><gray>: <message>"
+  city-disband-confirm: "<gold>Esto disuelve <white><city></white>, quita permisos a todos y te da el dinero de su banco. Escribe <white>/ciudad disolver confirmar</white>."
+  city-disbanded: "<gray>La ciudad <white><city></white> se disolvió."
+  nation-already: "<red>Tu ciudad ya es de una nación."
+  nation-founded: "<dark_green>⚑ Nueva nación:</dark_green> <white><nation></white> <gray>con capital en <white><city></white>."
+  nation-city-unavailable: "<red>La ciudad <city> no existe o no está disponible."
+  nation-invited: "<green>Invitaste a la ciudad <white><city></white>."
+  nation-invite: "<gold>Tu ciudad fue invitada a la nación <white><nation></white>.</gold> <gray>Escribe <white>/nacion unirse</white>."
+  nation-joined: "<green>La ciudad <city> se unió a <nation>."
+  nation-left: "<gray>La ciudad <city> salió de <nation>."
+  nation-disband-confirm: "<gold>Esto disuelve la nación <white><nation></white>. Escribe <white>/nacion disolver confirmar</white>."
+  nation-disbanded: "<gray>La nación <white><nation></white> se disolvió."
+  nation-none: "<gray>Tu ciudad no es de ninguna nación."
+  nation-none-exist: "<gray>Todavía no hay naciones."
+  nation-help: "<gray>/nacion crear · invitar · unirse · salir · expulsar · lista · info · disolver confirmar"
+  clan-already: "<red>Ya eres de un clan."
+  clan-bad-name: "<red>Uso: /clan crear <nombre 3-16> <etiqueta 2-5 letras>"
+  clan-created: "<green>Clan <white>[<tag>] <clan></white> creado."
+  clan-target-has: "<red><player> ya es de un clan."
+  clan-invite: "<gold><player> te invita al clan <white><clan></white>.</gold> <gray>Escribe <white>/clan unirse</white>."
+  clan-joined: "<green><player> se unió al clan <clan>."
+  clan-none: "<gray>No eres de ningún clan (o no hay clanes)."
+  clan-leader-cant-leave: "<red>El líder no puede salir; usa /clan disolver confirmar."
+  clan-left: "<gray>Ya no eres del clan <clan>."
+  clan-member-left: "<gray><player> salió del clan <clan>."
+  clan-disband-confirm: "<gold>Esto disuelve el clan <white><clan></white>. Escribe <white>/clan disolver confirmar</white>."
+  clan-disbanded: "<gray>El clan <clan> se disolvió."
+  clan-chat: "<aqua>[<tag>]</aqua> <white><player></white><gray>: <message>"
+  clan-help: "<gray>/clan crear <nombre> <etiqueta> · invitar · unirse · salir · expulsar · lista · info · /cc <mensaje>"
   bank-closed: "<red>El banco está cerrado ahora (sin base de datos o sin economía)."
   bank-busy: "<gray>Espera a que termine tu operación anterior."
   bank-error: "<red>El banco no pudo hacer la operación; tu dinero no se movió. Avisa al staff si se repite."

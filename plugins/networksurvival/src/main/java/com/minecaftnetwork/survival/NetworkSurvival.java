@@ -47,6 +47,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Ledger ledger;
     private Resources resources;
     private Bank bank;
+    private GpBridge gp;
+    private Cities cities;
+    private Clans clans;
     private Monitor monitor;
 
     @Override
@@ -99,6 +102,15 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                 pc.setTabCompleter(commands);
             }
         }
+        gp = new GpBridge(this);
+        Bukkit.getScheduler().runTask(this, gp::hook);
+        cities = new Cities(this, gp);
+        cities.start();
+        clans = new Clans(this);
+        clans.start();
+        getServer().getPluginManager().registerEvents(clans, this);
+        bind(cities, "ciudad", "nacion");
+        bind(clans, "clan", "cc");
         forgetOldVillageIfReset();
         loadPlaced();
         if (placed != null) {
@@ -271,6 +283,26 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             ledger.shutdown();
         }
         db.shutdown();   // al final: espera a que terminen las escrituras de arriba
+    }
+
+    private <T extends org.bukkit.command.CommandExecutor & org.bukkit.command.TabCompleter> void bind(T handler, String... names) {
+        for (String name : names) {
+            org.bukkit.command.PluginCommand pc = getCommand(name);
+            if (pc != null) {
+                pc.setExecutor(handler);
+                pc.setTabCompleter(handler);
+            }
+        }
+    }
+
+    /** Ciudades y naciones (null hasta que arranca). */
+    Cities cities() {
+        return cities;
+    }
+
+    /** Clanes. */
+    Clans clans() {
+        return clans;
     }
 
     /** Botanic Economy: banco. */

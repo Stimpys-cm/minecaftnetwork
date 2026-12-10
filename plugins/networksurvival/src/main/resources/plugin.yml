@@ -58,6 +58,21 @@ commands:
     description: Banco (/banco [depositar|retirar] <cantidad|todo>)
     aliases: [bank]
     permission: networksurvival.fun
+  ciudad:
+    description: Ciudades sobre tus terrenos (/ciudad ayuda)
+    aliases: [ciudades, city, town]
+    permission: networksurvival.fun
+  nacion:
+    description: Naciones de ciudades (/nacion)
+    aliases: [naciones, nation]
+    permission: networksurvival.fun
+  clan:
+    description: Clanes (/clan crear <nombre> <etiqueta>)
+    aliases: [clanes]
+    permission: networksurvival.fun
+  cc:
+    description: Chat del clan (/cc <mensaje>)
+    permission: networksurvival.fun
   setspawn:
     description: Fija el spawn del Survival donde estás parado
     permission: networksurvival.admin

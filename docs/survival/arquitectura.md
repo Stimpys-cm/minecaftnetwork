@@ -21,6 +21,8 @@ haya un solo servidor Survival; se puede hacer después sin cambiar los datos.
 | Botanic Economy (banco) | Cuentas de jugadores y de ciudades, interés diario | `Bank`, `BankForms` | `banco` | `botanic_bank` |
 | Botanic Economy (tiendas de jugadores) | Cofres-tienda | QuickShop-Hikari (Modrinth) | su propia config | su propia base de datos |
 | Botanic Worlds | Mundo de recursos reiniciable, `/recursos` a un sitio seguro al azar | `Resources` | `recursos` | `recursos.yml`, `recursos-viejos/` |
+| Botanic Protection (ciudades) | Ciudades y naciones sobre terrenos de GriefPrevention | `Cities`, `GpBridge` | `ciudades`, `naciones` | `botanic_cities`, `botanic_city_members`, `botanic_city_claims`, `botanic_nations`; banco `c:<id>` |
+| Botanic Social (clanes) | Clanes con etiqueta y chat, sin fuego amigo entre aliados | `Clans` | `clanes`, `social` | `botanic_clans`, `botanic_clan_members` |
 | Botanic Menus | Menús de cofre (Java) y formularios (Bedrock) | dentro de cada módulo (`*Forms`, clases `Menu`) | — | — |
 | Botanic Skills, Social, Analytics | Fases 4 a 7 del roadmap | — | — | — |
 
@@ -98,6 +100,32 @@ para Paper 26.1.2 (comprobado el 2026-12-09):
 - Tiendas de jugadores: **QuickShop-Hikari** (versión para Paper 26.1.2 en Modrinth), sobre la misma economía (Vault).
   Se crean poniendo un objeto en un cofre y haciendo clic con él. Respeta los terrenos de GriefPrevention.
 
+## Ciudades, naciones y clanes (Fase 4)
+
+**Ciudades.** No tienen protección propia: usan los terrenos de GriefPrevention.
+
+- `/ciudad crear <nombre>` se usa dentro de un terreno propio de al menos 400 bloques de área y cuesta 5000.
+- El alcalde puede `/ciudad anexar` más terrenos suyos (10 como máximo).
+- Los ciudadanos reciben permiso de construir en todos los terrenos de la ciudad. Al salir o ser expulsados, se les
+  quita.
+- Roles: alcalde, asistente (invita, expulsa y fija el punto de aparición) y ciudadano.
+- Banco de la ciudad: cualquiera deposita y solo el alcalde retira. Al disolver, el saldo pasa al alcalde.
+- Chat: `/ciudad c <mensaje>`. Punto de aparición: `/ciudad ir`.
+
+**Naciones.** Las fundan alcaldes con `/nacion crear <nombre>` (cuesta 20000). La capital invita y expulsa ciudades.
+
+**Clanes.** Son independientes de las ciudades.
+
+- `/clan crear <nombre> <etiqueta>` (cuesta 1000), con un máximo de 20 miembros.
+- Chat: `/cc <mensaje>`.
+
+**Amigos y grupos** ya existen en NetworkCore (proxy) para toda la network y no se duplican.
+
+**Fuego amigo** (`social.fuego-amigo: false`): no se daña a alguien del mismo clan, ciudad o nación, incluso con
+flechas.
+
+GriefPrevention se usa por reflexión: si falta o cambia, las ciudades no anexan terrenos y la consola lo dice.
+
 ## Anti-xray
 
 `AntiXray` escribe al encender, antes de cargar los mundos:
@@ -123,3 +151,5 @@ apaga con `anti-xray.activado: false`. Fuente: https://docs.papermc.io/paper/ant
 10. `/recursos` lleva a un sitio seguro; `/ns recursos reiniciar confirmar` crea un mundo nuevo y guarda el viejo.
 11. Banco: depositar, retirar, `todo`, retirar más de lo que hay; formulario en Bedrock.
 12. QuickShop: crear una tienda, comprar y vender entre dos jugadores.
+13. Ciudades: crear en un terreno propio, invitar y que el invitado pueda construir; salir y que ya no pueda. Naciones y
+    clanes: crear, invitar, chat y fuego amigo.
