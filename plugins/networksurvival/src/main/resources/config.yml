@@ -125,7 +125,7 @@ aldeanos-plaza:
     banquero:
       nombre: "<yellow><bold>Banquero</bold></yellow> <gray>· banco"
       comando: banco
-      profesion: cartographer
+      profesion: leatherworker
       dice: "Tu dinero gana interés aquí."
     subastador:
       nombre: "<aqua><bold>Subastador</bold></aqua> <gray>· subastas"

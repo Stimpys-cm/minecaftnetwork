@@ -942,6 +942,7 @@ final class Village {
                         v.setCustomNameVisible(true);
                         v.setProfession(Villager.Profession.TOOLSMITH);
                         v.setVillagerLevel(5);
+                        v.setRecipes(java.util.List.of());   // sin tratos (abre la tienda)
                         v.setAI(false);
                         v.setSilent(true);
                         v.setInvulnerable(true);

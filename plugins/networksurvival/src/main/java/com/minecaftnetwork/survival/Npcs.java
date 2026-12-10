@@ -145,6 +145,9 @@ final class Npcs implements Listener {
                     v.remove();
                 } else {
                     present.add(id);
+                    if (!v.getRecipes().isEmpty()) {
+                        v.setRecipes(List.of());
+                    }
                 }
             }
         }
@@ -180,6 +183,9 @@ final class Npcs implements Listener {
                 v.setProfession(p);
             }
             v.setVillagerLevel(5);
+            // Sin tratos: si no, Minecraft los genera al guardar el chunk y el cartógrafo busca estructuras
+            // cargando chunks justo mientras se descargan (error "Cannot update ticket level while unloading chunks").
+            v.setRecipes(List.of());
         });
     }
 
