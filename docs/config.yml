@@ -1,0 +1,644 @@
+# =====================================================================
+#  NetworkSurvival :: Botanic Survival :: config.yml (v2.0 - Rebalance)
+#  Paper 26.1.2 / Velocity 4.3.1 / Geyser + Floodgate / MariaDB
+#
+#  CONVENCIONES
+#   - Montos en dólares del juego con hasta 2 decimales. Internamente
+#     se guardan como centavos (BIGINT). Nunca se usa double para dinero.
+#   - Porcentajes y probabilidades: 0.0 - 1.0
+#   - Tiempos: s = segundos, m = minutos, h = horas, d = días
+#   - Hora de reinicio diario/semanal en la zona horaria indicada.
+#  SUPUESTOS (ajustar si difieren):
+#   - Un solo backend Survival detrás de Velocity (+ lobby opcional).
+#   - EssentialsX con economía y /sell /worth DESACTIVADOS; NetworkSurvival
+#     es el único proveedor de Vault Economy.
+#   - Ciudades y parcelas usan el índice espacial propio de NetworkSurvival;
+#     GriefPrevention solo maneja reclamos personales.
+# =====================================================================
+
+config-version: 2
+
+general:
+  zona_horaria: "America/Matamoros"
+  reinicio_diario: "00:00"
+  reinicio_semanal: "DOMINGO 20:00"   # cobro de mantenimiento + cierre de rankings
+  idioma_por_defecto: "es"
+  debug: false
+
+base_datos:
+  host: "127.0.0.1"
+  puerto: 3306
+  nombre: "botanic_survival"
+  usuario: "networksurvival"
+  password: "CAMBIAR_EN_PRODUCCION"
+  pool:
+    tamano_maximo: 10            # (núcleos * 2) + 1 es buen punto de partida
+    minimo_inactivo: 4
+    timeout_conexion_ms: 5000
+    max_lifetime_ms: 1500000     # < wait_timeout de MariaDB
+    leak_detection_ms: 8000
+  propiedades:
+    cachePrepStmts: true
+    prepStmtCacheSize: 250
+    prepStmtCacheSqlLimit: 2048
+    useServerPrepStmts: true
+    rewriteBatchedStatements: true
+  ip_pepper: "GENERAR_32_BYTES_ALEATORIOS"
+
+rendimiento:
+  hilos_db: 4                         # executor dedicado; jamás consultas en el main thread
+  flush_cache_segundos: 30            # XP de habilidades, esencias y contadores (write-behind)
+  lote_ledger_max: 500                # inserciones agrupadas en el ledger
+  herramientas_area:
+    bloques_por_tick_max: 24          # hacha de 64 troncos se reparte en ticks
+    disparar_blockbreakevent: true    # respeta GriefPrevention/ciudades/CoreProtect bloque a bloque
+  mina_publica:
+    bloques_regenerados_por_tick: 2000
+  aldea_antimonstruos:
+    modo: "CANCELAR_SPAWN"            # cancela CreatureSpawnEvent dentro del radio (sin escaneo por segundo)
+    escaneo_respaldo_segundos: 10     # barrido ligero de respaldo solo en el perímetro
+
+# ---------------------------------------------------------------------
+#  ANTI-ALT / ANTI-GRANJEO DE GRIFOS
+# ---------------------------------------------------------------------
+anti_alt:
+  cuentas_con_grifos_por_ip: 2        # recompensas diarias solo a 2 cuentas por hash de IP
+  respetar_floodgate_linking: true    # cuenta Java + Bedrock vinculadas = 1 persona
+  tiempo_activo_minimo_para_grifos: 30m   # en las últimas 24 h (misiones, fuente, interés, votos)
+  edad_minima_cuenta_para_pay: 24h    # /pay y subastas bloqueadas las primeras 24 h activas
+  afk:
+    minutos_para_afk: 5
+    requiere_rotacion_camara: true
+    pausa_ingresos_si_afk: true
+
+# ---------------------------------------------------------------------
+#  REGULADOR DE INFLACIÓN (job cada hora)
+#   crecimiento = (M_ahora - M_hace7d) / M_hace7d
+#   factor = clamp(1 - k * (crecimiento - objetivo), min, max)
+#   El factor multiplica: precios de compra del Comerciante, misiones y mobs.
+# ---------------------------------------------------------------------
+inflacion:
+  habilitado: true
+  crecimiento_semanal_objetivo: 0.03
+  sensibilidad_k: 2.0
+  factor_minimo: 0.70
+  factor_maximo: 1.10
+  activar_despues_de_dias: 14         # las primeras 2 semanas el factor es 1.0
+  publicar_en_tablon: true            # transparencia: "Índice Botánico" visible en la Plaza
+
+# ---------------------------------------------------------------------
+#  ECONOMÍA: GRIFOS
+# ---------------------------------------------------------------------
+economia:
+  saldo_inicial: 500
+  pay:
+    comision_destruida: 0.00          # P2P libre; el control está en anti_alt
+    maximo_diario_cuenta_nueva: 2000
+
+  mercado:
+    # Tramos de pago por dinero ganado HOY vendiendo al NPC (por jugador)
+    tramos:
+      - { hasta: 4000,  multiplicador: 1.00 }
+      - { hasta: 8000,  multiplicador: 0.50 }
+      - { hasta: 12000, multiplicador: 0.20 }
+    tope_duro_diario: 12000           # después, el NPC no compra más
+    relacion_compra_venta: 3.0        # el NPC vende a 3x lo que paga (sin arbitraje)
+    precios_dinamicos:
+      habilitado: true
+      vida_media_horas: 12            # decaimiento del volumen vendido global
+      multiplicador_minimo: 0.30
+      formula: "max(min, 1 - 0.7 * (volumen_rolling / cuota_diaria))"
+    bonus_profesion_aplica_post_cap: false
+    items:                            # precio que PAGA el NPC por unidad | cuota global diaria
+      WHEAT:          { venta: 1.20,  cuota: 20000 }
+      CARROT:         { venta: 1.00,  cuota: 20000 }
+      POTATO:         { venta: 1.00,  cuota: 20000 }
+      BEETROOT:       { venta: 1.10,  cuota: 12000 }
+      SUGAR_CANE:     { venta: 0.80,  cuota: 15000 }
+      PUMPKIN:        { venta: 4.00,  cuota: 4000 }
+      MELON_SLICE:    { venta: 0.50,  cuota: 20000 }
+      CACTUS:         { venta: 0.80,  cuota: 8000 }
+      BAMBOO:         { venta: 0.20,  cuota: 20000 }
+      KELP:           { venta: 0.20,  cuota: 15000 }
+      OAK_LOG:        { venta: 2.00,  cuota: 12000 }
+      SPRUCE_LOG:     { venta: 2.00,  cuota: 12000 }
+      BIRCH_LOG:      { venta: 2.00,  cuota: 12000 }
+      COBBLESTONE:    { venta: 0.10,  cuota: 50000 }
+      COAL:           { venta: 3.00,  cuota: 8000 }
+      COPPER_INGOT:   { venta: 2.50,  cuota: 8000 }
+      IRON_INGOT:     { venta: 6.00,  cuota: 6000 }   # granjas de hierro: la cuota lo frena
+      GOLD_INGOT:     { venta: 9.00,  cuota: 3000 }
+      REDSTONE:       { venta: 1.50,  cuota: 6000 }
+      LAPIS_LAZULI:   { venta: 3.00,  cuota: 4000 }
+      DIAMOND:        { venta: 90.00, cuota: 400 }
+      EMERALD:        { venta: 40.00, cuota: 400 }
+      COD:            { venta: 3.00,  cuota: 3000 }
+      SALMON:         { venta: 4.00,  cuota: 3000 }
+      ROTTEN_FLESH:   { venta: 0.30,  cuota: 8000 }
+      BONE:           { venta: 0.60,  cuota: 8000 }
+      STRING:         { venta: 0.80,  cuota: 6000 }
+      GUNPOWDER:      { venta: 2.00,  cuota: 4000 }
+
+  granja_comunal:
+    limite_diario_cosechas: 120       # se cuenta POR BLOQUE (azada 3x3 = 9)
+    azada_area_permitida: false       # en la granja comunal solo cosecha manual
+
+  mina_publica:
+    regenerar_al_porcentaje: 0.80
+    teletransportar_jugadores_fuera: true
+    composicion:
+      STONE: 0.70
+      COAL_ORE: 0.12
+      COPPER_ORE: 0.07
+      IRON_ORE: 0.06
+      GOLD_ORE: 0.02
+      REDSTONE_ORE: 0.02
+      LAPIS_ORE: 0.008
+      EMERALD_ORE: 0.002
+
+  misiones:
+    diarias: 3
+    recompensa_min: 100
+    recompensa_max: 400
+    bonus_completar_todas: 250
+    bonus_llave: "COMUN"
+    semanal:
+      habilitada: true
+      recompensa: 2500
+      polvo_estelar: 3
+    encargos_aldeano:
+      sobreprecio: 1.25
+      limite_diario_por_jugador: 3000
+
+  votos:
+    dinero: 250
+    llave: "VOTO"
+    max_recompensas_por_sitio_por_ip_dia: 1
+    racha:                            # retención: racha de votos
+      7:  { dinero: 1000, cosmetico: "titulo.votante_fiel" }
+      30: { dinero: 3000, cosmetico: "particula.hojas_doradas" }
+
+  monstruos:
+    pago_min: 2
+    pago_max: 10
+    tope_por_hora: 200
+    tope_diario: 1500
+    excluir_spawners: true
+    excluir_mazmorras: true
+    dano_jugador_minimo: 0.50         # el jugador debe infligir >= 50% de la vida máxima
+    anti_granja:
+      tamano_celda_bloques: 32
+      ventana_minutos: 10
+      muertes_antes_de_penalizar: 40
+      multiplicador_penalizado: 0.10  # aplica a dinero, esencia Sombra y XP de Combate
+
+  banco:
+    interes_diario: 0.001
+    tope_diario: 100
+    requiere_mision_completada_24h: true
+    requiere_tiempo_activo: 30m
+    solo_sobre_saldo_banco: true
+
+  fuente_deseos:
+    costo: { material: GOLD_INGOT, cantidad: 1 }
+    cooldown: 20h
+    tiempo_activo_total_minimo: 5h
+    premios:                          # suma = 1.00 | EV dinero = $135
+      - { tipo: DINERO,  valor: 100,  prob: 0.450 }
+      - { tipo: DINERO,  valor: 300,  prob: 0.250 }
+      - { tipo: ESENCIAS_AZAR, valor: 3, prob: 0.200 }
+      - { tipo: LLAVE,   valor: COMUN, prob: 0.080 }
+      - { tipo: DINERO,  valor: 1000, prob: 0.015 }
+      - { tipo: POLVO_ESTELAR, valor: 3, prob: 0.005 }
+
+  loteria_dominical:
+    precio_boleto: 250
+    max_boletos_por_jugador: 10
+    porcentaje_destruido: 0.25        # rake = sumidero
+    porcentaje_al_ganador: 0.75
+    tiempo_activo_minimo: 2h
+
+# ---------------------------------------------------------------------
+#  ECONOMÍA: SUMIDEROS
+# ---------------------------------------------------------------------
+sumideros:
+  subastas:
+    comision_publicacion: 0.02        # se cobra al publicar (no reembolsable)
+    comision_venta: 0.05
+    duracion: 48h
+    lotes_base: 5
+    precio_minimo: 10
+    tamano_maximo_item_bytes: 16384   # anti libros/shulkers gigantes
+  casas_comerciales:
+    puja_inicial: 5000
+    incremento_minimo: 0.05
+    anti_sniping_extension: 5m
+    duracion_contrato: 7d
+    puja_ganadora_destruida: 1.00
+  viajes:
+    costo_warp: 50
+    costo_rtp: 100
+    costo_ciudad_ir_visitante: 75
+    calentamiento_segundos: 3         # igual para todos los rangos (seguridad PvP)
+    bloquear_en_combate: 15s
+  alquimista:
+    esencias_requeridas: 3
+    costo_conversion: 500
+    polvo_a_estrella:
+      polvo: 10
+      costo: 2500
+      limite_semanal: 2
+  reclamos_personales:
+    bloques_iniciales: 250
+    costo_por_bloque: 10
+    impuesto_semanal_por_bloque_sobre: { umbral: 2500, costo: 0.50 }
+  cosmeticos_en_juego:
+    rango_precios: [25000, 150000]
+
+# ---------------------------------------------------------------------
+#  ESENCIAS Y ESTRELLAS
+# ---------------------------------------------------------------------
+esencias:
+  virtuales: true                     # guardadas en BD, no como ítems
+  tasas:
+    MAR:     { fuente: PESCA, prob: 0.06 }
+    SOMBRA:  { fuente: MOBS_NATURALES, prob: 0.04 }
+    PIEDRA:  { fuente: MINAR_NATURAL, prob: 0.03, prob_excavar: 0.005 }
+    BOSQUE:  { fuente: TALAR_NATURAL, prob: 0.02 }
+    COSECHA: { fuente: CULTIVO_MADURO, prob: 0.015 }
+  herramientas_area:
+    tirar_por_golpe_no_por_bloque: true   # martillo 2x3 = 1 tirada, no 6
+  multiplicador_maximo_apilado: 2.0       # Trébol x2 y booster +50% no pasan de x2.0
+  solo_bloques_naturales: true            # marca de bloque colocado en PDC de chunk
+  pesca_anti_afk:
+    lanzamientos_misma_posicion: 15       # luego la probabilidad cae a 0
+  estrellas:
+    nombre: "Fragmento de Estrella"
+    limite_semanal_por_jugador: 4         # fuentes directas (no cuenta conversión de polvo)
+    fuentes:
+      pesadilla_cueva:      0.15
+      pesadilla_pantano:    0.25
+      pesadilla_fortaleza:  0.40
+      pesadilla_bonus_por_tier: 0.05      # +5% por nivel de Pesadilla sobre I
+      jefe_top3_garantizada: true
+      jefe_participante_prob: 0.20        # requiere >= 3% del daño
+      koth_capturador: 2
+      koth_clan_ganador_prob: 0.30
+    polvo_estelar:
+      mazmorra_normal: [1, 2]
+      koth_participacion: 1
+      jefe_participacion: 2
+
+# ---------------------------------------------------------------------
+#  HABILIDADES
+# ---------------------------------------------------------------------
+habilidades:
+  nivel_maximo: 50
+  curva_xp: "100 * nivel^1.6"
+  solo_bloques_naturales: true
+  hitos:                               # recompensas no económicas = retención
+    10: { titulo: true, polvo_estelar: 1 }
+    25: { cosmetico_herramienta: true, polvo_estelar: 3 }
+    50: { insignia_maestro: true, estrellas: 1 }
+
+# ---------------------------------------------------------------------
+#  HERRAMIENTAS (nivel requerido de habilidad para mejorar)
+#  Sin "Reparación" (Mending): el desgaste se repara con el Forjador.
+# ---------------------------------------------------------------------
+herramientas:
+  bloques_prohibidos_area: [BEDROCK, SPAWNER, LODESTONE, END_PORTAL_FRAME, REINFORCED_DEEPSLATE, CHEST, BARREL, SHULKER_BOX]
+  respetar_proteccion_por_bloque: true
+  reparacion:
+    costo_base_nivel3: 1000
+    costo_por_1000_desgaste: 400
+    costo_maximo: 3000
+  martillo:
+    area: "2x3"
+    nivel1: { costo: 2500 }
+    nivel2: { costo: 3000, esencias: { PIEDRA: 16 }, habilidad: { MINERIA: 10 }, encantos: { EFFICIENCY: 3, UNBREAKING: 2 } }
+    nivel3: { costo: 8000, esencias: { PIEDRA: 48 }, estrellas: 1, habilidad: { MINERIA: 25 }, encantos: { EFFICIENCY: 5, UNBREAKING: 3, FORTUNE: 2 } }
+    fortuna_en_area: false             # Fortuna solo en el bloque central (anti-inflación de minerales)
+  pala:
+    area: "3x3"
+    nivel1: { costo: 1200 }
+    nivel2: { costo: 2000, esencias: { PIEDRA: 12 }, habilidad: { EXCAVACION: 10 }, encantos: { EFFICIENCY: 3, UNBREAKING: 2 } }
+    nivel3: { costo: 6000, esencias: { PIEDRA: 32 }, estrellas: 1, habilidad: { EXCAVACION: 25 }, encantos: { EFFICIENCY: 5, UNBREAKING: 3 } }
+  hacha:
+    max_troncos: 64
+    requiere_hojas_naturales: true     # evita "árboles" de troncos colocados
+    nivel1: { costo: 1500 }
+    nivel2: { costo: 2500, esencias: { BOSQUE: 16 }, habilidad: { TALA: 10 }, encantos: { EFFICIENCY: 3, UNBREAKING: 2 } }
+    nivel3: { costo: 7000, esencias: { BOSQUE: 48 }, estrellas: 1, habilidad: { TALA: 25 }, encantos: { EFFICIENCY: 5, UNBREAKING: 3 } }
+  azada:
+    area: "3x3"
+    nivel1: { costo: 1000 }
+    nivel2: { costo: 2000, esencias: { COSECHA: 16 }, habilidad: { AGRICULTURA: 10 }, encantos: { FORTUNE: 2, UNBREAKING: 2 } }
+    nivel3: { costo: 6000, esencias: { COSECHA: 48 }, estrellas: 1, habilidad: { AGRICULTURA: 25 }, encantos: { FORTUNE: 3, UNBREAKING: 3 } }
+  varita_venta:
+    costo: 2000
+    usos_iniciales: 50
+    recarga: { costo: 1500, esencias: { MAR: 8 }, usos: 50 }
+    mejora: { costo: 5000, esencias: { MAR: 24 }, estrellas: 1, capacidad: 150 }
+    solo_contenedores_propios: true    # dueño del reclamo/parcela o trust de contenedores
+    prohibir_cofres_quickshop: true
+    vender_contenido_shulker: false
+    cooldown_segundos: 3
+    respeta_tramos_mercado: true
+
+accesorios:
+  slots: 3                             # menú dedicado (/accesorios), no inventario
+  catalogo:
+    OJO_NOCHE:      { costo: 3000,  esencias: { SOMBRA: 24 }, efecto: "NIGHT_VISION:0" }
+    AMULETO_MINERO: { costo: 5000,  esencias: { PIEDRA: 32 }, efecto: "HASTE:0" }
+    PLUMA_VIENTO:   { costo: 5000,  esencias: { BOSQUE: 32 }, efecto: "SPEED:0" , desactivar_en_koth: true }
+    CONCHA_MAR:     { costo: 5000,  esencias: { MAR: 32 },    efecto: "WATER_BREATHING:0,DOLPHINS_GRACE:0" }
+    CORAZON_RAIZ:   { costo: 10000, esencias: { COSECHA: 48, SOMBRA: 16 }, estrellas: 1, efecto: "MAX_HEALTH:+4", en_koth: "MAX_HEALTH:+2" }
+    TREBOL_SUERTE:  { costo: 15000, esencias: { MAR: 16, SOMBRA: 16, PIEDRA: 16, BOSQUE: 16, COSECHA: 16 }, estrellas: 2, efecto: "LUCK:0", multiplicador_esencia: 1.5 }
+
+profesiones:
+  bonus_ingreso: 0.10
+  cambio_cada: 7d
+  explorador:
+    pago_cofre_estructura: [50, 150]
+    solo_cofres_con_loottable: true
+    bonus_dano_jefes: 0.10
+
+# ---------------------------------------------------------------------
+#  MUNDOS
+# ---------------------------------------------------------------------
+mundos:
+  principal:
+    nombre: "world"
+    radio_borde: 10000
+    anti_xray: true
+  recursos:
+    nombre: "recursos"
+    radio_borde: 3000
+    reinicio: "DOMINGO 06:00"
+    pregenerar_siguiente_mundo: true   # se genera durante la semana en una instancia aparte
+    sin_diamantes: true
+    sin_reclamos: true
+    aviso_reinicio_minutos: [60, 15, 5, 1]
+
+# ---------------------------------------------------------------------
+#  MAZMORRAS (instancias)
+# ---------------------------------------------------------------------
+mazmorras:
+  bloquear_comandos_dentro: [home, tpa, tpahere, back, spawn, warp, pay, bal, banco, ec, sell]
+  desconexion_cuenta_como_muerte: true
+  afijos_semanales: [VAMPIRICO, EXPLOSIVO, ENJAMBRE, RAICES_ATRAPANTES, NIEBLA, FURIOSO, REFLEJO]
+  afijos_por_semana: { pesadilla_1_2: 1, pesadilla_3_4: 2, pesadilla_5: 3 }
+  normal:
+    CUEVA_RAICES:    { entrada: 500,  oleadas: 3, jugadores_max: 4, cooldown: 30m }
+    PANTANO_SOMBRIO: { entrada: 1000, oleadas: 4, jugadores_max: 4, cooldown: 45m }
+    FORTALEZA_HUESO: { entrada: 2500, oleadas: 5, jugadores_max: 5, cooldown: 60m }
+  pesadilla:
+    niveles: 5
+    multiplicador_entrada: 2.0         # Pesadilla I = 2x; cada nivel +25% adicional
+    incremento_entrada_por_nivel: 0.25
+    salud_dano_enemigos_nivel1: 0.80   # +80%
+    salud_dano_por_nivel_extra: 0.20
+    requisito: "Completar Normal de la misma mazmorra + habilidad Combate 15"
+    penalizacion_muerte:
+      porcentaje_monedero: 0.25
+      tope: 5000                       # evita pérdidas traumáticas de 6 cifras
+      destino: "DESTRUIDO"             # sumidero; nunca cae al suelo
+    max_corridas_con_recompensa_semana: 12
+  ranking_semanal:
+    habilitado: true
+    premio_top1_cosmetico: "titulo.cazador_pesadillas"
+
+# ---------------------------------------------------------------------
+#  JEFE DEL MUNDO
+# ---------------------------------------------------------------------
+jefe_mundo:
+  intervalo: 6h
+  jugadores_minimos_unicos: 4          # IP/linking distintos
+  anuncio_previo: 10m
+  rotacion: [GUARDIAN_ESPINAS, REINA_COLMENA, TITAN_MUSGO, AHOGADO_ABISAL]
+  fases: 3
+  escalado_vida_por_jugador: 0.12
+  contribucion_minima_dano: 0.03
+  recompensas:
+    top1: { dinero: 3000, estrellas: 1, llave: RARA, cosmetico_chance: 0.05 }
+    top2_3: { dinero: 2000, estrellas: 1, llave: RARA }
+    participante: { dinero: 500, polvo_estelar: 2, llave: COMUN }
+
+# ---------------------------------------------------------------------
+#  KOTH / ZONA DE GUERRA
+# ---------------------------------------------------------------------
+koth:
+  intervalo: 3h
+  radio_zona: 50
+  radio_captura: 6
+  segundos_captura: 180
+  duracion_maxima: 20m
+  jugadores_minimos: 4
+  combat_tag: 15s
+  combat_log_penalizacion: "MUERTE"
+  recompensas:
+    capturador: { dinero: 2000, estrellas: 2, llave: RARA }
+    clan_ganador: { prestigio_ciudad: 50, estrella_prob: 0.30 }
+    participacion_minima_segundos: 120
+    participante: { polvo_estelar: 1 }
+  tesoreria_ciudad_ganadora: 0.20      # 20% del dinero del capturador va a su ciudad (extra, no se le resta)
+
+duelos:
+  apuesta_minima: 100
+  apuesta_maxima: 50000
+  comision_destruida: 0.05
+  escrow_obligatorio: true
+  max_duelos_mismo_par_por_dia: 3      # anti lavado entre alts
+  desconexion: "PIERDE"
+
+eventos_horarios:
+  intervalo: 60m
+  duracion: 15m
+  rotacion: [FIEBRE_MINERA, NOCHE_DE_CAZA, MISIONES_DOBLES, LLUVIA_XP, CARAVANA_MERCANTE, INVASION_PANTANO, CARRERA_DEL_TESORO]
+  misiones_dobles_afecta: "PROGRESO"   # duplica progreso, no recompensa monetaria
+
+# ---------------------------------------------------------------------
+#  BOTANIC VILLAGE
+# ---------------------------------------------------------------------
+aldea:
+  radio_protegido: 50
+  tablon_dinamico: true
+  objetivos_comunitarios:
+    FESTIVAL_COSECHA:  { objetivo: 50000, item: WHEAT, duracion: 3d, recompensa_global: "ESENCIA_COSECHA_x1.5_24h" }
+    MURALLA_DE_PIEDRA: { objetivo: 100000, item: STONE, duracion: 3d, recompensa_global: "XP_MINERIA_x1.25_24h" }
+  caravana_mercante:
+    probabilidad_por_hora: 0.25
+    duracion: 20m
+    stock_cosmeticos_rotativo: 3
+
+# ---------------------------------------------------------------------
+#  CIUDADES
+# ---------------------------------------------------------------------
+ciudades:
+  bloque_fundacional:
+    material: "LODESTONE"
+    item_model: "botanic:piedra_fundacion"
+    validar_por_pdc_y_token: true      # nunca por nombre/material
+    costo_compra: 100000
+    fragmentos_estrella: 3
+    esencia_piedra: 16
+    esencia_bosque: 16
+    contrato_fundacion:
+      habilitado: true                 # escrow colectivo del clan
+      plazo: 7d
+      reembolso_si_falla: 1.00
+    requisitos_clan:
+      miembros_minimos: 3
+      tiempo_activo_minimo_por_miembro: 10h
+      personas_unicas: true            # IP/linking distintos
+      miembros_conectados_al_colocar: 3
+    vista_previa_borde: true           # partículas de 100x100 y del área reservada de 300x300
+    inmovible: true                    # bloquea pistones, explosiones, wither, WorldEdit de jugadores
+    verificacion_integridad_minutos: 5
+  radio_zona_central: 15
+  esquema_inicial: "ayuntamiento_basico.schem"
+  distancias:
+    minima_spawn: 400
+    minima_otra_ciudad: 350
+    zona_reservada_expansion: 150      # nadie fuera de la ciudad puede reclamar aquí
+  alcalde_inactivo:
+    dias: 21
+    transferir_a: "ASISTENTE_MAS_ANTIGUO"
+
+  roles:                                # permisos por bitmask
+    VISITANTE:   [TRANSITAR, USAR_QUICKSHOP]
+    CIUDADANO:   [TRANSITAR, USAR_QUICKSHOP, CIUDAD_IR, MESAS_PUBLICAS, COMPRAR_PARCELA, DONAR]
+    CONSTRUCTOR: [HEREDA_CIUDADANO, CONSTRUIR_PUBLICO]
+    ASISTENTE:   [HEREDA_CONSTRUCTOR, CONSTRUIR_ZONA_CENTRAL, CREAR_PARCELA, INVITAR, VER_TESORERIA, INICIAR_EVENTO]
+    ALCALDE:     [TODO]
+  tesoreria:
+    retiro_a_jugadores: false          # solo gastos municipales
+    registro_publico: true
+
+  parcelas:
+    impuesto_venta_servidor: 0.10      # destruido
+    impuesto_alquiler_servidor: 0.05   # destruido
+    precio_minimo: 2000
+    precio_minimo_alquiler_semanal: 300
+    impuesto_diario_rango: [0, 100]    # el alcalde elige dentro del rango
+    tipos:
+      RESIDENCIAL: { multiplicador_cuota: 1.0 }
+      COMERCIAL:   { multiplicador_cuota: 1.5, permite_quickshop: true }
+      AGRICOLA:    { multiplicador_cuota: 0.8 }
+      EMBAJADA:    { multiplicador_cuota: 0.0, solo_naciones: true }
+    morosidad:
+      gracia: 7d
+      despues: "CONGELAR"              # el dueño no construye; puede retirar ítems
+      desalojo_tras: 14d
+      contenido_a_buzon: true
+    reventa_entre_ciudadanos: true
+
+  mantenimiento:
+    dia_cobro: "DOMINGO 20:00"
+    por_parcela_ocupada: 300
+    por_ciudadano: 100
+    escalones_impago:
+      1: "DEUDA"                       # sin /ciudad ir ni mejoras; aviso diario
+      2: "SUSPENDIDA"                  # se apagan beneficios de nivel
+      3: "EMBARGADA"                   # se pierde protección de áreas públicas (parcelas pagadas siguen protegidas)
+      4: "DISUELTA"                    # parcelas pasan a reclamos personales de sus dueños
+
+  niveles:
+    1: { nombre: "Asentamiento", radio: 50,  max_parcelas: 10,  mantenimiento: 6000,  costo: 0,       estrellas: 0 }
+    2: { nombre: "Villa",        radio: 80,  max_parcelas: 25,  mantenimiento: 15000, costo: 250000,  estrellas: 5,  ciudadanos_minimos: 5,  beneficios: [SIN_DANO_CAIDA, TABLON, YUNQUE_IRROMPIBLE] }
+    3: { nombre: "Metropoli",    radio: 110, max_parcelas: 50,  mantenimiento: 30000, costo: 500000,  estrellas: 10, ciudadanos_minimos: 10, beneficios: [VELOCIDAD_I, BANQUERO] }
+    4: { nombre: "Capital",      radio: 150, max_parcelas: 100, mantenimiento: 60000, costo: 1000000, estrellas: 20, ciudadanos_minimos: 15, beneficios: [NACION, COMERCIANTE_PROPIO] }
+
+  edificios:
+    GRANERO:           { nivel_ciudad: 1, costo: 20000,  efecto: "Almacén compartido de 54 espacios" }
+    TABLON:            { nivel_ciudad: 1, costo: 15000,  efecto: "Encargos municipales (misiones de ciudad)" }
+    FARO:              { nivel_ciudad: 2, costo: 60000,  efecto: "Ciudad aparece en /ciudades destacadas; visitantes pagan $75 a la tesorería (50% destruido)" }
+    TALLER:            { nivel_ciudad: 2, costo: 80000,  efecto: "Reparación de herramientas -15% para ciudadanos" }
+    MERCADO_MUNICIPAL: { nivel_ciudad: 3, costo: 150000, efecto: "Órdenes de compra de la ciudad pagadas desde tesorería" }
+    MONUMENTO:         { nivel_ciudad: 3, costo: 200000, efecto: "Cosmético; +prestigio semanal" }
+    EMBAJADA:          { nivel_ciudad: 4, costo: 100000, efecto: "Parcelas de embajada para naciones aliadas" }
+
+  prestigio:
+    semanal:
+      ciudadano_activo: 10             # >= 3 h activas en la semana
+      parcela_ocupada: 5
+      mantenimiento_pagado_a_tiempo: 100
+      encargo_municipal_completado: 15
+      koth_capturado: 50
+      evento_organizado: 30
+      objetivo_comunitario_contribucion: 20
+    premios_mensuales:
+      top1: { estandarte_en_aldea: true, bonus_global_ciudadanos: "XP_HABILIDADES_x1.10_7d", cosmetico: "particula.corona_de_flores" }
+      top2_3: { cosmetico: "estandarte.plata" }
+
+  eventos_ciudad:
+    DIA_DE_MERCADO: { costo_tesoreria: 5000, duracion: 2h, efecto: "Anuncio global + parcelas comerciales destacadas en /ciudad ir" }
+    FESTIVAL:       { costo_tesoreria: 15000, duracion: 1h, efecto: "Fuegos y +25% XP de habilidades dentro de la ciudad" }
+    CONCURSO_CONSTRUCCION: { costo_tesoreria: 10000, votacion: 48h }
+  comerciante_errante:
+    nivel_ciudad_minimo: 2
+    probabilidad_diaria: 0.30
+    requiere_ciudadanos_conectados: 3
+
+# ---------------------------------------------------------------------
+#  NACIONES
+# ---------------------------------------------------------------------
+naciones:
+  costo_fundacion: 250000
+  estrellas: 15
+  requisitos: { capital_nivel: 4, ciudades_minimas: 2, nivel_minimo_miembro: 2 }
+  tributo_por_defecto: 0.10            # % del mantenimiento semanal de cada ciudad miembro
+  tributo_rango: [0.05, 0.20]
+  tributo_destruido: 0.50              # la mitad del tributo se destruye
+  maravillas:
+    ARBOL_DEL_MUNDO:
+      requisitos: { OAK_LOG: 20000, WHEAT: 30000, ESENCIA_BOSQUE: 500, ESENCIA_COSECHA: 500, ESTRELLAS: 30, DINERO: 1500000 }
+      efecto: "Warp de nación + estatua en Botanic Village + Velocidad I en todas las ciudades de la nación"
+    FARO_ABISAL:
+      requisitos: { PRISMARINE: 5000, ESENCIA_MAR: 800, ESTRELLAS: 25, DINERO: 1000000 }
+      efecto: "Respiración acuática en territorio + evento exclusivo de pesca"
+    FORJA_ANCESTRAL:
+      requisitos: { IRON_BLOCK: 2000, ESENCIA_PIEDRA: 800, ESTRELLAS: 30, DINERO: 1500000 }
+      efecto: "Reparación de herramientas -25% para la nación + skin de herramienta exclusiva"
+  guerra_de_asedio:
+    habilitada: true
+    modo: "NO_DESTRUCTIVO"             # arena instanciada; ningún bloque del mundo se altera
+    declaracion_anticipada: 48h
+    costo_declaracion: 50000           # destruido
+    ventanas: ["SABADO 19:00-21:00"]
+    premio: "Control de región del Mundo de Recursos (+10% esencias para la nación ganadora durante 7 d)"
+
+# ---------------------------------------------------------------------
+#  TEMPORADA
+# ---------------------------------------------------------------------
+temporada:
+  duracion_semanas: 12
+  reinicia: [RANKINGS, PASE, PRESTIGIO_TEMPORADA]
+  persiste: [MUNDO_PRINCIPAL, CIUDADES, DINERO, HERRAMIENTAS, COSMETICOS]
+  pase:
+    niveles: 60
+    xp_por_nivel: 1000
+    fuentes_xp: { mision_diaria: 150, mision_semanal: 1000, mazmorra_normal: 200, mazmorra_pesadilla: 400, jefe_mundo: 300, koth: 300, voto: 50 }
+    pista_gratis: "Cosméticos menores, polvo estelar, llaves comunes"
+    pista_premium: "Solo cosméticos"
+  podio_top3: true
+
+# ---------------------------------------------------------------------
+#  MONETIZACIÓN (entrega vía webhook Tebex, idempotente)
+# ---------------------------------------------------------------------
+monetizacion:
+  rangos:
+    BROTE: { sethome: 4, lotes_subasta_extra: 1, mesa_portable: true, color_prefijo: "&a", particulas: 2, mascotas: 1 }
+    FLOR:  { hereda: BROTE, sethome: 6, lotes_subasta_extra: 2, yunque_portable: true, particulas: 6, mascotas: 3, sombreros: true, nick_color: true }
+    ROBLE: { hereda: FLOR,  sethome: 8, lotes_subasta_extra: 3, cofre_ender_portable: true, particulas: 12, mascotas: 6, efecto_teletransporte: true, cola_prioritaria: true }
+  # Nota: sin descuentos de viaje, sin calentamiento reducido, sin más accesorios ni más dinero.
+  boosters:
+    XP_HABILIDADES: { multiplicador: 1.5, minutos: 60 }
+    ESENCIA:        { multiplicador: 1.5, minutos: 60 }    # respeta multiplicador_maximo_apilado
+    concurrentes_por_tipo: 1                               # se encolan, no se apilan
+    max_horas_esencia_por_dia: 6
+    gracias:
+      recompensa_quien_agradece: { polvo_estelar: 0, pase_xp: 25 }
+      recompensa_comprador: { puntos_gratitud: 1 }         # canjeables por títulos cosméticos, nunca dinero
+  cajas_pagadas_aleatorias: false                          # solo venta directa de cosméticos
+  limite_gasto_mensual_aviso: 100                          # USD; aviso de gasto responsable

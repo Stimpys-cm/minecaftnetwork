@@ -1,0 +1,154 @@
+# Backlog · Botanic Survival
+
+Formato de cada tarea:
+- **Dep**: tareas que deben estar hechas antes.
+- **GDD**: sección a leer (`grep -n "^## Nombre" docs/GDD.md`). Si no hay, no leas el GDD.
+- **Hecho cuando**: criterios de aceptación. Cumplir eso y nada más.
+- **Aplicar**: qué reiniciar o recargar (ver la Matriz de reinicio en CLAUDE.md).
+- `PARAR`: detente al terminar y espera al humano.
+- `PRUEBA-EN-VIVO`: la única tarea donde se arranca el servidor para probar en Java, en Bedrock y sin pack.
+
+---
+
+## Fase 0 · Cimientos
+
+- [x] **T0.1 Mapear el repo y ajustar CLAUDE.md**
+  Hecho cuando: la sección "Mapa del proyecto" de CLAUDE.md refleja el repo real (un solo `git ls-files | head -200`), y aparece la lista de módulos existentes frente a faltantes en "Notas" de este archivo. Aplicar: nada.
+  Hecho: mapa real en CLAUDE.md (paquete `com.minecaftnetwork.survival`, Gradle en `plugins/`, Windows con `runtime/`); módulos existentes y faltantes en Notas.
+- [ ] **T0.2 Scripts de entorno de desarrollo**
+  Dep: T0.1. Crear `dev/restart.sh <servicio>`, `dev/console.sh <servicio> "<cmd>"` (vía tmux o screen) y `dev/deploy.sh`, que compila el shadowJar, lo copia y reinicia **solo** el Survival. Hecho cuando: los tres scripts existen y son ejecutables. Aplicar: nada.
+- [ ] **T0.3 Núcleo de módulos y recarga por módulo**
+  Dep: T0.1. Interfaz `Module`, `ModuleRegistry` y comando `ns reload <modulo|all>` con autocompletado. Hecho cuando: un test de `ModuleRegistry` recarga un módulo falso sin tocar los demás. Aplicar: reiniciar Survival (una vez).
+- [ ] **T0.4 Capa de datos asíncrona + Flyway**
+  Dep: T0.3. HikariCP con los valores de `base_datos` en `docs/config.yml`, `AsyncDb` (CompletableFuture + vuelta al main thread) y Flyway con `V1__base.sql`, que copia las tablas de `docs/schema.sql`. Hecho cuando: el servidor arranca y crea las tablas en la BD dev. Aplicar: reiniciar Survival.
+- [ ] **T0.5 Capa de UI dual**
+  Dep: T0.3. `Menu` abstracto que se renderiza como `ChestMenu` (InventoryHolder propio, cancela clic y arrastre) o `FloodgateForm` según `FloodgateApi.isFloodgatePlayer`. Hecho cuando: hay un test del enrutado y un menú de ejemplo `/ns menu-test`. Aplicar: reiniciar Survival. `PARAR`
+
+## Fase 1 · Economía blindada (correcciones críticas)
+
+- [ ] **T1.1 Proveedor Vault único + ledger**
+  Dep: T0.4. GDD: no. Ref: `economia`, `balances` y `economy_ledger`. Wallet/bank en centavos, transferencias atómicas, ledger en lote. Desactivar la economía de EssentialsX y los comandos `/sell`, `/worth` y los carteles [Sell]. Hecho cuando: tests de transferencia (saldo insuficiente, concurrencia simulada) en verde. Aplicar: reiniciar Survival.
+- [ ] **T1.2 Comerciante con tramos y precios dinámicos**
+  Dep: T1.1. Ref: `economia.mercado`. Tramos 100/50/20 %, tope de $12,000/día, multiplicador dinámico por ítem y `daily_counters`. Hecho cuando: tests de tramos y del decaimiento del precio. Aplicar: reiniciar Survival.
+- [ ] **T1.3 Anti-alt y tiempo activo/AFK**
+  Dep: T1.1. Ref: `anti_alt`. Hash de IP con pepper, linking de Floodgate, tiempo activo sin AFK, límite de 2 cuentas con grifos por IP, bloqueo de `/pay` en cuentas nuevas. Hecho cuando: hay tests de la política de grifos. Aplicar: reiniciar Survival.
+- [ ] **T1.4 Pago por mobs con anti-granja**
+  Dep: T1.3. Ref: `economia.monstruos`. Exigir 50 % del daño hecho por el jugador, celdas de 32×32, topes de $200 por hora y $1,500 por día. Hecho cuando: hay tests de penalización por densidad. Aplicar: reiniciar Survival.
+- [ ] **T1.5 Misiones diarias/semanales, votos, fuente, banco y lotería**
+  Dep: T1.3. Ref: `economia.misiones|votos|banco|fuente_deseos|loteria_dominical`. Hecho cuando: las probabilidades de la fuente suman 1 (test) y el interés exige misión y tiempo activo. Aplicar: reiniciar Survival.
+- [ ] **T1.6 Subastas atómicas, buzón y duelos con escrow**
+  Dep: T1.1. Ref: `auctions`, `mailbox`, `duels`. Compra con `WHERE status='ACTIVE'` y entrega después del COMMIT. Hecho cuando: un test de doble compra concurrente deja exactamente un ganador. Aplicar: reiniciar Survival.
+- [ ] **T1.7 Regulador de inflación e Índice Botánico**
+  Dep: T1.2. Ref: `inflacion`, `economy_snapshots`. Job horario y factor aplicado a los grifos. Hecho cuando: hay test de la fórmula `clamp`. Aplicar: reiniciar Survival.
+- [ ] **T1.8 Bloqueos de escape**
+  Dep: T1.1. Combat tag de 15 s; bloquear `/home`, `/tpa`, `/back` y `/pay` en combate e instancias; desconexión en combate = muerte. Hecho cuando: hay test del filtro de comandos. Aplicar: reiniciar Survival.
+- [ ] **T1.9 PRUEBA-EN-VIVO economía**
+  Dep: T1.1–T1.8. Probar venta, tramos, subasta, duelo y pago de mobs en Java y en Bedrock. Anotar los fallos como tareas nuevas. `PARAR`
+
+## Fase 2 · Progresión RPG
+
+- [ ] **T2.1 Bloques naturales (bitset en PDC del chunk)**
+  Dep: T0.3. Marcar los bloques colocados por jugadores y limpiar la marca al romperlos. Hecho cuando: test de la serialización del bitset. Aplicar: reiniciar Survival.
+- [ ] **T2.2 Habilidades 1–50 con write-behind**
+  Dep: T2.1, T0.4. GDD: `## Capa RPG`. Ref: `habilidades`. Caché y volcado cada 30 s. Hecho cuando: hay test de la curva de XP. Aplicar: reiniciar Survival.
+- [ ] **T2.3 Árbol de talentos**
+  Dep: T2.2, T0.5. Elegir 1 de 2 cada 5 niveles; un reset gratis por temporada. Implementar los talentos del nivel 10 de la tabla del GDD; el resto como stubs configurables. Hecho cuando: el menú funciona en las dos versiones y hay test de elegibilidad. Aplicar: reiniciar Survival.
+- [ ] **T2.4 Esencias virtuales, Polvo y Estrellas con tope semanal**
+  Dep: T2.2. Ref: `esencias`. Una tirada por golpe en herramientas de área y multiplicador máximo ×2. Hecho cuando: hay test del tope semanal y del apilado. Aplicar: reiniciar Survival.
+- [ ] **T2.5 Herramientas I–III con desgaste y reparación**
+  Dep: T2.4, T1.1. Ref: `herramientas`. UUID en PDC + `tool_registry`, sin Mending, área bloque a bloque y blacklist. Hecho cuando: hay test de los costos de reparación y de la blacklist. Aplicar: reiniciar Survival.
+- [ ] **T2.6 Accesorios (menú de 3 ranuras) y vocaciones**
+  Dep: T2.4, T0.5. Ref: `accesorios`, `profesiones`. Hecho cuando: el menú funciona en las dos versiones y hay test del cooldown de 7 días. Aplicar: reiniciar Survival.
+- [ ] **T2.7 Bestiario, Diario y logros**
+  Dep: T2.2. Hecho cuando: los rangos del bestiario suman un bonus máximo de 5 % (test). Aplicar: reiniciar Survival.
+- [ ] **T2.8 Tutorial "Brote" con el Guía de Viajes (10 pasos)**
+  Dep: T2.3, T2.5. Hecho cuando: la cadena se completa en un servidor de prueba. Aplicar: reiniciar Survival.
+- [ ] **T2.9 PRUEBA-EN-VIVO progresión** `PARAR`
+
+## Fase 3 · Ciudades y comunidad base
+
+- [ ] **T3.1 Índice espacial de ciudades y parcelas**
+  Dep: T0.4. GDD: `### Ciudades y Naciones`. Mapa chunkKey → ciudad y parcelas como AABB; listeners de protección; GriefPrevention bloqueado dentro de las ciudades y de su zona de 150 bloques. Hecho cuando: hay tests de consulta punto→parcela y de solapamiento. Aplicar: reiniciar Survival.
+- [ ] **T3.2 Piedra de Fundación, Contrato de Fundación y validaciones**
+  Dep: T3.1, T1.1. Token PDC de un solo uso, inmovible (pistones y explosiones), chequeo de integridad, vista previa con partículas. Hecho cuando: hay test de que una lodestone renombrada se rechaza. Aplicar: reiniciar Survival.
+- [ ] **T3.3 Roles, permisos y auditoría pública**
+  Dep: T3.1. Bitmask por rol, `/ciudad permiso`, `city_audit` y alcalde inactivo. Hecho cuando: hay test de que el Alcalde no puede editar una parcela vendida. Aplicar: reiniciar Survival.
+- [ ] **T3.4 Parcelas: venta, alquiler, impuestos y morosidad**
+  Dep: T3.3. Ref: `ciudades.parcelas`. Hecho cuando: hay tests de la quema del 10 %/5 % y de gracia → congelada → desalojo. Aplicar: reiniciar Survival.
+- [ ] **T3.5 Niveles, mantenimiento escalonado y edificios municipales**
+  Dep: T3.4. Ref: `ciudades.niveles|mantenimiento|edificios`. Hecho cuando: hay test de los escalones de impago 1→4. Aplicar: reiniciar Survival.
+- [ ] **T3.6 Prestigio semanal y /ciudades (registro público)**
+  Dep: T3.5. Hecho cuando: hay test del cálculo de prestigio. Aplicar: reiniciar Survival.
+- [ ] **T3.7 Contratos P2P, mentoría, reputación (/gracias)**
+  Dep: T1.6. Hecho cuando: hay test del escrow de contrato. Aplicar: reiniciar Survival.
+- [ ] **T3.8 PRUEBA-EN-VIVO ciudades** `PARAR`
+
+## Fase 4 · Contenido PvE y modelos
+
+- [ ] **T4.1 ModelProvider con fallback vanilla**
+  Dep: T0.3. GDD: `## Contenido extra`. Interfaz con implementación BetterModel (por defecto) y stub para ModelEngine; el mob base siempre visible para quien no tiene el pack. Hecho cuando: hay test de selección de proveedor por config. Aplicar: reiniciar Survival.
+- [ ] **T4.2 Grietas de la Marchitez**
+  Dep: T4.1, T2.4. Aparición fuera de ciudades y reclamos, oleadas, Corazón, crecimiento a las 2 h, reparto por participación, `/grietas`. Hecho cuando: hay test de validación de ubicación. Aplicar: reiniciar Survival.
+- [ ] **T4.3 Instancias de mazmorra + mazmorras Normales**
+  Dep: T4.1, T1.8. Mundo vacío, pegado de esquemas con FAWE, oleadas, puzle y jefe. Hecho cuando: Cueva de las Raíces se completa de principio a fin. Aplicar: reiniciar Survival + `ns reload esquemas`.
+- [ ] **T4.4 Pesadilla I–V, afijos semanales y ranking**
+  Dep: T4.3. Ref: `mazmorras.pesadilla`. Penalización destruida con tope de $5,000. Hecho cuando: hay tests de la escala por nivel y de la rotación de afijos. Aplicar: reiniciar Survival.
+- [ ] **T4.5 Jefes del Mundo (4) con contribución por daño**
+  Dep: T4.1. Ref: `jefe_mundo`. Telegrafiado con partículas y título. Hecho cuando: hay test del reparto top 3/≥3 %. Aplicar: reiniciar Survival + `mm reload` si usa MythicMobs.
+- [ ] **T4.6 KOTH**
+  Dep: T1.8, T3.6. Ref: `koth`. Accesorios de movimiento desactivados y 20 % a la tesorería de la ciudad. Hecho cuando: hay test de captura. Aplicar: reiniciar Survival.
+- [ ] **T4.7 Pack Marchitez y pipeline de modelos**
+  Dep: T4.1. Pack Java aparte (≤ 6 MB, URL versionada + SHA-1), pack Bedrock en la carpeta de Geyser, formulario completo/ligero. Hecho cuando: `ns reload pack` cambia el hash sin reiniciar. Aplicar: `ns reload pack`.
+- [ ] **T4.8 PRUEBA-EN-VIVO PvE** (Java con pack, Bedrock con pack, sin pack). `PARAR`
+
+## Fase 5 · Mundo vivo, naciones y temporada
+
+- [ ] **T5.1 Proyectos de la Aldea (donación colectiva y construcción por fases)**
+- [ ] **T5.2 Gremios de oficio y Encargos de Gremio**
+- [ ] **T5.3 Eventos horarios y calendario semanal fijo**
+- [ ] **T5.4 Naciones, tributo y Maravillas**
+- [ ] **T5.5 Guerras de Asedio en arena instanciada**
+- [ ] **T5.6 Temporada, Pase (60 niveles) y podio**
+- [ ] **T5.7 Gaceta Botánica (libro + Discord) e integración con BlueMap**
+- [ ] **T5.8 Jefes vanilla remezclados (eventos) y raid de temporada**
+- [ ] **T5.9 PRUEBA-EN-VIVO comunidad** `PARAR`
+
+## Fase 6 · Tienda
+
+- [ ] **T6.1 Webhook Tebex idempotente y rangos**
+- [ ] **T6.2 Cosméticos (skins `item_model`, sombreros, mascotas, gestos) y boosters en cola**
+- [ ] **T6.3 Puntos de Gratitud y aviso de gasto responsable**
+- [ ] **T6.4 PRUEBA-EN-VIVO tienda en modo sandbox** `PARAR`
+
+> Las tareas de las fases 5 y 6 se detallan (dependencias, criterios, aplicar) al terminar la fase 4, con lo aprendido.
+
+---
+
+## Notas
+(Claude Code anota aquí los supuestos y el estado del repo.)
+
+### Estado del repo frente al plan (T0.1, 2026-12-11)
+
+| Módulo del plan | Estado | Dónde está hoy |
+| --- | --- | --- |
+| core (Module, registro, reload por módulo) | Falta | Todo se crea en `NetworkSurvival.onEnable`; `/ns reload` recarga la config entera |
+| db (HikariCP, AsyncDb, Flyway) | Parcial | `BotanicDb`: una conexión y un hilo propio, tablas `botanic_*` con `CREATE TABLE IF NOT EXISTS`; sin pool ni migraciones versionadas |
+| economy | Parcial | `Shop` (Vault de EssentialsX, dinero en `double`, precios fijos), `Bank`, `Ledger` (`botanic_transactions`), `Auctions`, `Crates`. Sin centavos, tramos, precios dinámicos ni regulador |
+| antialt | Falta | — |
+| skills / talents | Parcial | `Progress`: habilidades, profesiones, logros, temporada. Sin niveles 1-50 con curva, sin talentos |
+| essences / tools / accessories | Parcial | `Items` (esencias como objetos, accesorios con efectos), `Tools` (herramientas de área I-III con Mending en nivel III) |
+| cities / nations | Parcial | `Cities` (ciudades, naciones, terrenos por chunk), `Clans`, `GpBridge` |
+| content (grietas, mazmorras, jefes, KOTH) | Parcial | `Dungeons` (salas generadas, oleadas y jefe), `Bosses` (4 jefes, jefe del mundo). Faltan grietas, Pesadilla, afijos, KOTH |
+| models | Falta | — |
+| community | Parcial | Pueblo (`Village`, `VillageGuard`, `Npcs`, `NpcMenu`, `Plaza`, `SpawnRules`), `Fun` (diario, misiones, rankings), `Events`. Faltan proyectos de Aldea, gremios, contratos, mentoría, Gaceta |
+| season | Parcial | En `Progress` (puntos y premios top 3). Falta el Pase |
+| store | Falta | — |
+| ui (Menu dual) | Parcial | Cada función tiene su menú de cofre y su `*Forms` de Bedrock, sin una clase común |
+
+- Supuesto: se conserva el paquete `com.minecaftnetwork.survival` y las clases existentes; cada tarea las adapta en lugar de reescribirlas (regla del dueño: no reemplazar lo que funciona).
+- Supuesto: la red corre en Windows (PowerShell, sin tmux ni bash), así que los scripts de T0.2 son `.ps1`.
+- Supuesto: el trabajo se hace desde una sesión en la nube; los commits se suben solo a la rama de trabajo del PR (nunca a la rama principal ni a producción) para que la PC los instale.
+- Supuesto: Java se compila con `release 25` (lo que ya usa el proyecto), no 21.
+
+## Ideas
+(Refactors o mejoras fuera de alcance; no se implementan sin tarea propia.)
