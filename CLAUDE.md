@@ -125,4 +125,4 @@ runtime/                          # SOLO en la PC: servidores, mundos y MariaDB 
 - No añadir dependencias nuevas sin que una tarea lo pida.
 - No tocar `dev/` salvo los scripts de reinicio.
 - No hacer refactors fuera del alcance de la tarea actual (anótalos en `docs/TAREAS.md` › "Ideas").
-- No hacer `git push` ni desplegar a producción.
+- No hacer `git push` ni desplegar a producción. Única excepción (aprobada por Moises): subir commits a la rama de trabajo del PR abierto, para que el CI compile y la PC los instale. Nunca a la rama principal.
