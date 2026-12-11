@@ -235,6 +235,7 @@ final class Tools implements Listener, TabExecutor {
                 meta.addEnchant(ench, lvl, true);
             }
         }
+        meta.removeEnchant(org.bukkit.enchantments.Enchantment.MENDING);   // T2.5: sin Reparación; se arregla con /reparar
         meta.getPersistentDataContainer().set(levelKey, PersistentDataType.INTEGER, level);
         decorate(meta, id, level, 0);
         it.setItemMeta(meta);
@@ -266,6 +267,14 @@ final class Tools implements Listener, TabExecutor {
     }
 
     // ---------------------------------------------------------------- romper en área / árbol
+
+    private static final List<String> DEFAULT_BLACKLIST = List.of("BEDROCK", "SPAWNER", "TRIAL_SPAWNER", "LODESTONE",
+            "END_PORTAL_FRAME", "REINFORCED_DEEPSLATE", "CHEST", "TRAPPED_CHEST", "BARREL", "SHULKER_BOX");
+
+    private java.util.Set<String> areaBlacklist() {
+        String path = "herramientas.bloques-prohibidos-area";
+        return ToolRules.blacklist(plugin.getConfig().isList(path) ? plugin.getConfig().getStringList(path) : DEFAULT_BLACKLIST);
+    }
 
     /** ¿Está rompiendo los bloques extra de un golpe de área? (T2.4: una sola tirada de esencia por golpe). */
     boolean areaBreaking(java.util.UUID id) {
@@ -306,8 +315,8 @@ final class Tools implements Listener, TabExecutor {
                 if (!holds(p, id)) {
                     break;   // se rompió o cambió de herramienta
                 }
-                if (x.getType().isAir() || blockedHere(x.getLocation())) {
-                    continue;
+                if (x.getType().isAir() || blockedHere(x.getLocation()) || !ToolRules.areaMayBreak(x.getType().name(), areaBlacklist())) {
+                    continue;   // T2.5: la lista negra nunca se rompe en área (y cada bloque pasa por las protecciones)
                 }
                 p.breakBlock(x);
             }

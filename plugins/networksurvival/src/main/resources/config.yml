@@ -435,7 +435,7 @@ fuente:
 # Una entrada puede llevar la primera palabra del comando ("mazmorra entrar"). El staff no tiene límite.
 solo-spawn:
   activo: true
-  comandos: [tienda, vender, herramientas, mejorar, accesorios, cajas, subasta, banco, diario, taberna, "mazmorra entrar", "mazmorra unirse"]
+  comandos: [tienda, vender, herramientas, mejorar, reparar, accesorios, cajas, subasta, banco, diario, taberna, "mazmorra entrar", "mazmorra unirse"]
 
 # Comerciante (T1.2). Tramos por lo que un jugador gana HOY vendiendo; después del tope no compra más.
 # El precio de cada ítem baja si todos venden mucho: max(minimo, 1 - pendiente * volumen / cuota);
@@ -839,21 +839,28 @@ esencias:
     pesca: {esencia: mar, probabilidad: 0.08}
     combate: {esencia: sombra, probabilidad: 0.04}
 
+# /reparar (Forjador): las herramientas Botanic no llevan Reparación (Mending). Costo = base del nivel +
+# costo-por-1000-desgaste × desgaste / 1000, con tope.
+reparacion:
+  costo-base: {nivel-1: 200, nivel-2: 500, nivel-3: 1000}
+  costo-por-1000-desgaste: 400
+  costo-maximo: 3000
+
 # /mejorar: con una herramienta Botanic en la mano. Nivel II = diamante, nivel III = netherita.
 # encantamientos: "id nivel" (ids de Minecraft). La varita no sube de nivel: se recarga.
 mejoras:
   martillo:
     nivel-2: {dinero: 3000, esencias: {piedra: 16}, encantamientos: ["efficiency 3", "unbreaking 2"]}
-    nivel-3: {dinero: 8000, esencias: {piedra: 48, estrella: 1}, encantamientos: ["efficiency 5", "unbreaking 3", "fortune 2", "mending 1"]}
+    nivel-3: {dinero: 8000, esencias: {piedra: 48, estrella: 1}, encantamientos: ["efficiency 5", "unbreaking 3", "fortune 2"]}
   pala:
     nivel-2: {dinero: 2000, esencias: {piedra: 12}, encantamientos: ["efficiency 3", "unbreaking 2"]}
-    nivel-3: {dinero: 6000, esencias: {piedra: 32, estrella: 1}, encantamientos: ["efficiency 5", "unbreaking 3", "mending 1"]}
+    nivel-3: {dinero: 6000, esencias: {piedra: 32, estrella: 1}, encantamientos: ["efficiency 5", "unbreaking 3"]}
   hacha:
     nivel-2: {dinero: 2500, esencias: {bosque: 16}, encantamientos: ["efficiency 3", "unbreaking 2"]}
-    nivel-3: {dinero: 7000, esencias: {bosque: 48, estrella: 1}, encantamientos: ["efficiency 5", "unbreaking 3", "mending 1"]}
+    nivel-3: {dinero: 7000, esencias: {bosque: 48, estrella: 1}, encantamientos: ["efficiency 5", "unbreaking 3"]}
   azada:
     nivel-2: {dinero: 2000, esencias: {cosecha: 16}, encantamientos: ["fortune 2", "unbreaking 2"]}
-    nivel-3: {dinero: 6000, esencias: {cosecha: 48, estrella: 1}, encantamientos: ["fortune 3", "unbreaking 3", "mending 1"]}
+    nivel-3: {dinero: 6000, esencias: {cosecha: 48, estrella: 1}, encantamientos: ["fortune 3", "unbreaking 3"]}
   varita: {dinero: 1500, esencias: {mar: 8}, usos: 50}
 
 # /accesorios: se fabrican con esencias y dinero y funcionan desde el inventario (mano izquierda primero).
@@ -903,6 +910,8 @@ accesorios:
 # Botanic Economy: herramientas especiales (/herramientas). En el pueblo, la mina pública y las mazmorras funcionan
 # como herramientas normales. Cada bloque extra pasa por las protecciones y gasta la herramienta.
 herramientas:
+  # El área nunca rompe estos bloques (además, cada bloque pasa por las protecciones como si lo picaras a mano).
+  bloques-prohibidos-area: [BEDROCK, SPAWNER, TRIAL_SPAWNER, LODESTONE, END_PORTAL_FRAME, REINFORCED_DEEPSLATE, CHEST, TRAPPED_CHEST, BARREL, SHULKER_BOX]
   martillo:
     nombre: "<green><bold>Martillo de minero"
     precio: 2500
@@ -1177,6 +1186,9 @@ messages:
   essences-converted: "<light_purple>✦ Tus esencias ahora se guardan solas: <white><lista></white>. <gray>Míralas con /esencias."
   essences-dust-converted: "<light_purple>✦ Convertiste <white><polvo></white> de Polvo Estelar en <white><estrellas></white> Fragmento(s) de estrella."
   essences-dust-short: "<red>Necesitas <white><necesita></white> de Polvo Estelar para un Fragmento de estrella (tienes <white><tienes></white>)."
+  repair-hold-tool: "<red>Ten en la mano la herramienta Botanic que quieres reparar."
+  repair-not-needed: "<gray>Esa herramienta está como nueva."
+  repair-done: "<green>El Forjador dejó tu herramienta como nueva por <gold><precio></gold>."
   index-empty: "<gray>El Índice Botánico aún no tiene datos: se calcula cada hora (el primero, al minuto de encender)."
   index-header: "<dark_green><bold>Índice Botánico</bold></dark_green>"
   index-line: "<gray> · <nombre>: <white><valor>"

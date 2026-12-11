@@ -332,6 +332,9 @@ final class Items implements Listener, TabExecutor {
         ItemStack result = tool.equals("varita") ? plugin.tools().recharge(hand, c.getInt("usos", 50))
                 : plugin.tools().withLevel(hand, tool, level + 1);
         p.getInventory().setItemInMainHand(result);
+        if (plugin.forge() != null) {
+            plugin.forge().register(p, p.getInventory().getItemInMainHand());   // T2.5: nivel nuevo en tool_registry
+        }
         p.playSound(p.getLocation(), Sound.BLOCK_SMITHING_TABLE_USE, 1f, 1f);
         plugin.send(p, "upgrade-done", "tool", Botanic.MM.stripTags(plugin.tools().name(tool)),
                 "level", tool.equals("varita") ? "recargada" : "nivel " + Tools.roman(level + 1));

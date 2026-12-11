@@ -73,6 +73,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private PlacedBlocks placedBlocks;
     private Talents talents;
     private EssenceWallet essences;
+    private ToolForge forge;
     private TalentEffects talentEffects;
     private Mailbox mailbox;
     private Duels duels;
@@ -189,6 +190,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         essences = new EssenceWallet(this);   // T2.4: esencias virtuales con tope semanal de estrellas
         essences.start();
         getServer().getPluginManager().registerEvents(essences, this);
+        forge = new ToolForge(this);   // T2.5: registro de herramientas, sin Mending y /reparar
+        getServer().getPluginManager().registerEvents(forge, this);
+        bind(forge, "reparar");
         talents = new Talents(this);   // T2.3: árbol de talentos
         talents.start();
         getServer().getPluginManager().registerEvents(talents, this);
@@ -850,7 +854,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 9;
+        int target = 10;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -909,6 +913,11 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             paths.addAll(java.util.List.of("esencias.tipos.polvo", "esencias.estrellas-por-semana", "esencias.polvo-por-estrella",
                     "esencias.multiplicador-maximo", "fuente.premios"));
         }
+        if (current < 10) {
+            // T2.5: sin Mending en el nivel III, lista negra del área, reparación pagada y /reparar solo en el pueblo
+            paths.addAll(java.util.List.of("mejoras.martillo.nivel-3", "mejoras.pala.nivel-3", "mejoras.hacha.nivel-3",
+                    "mejoras.azada.nivel-3", "herramientas.bloques-prohibidos-area", "reparacion", "solo-spawn.comandos"));
+        }
         for (String path : paths) {
             if (d.get(path) != null) {
                 c.set(path, plain(d.get(path)));
@@ -954,6 +963,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         modules.register(Module.of("monstruos", mobRewards::load));
         modules.register(Module.of("combate", combat::load));
         modules.register(Module.of("habilidades", progress::loadCurve));
+    }
+
+    ToolForge forge() {
+        return forge;
     }
 
     EssenceWallet essences() {

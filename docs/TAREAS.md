@@ -71,8 +71,9 @@ Formato de cada tarea:
 - [x] **T2.4 Esencias virtuales, Polvo y Estrellas con tope semanal**
   Dep: T2.2. Ref: `esencias`. Una tirada por golpe en herramientas de área y multiplicador máximo ×2. Hecho cuando: hay test del tope semanal y del apilado. Aplicar: reiniciar Survival.
   Hecho: `EssenceRules` (tope semanal de estrellas, apilado de multiplicadores con tope ×2, semana ISO, polvo → estrellas) y `EssenceWallet` (tabla `essences` + `essence_ledger`; en memoria con el jugador conectado, cada cambio se escribe como suma en otro hilo; lo que llega mientras carga se aplica al terminar; estrellas de premios con tope de 4 por semana en `weekly_counters`). `Items` usa el monedero para contar, cobrar y dar (sin MariaDB sigue con objetos como antes); las esencias que aún son objetos se convierten solas al recogerlas, al cerrar un inventario, al entrar y cada minuto. Herramientas de área: una sola tirada de esencia por golpe. Trébol ×2 y el evento "esencias" se multiplican con tope ×2. Polvo Estelar nuevo: vuelve a la fuente (3 de polvo, como en el diseño) y `/esencias convertir` cambia 10 por 1 estrella (sin tope). `EssenceRulesTest` 4/4. Config v9. Supuestos: el tope semanal no se aplica a la conversión de polvo ni a lo que da el staff; las esencias guardadas en cofres se convierten cuando el jugador las saca.
-- [ ] **T2.5 Herramientas I–III con desgaste y reparación**
+- [x] **T2.5 Herramientas I–III con desgaste y reparación**
   Dep: T2.4, T1.1. Ref: `herramientas`. UUID en PDC + `tool_registry`, sin Mending, área bloque a bloque y blacklist. Hecho cuando: hay test de los costos de reparación y de la blacklist. Aplicar: reiniciar Survival.
+  Hecho: `ToolRules` (costo de reparar = base del nivel 200/500/1000 + $400 por cada 1000 de desgaste, tope $3,000; lista negra del área) y `ToolForge` (UUID en el PDC y fila en `tool_registry` al usarla por primera vez, al mejorarla y al repararla; sin Mending: no repara con XP, el yunque no se la pone y se quita al mejorar o reparar; `/reparar` con la capa `Menu`, solo en el pueblo). El área ya rompía bloque a bloque con `breakBlock` (pasa por las protecciones); ahora además salta la lista negra. Mending quitado del nivel III en `mejoras`. `ToolRulesTest` 3/3. Config v10. Supuestos: el desgaste es el daño actual de la herramienta; las herramientas viejas con Mending lo conservan hasta repararlas o mejorarlas, pero ya no reparan con XP. Quedan como estaban (anotado en Ideas): martillo 3×3 en vez de 2×3 y Fortuna en toda el área.
 - [ ] **T2.6 Accesorios (menú de 3 ranuras) y vocaciones**
   Dep: T2.4, T0.5. Ref: `accesorios`, `profesiones`. Hecho cuando: el menú funciona en las dos versiones y hay test del cooldown de 7 días. Aplicar: reiniciar Survival.
 - [ ] **T2.7 Bestiario, Diario y logros**
@@ -169,6 +170,7 @@ Formato de cada tarea:
 ## Ideas
 
 (Refactors o mejoras fuera de alcance; no se implementan sin tarea propia.)
+- Martillo 2×3 y Fortuna solo en el bloque central (diseño de `docs/config.yml`); hoy es 3×3 con Fortuna en toda el área.
 - Publicar el Índice Botánico en el tablón de la Plaza y en la Gaceta (T1.7 solo tiene `/indice`).
 - Pasar NpcMenu, MainMenu y los menús de tienda/banco/subastas a la capa `Menu` para no tener dos versiones de cada uno.
 - Convertir Shop, Fun, Events, Crates, Mine, etc. en `Module` completos (enable/disable propios) en vez de envolverlos con `Module.of`.
