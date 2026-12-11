@@ -151,6 +151,10 @@ commands:
     description: Duelo con apuesta (/duelo <jugador> <apuesta>, /duelo aceptar|rechazar)
     aliases: [duel]
     permission: networksurvival.duelo
+  indice:
+    description: Índice Botánico (dinero en circulación, precios y comercio)
+    aliases: [indicebotanico]
+    permission: networksurvival.help
   setspawn:
     description: Fija el spawn del Survival donde estás parado
     permission: networksurvival.admin

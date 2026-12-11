@@ -200,20 +200,29 @@ final class Shop implements Listener {
         return false;
     }
 
-    /** Paga dinero del servidor (recompensas). Sin economía no hace nada. */
-    void pay(Player p, double amount, String type, String detail) {
+    /**
+     * Paga dinero del servidor (recompensas y ventas al Comerciante): es un grifo, así que se multiplica por el factor
+     * del regulador de inflación (T1.7). Devuelve lo que de verdad se pagó (0 si no se pudo). Sin economía no hace nada.
+     * Para devolver dinero o pagar entre jugadores usa {@link #payOffline}, que no aplica el factor.
+     */
+    double pay(Player p, double amount, String type, String detail) {
+        double factor = plugin.inflation() == null ? 1.0 : plugin.inflation().factor();
+        amount = InflationMath.apply(amount, factor);
         EconomyService own = own();
         if (own != null) {
             long cents = EconomyService.cents(amount);
             if (cents > 0 && own.deposit(p.getUniqueId(), cents, reason(type), detail) == Accounts.Result.OK) {
                 plugin.ledger().log(p, type, amount, detail);
+                return amount;
             }
-            return;
+            return 0;
         }
         Economy e = eco();
         if (e != null && amount > 0 && e.depositPlayer(p, amount).transactionSuccess()) {
             plugin.ledger().log(p, type, amount, detail);
+            return amount;
         }
+        return 0;
     }
 
     /** Motivo del ledger: "subasta-venta" → "SUBASTA_VENTA". */
@@ -342,7 +351,7 @@ final class Shop implements Listener {
         }
         p.getInventory().setStorageContents(contents);
         double pay = EconomyService.dollars(q.netCents());
-        pay(p, pay, "tienda-venta", n + " " + e.material().getKey().getKey());
+        pay = pay(p, pay, "tienda-venta", n + " " + e.material().getKey().getKey());
         plugin.market().record(p, e, q);
         plugin.fun().sold(p, pay);
         if (!quiet) {
@@ -404,7 +413,7 @@ final class Shop implements Listener {
         }
         inv.setContents(contents);
         double pay = EconomyService.dollars(cents);
-        pay(p, pay, "tienda-venta", n + " objetos (" + detail + ")");
+        pay = pay(p, pay, "tienda-venta", n + " objetos (" + detail + ")");
         plugin.fun().sold(p, pay);
         return new double[]{pay, n};
     }

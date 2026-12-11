@@ -68,6 +68,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private AntiAlt antiAlt;
     private MobRewards mobRewards;
     private Lottery lottery;
+    private Inflation inflation;
     private Mailbox mailbox;
     private Duels duels;
     private Votes votes;
@@ -98,6 +99,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         antiAlt.load();
         antiAlt.start();
         getServer().getPluginManager().registerEvents(antiAlt, this);
+        inflation = new Inflation(this);   // T1.7: factor de los grifos e Índice Botánico
+        inflation.start();
+        bind(inflation, "indice");
         mobRewards = new MobRewards(this);   // T1.4: daño mínimo, anti-granja y topes
         mobRewards.load();
         mobRewards.start();
@@ -408,6 +412,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
         if (lottery != null) {
             lottery.stop();
+        }
+        if (inflation != null) {
+            inflation.stop();
         }
         if (antiAlt != null) {
             antiAlt.stop();
@@ -906,6 +913,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         modules.register(Module.of("borde", this::applyWorldBorder));
         modules.register(Module.of("antialt", antiAlt::load));
         modules.register(Module.of("monstruos", mobRewards::load));
+    }
+
+    Inflation inflation() {
+        return inflation;
     }
 
     Mailbox mailbox() {

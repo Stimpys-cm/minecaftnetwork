@@ -305,7 +305,7 @@ final class Bosses implements Listener {
             Player p = Bukkit.getPlayer(d.getKey());
             if (p != null) {
                 double pay = Math.round(money * share * 100) / 100.0;
-                plugin.shop().pay(p, pay, "jefe", a.id);
+                pay = plugin.shop().pay(p, pay, "jefe", a.id);
                 plugin.send(p, "boss-reward", "money", plugin.shop().money(pay), "percent", String.valueOf(Math.round(share * 100)));
                 plugin.progress().seasonPoints(p, 10);
                 giveEssences(p, c.getConfigurationSection("premio.esencias"));

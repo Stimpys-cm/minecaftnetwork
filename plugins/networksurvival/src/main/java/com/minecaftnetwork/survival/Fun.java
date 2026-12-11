@@ -276,8 +276,8 @@ final class Fun implements Listener {
             return;
         }
         pdc.set(paidKey, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
-        plugin.shop().pay(p, reward, "mision-semanal", "semana " + week);
-        plugin.send(p, "weekly-done", "reward", plugin.shop().money(reward));
+        double paid = plugin.shop().pay(p, reward, "mision-semanal", "semana " + week);
+        plugin.send(p, "weekly-done", "reward", plugin.shop().money(paid));
     }
 
     void claimDaily(Player p) {
@@ -405,16 +405,17 @@ final class Fun implements Listener {
                 d.done.set(i, true);
                 d.missionsDone++;
                 plugin.antiAlt().missionDone(p);   // T1.5: cuenta para el interés del banco
+                double paid = m.reward();
                 if (plugin.antiAlt().faucet(p, true)) {   // T1.3: tiempo activo y límite por conexión
-                    plugin.shop().pay(p, m.reward(), "mision", Botanic.MM.stripTags(m.name()));
+                    paid = plugin.shop().pay(p, m.reward(), "mision", Botanic.MM.stripTags(m.name()));
                 }
                 p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.7f, 1.1f);
-                plugin.send(p, "mission-done", "mission", m.name(), "reward", plugin.shop().money(m.reward()));
+                plugin.send(p, "mission-done", "mission", m.name(), "reward", plugin.shop().money(paid));
                 if (!d.bonusPaid && d.done.stream().allMatch(b -> b)) {
                     d.bonusPaid = true;
                     double bonus = plugin.getConfig().getDouble("misiones.bonus-todas", 0);
                     if (bonus > 0) {
-                        plugin.shop().pay(p, bonus, "mision-bonus", "todas las misiones");
+                        bonus = plugin.shop().pay(p, bonus, "mision-bonus", "todas las misiones");
                         plugin.progress().seasonPoints(p, 20);
                     }
                     plugin.send(p, "mission-all-done", "reward", plugin.shop().money(bonus));

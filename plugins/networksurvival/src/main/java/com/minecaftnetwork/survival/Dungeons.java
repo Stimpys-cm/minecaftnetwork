@@ -162,7 +162,7 @@ final class Dungeons implements Listener, TabExecutor {
             double cost = c == null ? 0 : c.getDouble("coste", 0);
             for (Player p : online(r)) {
                 if (cost > 0) {
-                    plugin.shop().pay(p, cost, "mazmorra-devolucion", r.id);
+                    plugin.shop().payOffline(p, cost, "mazmorra-devolucion", r.id);
                 }
             }
             finish(r, false, true);

@@ -83,8 +83,8 @@ final class Votes {
         if (!plugin.antiAlt().faucet(p, true)) {
             return;
         }
-        plugin.shop().pay(p, money, "voto", site);
-        plugin.send(p, "vote-thanks", "sitio", site, "dinero", plugin.shop().money(money));
+        double paid = plugin.shop().pay(p, money, "voto", site);
+        plugin.send(p, "vote-thanks", "sitio", site, "dinero", plugin.shop().money(paid));
         String crate = plugin.getConfig().getString("votos.llave", "");
         if (crate != null && !crate.isBlank()) {
             plugin.crates().giveKeys(p.getUniqueId(), crate, 1);
@@ -100,7 +100,7 @@ final class Votes {
             pdc.set(streakKey, PersistentDataType.INTEGER, streak);
             double bonus = plugin.getConfig().getDouble("votos.racha." + streak, 0);
             if (bonus > 0) {
-                plugin.shop().pay(p, bonus, "voto-racha", streak + " días");
+                bonus = plugin.shop().pay(p, bonus, "voto-racha", streak + " días");
                 plugin.send(p, "vote-streak", "dias", String.valueOf(streak), "dinero", plugin.shop().money(bonus));
             }
         }

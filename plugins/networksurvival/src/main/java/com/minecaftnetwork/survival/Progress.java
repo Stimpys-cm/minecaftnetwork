@@ -341,7 +341,7 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
             plugin.fun().store().saveSoon();
             double money = a.getDouble("dinero", 0);
             if (money > 0) {
-                plugin.shop().pay(p, money, "logro", id);
+                money = plugin.shop().pay(p, money, "logro", id);
             }
             p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.7f, 1f);
             plugin.send(p, "achievement-unlocked", "name", a.getString("nombre", id), "money", plugin.shop().money(money));

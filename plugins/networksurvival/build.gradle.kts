@@ -31,6 +31,10 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    // En el log del CI se ve cada prueba (y si la de MariaDB se saltó).
+    testLogging {
+        events("passed", "skipped", "failed")
+    }
 }
 
 tasks.processResources {

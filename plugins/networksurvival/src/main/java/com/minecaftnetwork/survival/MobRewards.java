@@ -161,7 +161,7 @@ final class MobRewards implements Listener {
         }
         // el evento de caza y la profesión suben el pago, pero no cuentan para el tope
         double reward = EconomyService.dollars(pay) * plugin.events().multiplier("caza") * plugin.progress().moneyBonus(killer, "cazador");
-        shop.pay(killer, reward, "monstruo", type);
+        reward = shop.pay(killer, reward, "monstruo", type);
         killer.sendActionBar(Botanic.MM.deserialize("<gold>+" + shop.money(reward) + " <gray>por el monstruo"
                 + (density < 1 ? " <red>(zona saturada)" : "")));
     }
