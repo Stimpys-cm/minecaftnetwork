@@ -165,7 +165,7 @@ final class Social implements Listener, TabExecutor {
         }
         long need = plugin.getConfig().getLong("reputacion.horas-minimas", 1) * 3600;
         long have = plugin.antiAlt().totalActive(p);
-        if (have >= 0 && have < need && !p.hasPermission(Commands.ADMIN)) {
+        if (have < need && !p.hasPermission(Commands.ADMIN)) {
             plugin.send(p, "thanks-new", "horas", String.valueOf(need / 3600));
             return;
         }
@@ -217,11 +217,11 @@ final class Social implements Listener, TabExecutor {
         long menteeMax = plugin.getConfig().getLong("mentoria.horas-novato-maximo", 10) * 3600;
         long mh = plugin.antiAlt().totalActive(mentor);
         long nh = plugin.antiAlt().totalActive(mentee);
-        if (mh >= 0 && mh < mentorH && !mentor.hasPermission(Commands.ADMIN)) {
+        if (mh < mentorH && !mentor.hasPermission(Commands.ADMIN)) {
             plugin.send(mentor, "mentor-not-veteran", "horas", String.valueOf(mentorH / 3600));
             return;
         }
-        if (nh < 0 || nh >= menteeMax || plugin.antiAlt().samePerson(mentor, mentee)) {
+        if (nh >= menteeMax || plugin.antiAlt().samePerson(mentor, mentee)) {   // sin datos = MAX_VALUE: no
             plugin.send(mentor, "mentor-not-newbie", "horas", String.valueOf(menteeMax / 3600));
             return;
         }
