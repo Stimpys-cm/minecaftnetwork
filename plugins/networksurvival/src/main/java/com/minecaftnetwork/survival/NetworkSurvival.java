@@ -79,6 +79,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Titles titles;
     private Bestiary bestiary;
     private Journal journal;
+    private Tutorial tutorial;
     private Mailbox mailbox;
     private Duels duels;
     private Votes votes;
@@ -237,6 +238,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         journal.start();
         getServer().getPluginManager().registerEvents(journal, this);
         bind(journal, "bitacora");
+        tutorial = new Tutorial(this);   // T2.8: tutorial Brote con el Guía de viajes
+        tutorial.start();
+        getServer().getPluginManager().registerEvents(tutorial, this);
+        bind(tutorial, "brote");
         tools = new Tools(this);
         getServer().getPluginManager().registerEvents(tools, this);
         bind(tools, "herramientas");
@@ -876,7 +881,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 12;
+        int target = 13;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -948,7 +953,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         if (current < 11) {
             accessorySlotsConfig(c);
             paths.add("solo-spawn.comandos (accesorios → accesorios fabricar)");
-            paths.add("aldeanos-plaza.joyero.opciones");
+            paths.add("aldeanos-plaza.lista.joyero.opciones");
             paths.add("profesiones");
         }
         if (current < 12) {
@@ -958,6 +963,13 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                     c.set("logros." + k, plain(d.get("logros." + k)));
                     paths.add("logros." + k);
                 }
+            }
+        }
+        if (current < 13) {
+            // T2.8: botón "Tutorial Brote" en el Guía de viajes (como en la v6, se copian sus opciones de fábrica)
+            if (d.get("aldeanos-plaza.lista.guia.opciones") != null) {
+                c.set("aldeanos-plaza.lista.guia.opciones", plain(d.get("aldeanos-plaza.lista.guia.opciones")));
+                paths.add("aldeanos-plaza.lista.guia.opciones");
             }
         }
         c.set("version-economia", target);
@@ -977,10 +989,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             spawnOnly.set(i, "accesorios fabricar");
             c.set("solo-spawn.comandos", spawnOnly);
         }
-        if (c.isList("aldeanos-plaza.joyero.opciones")) {
+        if (c.isList("aldeanos-plaza.lista.joyero.opciones")) {
             java.util.List<Map<String, Object>> opts = new java.util.ArrayList<>();
             boolean hasSlots = false;
-            for (Map<?, ?> m : c.getMapList("aldeanos-plaza.joyero.opciones")) {
+            for (Map<?, ?> m : c.getMapList("aldeanos-plaza.lista.joyero.opciones")) {
                 Map<String, Object> copy = new java.util.LinkedHashMap<>();
                 m.forEach((k, v) -> copy.put(String.valueOf(k), v));
                 if ("accesorios".equals(copy.get("comando")) && String.valueOf(copy.get("nombre")).contains("Fabricar")) {
@@ -992,7 +1004,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             }
             org.bukkit.configuration.Configuration d = c.getDefaults();
             if (!hasSlots && d != null) {
-                for (Map<?, ?> m : d.getMapList("aldeanos-plaza.joyero.opciones")) {
+                for (Map<?, ?> m : d.getMapList("aldeanos-plaza.lista.joyero.opciones")) {
                     if ("accesorios".equals(m.get("comando"))) {
                         Map<String, Object> copy = new java.util.LinkedHashMap<>();
                         m.forEach((k, v) -> copy.put(String.valueOf(k), v));
@@ -1000,12 +1012,12 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                     }
                 }
             }
-            c.set("aldeanos-plaza.joyero.opciones", opts);
-            java.util.List<String> text = new java.util.ArrayList<>(c.getStringList("aldeanos-plaza.joyero.texto"));
+            c.set("aldeanos-plaza.lista.joyero.opciones", opts);
+            java.util.List<String> text = new java.util.ArrayList<>(c.getStringList("aldeanos-plaza.lista.joyero.texto"));
             int t = text.indexOf("Funcionan desde tu inventario (hasta 3 a la vez).");
             if (t >= 0) {
                 text.set(t, "Se ponen en tus 3 ranuras con /accesorios.");
-                c.set("aldeanos-plaza.joyero.texto", text);
+                c.set("aldeanos-plaza.lista.joyero.texto", text);
             }
         }
         for (String k : java.util.List.of("descuento-artesano", "explorador.pago-cofre-estructura", "explorador.bonus-dano-jefes")) {
@@ -1057,6 +1069,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     EssenceWallet essences() {
         return essences;
+    }
+
+    Tutorial tutorial() {
+        return tutorial;
     }
 
     Titles titles() {

@@ -513,6 +513,9 @@ final class Fun implements Listener {
     /** Lo llama la tienda al vender: cuenta el dinero ganado (redondeado). */
     void sold(Player p, double money) {
         progress(p, Kind.SELL, "*", (int) Math.round(money));
+        if (plugin.tutorial() != null && money > 0) {
+            plugin.tutorial().event(p, "accion:vender");
+        }
     }
 
     @EventHandler

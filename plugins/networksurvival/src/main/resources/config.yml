@@ -168,6 +168,25 @@ temporada:
     2: {dinero: 15000, llaves: {rara: 3}}
     3: {dinero: 10000, llaves: {rara: 2}}
 
+# Tutorial Brote (T2.8, /brote). Empieza solo la primera vez que alguien entra. Pasos en orden; disparador:
+# "npc:<id de aldeanos-plaza.lista>" (tocar ese aldeano), "accion:habilidad" (subir XP) o "accion:vender".
+tutorial:
+  activo: true
+  pasos:
+    - {disparador: "npc:guia", texto: "Habla con el Guía de viajes, junto a la fuente.", dinero: 100}
+    - {disparador: "npc:recompensas", texto: "Visita a Recompensas: premio diario, misiones y logros.", dinero: 100}
+    - {disparador: "accion:habilidad", texto: "Sal del pueblo y pica, tala, cava o cosecha algo.", dinero: 100}
+    - {disparador: "accion:vender", texto: "Vende algo al Comerciante del Mercado (/vender).", dinero: 150}
+    - {disparador: "npc:herrero", texto: "Conoce al Herrero: herramientas de área.", dinero: 150}
+    - {disparador: "npc:maestro", texto: "Visita al Maestro forjador: mejoras con esencias.", dinero: 150}
+    - {disparador: "npc:joyero", texto: "Visita al Joyero: accesorios con efectos.", dinero: 150}
+    - {disparador: "npc:banquero", texto: "Habla con el Banquero: guarda tu dinero con interés.", dinero: 150}
+    - {disparador: "npc:capitan", texto: "Habla con el Capitán: mazmorras en grupo.", dinero: 200}
+    - {disparador: "npc:subastador", texto: "Conoce al Subastador: compra y vende a otros jugadores.", dinero: 200}
+  premio-final:
+    dinero: 500
+    herramienta: martillo
+
 # Bestiario (T2.7, /bestiario). Rangos por muertes de cada mob (no cuentan los de jaula ni los jefes).
 # Cada rango da bonus-por-rango de daño contra ese mob; el tope nunca pasa de 5 %, aunque aquí diga más.
 bestiario:
@@ -419,6 +438,7 @@ aldeanos-plaza:
         - "Consejo: tira un <gold>lingote de oro</gold> a la fuente"
         - "y pide un deseo (una vez al día)."
       opciones:
+        - {nombre: "<green><bold>Tutorial Brote", icono: oak_sapling, comando: brote, descripcion: "10 pasos por el pueblo.|Cada paso paga y al final|te llevas tu primera herramienta."}
         - {nombre: "<gold><bold>Cómo empezar", icono: written_book, comando: pueblo, descripcion: "Un libro con todo el pueblo:|quién es quién y qué hacer primero."}
         - {nombre: "<aqua><bold>Mina pública", icono: iron_ore, comando: "mina ir", descripcion: "Pozo de minerales que se rellena.|$50"}
         - {nombre: "<green><bold>Mundo de recursos", icono: grass_block, comando: recursos, descripcion: "Para minar y talar sin límites.|Se reinicia cada semana. $100"}
@@ -1294,6 +1314,12 @@ messages:
   journal-already: "<gray>Ya tienes «<page>» en tu bitácora. Puedes regalar esta copia."
   journal-cannot: "<red>No se pudo guardar la página ahora. Inténtalo otra vez."
   journal-off: "<red>La bitácora no está disponible ahora."
+  tutorial-start: "<green>🌱 Tutorial Brote:</green> <gray>10 pasos para conocer el pueblo. Cada uno paga y al final te llevas tu primera herramienta. Míralo con <white>/brote</white>."
+  tutorial-step: "<green>🌱 Paso <n>/<total>:</green> <white><text>"
+  tutorial-step-done: "<green>✔ Paso <n>/<total> hecho.</green> <gold><money>"
+  tutorial-finished: "<green><bold>¡Tutorial Brote completado!</bold></green> <gray>Premio: <gold><money></gold> y tu herramienta (<white><tool></white>). ¡Bienvenido a Botanic!"
+  tutorial-skipped: "<gray>Saltaste el tutorial. Puedes ver los aldeanos en <white>/pueblo</white>."
+  tutorial-off: "<red>El tutorial no está disponible ahora."
   talent-pending: "<gold>Tienes talentos por elegir: <yellow>/talentos</yellow>"
   talent-unlocked: "<gold><bold>¡Nuevo talento!</bold></gold> <gray><habilidad> nivel <nivel>: elige uno en <yellow>/talentos</yellow>."
   talent-cannot: "<red>No puedes elegir ese talento ahora."

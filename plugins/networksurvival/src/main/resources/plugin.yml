@@ -159,6 +159,10 @@ commands:
     description: El Forjador repara la herramienta Botanic de tu mano
     aliases: [forjador, repair]
     permission: networksurvival.fun
+  brote:
+    description: Tutorial Brote (10 pasos por el pueblo con el Guía de viajes)
+    aliases: [tutorial, brotes]
+    permission: networksurvival.help
   bestiario:
     description: Bestiario (rangos por mob, +1 % de daño por rango, títulos de familia)
     aliases: [bestiary, monstruos]

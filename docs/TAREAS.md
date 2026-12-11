@@ -85,8 +85,11 @@ Formato de cada tarea:
   Dep: T2.2. Hecho cuando: los rangos del bestiario suman un bonus máximo de 5 % (test). Aplicar: reiniciar Survival.
   Hecho: `BestiaryRules` + `BestiaryRulesTest` (rangos 10/50/250/1000/5000, +1 % por rango con tope duro de 5 %, familias, capítulos, categorías), `Bestiary` (tabla `bestiary`, suma en memoria y vuelca cada 30 s con `kills = kills + ?`; bonus de daño; títulos de familia; `/bestiario` dual con familias, páginas y entradas), `Journal` (`/bitacora`: páginas como papel con clave en PDC que salen en cofres de estructuras; clic derecho la guarda en `journal_pages`; capítulo completo = título), `Titles` (`player_titles`), `/logros` pasa a menú dual con 5 categorías y puntos; tipos nuevos de logro `bestiario`, `paginas`, `titulos`. `V5__bestiario_y_bitacora.sql`, config v12.
   Supuesto: "Diario" se llama Bitácora del Explorador y usa `/bitacora` porque `/diario` ya es la recompensa diaria. Hay 2 capítulos y 14 páginas de ejemplo (no 120); se añaden en el config. Un título se gana con todos los mobs de la familia en rango 2 (`rango-para-familia`). Los títulos se ven en menús y en /logros; mostrarlos en el chat queda en Ideas. No cuentan mobs de jaula ni jefes. La recompensa "cosmética" de capítulo es el título por ahora.
-- [ ] **T2.8 Tutorial "Brote" con el Guía de Viajes (10 pasos)**
+- [x] **T2.8 Tutorial "Brote" con el Guía de Viajes (10 pasos)**
   Dep: T2.3, T2.5. Hecho cuando: la cadena se completa en un servidor de prueba. Aplicar: reiniciar Survival.
+  Hecho: `TutorialRules` + `TutorialRulesTest` (orden de pasos, fin, arranque solo para nuevos), `Tutorial` (fila en `missions_active` ranura 20 clave "brote"; avanza con `UPDATE ... WHERE progress = ?`; paga cada paso con `Shop.pay` salvo AFK; al final $500 y un martillo; `/brote` dual con la lista de pasos y "Saltar" con confirmación). Disparadores desde `Npcs` (tocar aldeano), `Progress.addXp` y `Fun.sold`. Botón "Tutorial Brote" en el Guía de viajes (config v13).
+  Supuesto: los 10 pasos son 8 aldeanos + subir una habilidad + vender; la "mentoría" y la ficha de /ciudades quedan para cuando existan (Fase 3). Los jugadores que ya habían entrado no lo empiezan solos; pueden con /brote.
+  Falta: completar la cadena en la PC con un jugador (va en la prueba en vivo T2.9).
 - [ ] **T2.9 PRUEBA-EN-VIVO progresión** `PARAR`
 
 ## Fase 3 · Ciudades y comunidad base

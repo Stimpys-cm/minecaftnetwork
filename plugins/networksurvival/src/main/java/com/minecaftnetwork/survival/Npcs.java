@@ -327,6 +327,9 @@ final class Npcs implements Listener {
         if (n == null) {
             return;
         }
+        if (plugin.tutorial() != null) {
+            plugin.tutorial().event(e.getPlayer(), "npc:" + id);   // T2.8: pasos de "habla con…"
+        }
         // el menú se lee de aldeanos-plaza.lista (así un cambio de textos u opciones no obliga a recolocarlos)
         ConfigurationSection menu = plugin.getConfig().getConfigurationSection("aldeanos-plaza.lista." + id);
         if (!NpcMenu.hasMenu(menu)) {
