@@ -22,7 +22,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
-import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
@@ -84,7 +83,6 @@ final class Fun implements Listener {
             new Top("minerales", "Minerales picados", d -> d.ores),
             new Top("monstruos", "Monstruos cazados", d -> d.kills));
     /** Bloques puestos por jugadores (para que poner y picar el mismo mineral no cuente). */
-    private final Set<String> placed = new LinkedHashSet<>();
     /** Cultivos maduros que un jugador empezó a romper en este tick (antes de que la granja los replante). */
     private final Map<UUID, String> ripe = new HashMap<>();
     private BukkitTask saver;
@@ -438,16 +436,6 @@ final class Fun implements Listener {
         return b.getWorld().getName() + ":" + b.getX() + ":" + b.getY() + ":" + b.getZ();
     }
 
-    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
-    public void onPlace(BlockPlaceEvent e) {
-        placed.add(key(e.getBlock()));
-        if (placed.size() > 50_000) {
-            var it = placed.iterator();
-            it.next();
-            it.remove();
-        }
-    }
-
     @EventHandler(priority = EventPriority.LOW)
     public void onBreakEarly(BlockBreakEvent e) {
         Block b = e.getBlock();
@@ -466,6 +454,8 @@ final class Fun implements Listener {
         Player p = e.getPlayer();
         Block b = e.getBlock();
         String k = key(b);
+        // T2.1: marca persistente en el chunk; se borra al romper (también las cosechas plantadas)
+        boolean wasPlaced = !e.isCancelled() && plugin.placedBlocks().consume(b);
         String crop = ripe.remove(p.getUniqueId());
         if (crop != null && crop.startsWith(k + "|")) {
             // la granja del pueblo cancela la rotura y replanta: también cuenta como cosecha
@@ -480,7 +470,7 @@ final class Fun implements Listener {
         if (e.isCancelled()) {
             return;
         }
-        if (placed.remove(k)) {
+        if (wasPlaced) {
             return;   // lo puso un jugador
         }
         String id = b.getType().getKey().getKey();

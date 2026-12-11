@@ -76,16 +76,20 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
     private final NetworkSurvival plugin;
     private final Set<String> doubleDrops = new HashSet<>();
     private final File seasonFile;
+    private final SkillSync sync;
     private BukkitTask task;
 
     Progress(NetworkSurvival plugin) {
         this.plugin = plugin;
         this.seasonFile = new File(plugin.getDataFolder(), "temporadas.yml");
+        this.sync = new SkillSync(plugin);
     }
 
     void start() {
         stop();
+        loadCurve();
         task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 600L, 600L);
+        sync.start();
     }
 
     void stop() {
@@ -93,6 +97,7 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
             task.cancel();
             task = null;
         }
+        sync.stop();
     }
 
     private PlayerStore.Data data(Player p) {
@@ -101,30 +106,26 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
 
     // ------------------------------------------------------------------ niveles
 
+    /** Curva de XP (T2.2): habilidades.curva-base × nivel^habilidades.curva-exponente. */
+    private static volatile SkillCurve curve = SkillCurve.DEFAULT;
+
+    void loadCurve() {
+        curve = new SkillCurve(plugin.getConfig().getDouble("habilidades.curva-base", 100),
+                plugin.getConfig().getDouble("habilidades.curva-exponente", 1.6), MAX_LEVEL);
+    }
+
     /** Experiencia para pasar del nivel l-1 al l. */
     static int need(int level) {
-        return (int) Math.round(50 * Math.pow(level, 1.6));
+        return curve.need(level);
     }
 
     static int level(int xp) {
-        int l = 0;
-        int left = xp;
-        while (l < MAX_LEVEL && left >= need(l + 1)) {
-            left -= need(l + 1);
-            l++;
-        }
-        return l;
+        return curve.level(xp);
     }
 
     /** Experiencia que lleva dentro del nivel actual. */
     static int into(int xp) {
-        int l = 0;
-        int left = xp;
-        while (l < MAX_LEVEL && left >= need(l + 1)) {
-            left -= need(l + 1);
-            l++;
-        }
-        return left;
+        return (int) curve.into(xp);
     }
 
     int level(Player p, String skill) {
@@ -144,6 +145,7 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
         int after = before + amount;
         d.skills.put(skill, after);
         plugin.fun().store().changed();
+        sync.changed(p.getUniqueId(), skill);
         int lb = level(before);
         int la = level(after);
         if (la > lb) {

@@ -70,7 +70,10 @@ social:
 habilidades:
   # Minería, tala, agricultura, pesca, combate y excavación (nivel máximo 50). Cada nivel: +0,5 % de doble botín
   # (tope 25 %, nunca con toque de seda) o, en combate, +0,4 % de daño a monstruos (tope 20 %).
+  # XP para subir del nivel l-1 al l: curva-base × l^curva-exponente. Se guarda en MariaDB cada 30 s.
   activado: true
+  curva-base: 100
+  curva-exponente: 1.6
 
 profesiones:
   # +50 % de experiencia en su habilidad. Minero (+venta de minerales) y cazador (+monstruos) ganan este % más de dinero.

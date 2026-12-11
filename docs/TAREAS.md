@@ -59,10 +59,12 @@ Formato de cada tarea:
 
 ## Fase 2 · Progresión RPG
 
-- [ ] **T2.1 Bloques naturales (bitset en PDC del chunk)**
+- [x] **T2.1 Bloques naturales (bitset en PDC del chunk)**
   Dep: T0.3. Marcar los bloques colocados por jugadores y limpiar la marca al romperlos. Hecho cuando: test de la serialización del bitset. Aplicar: reiniciar Survival.
-- [ ] **T2.2 Habilidades 1–50 con write-behind**
+  Hecho: `PlacedBits` (un bit por bloque, solo secciones 16×16×16 con marcas, 512 bytes cada una; formato versionado; datos dañados = sin marcas) y `PlacedBlocks` (PDC del chunk, caché de chunks cargados, se escribe al descargar el chunk, cada 5 min y al apagar; los pistones mueven la marca y las explosiones la borran). `Fun` usa la marca en vez del conjunto en memoria de 50,000 bloques que se perdía al reiniciar. `PlacedBitsTest` 4/4. Supuestos: los bloques que caen (arena, grava) pierden la marca al caer; los bloques puestos antes de esta versión cuentan como naturales.
+- [x] **T2.2 Habilidades 1–50 con write-behind**
   Dep: T2.1, T0.4. GDD: `## Capa RPG`. Ref: `habilidades`. Caché y volcado cada 30 s. Hecho cuando: hay test de la curva de XP. Aplicar: reiniciar Survival.
+  Hecho: `SkillCurve` (100 × nivel^1.6, configurable en `habilidades.curva-base` y `curva-exponente`, máximo 50) y `SkillSync` (lo cambiado se vuelca cada 30 s a la tabla `skills` en otro hilo, y al apagar; al encender se toma lo mayor entre la tabla y PlayerStore). La curva vieja era 50 × nivel^1.6: la primera vez (tabla vacía, marcador `habilidades-curva-v2.txt`) se duplica la XP de todos, así nadie cambia de nivel. `SkillCurveTest` 4/4 (fórmula, niveles ↔ totales, curva creciente, duplicar XP = mismo nivel). Supuestos: se conservan las habilidades, perks y profesiones que ya había en `Progress`; PlayerStore sigue guardando también la XP (copia de respaldo). Módulo `habilidades` en `/ns reload`.
 - [ ] **T2.3 Árbol de talentos**
   Dep: T2.2, T0.5. Elegir 1 de 2 cada 5 niveles; un reset gratis por temporada. Implementar los talentos del nivel 10 de la tabla del GDD; el resto como stubs configurables. Hecho cuando: el menú funciona en las dos versiones y hay test de elegibilidad. Aplicar: reiniciar Survival.
 - [ ] **T2.4 Esencias virtuales, Polvo y Estrellas con tope semanal**
