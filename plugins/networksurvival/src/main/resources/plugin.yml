@@ -160,8 +160,12 @@ commands:
     aliases: [forjador, repair]
     permission: networksurvival.fun
   grietas:
-    description: Grietas de la Marchitez abiertas ahora (admins: /grietas abrir | cerrar)
+    description: "Grietas de la Marchitez abiertas ahora (admins: /grietas abrir | cerrar)"
     aliases: [grieta, rifts]
+    permission: networksurvival.fun
+  pack:
+    description: Elegir si quieres el pack de modelos de la Marchitez (/pack si | no)
+    aliases: [texturas, recursos-pack]
     permission: networksurvival.fun
   contrato:
     description: Tablón de contratos entre jugadores (/contrato crear <material> <cantidad> <pago>)

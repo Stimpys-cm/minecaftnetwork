@@ -85,6 +85,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Social social;
     private Models models;
     private Rifts rifts;
+    private MarchitezPack pack;
     private Mailbox mailbox;
     private Duels duels;
     private Votes votes;
@@ -272,6 +273,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         Bukkit.getScheduler().runTask(this, rifts::start);   // con los mundos ya cargados
         getServer().getPluginManager().registerEvents(rifts, this);
         bind(rifts, "grietas");
+        pack = new MarchitezPack(this);   // T4.7: Pack Marchitez (Java) y copia del pack Bedrock a Geyser
+        getServer().getPluginManager().registerEvents(pack, this);
+        bind(pack, "pack");
+        pack.load();
         tools = new Tools(this);
         getServer().getPluginManager().registerEvents(tools, this);
         bind(tools, "herramientas");
@@ -507,6 +512,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
         if (contracts != null) {
             contracts.stop();
+        }
+        if (pack != null) {
+            pack.stop();
         }
         if (rifts != null) {
             rifts.stop();
@@ -1126,7 +1134,8 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         modules.register(Module.of("combate", combat::load));
         modules.register(Module.of("habilidades", progress::loadCurve));
         modules.register(Module.of("modelos", models::load));   // T4.1
-        modules.register(Module.of("ciudades", cityLands::reload));   // T3.1: relee el índice
+        modules.register(Module.of("ciudades", cityLands::reload));
+        modules.register(Module.of("pack", pack::load));   // T4.7: ns reload pack   // T3.1: relee el índice
     }
 
     ToolForge forge() {

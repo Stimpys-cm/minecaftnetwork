@@ -202,6 +202,31 @@ grietas:
     participacion-minima: 0.03
     probabilidad-pagina: 0.25
 
+# T4.7: Pack Marchitez (solo Java), aparte del pack de insignias que ofrece el proxy. "ns reload pack" junta las
+# carpetas de fuentes (rutas dentro de plugins/NetworkSurvival; si dos traen el mismo archivo gana la última),
+# guarda el zip en carpeta-salida con la versión en el nombre (marchitez-<sha1>.zip, nunca reemplaza ni borra los
+# viejos) y se lo vuelve a ofrecer a los conectados. La primera vez crea pack-marchitez/pack.mcmeta.
+# Añade a fuentes la carpeta donde tu plugin de modelos deja su pack (revísalo en su config).
+# Enlace: url-base es donde subes carpeta-salida (CDN). O activa servidor-http: el plugin sirve el zip en ese puerto
+# y enlace-publico es la dirección que ven los jugadores (hay que abrir el puerto en el router).
+# Bedrock: los .mcpack de bedrock.fuente se copian a carpeta-geyser (la carpeta packs de Geyser) sin reemplazar
+# ninguno que ya exista; Geyser los carga cuando se reinicia.
+pack-marchitez:
+  activado: false
+  fuentes: [pack-marchitez]
+  carpeta-salida: pack/salida
+  max-mb: 6
+  url-base: ""
+  obligatorio: false
+  mensaje: "<dark_purple><bold>Pack Marchitez</bold></dark_purple><newline><gray>Modelos 3D de las criaturas de la Marchitez. Es opcional: sin él se juega igual."
+  servidor-http:
+    activado: false
+    puerto: 8164
+    enlace-publico: ""
+  bedrock:
+    fuente: pack/bedrock
+    carpeta-geyser: ""
+
 # Modelos 3D (T4.1). Siempre hay un mob vanilla de base: sin plugin de modelos se ve el mob normal.
 # proveedor: bettermodel (por defecto), modelengine (aún no implementado: se usa vanilla) o vanilla.
 # Cambiarlo: ns reload modelos.
@@ -720,7 +745,7 @@ jefes:
   # T4.5: los cuatro Jefes del Mundo (rotan en jefe-mundo.jefes). Su premio está en jefe-mundo.recompensas.
   guardian-espinas:
     nombre: "<dark_green><bold>Guardián de Espinas"
-    tipo: husk
+    tipo: ravager
     vida: 800
     dano: 12
     habilidades: [invocar, embestida, salto]
@@ -1249,6 +1274,10 @@ messages:
   dungeon-no-entry: "<red>Solo se entra a las mazmorras con /mazmorra."
   boss-reward: "<green>Hiciste el <white><percent> %</white> del daño al jefe:</green> <gold>+<money>"
   boss-defeated: "<gold>⚔ <boss> fue derrotado.</gold> <gray>Más daño: <white><player>"
+  pack-on: "<green>Pack de modelos activado. Te lo ofrecemos ahora."
+  pack-on-none: "<green>Pack de modelos activado.</green> <gray>Ahora mismo no hay pack que descargar."
+  pack-off: "<gray>Pack de modelos desactivado: verás los monstruos normales. Vuelve con <white>/pack si"
+  pack-failed: "<red>No se pudo descargar el Pack Marchitez.</red> <gray>Se juega igual sin él. Para no verlo más: <white>/pack no"
   boss-world-soon: "<red>⚔ <white><boss></white> llegará al mundo de recursos en <white><minutes> min</white>.</red> <gray>Prepárate: /recursos"
   boss-world-reward: "<gold>⚔ <tier>:</gold> <green>hiciste el <white><percent> %</white> del daño.</green> <gold>+<money>"
   boss-world-too-little: "<gray>Hiciste menos del <percent> % del daño al jefe: esta vez no hay premio."

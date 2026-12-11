@@ -138,8 +138,11 @@ Formato de cada tarea:
   Falta: probarlo en vivo (`/ns jefe mundo` con 2+ cuentas pegando).
 - [ ] **T4.6 KOTH**
   Dep: T1.8, T3.6. Ref: `koth`. Accesorios de movimiento desactivados y 20 % a la tesorería de la ciudad. Hecho cuando: hay test de captura. Aplicar: reiniciar Survival.
-- [ ] **T4.7 Pack Marchitez y pipeline de modelos**
+- [x] **T4.7 Pack Marchitez y pipeline de modelos**
   Dep: T4.1. Pack Java aparte (≤ 6 MB, URL versionada + SHA-1), pack Bedrock en la carpeta de Geyser, formulario completo/ligero. Hecho cuando: `ns reload pack` cambia el hash sin reiniciar. Aplicar: `ns reload pack`.
+  Hecho: `PackZip` + `PackZipTest` (4 tests: mismo contenido = mismo SHA-1 y nombre `marchitez-<sha1>.zip`, el viejo no se borra, la última carpeta gana, se saltan ocultos, rechaza sin pack.mcmeta o > máximo). `MarchitezPack`: `ns reload pack` arma el zip fuera del hilo principal y, si el hash cambió, se lo vuelve a ofrecer a los conectados (id fijo, distinto del pack de insignias del proxy); al entrar se ofrece. `/pack` (cofre en Java, formulario en Bedrock) para elegir con o sin pack de modelos (se guarda en el jugador). Enlace desde `url-base` o con el servidor HTTP opcional del plugin (solo sirve `marchitez-<hash>.zip`). Copia los `.mcpack` de `pack/bedrock` a la carpeta de Geyser sin reemplazar ninguno. Viene apagado (`pack-marchitez.activado: false`).
+  Supuesto: "completo/ligero" en Java = con o sin pack de modelos. La carpeta del pack que genera BetterModel se añade a mano a `fuentes` (no la adiviné). Geyser carga los packs nuevos al reiniciarse.
+  Falta: en Bedrock la elección completo/ligero por jugador necesita una extensión de Geyser (en el proxy); hoy el formulario de Bedrock solo explica. Probar en vivo: activar, `ns reload pack`, cambiar un archivo, `ns reload pack` otra vez y ver el hash nuevo en el log; hace falta un enlace (CDN o el puerto abierto en el router).
 - [ ] **T4.8 PRUEBA-EN-VIVO PvE** (Java con pack, Bedrock con pack, sin pack). `PARAR`
 
 ## Fase 5 · Mundo vivo, naciones y temporada
@@ -200,4 +203,7 @@ Formato de cada tarea:
 - Convertir Shop, Fun, Events, Crates, Mine, etc. en `Module` completos (enable/disable propios) en vez de envolverlos con `Module.of`.
 - Misiones propias de cada vocación (GDD › Vocaciones) y el menú de fabricar accesorios pasado a la capa `Menu`.
 - Títulos (bestiario, bitácora) como prefijo elegible en el chat; las 120 páginas de la Bitácora; páginas también en mazmorras, jefes y eventos.
+- Prueba en CI que lea plugin.yml y config.yml como YAML (un `:` sin comillas en una descripción rompió plugin.yml en T4.2 y el CI no lo vio; arreglado en T4.7).
+- Jefes del Mundo: 3 fases por jefe y las mecánicas propias del GDD (muro de espinas, charcos de miel, golpe sísmico, subir el agua); guardar la rotación al reiniciar.
+- Extensión de Geyser para elegir pack completo/ligero en Bedrock por jugador.
 - Migrar las ciudades viejas (terrenos de GriefPrevention, `botanic_cities`) al sistema nuevo de Piedra de Fundación, o dejarlas convivir. Decisión de Moises.
