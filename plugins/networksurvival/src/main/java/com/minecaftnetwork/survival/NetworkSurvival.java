@@ -920,7 +920,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 14;
+        int target = 15;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -1018,6 +1018,22 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                     c.set(k, plain(d.get(k)));
                     paths.add(k);
                 }
+            }
+        }
+        if (current < 15) {
+            // T4.5: los cuatro Jefes del Mundo y las claves nuevas de jefe-mundo (la sección ya existe)
+            for (String k : java.util.List.of("jefes.guardian-espinas", "jefes.reina-colmena", "jefes.titan-musgo", "jefes.ahogado-abisal",
+                    "jefe-mundo.anuncio-previo-minutos", "jefe-mundo.vida-por-jugador", "jefe-mundo.contribucion-minima",
+                    "jefe-mundo.recompensas", "jefe-mundo.nombres-escalon")) {
+                if (!c.isSet(k) && d.get(k) != null) {
+                    c.set(k, plain(d.get(k)));
+                    paths.add(k);
+                }
+            }
+            // la rotación nueva solo si el dueño no cambió la lista de antes
+            if (c.getStringList("jefe-mundo.jefes").equals(java.util.List.of("devastador", "rey-esqueleto"))) {
+                c.set("jefe-mundo.jefes", d.getStringList("jefe-mundo.jefes"));
+                paths.add("jefe-mundo.jefes");
             }
         }
         c.set("version-economia", target);

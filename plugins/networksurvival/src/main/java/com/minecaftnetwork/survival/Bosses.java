@@ -1,6 +1,7 @@
 package com.minecaftnetwork.survival;
 
 import net.kyori.adventure.bossbar.BossBar;
+import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
@@ -20,6 +21,7 @@ import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityCombustEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
@@ -29,6 +31,7 @@ import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -44,6 +47,10 @@ import java.util.function.Consumer;
  *
  * <p>Aparecen al final de una mazmorra, como "jefe del mundo" en el mundo de recursos cada {@code jefe-mundo.cada-horas}
  * horas (si hay suficientes jugadores) y con /ns jefe &lt;id&gt;. Un jefe que queda de un reinicio se quita al cargar.
+ *
+ * <p>T4.5 Jefes del Mundo: rotan en orden, se anuncian unos minutos antes, piden un mínimo de personas distintas (las
+ * cuentas alternas cuentan como una), la vida sube con los jugadores cerca y el premio va por escalones de daño
+ * (top 1, top 2-3, participante con al menos el mínimo). Todas las habilidades se avisan antes con título y partículas.
  */
 final class Bosses implements Listener {
 
@@ -54,6 +61,8 @@ final class Bosses implements Listener {
         final Map<UUID, Double> damage = new HashMap<>();
         final long started = System.currentTimeMillis();
         Consumer<Boolean> onEnd;   // true = derrotado
+        boolean world;             // jefe del mundo: premio por escalones
+        boolean casting;           // avisando una habilidad
 
         Active(String id, LivingEntity entity, BossBar bar) {
             this.id = id;
@@ -68,6 +77,8 @@ final class Bosses implements Listener {
     private final Map<UUID, Active> active = new HashMap<>();
     private BukkitTask task;
     private long nextWorldBoss;
+    private boolean announced;
+    private int rotation;
 
     Bosses(NetworkSurvival plugin) {
         this.plugin = plugin;
@@ -94,6 +105,7 @@ final class Bosses implements Listener {
     private void scheduleWorldBoss() {
         double hours = plugin.getConfig().getDouble("jefe-mundo.cada-horas", 6);
         nextWorldBoss = hours <= 0 ? Long.MAX_VALUE : System.currentTimeMillis() + (long) (hours * 3_600_000L);
+        announced = false;
     }
 
     List<String> ids() {
@@ -177,8 +189,20 @@ final class Bosses implements Listener {
             if (!near.isEmpty() && e instanceof Mob m && (m.getTarget() == null || !m.getTarget().isValid())) {
                 m.setTarget(near.get(ThreadLocalRandom.current().nextInt(near.size())));
             }
-            if (!near.isEmpty() && ThreadLocalRandom.current().nextInt(3) == 0) {
-                ability(a, near);
+            if (!near.isEmpty() && !a.casting && ThreadLocalRandom.current().nextInt(3) == 0) {
+                telegraph(a);
+            }
+        }
+        long warn = (long) (plugin.getConfig().getDouble("jefe-mundo.anuncio-previo-minutos", 10) * 60_000L);
+        if (!announced && warn > 0 && nextWorldBoss != Long.MAX_VALUE && now >= nextWorldBoss - warn) {
+            announced = true;
+            String id = nextWorldId();
+            if (id != null && enoughPeople()) {
+                String name = Botanic.MM.stripTags(plugin.getConfig().getString("jefes." + id + ".nombre", id));
+                long min = Math.max(1, Math.round((nextWorldBoss - now) / 60_000d));
+                for (Player p : Bukkit.getOnlinePlayers()) {
+                    plugin.send(p, "boss-world-soon", "boss", name, "minutes", String.valueOf(min));
+                }
             }
         }
         if (now >= nextWorldBoss) {
@@ -187,12 +211,44 @@ final class Bosses implements Listener {
         }
     }
 
-    private void ability(Active a, List<Player> near) {
+    /** Avisa la habilidad (título a los de cerca y partículas) y la lanza 1.5 s después. */
+    private void telegraph(Active a) {
         List<String> list = plugin.getConfig().getStringList("jefes." + a.id + ".habilidades");
         if (list.isEmpty()) {
             return;
         }
         String ab = list.get(ThreadLocalRandom.current().nextInt(list.size()));
+        Location l = a.entity.getLocation();
+        a.casting = true;
+        Title t = Title.title(plugin.text("boss-tell"), plugin.text("boss-tell-" + ab),
+                Title.Times.times(Duration.ofMillis(100), Duration.ofMillis(1200), Duration.ofMillis(300)));
+        for (Player p : l.getWorld().getPlayers()) {
+            if (p.getLocation().distanceSquared(l) < 32 * 32) {
+                p.showTitle(t);
+            }
+        }
+        l.getWorld().spawnParticle(Particle.CRIT, l.clone().add(0, 0.2, 0), 60, 2, 0.1, 2, 0.05);
+        l.getWorld().spawnParticle(Particle.ANGRY_VILLAGER, l.clone().add(0, 2, 0), 6, 0.6, 0.4, 0.6);
+        l.getWorld().playSound(l, Sound.ENTITY_EVOKER_PREPARE_ATTACK, 1.2f, 0.8f);
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            a.casting = false;
+            if (!a.entity.isValid() || !active.containsKey(a.entity.getUniqueId())) {
+                return;
+            }
+            Location now = a.entity.getLocation();
+            List<Player> near = new ArrayList<>();
+            for (Player p : now.getWorld().getPlayers()) {
+                if (p.isValid() && p.getLocation().distanceSquared(now) < 48 * 48) {
+                    near.add(p);
+                }
+            }
+            if (!near.isEmpty()) {
+                ability(a, near, ab);
+            }
+        }, 30L);
+    }
+
+    private void ability(Active a, List<Player> near, String ab) {
         LivingEntity e = a.entity;
         Location l = e.getLocation();
         World w = l.getWorld();
@@ -273,6 +329,14 @@ final class Bosses implements Listener {
         }
     }
 
+    /** Los jefes no arden con el sol (ahogado, zombis); el fuego de jugadores y bloques sí los quema. */
+    @EventHandler(ignoreCancelled = true)
+    public void onSun(EntityCombustEvent e) {
+        if (e.getClass() == EntityCombustEvent.class && active.containsKey(e.getEntity().getUniqueId())) {
+            e.setCancelled(true);
+        }
+    }
+
     @EventHandler
     public void onDeath(EntityDeathEvent e) {
         if (e.getEntity().getPersistentDataContainer().has(minionKey)) {
@@ -289,6 +353,10 @@ final class Bosses implements Listener {
     }
 
     private void reward(Active a) {
+        if (a.world && plugin.getConfig().isConfigurationSection("jefe-mundo.recompensas")) {
+            worldReward(a);
+            return;
+        }
         ConfigurationSection c = plugin.getConfig().getConfigurationSection("jefes." + a.id);
         double total = a.damage.values().stream().mapToDouble(Double::doubleValue).sum();
         if (c == null || total <= 0) {
@@ -328,6 +396,52 @@ final class Bosses implements Listener {
         }
     }
 
+    /** T4.5: premio por escalones de daño. Quien no llega a contribucion-minima no recibe nada. */
+    private void worldReward(Active a) {
+        double min = plugin.getConfig().getDouble("jefe-mundo.contribucion-minima", 0.03);
+        Map<UUID, BossRules.Tier> tiers = BossRules.tiers(a.damage, min);
+        double total = a.damage.values().stream().mapToDouble(d -> Math.max(0, d)).sum();
+        UUID best = null;
+        for (Map.Entry<UUID, BossRules.Tier> t : tiers.entrySet()) {
+            if (t.getValue() == BossRules.Tier.TOP1) {
+                best = t.getKey();
+            }
+            String key = switch (t.getValue()) {
+                case TOP1 -> "top1";
+                case TOP2_3 -> "top2-3";
+                case PARTICIPANT -> "participante";
+            };
+            ConfigurationSection r = plugin.getConfig().getConfigurationSection("jefe-mundo.recompensas." + key);
+            Player p = Bukkit.getPlayer(t.getKey());
+            if (r == null || p == null) {
+                continue;   // desconectado: se queda sin premio (igual que antes)
+            }
+            double pay = plugin.shop().pay(p, r.getDouble("dinero", 0), "jefe", a.id + " " + key);
+            String percent = String.valueOf(Math.round(a.damage.getOrDefault(t.getKey(), 0d) / total * 100));
+            plugin.send(p, "boss-world-reward", "money", plugin.shop().money(pay), "percent", percent,
+                    "tier", plugin.getConfig().getString("jefe-mundo.nombres-escalon." + key, key));
+            plugin.progress().seasonPoints(p, t.getValue() == BossRules.Tier.PARTICIPANT ? 10 : 20);
+            giveEssences(p, r.getConfigurationSection("esencias"));
+            ConfigurationSection keys = r.getConfigurationSection("llaves");
+            if (keys != null) {
+                for (String crate : keys.getKeys(false)) {
+                    plugin.crates().giveKeys(t.getKey(), crate, keys.getInt(crate));
+                }
+            }
+        }
+        for (Map.Entry<UUID, Double> d : a.damage.entrySet()) {
+            Player p = Bukkit.getPlayer(d.getKey());
+            if (p != null && !tiers.containsKey(d.getKey())) {
+                plugin.send(p, "boss-world-too-little", "percent", String.valueOf(Math.round(min * 100)));
+            }
+        }
+        String name = Botanic.MM.stripTags(plugin.getConfig().getString("jefes." + a.id + ".nombre", a.id));
+        String top = best == null ? "?" : String.valueOf(Bukkit.getOfflinePlayer(best).getName());
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            plugin.send(p, "boss-defeated", "boss", name, "player", top);
+        }
+    }
+
     private void giveEssences(Player p, ConfigurationSection s) {
         if (s != null && plugin.items() != null) {
             for (String k : s.getKeys(false)) {
@@ -353,27 +467,74 @@ final class Bosses implements Listener {
         }
     }
 
-    /** Jefe del mundo en el mundo de recursos, si hay suficientes jugadores. */
+    /** El siguiente de la rotación (jefe-mundo.jefes en orden), o null si la lista está vacía. */
+    private String nextWorldId() {
+        List<String> ids = plugin.getConfig().getStringList("jefe-mundo.jefes");
+        return ids.isEmpty() ? null : ids.get(Math.floorMod(rotation, ids.size()));
+    }
+
+    /** Personas distintas conectadas: dos cuentas que parecen la misma persona (AntiAlt) cuentan una vez. */
+    int uniquePeople() {
+        List<Player> online = new ArrayList<>(Bukkit.getOnlinePlayers());
+        AntiAlt alt = plugin.antiAlt();
+        int n = 0;
+        outer:
+        for (int i = 0; i < online.size(); i++) {
+            for (int j = 0; j < i && alt != null; j++) {
+                if (alt.samePerson(online.get(i), online.get(j))) {
+                    continue outer;
+                }
+            }
+            n++;
+        }
+        return n;
+    }
+
+    private boolean enoughPeople() {
+        return uniquePeople() >= plugin.getConfig().getInt("jefe-mundo.minimo-jugadores", 4);
+    }
+
+    /** Jefe del mundo en el mundo de recursos, si hay suficientes personas distintas. Sigue la rotación. */
     void worldBoss() {
+        worldBoss(false);
+    }
+
+    /** force = /ns jefe mundo: sin mínimo de personas. Devuelve el id que va a aparecer, o null si no se pudo. */
+    String worldBoss(boolean force) {
         World w = plugin.resources() == null ? null : plugin.resources().world();
         List<String> ids = plugin.getConfig().getStringList("jefe-mundo.jefes");
-        if (w == null || ids.isEmpty() || Bukkit.getOnlinePlayers().size() < plugin.getConfig().getInt("jefe-mundo.minimo-jugadores", 3)) {
-            return;
+        if (w == null || ids.isEmpty() || (!force && !enoughPeople())) {
+            return null;
         }
+        String id = nextWorldId();
+        rotation = BossRules.next(Math.floorMod(rotation, ids.size()), ids.size());
         double r = Math.max(100, w.getWorldBorder().getSize() / 2 - 64) * 0.5;
         int x = (int) ThreadLocalRandom.current().nextDouble(-r, r);
         int z = (int) ThreadLocalRandom.current().nextDouble(-r, r);
         w.getChunkAtAsync(x >> 4, z >> 4).thenAccept(ch -> {
             Location l = w.getHighestBlockAt(x, z).getLocation().add(0.5, 1, 0.5);
-            String id = ids.get(ThreadLocalRandom.current().nextInt(ids.size()));
             Active a = spawn(id, l, null);
             if (a != null) {
+                a.world = true;
+                scaleHealth(a, uniquePeople());
                 String name = Botanic.MM.stripTags(plugin.getConfig().getString("jefes." + id + ".nombre", id));
                 for (Player p : Bukkit.getOnlinePlayers()) {
                     plugin.send(p, "boss-world", "boss", name, "x", String.valueOf(x), "z", String.valueOf(z));
                 }
             }
         });
+        return id;
+    }
+
+    /** T4.5: vida = base × (1 + vida-por-jugador × (personas − 1)). */
+    private void scaleHealth(Active a, int people) {
+        AttributeInstance max = a.entity.getAttribute(Attribute.MAX_HEALTH);
+        if (max == null) {
+            return;
+        }
+        double hp = BossRules.health(max.getBaseValue(), people, plugin.getConfig().getDouble("jefe-mundo.vida-por-jugador", 0.12));
+        max.setBaseValue(hp);
+        a.entity.setHealth(Math.min(hp, max.getValue()));
     }
 
     /** Jefes y esbirros que quedaron de antes de un reinicio: se quitan al cargar. */

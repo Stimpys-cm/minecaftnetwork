@@ -170,6 +170,7 @@ final class Commands implements TabExecutor {
         line(s, "/ns npc crear <id> <comando…>", "pone un NPC donde estás que abre ese comando (sin /)");
         line(s, "/ns npc quitar <id> · /ns npc lista", "quita o lista los NPC");
         line(s, "/ns jefe <id>", "hace aparecer un jefe delante de ti");
+        line(s, "/ns jefe mundo", "hace aparecer el siguiente jefe del mundo (sin mínimo de jugadores)");
         line(s, "/setspawn", "fijar el spawn donde estás");
         line(s, "/spawn <jugador>", "mandar a alguien al spawn");
     }
@@ -559,7 +560,11 @@ final class Commands implements TabExecutor {
             }
             case "npc", "npcs" -> npc(s, args);
             case "jefe", "boss" -> {
-                if (args.length < 2 || !plugin.bosses().ids().contains(args[1].toLowerCase(Locale.ROOT))) {
+                if (args.length >= 2 && args[1].equalsIgnoreCase("mundo")) {
+                    String id = plugin.bosses().worldBoss(true);
+                    s.sendMessage(MM.deserialize(id == null ? "<red>No hay mundo de recursos o jefe-mundo.jefes está vacío."
+                            : "<green>Jefe del mundo en camino: <white>" + id + "</white> (mira el aviso en el chat)."));
+                } else if (args.length < 2 || !plugin.bosses().ids().contains(args[1].toLowerCase(Locale.ROOT))) {
                     s.sendMessage(MM.deserialize("<gray>Jefes: <white>" + String.join(", ", plugin.bosses().ids())
                             + "</white> · <white>/ns jefe <id></white> (en el juego)"));
                 } else if (!(s instanceof Player p)) {
@@ -735,7 +740,10 @@ final class Commands implements TabExecutor {
                         }
                         case "tienda" -> options.addAll(List.of("precio", "quitar", "precios"));
                         case "npc" -> options.addAll(List.of("crear", "quitar", "lista"));
-                        case "jefe" -> options.addAll(plugin.bosses().ids());
+                        case "jefe" -> {
+                            options.addAll(plugin.bosses().ids());
+                            options.add("mundo");
+                        }
                         case "dinero" -> options.addAll(List.of("dar", "quitar", "poner"));
                         case "reload", "recargar" -> {
                             options.add("all");

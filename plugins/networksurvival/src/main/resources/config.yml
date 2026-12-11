@@ -717,14 +717,59 @@ jefes:
     vida: 500
     habilidades: [embestida]
     premio: {dinero: 4000, llaves: {rara: 1}, esencias: {estrella: 2}}
+  # T4.5: los cuatro Jefes del Mundo (rotan en jefe-mundo.jefes). Su premio está en jefe-mundo.recompensas.
+  guardian-espinas:
+    nombre: "<dark_green><bold>Guardián de Espinas"
+    tipo: husk
+    vida: 800
+    dano: 12
+    habilidades: [invocar, embestida, salto]
+    esbirro: zombie
+    premio: {dinero: 3000, llaves: {rara: 1}, esencias: {bosque: 8}}
+  reina-colmena:
+    nombre: "<yellow><bold>Reina de la Colmena"
+    tipo: spider
+    vida: 700
+    dano: 10
+    habilidades: [invocar, veneno, salto]
+    esbirro: cave_spider
+    premio: {dinero: 3000, llaves: {rara: 1}, esencias: {cosecha: 8}}
+  titan-musgo:
+    nombre: "<green><bold>Titán de Musgo"
+    tipo: zoglin
+    vida: 900
+    dano: 14
+    habilidades: [embestida, salto, invocar]
+    esbirro: zombie
+    premio: {dinero: 3000, llaves: {rara: 1}, esencias: {piedra: 8}}
+  ahogado-abisal:
+    nombre: "<dark_aqua><bold>Ahogado Abisal"
+    tipo: drowned
+    vida: 750
+    dano: 11
+    habilidades: [invocar, veneno, salto]
+    esbirro: drowned
+    premio: {dinero: 3000, llaves: {rara: 1}, esencias: {mar: 8}}
 
 # Jefe del mundo: aparece en el mundo de recursos cada tantas horas si hay suficientes jugadores conectados.
 # Si nadie lo derrota en minutos-para-irse, se va. cada-horas: 0 lo apaga.
+# T4.5: minimo-jugadores cuenta personas distintas (cuentas alternas = una). jefes va en orden, uno tras otro. Se avisa
+# anuncio-previo-minutos antes. La vida sube vida-por-jugador (0.12 = 12 %) por cada persona más. Premio por escalones
+# de daño: el que más hizo (top1), los dos siguientes (top2-3) y el resto (participante); quien hizo menos de
+# contribucion-minima (0.03 = 3 %) del daño no recibe nada. Los jefes de mazmorra siguen con su premio de siempre.
 jefe-mundo:
   cada-horas: 6
-  minimo-jugadores: 3
+  minimo-jugadores: 4
   minutos-para-irse: 30
-  jefes: [devastador, rey-esqueleto]
+  anuncio-previo-minutos: 10
+  jefes: [guardian-espinas, reina-colmena, titan-musgo, ahogado-abisal]
+  vida-por-jugador: 0.12
+  contribucion-minima: 0.03
+  recompensas:
+    top1: {dinero: 3000, esencias: {estrella: 1}, llaves: {rara: 1}}
+    top2-3: {dinero: 2000, esencias: {estrella: 1}, llaves: {rara: 1}}
+    participante: {dinero: 500, esencias: {polvo: 2}, llaves: {comun: 1}}
+  nombres-escalon: {top1: "Top 1", top2-3: "Top 3", participante: "Participante"}
 
 # Botanic Events: mazmorras. Un mundo vacío ("mazmorras") con una sala por mazmorra que el plugin construye solo.
 # El grupo paga la entrada, pasa las oleadas y al final pelea con el jefe. Si gana, cada uno recibe el premio.
@@ -1204,6 +1249,15 @@ messages:
   dungeon-no-entry: "<red>Solo se entra a las mazmorras con /mazmorra."
   boss-reward: "<green>Hiciste el <white><percent> %</white> del daño al jefe:</green> <gold>+<money>"
   boss-defeated: "<gold>⚔ <boss> fue derrotado.</gold> <gray>Más daño: <white><player>"
+  boss-world-soon: "<red>⚔ <white><boss></white> llegará al mundo de recursos en <white><minutes> min</white>.</red> <gray>Prepárate: /recursos"
+  boss-world-reward: "<gold>⚔ <tier>:</gold> <green>hiciste el <white><percent> %</white> del daño.</green> <gold>+<money>"
+  boss-world-too-little: "<gray>Hiciste menos del <percent> % del daño al jefe: esta vez no hay premio."
+  boss-tell: "<red><bold>⚠"
+  boss-tell-invocar: "<yellow>¡Llama a sus esbirros!"
+  boss-tell-salto: "<yellow>¡Va a saltar! Aléjate"
+  boss-tell-veneno: "<green>¡Nube de veneno! Aléjate"
+  boss-tell-fuego: "<gold>¡Llamas alrededor! Aléjate"
+  boss-tell-embestida: "<red>¡Embestida! Apártate"
   boss-world: "<red><bold>⚔ ¡<boss> apareció en el mundo de recursos!</bold></red> <gray>Cerca de <white>x <x>, z <z></white>. Ve con /recursos."
   skill-level-up: "<green>⬆ <skill> nivel <white><level></white>.</green> <gray>Ahora: <white><perk></white>."
   profession-info: "<dark_green>Profesión:</dark_green> <white><profession></white> <gray>· Elige con <white>/profesion elegir <nombre></white>: <list>"

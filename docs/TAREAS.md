@@ -131,8 +131,11 @@ Formato de cada tarea:
   Dep: T4.1, T1.8. Mundo vacío, pegado de esquemas con FAWE, oleadas, puzle y jefe. Hecho cuando: Cueva de las Raíces se completa de principio a fin. Aplicar: reiniciar Survival + `ns reload esquemas`.
 - [ ] **T4.4 Pesadilla I–V, afijos semanales y ranking**
   Dep: T4.3. Ref: `mazmorras.pesadilla`. Penalización destruida con tope de $5,000. Hecho cuando: hay tests de la escala por nivel y de la rotación de afijos. Aplicar: reiniciar Survival.
-- [ ] **T4.5 Jefes del Mundo (4) con contribución por daño**
+- [x] **T4.5 Jefes del Mundo (4) con contribución por daño**
   Dep: T4.1. Ref: `jefe_mundo`. Telegrafiado con partículas y título. Hecho cuando: hay test del reparto top 3/≥3 %. Aplicar: reiniciar Survival + `mm reload` si usa MythicMobs.
+  Hecho: `BossRules` + `BossRulesTest` (3 tests: escalones top 1 / top 2-3 / participante, mínimo 3 % también para el top, vida y rotación). `Bosses`: 4 jefes nuevos (guardian-espinas, reina-colmena, titan-musgo, ahogado-abisal) que rotan en orden, aviso 10 min antes, mínimo de personas distintas con `AntiAlt.samePerson`, vida +12 % por persona, premio por escalones desde `jefe-mundo.recompensas`, aviso con título y partículas 1.5 s antes de cada habilidad, los jefes no arden con el sol. `/ns jefe mundo` lo hace aparecer sin mínimo. Config v15.
+  Supuesto: sin MythicMobs (monstruos vanilla, como los jefes de antes). El aviso de habilidades también vale para los jefes de mazmorra. En servidores ya instalados `minimo-jugadores` se queda en el valor del dueño (3); la rotación nueva solo entra si la lista era la de fábrica. La rotación vuelve al primero tras reiniciar. Quien está desconectado al morir el jefe se queda sin premio (como antes).
+  Falta: probarlo en vivo (`/ns jefe mundo` con 2+ cuentas pegando).
 - [ ] **T4.6 KOTH**
   Dep: T1.8, T3.6. Ref: `koth`. Accesorios de movimiento desactivados y 20 % a la tesorería de la ciudad. Hecho cuando: hay test de captura. Aplicar: reiniciar Survival.
 - [ ] **T4.7 Pack Marchitez y pipeline de modelos**
