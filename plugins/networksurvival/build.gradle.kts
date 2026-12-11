@@ -45,6 +45,9 @@ tasks.shadowJar {
     relocate("com.zaxxer.hikari", "com.minecaftnetwork.survival.libs.hikari")
     relocate("org.flywaydb", "com.minecaftnetwork.survival.libs.flywaydb")
     mergeServiceFiles()
+    // Shadow 9 descarta por defecto los archivos repetidos antes de unirlos: sin esto, META-INF/services de
+    // flyway-core se pierde (queda solo el de flyway-mysql) y Flyway falla con NullPointerException al arrancar.
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
     // El driver trae dependencias opcionales que no usamos.
     dependencies {
         exclude(dependency("com.github.waffle:.*"))
