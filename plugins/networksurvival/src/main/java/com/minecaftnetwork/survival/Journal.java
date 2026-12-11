@@ -170,6 +170,12 @@ final class Journal implements Listener, TabExecutor {
         return it.getItemMeta().getPersistentDataContainer().get(pageKey, PersistentDataType.STRING);
     }
 
+    /** Para otras recompensas (grietas): una página al azar como objeto, o null si no hay páginas. */
+    ItemStack randomPageItem(Player p) {
+        Page pg = randomPage(p);
+        return pg == null ? null : pageItem(pg);
+    }
+
     /** Una página al azar, mejor una que este jugador no tenga. */
     private Page randomPage(Player p) {
         List<Page> all = new ArrayList<>();

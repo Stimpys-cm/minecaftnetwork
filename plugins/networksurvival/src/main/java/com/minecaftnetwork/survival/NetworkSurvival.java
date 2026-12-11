@@ -84,6 +84,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Contracts contracts;
     private Social social;
     private Models models;
+    private Rifts rifts;
     private Mailbox mailbox;
     private Duels duels;
     private Votes votes;
@@ -267,6 +268,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         Bukkit.getScheduler().runTask(this, models::load);   // BetterModel puede cargar después
         models.start();
         getServer().getPluginManager().registerEvents(models, this);
+        rifts = new Rifts(this);   // T4.2: Grietas de la Marchitez
+        Bukkit.getScheduler().runTask(this, rifts::start);   // con los mundos ya cargados
+        getServer().getPluginManager().registerEvents(rifts, this);
+        bind(rifts, "grietas");
         tools = new Tools(this);
         getServer().getPluginManager().registerEvents(tools, this);
         bind(tools, "herramientas");
@@ -502,6 +507,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
         if (contracts != null) {
             contracts.stop();
+        }
+        if (rifts != null) {
+            rifts.stop();
         }
         if (social != null) {
             social.stop();
@@ -1111,6 +1119,14 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     EssenceWallet essences() {
         return essences;
+    }
+
+    GpBridge gp() {
+        return gp;
+    }
+
+    Rifts rifts() {
+        return rifts;
     }
 
     Models models() {

@@ -159,6 +159,10 @@ commands:
     description: El Forjador repara la herramienta Botanic de tu mano
     aliases: [forjador, repair]
     permission: networksurvival.fun
+  grietas:
+    description: Grietas de la Marchitez abiertas ahora (admins: /grietas abrir | cerrar)
+    aliases: [grieta, rifts]
+    permission: networksurvival.fun
   contrato:
     description: Tablón de contratos entre jugadores (/contrato crear <material> <cantidad> <pago>)
     aliases: [contratos, tablon, encargos]

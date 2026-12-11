@@ -176,6 +176,32 @@ temporada:
     2: {dinero: 15000, llaves: {rara: 3}}
     3: {dinero: 10000, llaves: {rara: 2}}
 
+# Grietas de la Marchitez (T4.2, /grietas). Salen solas en zonas salvajes (nunca en ciudades, reclamos ni cerca del
+# spawn), con oleadas de mobs vanilla equipados y un Corazón que se rompe al final. Suben de nivel si nadie las limpia.
+# Viven en memoria: un reinicio las cierra. "mundos" vacío = mundo de recursos y el principal.
+grietas:
+  activo: true
+  mundos: []
+  maximo-activas: 3
+  minutos-entre-intentos: 10
+  radio: 24
+  radio-busqueda: 3000
+  distancia-spawn: 500
+  separacion: 300
+  crecer-cada-minutos: 120
+  nivel-maximo: 5
+  oleadas-base: 2
+  mobs-por-oleada: 3
+  mobs-maximo: 12
+  vida-corazon: 120
+  modelo-corazon: corazon_marchitez
+  modelo-oleada: brotespina
+  premio:
+    esencias-base: 12
+    polvo-por-nivel: 1
+    participacion-minima: 0.03
+    probabilidad-pagina: 0.25
+
 # Modelos 3D (T4.1). Siempre hay un mob vanilla de base: sin plugin de modelos se ve el mob normal.
 # proveedor: bettermodel (por defecto), modelengine (aún no implementado: se usa vanilla) o vanilla.
 # Cambiarlo: ns reload modelos.
@@ -1390,6 +1416,13 @@ messages:
   mentor-accepted-mentor: "<green><white><player></white> aceptó: ahora es tu ahijado.</green>"
   mentor-milestone: "<green>Tu ahijado <white><player></white> logró: <white><milestone></white>.</green> <gold>+<money>"
   mentee-milestone: "<green>Hito de mentoría: <white><milestone></white>.</green> <gray>Tu mentor también gana."
+  rift-opened: "<dark_purple>☠ Se abrió una Grieta de la Marchitez</dark_purple> <gray>cerca de <white><where></white>. Míralas con <white>/grietas</white>."
+  rift-cleared: "<light_purple>✦ Grieta nivel <level> limpiada:</light_purple> <gray>+<amount> esencia de <white><essence></white> y +<dust> Polvo Estelar."
+  rift-where: "<dark_purple>Grieta nivel <level>:</dark_purple> <gray><world>, cerca de <white><x>, <z></white>."
+  rift-bad-spot: "<red>Aquí no puede salir una grieta:</red> <gray><reason>"
+  rift-admin-opened: "<green>Grieta abierta (o buscando sitio)."
+  rift-admin-closed: "<yellow>Grietas cerradas."
+  rift-count: "<gray>Grietas abiertas: <white><n>"
   city-land-no-claim: "<red>No puedes reclamar terreno aquí:</red> <gray>está en la ciudad <white><city></white> o a menos de <distance> bloques de su borde."
   talent-pending: "<gold>Tienes talentos por elegir: <yellow>/talentos</yellow>"
   talent-unlocked: "<gold><bold>¡Nuevo talento!</bold></gold> <gray><habilidad> nivel <nivel>: elige uno en <yellow>/talentos</yellow>."

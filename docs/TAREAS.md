@@ -123,8 +123,10 @@ Formato de cada tarea:
   Hecho: `ModelSelect` + `ModelSelectTest` 3/3 (lo pedido si está disponible; si no, vanilla; valor raro = bettermodel), `Models` (interfaz `Provider` con `Vanilla`, `ModelEngineStub` y `BetterModelProvider` por reflexión: `BetterModel.model(nombre)` → `getOrCreate(BaseEntity.of(mob))` → `close()` al morir o si el mob desaparece). `ns reload modelos` (y `ns reload ciudades` para el índice de T3.1). BetterModel en softdepend. Config `modelos.proveedor`.
   Supuesto: sin dependencia nueva al compilar (reflexión, como GriefPrevention); la API se tomó de la documentación de BetterModel 2.x. El mob base nunca se oculta.
   Falta: probarlo con BetterModel instalado y un modelo (T4.8).
-- [ ] **T4.2 Grietas de la Marchitez**
+- [x] **T4.2 Grietas de la Marchitez**
   Dep: T4.1, T2.4. Aparición fuera de ciudades y reclamos, oleadas, Corazón, crecimiento a las 2 h, reparto por participación, `/grietas`. Hecho cuando: hay test de validación de ubicación. Aplicar: reiniciar Survival.
+  Hecho: `RiftRules` + `RiftRulesTest` 4/4 (ubicación: mundo, borde, spawn, ciudad, reclamo, otra grieta, suelo; nivel cada 2 h; reparto por daño con mínimo 3 %; tamaño de oleada), `Rifts` (busca sitio cargando el chunk en asíncrono; revisa centro y 4 esquinas contra ciudades nuevas y terrenos de GriefPrevention; oleadas con equipo según nivel; Corazón = shulker quieto, invulnerable hasta acabar las oleadas, con modelo si hay BetterModel; barra de jefe; premio de esencias, Polvo y página de Bitácora al 25 %; `/grietas` dual; `/grietas abrir|cerrar` para admins). Config `grietas`.
+  Supuesto: viven en memoria (un reinicio las cierra y borra sus mobs). Los mobs especiales del GDD (Brotespina, Polilla, Hongo, Gólem) son por ahora mobs vanilla con equipo; sus habilidades van con los modelos (T4.7). Sin dinero en el premio (solo esencias, Polvo y páginas), como dice el GDD.
 - [ ] **T4.3 Instancias de mazmorra + mazmorras Normales**
   Dep: T4.1, T1.8. Mundo vacío, pegado de esquemas con FAWE, oleadas, puzle y jefe. Hecho cuando: Cueva de las Raíces se completa de principio a fin. Aplicar: reiniciar Survival + `ns reload esquemas`.
 - [ ] **T4.4 Pesadilla I–V, afijos semanales y ranking**
