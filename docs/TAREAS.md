@@ -101,6 +101,7 @@ Formato de cada tarea:
   Falta: confirmar en la PC el nombre de los eventos de terrenos de la versión de GriefPrevention instalada (el log lo dice al encender).
 - [ ] **T3.2 Piedra de Fundación, Contrato de Fundación y validaciones**
   Dep: T3.1, T1.1. Token PDC de un solo uso, inmovible (pistones y explosiones), chequeo de integridad, vista previa con partículas. Hecho cuando: hay test de que una lodestone renombrada se rechaza. Aplicar: reiniciar Survival.
+  En curso: `FoundationRules` + `FoundationRulesTest` 4/4 (la piedra se reconoce solo por el token del PDC que existe en `foundation_tokens`; requisitos del clan; lugar; contrato cubierto). Falta todo lo de juego: espera la decisión de Moises sobre reemplazar o no el /ciudad actual.
 - [ ] **T3.3 Roles, permisos y auditoría pública**
   Dep: T3.1. Bitmask por rol, `/ciudad permiso`, `city_audit` y alcalde inactivo. Hecho cuando: hay test de que el Alcalde no puede editar una parcela vendida. Aplicar: reiniciar Survival.
 - [ ] **T3.4 Parcelas: venta, alquiler, impuestos y morosidad**
