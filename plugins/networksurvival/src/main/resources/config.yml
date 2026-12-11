@@ -176,6 +176,12 @@ temporada:
     2: {dinero: 15000, llaves: {rara: 3}}
     3: {dinero: 10000, llaves: {rara: 2}}
 
+# Modelos 3D (T4.1). Siempre hay un mob vanilla de base: sin plugin de modelos se ve el mob normal.
+# proveedor: bettermodel (por defecto), modelengine (aún no implementado: se usa vanilla) o vanilla.
+# Cambiarlo: ns reload modelos.
+modelos:
+  proveedor: bettermodel
+
 # Tablón de contratos entre jugadores (T3.7, /contrato). El pago queda en garantía al publicar; quien entrega cobra
 # al instante (menos la comisión, que se destruye) y los objetos van al buzón de quien pidió. Vence a los "dias".
 contratos:

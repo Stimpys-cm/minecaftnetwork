@@ -118,8 +118,11 @@ Formato de cada tarea:
 
 ## Fase 4 · Contenido PvE y modelos
 
-- [ ] **T4.1 ModelProvider con fallback vanilla**
+- [x] **T4.1 ModelProvider con fallback vanilla**
   Dep: T0.3. GDD: `## Contenido extra`. Interfaz con implementación BetterModel (por defecto) y stub para ModelEngine; el mob base siempre visible para quien no tiene el pack. Hecho cuando: hay test de selección de proveedor por config. Aplicar: reiniciar Survival.
+  Hecho: `ModelSelect` + `ModelSelectTest` 3/3 (lo pedido si está disponible; si no, vanilla; valor raro = bettermodel), `Models` (interfaz `Provider` con `Vanilla`, `ModelEngineStub` y `BetterModelProvider` por reflexión: `BetterModel.model(nombre)` → `getOrCreate(BaseEntity.of(mob))` → `close()` al morir o si el mob desaparece). `ns reload modelos` (y `ns reload ciudades` para el índice de T3.1). BetterModel en softdepend. Config `modelos.proveedor`.
+  Supuesto: sin dependencia nueva al compilar (reflexión, como GriefPrevention); la API se tomó de la documentación de BetterModel 2.x. El mob base nunca se oculta.
+  Falta: probarlo con BetterModel instalado y un modelo (T4.8).
 - [ ] **T4.2 Grietas de la Marchitez**
   Dep: T4.1, T2.4. Aparición fuera de ciudades y reclamos, oleadas, Corazón, crecimiento a las 2 h, reparto por participación, `/grietas`. Hecho cuando: hay test de validación de ubicación. Aplicar: reiniciar Survival.
 - [ ] **T4.3 Instancias de mazmorra + mazmorras Normales**

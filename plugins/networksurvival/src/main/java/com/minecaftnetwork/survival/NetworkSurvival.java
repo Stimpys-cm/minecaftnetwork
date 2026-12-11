@@ -83,6 +83,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private CityLands cityLands;
     private Contracts contracts;
     private Social social;
+    private Models models;
     private Mailbox mailbox;
     private Duels duels;
     private Votes votes;
@@ -262,6 +263,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         social.start();
         getServer().getPluginManager().registerEvents(social, this);
         bind(social, "gracias", "mentor");
+        models = new Models(this);   // T4.1: modelos con BetterModel o mob vanilla
+        Bukkit.getScheduler().runTask(this, models::load);   // BetterModel puede cargar después
+        models.start();
+        getServer().getPluginManager().registerEvents(models, this);
         tools = new Tools(this);
         getServer().getPluginManager().registerEvents(tools, this);
         bind(tools, "herramientas");
@@ -1096,6 +1101,8 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         modules.register(Module.of("monstruos", mobRewards::load));
         modules.register(Module.of("combate", combat::load));
         modules.register(Module.of("habilidades", progress::loadCurve));
+        modules.register(Module.of("modelos", models::load));   // T4.1
+        modules.register(Module.of("ciudades", cityLands::reload));   // T3.1: relee el índice
     }
 
     ToolForge forge() {
@@ -1104,6 +1111,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     EssenceWallet essences() {
         return essences;
+    }
+
+    Models models() {
+        return models;
     }
 
     Contracts contracts() {
