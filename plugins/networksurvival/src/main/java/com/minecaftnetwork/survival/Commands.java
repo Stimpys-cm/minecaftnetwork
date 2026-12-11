@@ -152,6 +152,7 @@ final class Commands implements TabExecutor {
         line(s, "/buildaldea", "activar o quitar el modo construcción del pueblo (también para admins)");
         line(s, "/ns info", "estado del pueblo, la mina, la tienda y la economía");
         line(s, "/ns reload [modulo|all]", "recargar config.yml y uno o todos los módulos (economia, eventos, pueblo...)");
+        line(s, "/ns dinero <dar|quitar|poner> <jugador> <cantidad>", "cambiar el dinero de un jugador (queda en el ledger)");
         line(s, "/ns menu-test", "abrir el menú de prueba (cofre en Java, formulario en Bedrock)");
         line(s, "/ns pueblo confirmar", "reconstruir el pueblo (pisa lo que haya dentro)");
         line(s, "/ns pueblo vista <1-5>", "puntos fijos para capturas: isométrica, frente, lado, cenital, spawn");
@@ -465,6 +466,7 @@ final class Commands implements TabExecutor {
             case "ayuda", "help" -> adminHelp(s);
             case "info" -> info(s);
             case "menu-test" -> menuTest(s);
+            case "dinero" -> plugin.economy().admin(s, args);
             case "reload", "recargar" -> reload(s, args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "all");
             case "pueblo", "village" -> {
                 String what = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "";
@@ -718,7 +720,7 @@ final class Commands implements TabExecutor {
                     break;
                 }
                 if (args.length == 1) {
-                    options.addAll(List.of("ayuda", "info", "reload", "menu-test", "pueblo", "mina", "tienda", "evento", "llave", "setspawn",
+                    options.addAll(List.of("ayuda", "info", "reload", "menu-test", "dinero", "pueblo", "mina", "tienda", "evento", "llave", "setspawn",
                             "economia", "estado", "recursos", "npc", "jefe"));
                 } else if (args.length == 2) {
                     switch (args[0].toLowerCase(Locale.ROOT)) {
@@ -732,6 +734,7 @@ final class Commands implements TabExecutor {
                         case "tienda" -> options.addAll(List.of("precio", "quitar", "precios"));
                         case "npc" -> options.addAll(List.of("crear", "quitar", "lista"));
                         case "jefe" -> options.addAll(plugin.bosses().ids());
+                        case "dinero" -> options.addAll(List.of("dar", "quitar", "poner"));
                         case "reload", "recargar" -> {
                             options.add("all");
                             options.addAll(plugin.modules().names());

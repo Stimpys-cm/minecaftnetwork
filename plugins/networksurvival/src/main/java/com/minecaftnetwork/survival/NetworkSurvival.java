@@ -63,6 +63,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Items items;
     private ModuleRegistry modules;
     private DataLayer dataLayer;
+    private EconomyService economy;
     private MenuRouter<Player, Menu> menus;
 
     @Override
@@ -80,6 +81,12 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         // T0.4: pool + migraciones; arranca en otro hilo y no frena el encendido
         dataLayer = new DataLayer(this);
         dataLayer.start();
+        // T1.1: Botanic Economy (centavos + ledger) como único proveedor de Vault; espera a la capa de datos
+        economy = new EconomyService(this);
+        economy.start();
+        getServer().getPluginManager().registerEvents(economy, this);
+        bind(economy, "dinero", "pagar", "topdinero");
+        getServer().getPluginManager().registerEvents(new CommandCosts(this), this);
         ledger = new Ledger(this);
         ledger.start();
         monitor = new Monitor(this);
@@ -363,6 +370,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         if (ledger != null) {
             ledger.shutdown();
         }
+        if (economy != null) {
+            economy.stop();   // antes que la capa de datos: escribe lo pendiente
+        }
         if (dataLayer != null) {
             dataLayer.stop();
         }
@@ -377,6 +387,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     /** Abre un {@link Menu} en la versión que toca a cada jugador. */
     MenuRouter<Player, Menu> menus() {
         return menus;
+    }
+
+    EconomyService economy() {
+        return economy;
     }
 
     DataLayer dataLayer() {
@@ -742,7 +756,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 5;
+        int target = 6;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -779,6 +793,12 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
         if (current < 5) {
             paths.addAll(java.util.List.of("aldeanos-plaza.lista.guia.opciones"));   // opción "Cómo empezar" (/pueblo)
+        }
+        if (current < 6) {
+            // T1.1: Botanic Economy y cobro de /home, /tpa y /warp (antes los cobraba EssentialsX)
+            paths.addAll(java.util.List.of("economia.saldo-inicial", "economia.pago-minimo", "economia.importar-essentials",
+                    "economia.espera-arranque-segundos", "economia.guardar-cada-ticks", "rendimiento.lote_ledger_max",
+                    "costos-viaje.home", "costos-viaje.tpa", "costos-viaje.warp"));
         }
         for (String path : paths) {
             if (d.get(path) != null) {

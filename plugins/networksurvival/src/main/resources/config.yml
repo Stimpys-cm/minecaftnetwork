@@ -389,6 +389,10 @@ costos-viaje:
   mina: 50
   recursos: 100
   ciudad: 50
+  # De EssentialsX, cobrados por NetworkSurvival al teletransportar (el staff no paga)
+  home: 50
+  tpa: 100
+  warp: 50
 
 # Botanic Events: jefes. tipo = monstruo de Minecraft; vida y dano en puntos (2 = un corazón).
 # habilidades: invocar (esbirros), salto (golpe en área), veneno, fuego, embestida.
@@ -475,6 +479,13 @@ economia:
   # Aviso al staff y a la consola si un jugador gana más que esto en una hora (posible duplicación o abuso).
   # 0 = sin aviso. Cada movimiento queda en MariaDB (botanic_transactions); /ns economia <jugador> los muestra.
   alerta-por-hora: 50000
+  # Botanic Economy (T1.1): el dinero vive en MariaDB en centavos (tablas balances y economy_ledger) y es el
+  # único proveedor de Vault. Si MariaDB no responde al encender, se queda la economía de EssentialsX.
+  saldo-inicial: 500                 # dinero de un jugador nuevo
+  pago-minimo: 1                     # /pagar
+  importar-essentials: true          # copia una vez los saldos de EssentialsX (archivo economia-importada.txt)
+  espera-arranque-segundos: 20       # cuánto se espera a MariaDB al encender
+  guardar-cada-ticks: 20             # cada cuánto se escriben los movimientos en MariaDB (20 = 1 s)
 
 monitoreo:
   # Una muestra por minuto (TPS, memoria, chunks, entidades) en MariaDB (botanic_stats). /ns estado la muestra.
@@ -988,6 +999,21 @@ messages:
   shop-price-set: "<green>Precio de <white><item></white>: compra <gold><buy></gold>, venta <green><sell></green>."
   shop-removed: "<green>Se quitó <white><item></white> de la tienda."
   reloaded: "<green>Configuración recargada."
+  money-balance: "<gray>Tu dinero: <gold><dinero></gold>"
+  money-balance-other: "<gray>Dinero de <white><jugador></white>: <gold><dinero></gold>"
+  money-unavailable: "<red>La economía no está disponible ahora mismo."
+  money-top-header: "<gold><bold>Los más ricos</bold>"
+  money-top-line: "<gray><puesto>. <white><jugador></white> <dark_gray>— <gold><dinero></gold>"
+  money-admin-usage: "<red>Uso: /ns dinero <dar|quitar|poner> <jugador> <cantidad>"
+  money-admin-failed: "<red>No se pudo: <motivo>."
+  pay-usage: "<red>Uso: /pagar <jugador> <cantidad>"
+  pay-unknown: "<red>No conozco a <white><jugador></white>."
+  pay-self: "<red>No puedes pagarte a ti mismo."
+  pay-invalid: "<red>Cantidad inválida (mínimo <minimo>, hasta 2 decimales)."
+  pay-insufficient: "<red>No te alcanza. Tienes <gold><dinero></gold>."
+  pay-sent: "<green>Le pagaste <gold><dinero></gold> a <white><jugador></white>."
+  pay-received: "<green><white><jugador></white> te pagó <gold><dinero></gold>."
+  travel-paid: "<gray>Viaje pagado: <gold><cost></gold>."
   menu-test-opened: "<gray>Menú de prueba abierto como <white><tipo></white>."
   menu-test-hello: "<green>¡Hola, <white><jugador></white>! El botón funciona."
   menu-test-money: "<gray>Tu dinero: <gold><dinero></gold>"
@@ -1085,3 +1111,4 @@ base_datos:
 
 rendimiento:
   hilos_db: 4                    # hilos para consultas; jamás consultas en el main thread
+  lote_ledger_max: 500           # movimientos de dinero por escritura en MariaDB

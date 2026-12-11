@@ -1,4 +1,4 @@
-# Plantilla de Botanic Network, mcn-template-version: 3 (el instalador la usa para saber si actualizar).
+# Plantilla de Botanic Network, mcn-template-version: 4 (el instalador la usa para saber si actualizar).
 # Basada en el config.yml de EssentialsX 2.22.0. Cambios de Botanic marcados con  # MCN
 
 ############################################################
@@ -188,6 +188,13 @@ disabled-commands:  # MCN: /vender, /tienda y /spawn son de NetworkSurvival (pre
   - sell
   - worth
   - setworth
+  # MCN v4: el dinero es de Botanic Economy (NetworkSurvival): /dinero, /pagar, /topdinero y /ns dinero
+  - balance
+  - balancetop
+  - pay
+  - paytoggle
+  - payconfirmtoggle
+  - eco
 
 # Whether Essentials should show detailed command usages.
 # If set to false, Essentials will collapse all usages in to one single usage message.
@@ -865,11 +872,8 @@ command-costs:
   #example: 1000
   # To make '/kit tools' cost $1500 PER USE:
   #kit-tools: 1500
-  # MCN: los viajes cuestan dinero para que el spawn y los caminos sigan teniendo sentido.
-  # El staff no paga (essentials.nocommandcost.all). /spawn, /mina ir y /recursos los cobra NetworkSurvival.
-  home: 50  # MCN
-  tpa: 100  # MCN
-  warp: 50  # MCN
+  # MCN v4: /home, /tpa y /warp ya no se cobran aquí (sería con la economía vieja de Essentials).
+  # Los cobra NetworkSurvival al teletransportar: costos-viaje en plugins/NetworkSurvival/config.yml.
 
 # Set this to a currency symbol you want to use.
 # Remember, if you want to use special characters in this document, such as accented letters,

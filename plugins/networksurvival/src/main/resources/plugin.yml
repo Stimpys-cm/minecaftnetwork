@@ -5,6 +5,8 @@ api-version: '1.21'
 description: Survival de Botanic Network (pueblo inicial protegido, mina pública, tienda de minerales, recompensa diaria, misiones, rankings, spawn, kit de inicio y borde)
 authors: [Botanic Network]
 softdepend: [Essentials, GriefPrevention, Vault, floodgate]
+# Botanic Economy se registra en Vault al encender: estos plugins deben encontrarla al buscar la economía.
+loadbefore: [QuickShop-Hikari]
 commands:
   survival:
     description: Ayuda con los comandos del Survival
@@ -125,6 +127,18 @@ commands:
     description: Activa o quita el modo construcción del pueblo (también para el staff)
     aliases: [construiraldea]
     permission: networksurvival.build
+  dinero:
+    description: Tu dinero (/dinero) o el de otro jugador (staff)
+    aliases: [bal, balance, money, saldo]
+    permission: networksurvival.dinero
+  pagar:
+    description: Paga a otro jugador (/pagar <jugador> <cantidad>)
+    aliases: [pay]
+    permission: networksurvival.dinero
+  topdinero:
+    description: Los jugadores con más dinero
+    aliases: [baltop, balancetop]
+    permission: networksurvival.dinero
   setspawn:
     description: Fija el spawn del Survival donde estás parado
     permission: networksurvival.admin
@@ -134,6 +148,9 @@ commands:
     permission: networksurvival.admin
 permissions:
   networksurvival.help:
+    default: true
+  networksurvival.dinero:
+    description: /dinero, /pagar y /topdinero
     default: true
   networksurvival.spawn:
     default: true

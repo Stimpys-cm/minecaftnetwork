@@ -133,12 +133,22 @@ final class Shop implements Listener {
         return eco() != null;
     }
 
+    /** Botanic Economy si está activa (T1.1); si no, null y se usa Vault como antes. */
+    private EconomyService own() {
+        EconomyService e = plugin.economy();
+        return e != null && e.active() ? e : null;
+    }
+
     String economyName() {
         Economy e = eco();
         return e == null ? "ninguna" : e.getName();
     }
 
     private Economy eco() {
+        EconomyService own = own();
+        if (own != null) {
+            return own.vault();   // siempre la propia, aunque antes se haya guardado la de EssentialsX
+        }
         if (economy == null) {
             try {
                 RegisteredServiceProvider<Economy> rsp = Bukkit.getServicesManager().getRegistration(Economy.class);
@@ -154,6 +164,15 @@ final class Shop implements Listener {
 
     /** Cobra al jugador si tiene suficiente, y lo anota en el registro de economía. */
     boolean withdraw(Player p, double amount, String type, String detail) {
+        EconomyService own = own();
+        if (own != null) {
+            long cents = EconomyService.cents(amount);
+            boolean ok = cents > 0 && own.withdraw(p.getUniqueId(), cents, reason(type), detail) == Accounts.Result.OK;
+            if (ok) {
+                plugin.ledger().log(p, type, -amount, detail);
+            }
+            return ok;
+        }
         Economy e = eco();
         boolean ok = e != null && e.has(p, amount) && e.withdrawPlayer(p, amount).transactionSuccess();
         if (ok) {
@@ -164,6 +183,16 @@ final class Shop implements Listener {
 
     /** Paga a un jugador aunque no esté conectado (subastas, tiendas). */
     boolean payOffline(org.bukkit.OfflinePlayer p, double amount, String type, String detail) {
+        EconomyService own = own();
+        if (own != null) {
+            long cents = EconomyService.cents(amount);
+            own.ensureAccount(p.getUniqueId());
+            if (cents > 0 && own.deposit(p.getUniqueId(), cents, reason(type), detail) == Accounts.Result.OK) {
+                plugin.ledger().log(p.getUniqueId(), p.getName(), type, amount, detail);
+                return true;
+            }
+            return false;
+        }
         Economy e = eco();
         if (e != null && amount > 0 && e.depositPlayer(p, amount).transactionSuccess()) {
             plugin.ledger().log(p.getUniqueId(), p.getName(), type, amount, detail);
@@ -174,18 +203,39 @@ final class Shop implements Listener {
 
     /** Paga dinero del servidor (recompensas). Sin economía no hace nada. */
     void pay(Player p, double amount, String type, String detail) {
+        EconomyService own = own();
+        if (own != null) {
+            long cents = EconomyService.cents(amount);
+            if (cents > 0 && own.deposit(p.getUniqueId(), cents, reason(type), detail) == Accounts.Result.OK) {
+                plugin.ledger().log(p, type, amount, detail);
+            }
+            return;
+        }
         Economy e = eco();
         if (e != null && amount > 0 && e.depositPlayer(p, amount).transactionSuccess()) {
             plugin.ledger().log(p, type, amount, detail);
         }
     }
 
+    /** Motivo del ledger: "subasta-venta" → "SUBASTA_VENTA". */
+    private static String reason(String type) {
+        return type == null ? "SURVIVAL" : type.toUpperCase(java.util.Locale.ROOT).replace('-', '_').replace(' ', '_');
+    }
+
     String money(double v) {
+        EconomyService own = own();
+        if (own != null) {
+            return own.format(EconomyService.cents(v));
+        }
         Economy e = eco();
         return e == null ? "$" + Math.round(v) : e.format(v);
     }
 
     double balance(Player p) {
+        EconomyService own = own();
+        if (own != null) {
+            return EconomyService.dollars(own.balance(p.getUniqueId()));
+        }
         Economy e = eco();
         return e == null ? 0 : e.getBalance(p);
     }
@@ -220,11 +270,11 @@ final class Shop implements Listener {
             return;
         }
         double cost = e.buy() * amount;
-        if (!economy.has(p, cost)) {
+        if (!eco().has(p, cost)) {
             plugin.send(p, "shop-no-money", "price", money(cost), "balance", money(balance(p)));
             return;
         }
-        if (!economy.withdrawPlayer(p, cost).transactionSuccess()) {
+        if (!eco().withdrawPlayer(p, cost).transactionSuccess()) {
             plugin.send(p, "shop-no-money", "price", money(cost), "balance", money(balance(p)));
             return;
         }
@@ -233,7 +283,7 @@ final class Shop implements Listener {
             left += rest.getAmount();
         }
         if (left > 0) {
-            economy.depositPlayer(p, e.buy() * left);   // no cabía: se devuelve lo que no se entregó
+            eco().depositPlayer(p, e.buy() * left);   // no cabía: se devuelve lo que no se entregó
             plugin.send(p, "shop-full");
         }
         int got = amount - left;
@@ -283,7 +333,7 @@ final class Shop implements Listener {
         }
         p.getInventory().setStorageContents(contents);
         double pay = e.sell() * n * plugin.events().multiplier("venta") * plugin.progress().moneyBonus(p, "minero");
-        economy.depositPlayer(p, pay);
+        eco().depositPlayer(p, pay);
         plugin.ledger().log(p, "tienda-venta", pay, n + " " + e.material().getKey().getKey());
         plugin.fun().sold(p, pay);
         if (!quiet) {
@@ -318,7 +368,7 @@ final class Shop implements Listener {
         }
         inv.setContents(contents);
         double pay = base * plugin.events().multiplier("venta") * plugin.progress().moneyBonus(p, "minero");
-        economy.depositPlayer(p, pay);
+        eco().depositPlayer(p, pay);
         plugin.ledger().log(p, "tienda-venta", pay, n + " objetos (" + detail + ")");
         plugin.fun().sold(p, pay);
         return new double[]{pay, n};
@@ -508,7 +558,7 @@ final class Shop implements Listener {
         reward = Math.min(reward, cap - st[0]);
         st[0] += reward;
         reward *= plugin.events().multiplier("caza") * plugin.progress().moneyBonus(killer, "cazador");   // el evento de caza no cuenta para el límite por hora
-        economy.depositPlayer(killer, reward);
+        eco().depositPlayer(killer, reward);
         plugin.ledger().log(killer, "monstruo", reward, type);
         killer.sendActionBar(MM.deserialize("<gold>+" + money(reward) + " <gray>por el monstruo"));
     }
