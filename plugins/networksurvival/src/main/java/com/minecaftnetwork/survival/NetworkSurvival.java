@@ -71,6 +71,8 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Inflation inflation;
     private CombatTag combat;
     private PlacedBlocks placedBlocks;
+    private Talents talents;
+    private TalentEffects talentEffects;
     private Mailbox mailbox;
     private Duels duels;
     private Votes votes;
@@ -183,6 +185,13 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         bind(cities, "ciudad", "nacion");
         bind(clans, "clan", "cc");
         progress.start();
+        talents = new Talents(this);   // T2.3: árbol de talentos
+        talents.start();
+        getServer().getPluginManager().registerEvents(talents, this);
+        bind(talents, "talentos");
+        talentEffects = new TalentEffects(this);
+        talentEffects.start();
+        getServer().getPluginManager().registerEvents(talentEffects, this);
         getServer().getPluginManager().registerEvents(progress, this);
         bind(progress, "habilidades", "profesion", "logros", "temporada");
         npcMenu = new NpcMenu(this);
@@ -430,6 +439,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
         if (placedBlocks != null) {
             placedBlocks.stop();
+        }
+        if (talentEffects != null) {
+            talentEffects.stop();
         }
         if (antiAlt != null) {
             antiAlt.stop();
@@ -930,6 +942,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         modules.register(Module.of("monstruos", mobRewards::load));
         modules.register(Module.of("combate", combat::load));
         modules.register(Module.of("habilidades", progress::loadCurve));
+    }
+
+    Talents talents() {
+        return talents;
     }
 
     PlacedBlocks placedBlocks() {

@@ -75,6 +75,53 @@ habilidades:
   curva-base: 100
   curva-exponente: 1.6
 
+talentos:
+  # /talentos: cada 5 niveles de una habilidad se elige 1 de 2 (a o b). Se reinician gratis una vez por temporada
+  # (temporada.nombre) o pagando costo-reinicio. Los ids con efecto: veta, topo, lenador-agil, reforestador,
+  # mano-verde, pastor, paciencia, cazatesoros, guardian, arquero, arqueologo, ingeniero. Cualquier otro id es solo
+  # de texto (para escalones que aún no tienen efecto). Un escalón con solo "a" es único (la cumbre del 50).
+  activo: true
+  costo-reinicio: 5000
+  cazatesoros-probabilidad: 0.12
+  tesoros: [NAME_TAG, SADDLE, NAUTILUS_SHELL, BOW, FISHING_ROD, BOOK, LILY_PAD]
+  arbol:
+    mineria:
+      10:
+        a: {id: veta, nombre: "Veta", descripcion: "8 % de mineral extra en menas naturales (no con Fortuna)."}
+        b: {id: topo, nombre: "Topo", descripcion: "Prisa I mientras estás bajo Y=0."}
+      50:
+        a: {id: corazon-de-piedra, nombre: "Corazón de Piedra", descripcion: "Próximamente: una brújula a la mena de diamante más cercana una vez al día."}
+    tala:
+      10:
+        a: {id: lenador-agil, nombre: "Leñador ágil", descripcion: "Los troncos caen directo a tu inventario."}
+        b: {id: reforestador, nombre: "Reforestador", descripcion: "Al cortar la base de un árbol se planta su brote."}
+      50:
+        a: {id: espiritu-del-bosque, nombre: "Espíritu del Bosque", descripcion: "Próximamente: semillas de árboles gigantes decorativos."}
+    agricultura:
+      10:
+        a: {id: mano-verde, nombre: "Mano verde", descripcion: "Los cultivos cerca de ti crecen un 10 % más."}
+        b: {id: pastor, nombre: "Pastor", descripcion: "Las crías de animales cerca de ti crecen 15 % más rápido."}
+      50:
+        a: {id: cosecha-eterna, nombre: "Cosecha Eterna", descripcion: "Próximamente: una azada que planta en 5×5."}
+    pesca:
+      10:
+        a: {id: paciencia, nombre: "Paciencia", descripcion: "Esperas un 20 % menos a que piquen."}
+        b: {id: cazatesoros, nombre: "Cazatesoros", descripcion: "Más tesoros y menos peces."}
+      50:
+        a: {id: leyenda-del-mar, nombre: "Leyenda del Mar", descripcion: "Próximamente: peces legendarios (trofeos)."}
+    combate:
+      10:
+        a: {id: guardian, nombre: "Guardián", descripcion: "Tu escudo se recupera un 20 % antes."}
+        b: {id: arquero, nombre: "Arquero", descripcion: "30 % de recuperar la flecha que acierta."}
+      50:
+        a: {id: veterano, nombre: "Veterano", descripcion: "Próximamente: +1 corazón solo contra monstruos."}
+    excavacion:
+      10:
+        a: {id: arqueologo, nombre: "Arqueólogo", descripcion: "50 % de sacar doble botín al cepillar bloques sospechosos."}
+        b: {id: ingeniero, nombre: "Ingeniero", descripcion: "Una pala excavadora nivel II gratis (una vez)."}
+      50:
+        a: {id: cartografo, nombre: "Cartógrafo", descripcion: "Próximamente: mapa de las Ruinas Botánicas cercanas."}
+
 profesiones:
   # +50 % de experiencia en su habilidad. Minero (+venta de minerales) y cazador (+monstruos) ganan este % más de dinero.
   bonus-dinero: 10
@@ -1112,6 +1159,13 @@ messages:
   combat-blocked: "<red>No puedes usar ese comando en combate. <gray>Faltan <white><segundos> s</white>."
   combat-blocked-instance: "<red>No puedes usar ese comando dentro de una mazmorra."
   combat-logged: "<gray><jugador> salió del juego en combate y perdió sus cosas."
+  talent-off: "<red>Los talentos no están disponibles ahora."
+  talent-pending: "<gold>Tienes talentos por elegir: <yellow>/talentos</yellow>"
+  talent-unlocked: "<gold><bold>¡Nuevo talento!</bold></gold> <gray><habilidad> nivel <nivel>: elige uno en <yellow>/talentos</yellow>."
+  talent-cannot: "<red>No puedes elegir ese talento ahora."
+  talent-chosen: "<green>Elegiste <white><talento></white> en <habilidad>."
+  talent-reset: "<yellow>Reiniciaste tus talentos (<costo>). Vuelve a elegir en <white>/talentos</white>."
+  talent-engineer-gift: "<green>Ingeniero: recibiste una <white>Pala excavadora II</white>."
   index-empty: "<gray>El Índice Botánico aún no tiene datos: se calcula cada hora (el primero, al minuto de encender)."
   index-header: "<dark_green><bold>Índice Botánico</bold></dark_green>"
   index-line: "<gray> · <nombre>: <white><valor>"

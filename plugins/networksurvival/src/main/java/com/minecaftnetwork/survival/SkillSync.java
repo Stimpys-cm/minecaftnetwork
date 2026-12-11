@@ -64,12 +64,12 @@ final class SkillSync {
             }
             return out;
         }), table -> {
+            ready = true;   // antes de migrar: migrate() vuelca enseguida
             if (table.isEmpty() && !marker.exists()) {
                 migrate();
             } else {
                 merge(table);
             }
-            ready = true;
             task = Bukkit.getScheduler().runTaskTimer(plugin, this::flush, 600L, 600L);
         }, "cargar habilidades");
     }

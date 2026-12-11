@@ -155,6 +155,10 @@ commands:
     description: Índice Botánico (dinero en circulación, precios y comercio)
     aliases: [indicebotanico]
     permission: networksurvival.help
+  talentos:
+    description: Árbol de talentos de tus habilidades
+    aliases: [talents, talento]
+    permission: networksurvival.help
   setspawn:
     description: Fija el spawn del Survival donde estás parado
     permission: networksurvival.admin

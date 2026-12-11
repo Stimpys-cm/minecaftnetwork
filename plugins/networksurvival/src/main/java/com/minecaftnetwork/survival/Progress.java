@@ -155,6 +155,11 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
             plugin.send(p, "skill-level-up", "skill", SKILLS.get(skill), "level", String.valueOf(la), "perk", perkText(skill, la));
             seasonPoints(p, 3 * (la - lb));
             checkAchievements(p);
+            if (plugin.talents() != null) {
+                for (int l = lb + 1; l <= la; l++) {
+                    plugin.talents().levelUp(p, skill, l);   // T2.3: se abrió una elección
+                }
+            }
         } else if (ThreadLocalRandom.current().nextInt(4) == 0) {
             p.sendActionBar(Botanic.MM.deserialize("<green>+" + amount + " <gray>" + SKILLS.get(skill) + " · <white>"
                     + into(after) + "/" + need(Math.min(MAX_LEVEL, la + 1))));
@@ -230,6 +235,10 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
         }
         if (ThreadLocalRandom.current().nextDouble() < perk(level(p, skill))) {
             doubleDrops.add(key(b));
+        } else if (skill.equals("mineria") && plugin.talents() != null && plugin.talents().has(p, "veta")
+                && !tool.containsEnchantment(Enchantment.FORTUNE) && b.getType().getKey().getKey().endsWith("_ore")
+                && ThreadLocalRandom.current().nextDouble() < 0.08) {
+            doubleDrops.add(key(b));   // T2.3 Veta: 8 % de mineral extra, nunca con Fortuna
         }
     }
 
@@ -380,7 +389,7 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
 
     // ------------------------------------------------------------------ temporadas
 
-    private String seasonName() {
+    String seasonName() {
         return plugin.getConfig().getString("temporada.nombre", "");
     }
 
