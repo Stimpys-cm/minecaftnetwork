@@ -35,7 +35,7 @@ final class Models implements Listener {
     }
 
     /** Sin modelos: el mob vanilla tal cual. */
-    static final class Vanilla implements Provider {
+    static class Vanilla implements Provider {
         @Override
         public String id() {
             return ModelSelect.VANILLA;
