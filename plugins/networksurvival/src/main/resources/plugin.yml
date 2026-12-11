@@ -108,7 +108,7 @@ commands:
     aliases: [accesorio, amuletos]
     permission: networksurvival.fun
   esencias:
-    description: Cuántas esencias tienes
+    description: Cuántas esencias tienes (/esencias convertir pasa Polvo Estelar a estrellas)
     aliases: [essences]
     permission: networksurvival.fun
   herramientas:

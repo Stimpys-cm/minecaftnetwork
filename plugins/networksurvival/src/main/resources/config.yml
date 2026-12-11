@@ -429,7 +429,7 @@ fuente:
     - {prob: 0.200, esencia: "aleatoria 3", mensaje: "<aqua>3 esencias <gray>brillan en el agua"}
     - {prob: 0.080, llave: "comun 1", mensaje: "<green>Una llave común <gray>sale del agua"}
     - {prob: 0.015, dinero: 1000, mensaje: "<gold><bold>+<dinero></bold> <gray>¡un deseo enorme!"}
-    - {prob: 0.005, esencia: "estrella 1", mensaje: "<light_purple><bold>¡Un Fragmento de estrella!"}
+    - {prob: 0.005, esencia: "polvo 3", mensaje: "<light_purple><bold>¡3 de Polvo Estelar!"}
 
 # Botanic Spawn: estos comandos solo funcionan dentro del pueblo (ahí están los aldeanos que los atienden).
 # Una entrada puede llevar la primera palabra del comando ("mazmorra entrar"). El staff no tiene límite.
@@ -804,7 +804,11 @@ menu:
 # Botanic Items: esencias. Salen al azar al subir una habilidad (solo bloques naturales y monstruos que no son de
 # generador). probabilidad: 0.03 = 3 %. El accesorio Trébol de la suerte la duplica. Las estrellas salen de jefes y mazmorras.
 esencias:
+  # Con MariaDB las esencias son virtuales (/esencias); las que aún son objetos se convierten solas.
   activado: true
+  estrellas-por-semana: 4        # tope de Fragmentos de estrella de premios (jefes, mazmorras, fuente) por semana
+  polvo-por-estrella: 10         # /esencias convertir: este polvo = 1 estrella (no cuenta para el tope)
+  multiplicador-maximo: 2.0      # Trébol ×2 y eventos se multiplican, pero nunca más que esto
   tipos:
     piedra:
       nombre: "<gray>Esencia de piedra"
@@ -821,6 +825,9 @@ esencias:
     sombra:
       nombre: "<dark_purple>Esencia de sombra"
       descripcion: ["<dark_gray><i>Fría al tacto. Mejor no mirarla mucho.", "", "<yellow>▸ <gray>Sale al cazar monstruos y jefes.", "<yellow>▸ <gray>Fabrica el Ojo de la noche."]
+    polvo:
+      nombre: "<light_purple>Polvo Estelar"
+      descripcion: ["<dark_gray><i>Brilla un poco aunque no haya luz.", "", "<yellow>▸ <gray>Sale de mazmorras, jefes y la fuente.", "<yellow>▸ <gray>Junta 10 y conviértelo en un", "  <gray>Fragmento de estrella: <white>/esencias convertir"]
     estrella:
       nombre: "<light_purple><bold>Fragmento de estrella"
       descripcion: ["<dark_gray><i>Cayó del cielo una noche sin luna.", "", "<yellow>▸ <gray>Sale de jefes, mazmorras y (muy rara vez)", "  <gray>de la fuente de los deseos.", "<yellow>▸ <gray>Necesario para el nivel III y los", "  <gray>mejores accesorios."]
@@ -1166,6 +1173,10 @@ messages:
   talent-chosen: "<green>Elegiste <white><talento></white> en <habilidad>."
   talent-reset: "<yellow>Reiniciaste tus talentos (<costo>). Vuelve a elegir en <white>/talentos</white>."
   talent-engineer-gift: "<green>Ingeniero: recibiste una <white>Pala excavadora II</white>."
+  stars-weekly-cap: "<gray>Llegaste al tope de <white><max></white> Fragmentos de estrella de premios esta semana. <dark_gray>(El Polvo Estelar sí se puede convertir.)"
+  essences-converted: "<light_purple>✦ Tus esencias ahora se guardan solas: <white><lista></white>. <gray>Míralas con /esencias."
+  essences-dust-converted: "<light_purple>✦ Convertiste <white><polvo></white> de Polvo Estelar en <white><estrellas></white> Fragmento(s) de estrella."
+  essences-dust-short: "<red>Necesitas <white><necesita></white> de Polvo Estelar para un Fragmento de estrella (tienes <white><tienes></white>)."
   index-empty: "<gray>El Índice Botánico aún no tiene datos: se calcula cada hora (el primero, al minuto de encender)."
   index-header: "<dark_green><bold>Índice Botánico</bold></dark_green>"
   index-line: "<gray> · <nombre>: <white><valor>"

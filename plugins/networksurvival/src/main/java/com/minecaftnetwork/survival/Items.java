@@ -62,7 +62,7 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 final class Items implements Listener, TabExecutor {
 
-    static final List<String> ESSENCES = List.of("piedra", "bosque", "cosecha", "mar", "sombra", "estrella");
+    static final List<String> ESSENCES = List.of("piedra", "bosque", "cosecha", "mar", "sombra", "polvo", "estrella");
     static final Material ESSENCE_BASE = Material.AMETHYST_SHARD;
     static final Material ACCESSORY_BASE = Material.ECHO_SHARD;
 
@@ -147,13 +147,38 @@ final class Items implements Listener, TabExecutor {
         }
     }
 
+    /** T2.4: con MariaDB las esencias son virtuales; si no, siguen siendo objetos como antes. */
+    private EssenceWallet wallet() {
+        EssenceWallet w = plugin.essences();
+        return w != null && w.available() ? w : null;
+    }
+
     void giveEssence(Player p, String id, int amount) {
-        if (amount > 0 && ESSENCES.contains(id)) {
-            give(p, essence(id, amount));
+        giveEssence(p, id, amount, "PREMIO");
+    }
+
+    /** Las estrellas de premios respetan el tope semanal. Devuelve cuántas se dieron. */
+    int giveEssence(Player p, String id, int amount, String reason) {
+        if (amount <= 0 || !ESSENCES.contains(id)) {
+            return 0;
         }
+        EssenceWallet w = wallet();
+        if (w == null) {
+            give(p, essence(id, amount));
+            return amount;
+        }
+        int n = id.equals("estrella") ? w.addStars(p, amount, reason) : w.add(p, id, amount, reason);
+        if (n > 0) {
+            p.sendActionBar(Botanic.MM.deserialize("<light_purple>✦ +" + n + " " + Botanic.MM.stripTags(essenceName(id))));
+        }
+        return n;
     }
 
     int count(Player p, String essence) {
+        EssenceWallet w = wallet();
+        if (w != null && w.loaded(p)) {
+            return w.get(p, essence);
+        }
         int n = 0;
         for (ItemStack it : p.getInventory().getStorageContents()) {
             if (essence.equals(essenceOf(it))) {
@@ -164,6 +189,11 @@ final class Items implements Listener, TabExecutor {
     }
 
     private void take(Player p, String essence, int amount) {
+        EssenceWallet w = wallet();
+        if (w != null && w.loaded(p)) {
+            w.take(p, essence, amount, "GASTO");
+            return;
+        }
         ItemStack[] contents = p.getInventory().getStorageContents();
         for (int i = 0; i < contents.length && amount > 0; i++) {
             if (essence.equals(essenceOf(contents[i]))) {
@@ -230,11 +260,19 @@ final class Items implements Listener, TabExecutor {
         if (essence == null || chance <= 0) {
             return;
         }
-        if (hasAccessory(p, "trebol")) {
-            chance *= 2;
+        if (plugin.tools() != null && plugin.tools().areaBreaking(p.getUniqueId())) {
+            return;   // T2.4: herramientas de área = una tirada por golpe (la del bloque central), no una por bloque
         }
+        // T2.4: Trébol ×2 y el evento de esencias se multiplican, pero nunca pasan del tope (×2)
+        chance *= EssenceRules.stack(plugin.getConfig().getDouble("esencias.multiplicador-maximo", 2.0),
+                hasAccessory(p, "trebol") ? 2.0 : 1.0, plugin.events().multiplier("esencias"));
         if (ThreadLocalRandom.current().nextDouble() < chance) {
-            give(p, essence(essence, 1));
+            EssenceWallet w = wallet();
+            if (w != null) {
+                w.add(p, essence, 1, "HABILIDAD_" + skill.toUpperCase(java.util.Locale.ROOT));
+            } else {
+                give(p, essence(essence, 1));
+            }
             p.sendActionBar(Botanic.MM.deserialize("<light_purple>✦ " + Botanic.MM.stripTags(essenceName(essence))));
             p.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.7f, 1.4f);
         }
@@ -583,6 +621,10 @@ final class Items implements Listener, TabExecutor {
             }
             case "accesorios" -> openAccessories(p);
             case "esencias" -> {
+                if (args.length > 0 && args[0].equalsIgnoreCase("convertir")) {
+                    convertDust(p);
+                    return true;
+                }
                 plugin.send(p, "essences-header");
                 for (String e : ESSENCES) {
                     plugin.send(p, "essences-line", "essence", Botanic.MM.stripTags(essenceName(e)), "amount", String.valueOf(count(p, e)));
@@ -593,8 +635,27 @@ final class Items implements Listener, TabExecutor {
         return true;
     }
 
+    /** /esencias convertir: Polvo Estelar → Fragmentos de estrella (no cuenta para el tope semanal). */
+    private void convertDust(Player p) {
+        EssenceWallet w = wallet();
+        int per = Math.max(1, plugin.getConfig().getInt("esencias.polvo-por-estrella", 10));
+        int have = count(p, "polvo");
+        int[] r = EssenceRules.dustToStars(have, per);
+        if (w == null || !w.loaded(p) || r[0] <= 0) {
+            plugin.send(p, "essences-dust-short", "necesita", String.valueOf(per), "tienes", String.valueOf(have));
+            return;
+        }
+        if (w.take(p, "polvo", r[0] * per, "CONVERSION_POLVO")) {
+            w.add(p, "estrella", r[0], "CONVERSION_POLVO");
+            plugin.send(p, "essences-dust-converted", "polvo", String.valueOf(r[0] * per), "estrellas", String.valueOf(r[0]));
+        }
+    }
+
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (args.length == 1 && command.getName().equals("esencias")) {
+            return List.of("convertir");
+        }
         return command.getName().equals("mejorar") && args.length == 1 ? List.of("confirmar") : List.of();
     }
 }

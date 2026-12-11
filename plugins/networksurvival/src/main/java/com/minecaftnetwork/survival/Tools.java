@@ -267,6 +267,11 @@ final class Tools implements Listener, TabExecutor {
 
     // ---------------------------------------------------------------- romper en área / árbol
 
+    /** ¿Está rompiendo los bloques extra de un golpe de área? (T2.4: una sola tirada de esencia por golpe). */
+    boolean areaBreaking(java.util.UUID id) {
+        return busy.contains(id);
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent e) {
         Player p = e.getPlayer();

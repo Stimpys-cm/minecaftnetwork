@@ -72,6 +72,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private CombatTag combat;
     private PlacedBlocks placedBlocks;
     private Talents talents;
+    private EssenceWallet essences;
     private TalentEffects talentEffects;
     private Mailbox mailbox;
     private Duels duels;
@@ -185,6 +186,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         bind(cities, "ciudad", "nacion");
         bind(clans, "clan", "cc");
         progress.start();
+        essences = new EssenceWallet(this);   // T2.4: esencias virtuales con tope semanal de estrellas
+        essences.start();
+        getServer().getPluginManager().registerEvents(essences, this);
         talents = new Talents(this);   // T2.3: árbol de talentos
         talents.start();
         getServer().getPluginManager().registerEvents(talents, this);
@@ -442,6 +446,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
         if (talentEffects != null) {
             talentEffects.stop();
+        }
+        if (essences != null) {
+            essences.stop();
         }
         if (antiAlt != null) {
             antiAlt.stop();
@@ -843,7 +850,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 8;
+        int target = 9;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -897,6 +904,11 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             paths.addAll(java.util.List.of("banco.interes-diario", "banco.interes-maximo-dia", "banco.tiempo-activo-minimo-minutos",
                     "misiones.semanal", "fuente.premios", "fuente.tiempo-activo-total-minimo-horas"));
         }
+        if (current < 9) {
+            // T2.4: esencias virtuales, Polvo Estelar (vuelve a la fuente) y tope semanal de estrellas
+            paths.addAll(java.util.List.of("esencias.tipos.polvo", "esencias.estrellas-por-semana", "esencias.polvo-por-estrella",
+                    "esencias.multiplicador-maximo", "fuente.premios"));
+        }
         for (String path : paths) {
             if (d.get(path) != null) {
                 c.set(path, plain(d.get(path)));
@@ -942,6 +954,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         modules.register(Module.of("monstruos", mobRewards::load));
         modules.register(Module.of("combate", combat::load));
         modules.register(Module.of("habilidades", progress::loadCurve));
+    }
+
+    EssenceWallet essences() {
+        return essences;
     }
 
     Talents talents() {
