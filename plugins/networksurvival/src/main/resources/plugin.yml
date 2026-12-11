@@ -159,6 +159,18 @@ commands:
     description: El Forjador repara la herramienta Botanic de tu mano
     aliases: [forjador, repair]
     permission: networksurvival.fun
+  contrato:
+    description: Tablón de contratos entre jugadores (/contrato crear <material> <cantidad> <pago>)
+    aliases: [contratos, tablon, encargos]
+    permission: networksurvival.fun
+  gracias:
+    description: Da las gracias a un jugador (+1 de reputación, una vez al día)
+    aliases: [thanks, reputacion]
+    permission: networksurvival.fun
+  mentor:
+    description: Mentoría (/mentor apadrinar <jugador> · /mentor aceptar)
+    aliases: [mentoria, padrino]
+    permission: networksurvival.fun
   brote:
     description: Tutorial Brote (10 pasos por el pueblo con el Guía de viajes)
     aliases: [tutorial, brotes]

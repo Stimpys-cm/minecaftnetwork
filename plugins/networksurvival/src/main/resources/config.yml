@@ -176,6 +176,29 @@ temporada:
     2: {dinero: 15000, llaves: {rara: 3}}
     3: {dinero: 10000, llaves: {rara: 2}}
 
+# Tablón de contratos entre jugadores (T3.7, /contrato). El pago queda en garantía al publicar; quien entrega cobra
+# al instante (menos la comisión, que se destruye) y los objetos van al buzón de quien pidió. Vence a los "dias".
+contratos:
+  activo: true
+  dias: 7
+  comision: 0.02
+  pago-minimo: 100
+  maximo-abiertos: 3
+  cantidad-maxima: 2304
+  prohibidos: [BEDROCK, BARRIER, COMMAND_BLOCK, CHAIN_COMMAND_BLOCK, REPEATING_COMMAND_BLOCK, STRUCTURE_BLOCK, JIGSAW, LIGHT, DEBUG_STICK, KNOWLEDGE_BOOK, SPAWNER, TRIAL_SPAWNER, VAULT]
+
+# Reputación (/gracias): una vez al día por persona; no da poder, solo se ve.
+reputacion:
+  horas-minimas: 1
+
+# Mentoría (/mentor): veteranos apadrinan novatos; cada hito del novato paga al mentor.
+mentoria:
+  horas-mentor: 50
+  horas-novato-maximo: 10
+  maximo-ahijados: 3
+  pago-por-hito: 500
+  titulo: "Mentor del Brote"
+
 # Tutorial Brote (T2.8, /brote). Empieza solo la primera vez que alguien entra. Pasos en orden; disparador:
 # "npc:<id de aldeanos-plaza.lista>" (tocar ese aldeano), "accion:habilidad" (subir XP) o "accion:vender".
 tutorial:
@@ -1329,6 +1352,38 @@ messages:
   tutorial-skipped: "<gray>Saltaste el tutorial. Puedes ver los aldeanos en <white>/pueblo</white>."
   tutorial-off: "<red>El tutorial no está disponible ahora."
   city-land-protected: "<red>Esto es de la ciudad <white><city></white>: no tienes permiso aquí."
+  contract-off: "<red>El tablón de contratos no está disponible ahora."
+  contract-usage: "<gray>Uso: <white>/contrato crear <material> <cantidad> <pago></white> · <white>/contrato cancelar <id></white> · <white>/contrato</white> abre el tablón."
+  contract-invalid: "<red>Contrato no válido.</red> <gray>Material normal de Minecraft, de 1 a <max> unidades y pago desde <min>."
+  contract-too-many: "<red>Ya tienes <max> contratos abiertos.</red> <gray>Cancela o espera a que se cumpla alguno."
+  contract-error: "<red>No se pudo publicar; se te devolvió el dinero."
+  contract-created: "<gold>✎ Contrato #<id> publicado:</gold> <gray><amount> × <white><item></white> por <gold><price></gold> (en garantía)."
+  contract-own: "<red>No puedes cumplir tu propio contrato."
+  contract-missing: "<red>Te faltan objetos:</red> <gray>pide <amount> × <white><item></white> normales y llevas <have>."
+  contract-gone: "<red>Ese contrato ya no está abierto.</red> <gray>Te devolvimos lo que entregaste."
+  contract-delivered: "<green>✔ Contrato #<id> cumplido:</green> <gold>+<price></gold> <dark_gray>(comisión <fee>)"
+  contract-filled: "<green>Tu contrato #<id> lo cumplió <white><player></white>.</green> <gray>Recoge los objetos en <white>/buzon</white>."
+  contract-cancelled: "<yellow>Cancelaste el contrato #<id>;</yellow> <gray>se te devolvieron <gold><price></gold>."
+  contract-expired: "<yellow>Tu contrato #<id> venció;</yellow> <gray>se te devolvieron <gold><price></gold>."
+  social-off: "<red>Esto no está disponible ahora (sin base de datos)."
+  thanks-info: "<gold>♥ Tu reputación: <white><rep></white>.</gold> <gray>Da las gracias con <white>/gracias <jugador></white> (una vez al día por persona)."
+  thanks-self: "<red>No puedes darte las gracias a ti mismo (ni a otra cuenta tuya)."
+  thanks-new: "<red>Necesitas <horas> h de juego activo para dar las gracias."
+  thanks-already: "<gray>Ya le diste las gracias a <white><player></white> hoy."
+  thanks-sent: "<gold>♥ Le diste las gracias a <white><player></white>."
+  thanks-received: "<gold>♥ <white><player></white> te dio las gracias.</gold> <gray>Reputación: <white><rep></white>."
+  mentor-usage: "<gray>Uso: <white>/mentor apadrinar <jugador></white> · <white>/mentor aceptar</white>"
+  mentor-not-veteran: "<red>Para ser mentor necesitas <horas> h de juego activo."
+  mentor-not-newbie: "<red>Solo puedes apadrinar a jugadores nuevos (menos de <horas> h) que no sean otra cuenta tuya."
+  mentor-invited: "<green>Invitaste a <white><player></white> a ser tu ahijado.</green> <gray>Tiene 5 minutos para <white>/mentor aceptar</white>."
+  mentor-invite: "<green><white><player></white> quiere ser tu mentor.</green> <gray>Te ayudará a empezar. Acepta con <white>/mentor aceptar</white>."
+  mentor-no-invite: "<red>No tienes ninguna invitación de mentor (o ya pasaron 5 minutos)."
+  mentor-already: "<red>Ya tienes un mentor."
+  mentor-full: "<red>Ese mentor ya tiene <max> ahijados."
+  mentor-accepted: "<green>Ahora <white><player></white> es tu mentor.</green> <gray>Hitos: herramienta nivel II, primera mazmorra y unirte a una ciudad."
+  mentor-accepted-mentor: "<green><white><player></white> aceptó: ahora es tu ahijado.</green>"
+  mentor-milestone: "<green>Tu ahijado <white><player></white> logró: <white><milestone></white>.</green> <gold>+<money>"
+  mentee-milestone: "<green>Hito de mentoría: <white><milestone></white>.</green> <gray>Tu mentor también gana."
   city-land-no-claim: "<red>No puedes reclamar terreno aquí:</red> <gray>está en la ciudad <white><city></white> o a menos de <distance> bloques de su borde."
   talent-pending: "<gold>Tienes talentos por elegir: <yellow>/talentos</yellow>"
   talent-unlocked: "<gold><bold>¡Nuevo talento!</bold></gold> <gray><habilidad> nivel <nivel>: elige uno en <yellow>/talentos</yellow>."

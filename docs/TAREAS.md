@@ -110,8 +110,10 @@ Formato de cada tarea:
   Dep: T3.4. Ref: `ciudades.niveles|mantenimiento|edificios`. Hecho cuando: hay test de los escalones de impago 1→4. Aplicar: reiniciar Survival.
 - [ ] **T3.6 Prestigio semanal y /ciudades (registro público)**
   Dep: T3.5. Hecho cuando: hay test del cálculo de prestigio. Aplicar: reiniciar Survival.
-- [ ] **T3.7 Contratos P2P, mentoría, reputación (/gracias)**
+- [x] **T3.7 Contratos P2P, mentoría, reputación (/gracias)**
   Dep: T1.6. Hecho cuando: hay test del escrow de contrato. Aplicar: reiniciar Survival.
+  Hecho: `V6__contratos_mentoria_gracias.sql`; `ContractStore` + `ContractStoreTest` (12 que entregan y el dueño que cancela a la vez → 1 solo cierre; el dueño no cobra su propio contrato; vencido no se cumple y se devuelve una vez; comisión). `Contracts` (`/contrato`: pago en garantía al publicar; al entregar se quitan los objetos primero y, si el UPDATE gana, se paga menos la comisión destruida y los objetos van al buzón de quien pidió; cancelar y vencer devuelven el pago; barrido cada 10 min; menú dual con tablón, mis contratos y confirmación). `Social` (`/gracias` 1 al día por persona, no a sí mismo ni a cuentas con la misma IP, pide 1 h activa; `/mentor apadrinar|aceptar`, veterano 50 h, novato menos de 10 h, máximo 3; hitos herramienta II, mazmorra ganada y ciudadanía pagan $500 al mentor y con los 3 de un ahijado gana el título). `AntiAlt.totalActive` y `samePerson`.
+  Supuesto: los contratos piden materiales vanilla normales (sin nombre ni encantamientos); publicar exige poder usar /pagar (cuentas nuevas no). "XP del Pase" del mentor queda para cuando exista el Pase. La reputación se ve en /gracias y /mentor; el perfil (/perfil) aún no existe.
 - [ ] **T3.8 PRUEBA-EN-VIVO ciudades** `PARAR`
 
 ## Fase 4 · Contenido PvE y modelos

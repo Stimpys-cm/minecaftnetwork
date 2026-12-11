@@ -50,6 +50,7 @@ final class Titles implements Listener {
         String path = switch (kind) {
             case "familia" -> "bestiario.familias." + id + ".titulo";
             case "capitulo" -> "bitacora.capitulos." + id + ".titulo";
+            case "mentor" -> "mentoria.titulo";
             default -> null;
         };
         return path == null ? id : plugin.getConfig().getString(path, id);

@@ -508,6 +508,9 @@ final class Dungeons implements Listener, TabExecutor {
                         }
                     }
                     plugin.progress().seasonPoints(p, 15);
+                    if (plugin.social() != null) {
+                        plugin.social().milestone(p, "dungeon");   // T3.7: hito de mentoría
+                    }
                     ConfigurationSection ess = c.getConfigurationSection("premio.esencias");
                     if (ess != null) {
                         for (String k : ess.getKeys(false)) {

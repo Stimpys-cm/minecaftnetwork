@@ -81,6 +81,8 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Journal journal;
     private Tutorial tutorial;
     private CityLands cityLands;
+    private Contracts contracts;
+    private Social social;
     private Mailbox mailbox;
     private Duels duels;
     private Votes votes;
@@ -253,6 +255,13 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             });
         }
         Bukkit.getScheduler().runTask(this, cityLands::hookGriefPrevention);
+        contracts = new Contracts(this);   // T3.7: tablón de contratos, reputación y mentoría
+        contracts.start();
+        bind(contracts, "contrato");
+        social = new Social(this);
+        social.start();
+        getServer().getPluginManager().registerEvents(social, this);
+        bind(social, "gracias", "mentor");
         tools = new Tools(this);
         getServer().getPluginManager().registerEvents(tools, this);
         bind(tools, "herramientas");
@@ -485,6 +494,12 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
         if (bestiary != null) {
             bestiary.stop();
+        }
+        if (contracts != null) {
+            contracts.stop();
+        }
+        if (social != null) {
+            social.stop();
         }
         if (talentEffects != null) {
             talentEffects.stop();
@@ -1089,6 +1104,14 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     EssenceWallet essences() {
         return essences;
+    }
+
+    Contracts contracts() {
+        return contracts;
+    }
+
+    Social social() {
+        return social;
     }
 
     CityLands cityLands() {

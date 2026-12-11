@@ -456,6 +456,16 @@ final class CityLands implements Listener {
         return null;
     }
 
+    /** ¿Es miembro de alguna ciudad nueva? */
+    boolean isMember(UUID id) {
+        for (CityInfo c : cities.values()) {
+            if (c.members().containsKey(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Para /ns: resumen del índice. */
     String describe() {
         return cities.size() + " ciudades, " + plots.size() + " parcelas, zona reservada " + buffer() + " bloques";

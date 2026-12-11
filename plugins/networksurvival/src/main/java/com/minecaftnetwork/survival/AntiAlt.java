@@ -133,6 +133,22 @@ final class AntiAlt implements Listener {
         return pauseIfAfk && isAfk(p);
     }
 
+    /** Segundos activos en total (-1 si aún no cargó). */
+    long totalActive(Player p) {
+        Profile pr = profiles.get(p.getUniqueId());
+        return pr == null || !pr.loaded ? -1 : pr.totalActive;
+    }
+
+    /** ¿Parecen la misma persona? (mismo hash de IP o la misma persona enlazada). Sin datos: no. */
+    boolean samePerson(Player a, Player b) {
+        Profile pa = profiles.get(a.getUniqueId());
+        Profile pb = profiles.get(b.getUniqueId());
+        if (pa == null || pb == null) {
+            return false;
+        }
+        return pa.person.equals(pb.person) || (pa.ipHash != null && java.util.Arrays.equals(pa.ipHash, pb.ipHash));
+    }
+
     long active24h(Player p) {
         Profile pr = profiles.get(p.getUniqueId());
         if (pr == null) {
