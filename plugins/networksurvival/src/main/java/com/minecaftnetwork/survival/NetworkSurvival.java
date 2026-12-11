@@ -69,6 +69,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private MobRewards mobRewards;
     private Lottery lottery;
     private Inflation inflation;
+    private CombatTag combat;
     private Mailbox mailbox;
     private Duels duels;
     private Votes votes;
@@ -140,6 +141,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         duels.start();
         getServer().getPluginManager().registerEvents(duels, this);
         bind(duels, "duelo");
+        combat = new CombatTag(this);   // T1.8: combat tag, comandos de escape y salir en combate
+        combat.load();
+        combat.start();
+        getServer().getPluginManager().registerEvents(combat, this);
         getServer().getPluginManager().registerEvents(auctions, this);
         progress = new Progress(this);
         fun = new Fun(this);
@@ -415,6 +420,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
         if (inflation != null) {
             inflation.stop();
+        }
+        if (combat != null) {
+            combat.stop();
         }
         if (antiAlt != null) {
             antiAlt.stop();
@@ -913,6 +921,15 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         modules.register(Module.of("borde", this::applyWorldBorder));
         modules.register(Module.of("antialt", antiAlt::load));
         modules.register(Module.of("monstruos", mobRewards::load));
+        modules.register(Module.of("combate", combat::load));
+    }
+
+    Duels duels() {
+        return duels;
+    }
+
+    CombatTag combat() {
+        return combat;
     }
 
     Inflation inflation() {

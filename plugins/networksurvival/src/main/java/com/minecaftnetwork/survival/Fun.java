@@ -276,8 +276,8 @@ final class Fun implements Listener {
             return;
         }
         pdc.set(paidKey, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
-        double paid = plugin.shop().pay(p, reward, "mision-semanal", "semana " + week);
-        plugin.send(p, "weekly-done", "reward", plugin.shop().money(paid));
+        double got = plugin.shop().pay(p, reward, "mision-semanal", "semana " + week);
+        plugin.send(p, "weekly-done", "reward", plugin.shop().money(got));
     }
 
     void claimDaily(Player p) {

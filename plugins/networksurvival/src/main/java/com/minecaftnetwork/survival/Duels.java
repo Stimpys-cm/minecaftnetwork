@@ -287,6 +287,11 @@ final class Duels implements Listener, TabExecutor {
         }
     }
 
+    /** ¿Está en un duelo (o empezando uno)? */
+    boolean inDuel(UUID id) {
+        return duels.containsKey(id);
+    }
+
     private double burn() {
         return c().getDouble("duelos.comision-destruida", 0.05);
     }

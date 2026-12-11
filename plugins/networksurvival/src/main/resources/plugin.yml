@@ -171,6 +171,9 @@ permissions:
   networksurvival.buzon:
     description: /buzon
     default: true
+  networksurvival.combate.saltar:
+    description: El combat tag no bloquea comandos ni mata al salir
+    default: op
   networksurvival.duelo:
     description: /duelo
     default: true
