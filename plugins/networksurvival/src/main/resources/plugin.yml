@@ -143,6 +143,14 @@ commands:
     description: Lotería del domingo (/loteria, /loteria comprar <cantidad>)
     aliases: [lottery]
     permission: networksurvival.dinero
+  buzon:
+    description: Tu buzón (/buzon, /buzon recoger)
+    aliases: [mailbox, correo]
+    permission: networksurvival.buzon
+  duelo:
+    description: Duelo con apuesta (/duelo <jugador> <apuesta>, /duelo aceptar|rechazar)
+    aliases: [duel]
+    permission: networksurvival.duelo
   setspawn:
     description: Fija el spawn del Survival donde estás parado
     permission: networksurvival.admin
@@ -155,6 +163,12 @@ permissions:
     default: true
   networksurvival.dinero:
     description: /dinero, /pagar y /topdinero
+    default: true
+  networksurvival.buzon:
+    description: /buzon
+    default: true
+  networksurvival.duelo:
+    description: /duelo
     default: true
   networksurvival.spawn:
     default: true

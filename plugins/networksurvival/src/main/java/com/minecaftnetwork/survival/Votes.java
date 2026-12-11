@@ -77,6 +77,7 @@ final class Votes {
         Player p = o.getPlayer();
         if (p == null) {
             plugin.shop().payOffline(o, money, "voto", site);   // sin racha: se cuenta al votar conectado
+            plugin.getLogger().info("Voto de " + o.getName() + " en " + site + ": pagado " + money + " (desconectado, sin racha).");
             return;
         }
         if (!plugin.antiAlt().faucet(p, true)) {

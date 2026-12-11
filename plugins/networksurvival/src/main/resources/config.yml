@@ -671,7 +671,8 @@ cajas:
 
 subastas:
   # /subasta vender <precio> pone a la venta lo que tienes en la mano. El vendedor cobra al momento (menos la
-  # comisión, en %) aunque no esté conectado. Lo que no se vende en estas horas vuelve a "por recoger".
+  # comisión, en %) aunque no esté conectado. Lo que no se vende en estas horas va al buzón (/buzon).
+  # Se guardan en MariaDB (tabla auctions); sin MariaDB las subastas cierran.
   maximo-por-jugador: 5
   comision: 5
   horas: 48
@@ -1103,6 +1104,34 @@ messages:
   vote-thanks: "<green>¡Gracias por votar en <white><sitio></white>! <gold>+<dinero></gold>"
   vote-streak: "<gold><bold>Racha de <dias> días votando</bold> <gray>+<dinero>"
   vote-repeated: "<gray>Voto de <jugador> en <sitio> ignorado: ya cobró hoy desde esa conexión."
+  auction-closed: "<red>Las subastas no están disponibles ahora. Inténtalo en un momento."
+  auction-busy: "<gray>Espera un segundo: tu operación anterior aún se está guardando."
+  mail-new: "<gold>Llegó a tu buzón: <white><item></white>. <yellow>/buzon</yellow>"
+  mail-waiting: "<gold>Tienes <white><count></white> objeto(s) en tu buzón: <yellow>/buzon</yellow>"
+  mail-closed: "<red>El buzón no está disponible ahora. Inténtalo en un momento."
+  duel-usage: "<gray>Uso: <yellow>/duelo <jugador> <apuesta></yellow> (de <min> a <max>) · <yellow>/duelo aceptar</yellow> · <yellow>/duelo rechazar</yellow>"
+  duel-off: "<red>Los duelos no están disponibles ahora."
+  duel-self: "<red>No puedes retarte a ti mismo."
+  duel-offline: "<red><jugador> no está conectado."
+  duel-busy: "<red>Uno de los dos ya está en un duelo."
+  duel-world: "<red>Los dos tienen que estar en el mismo mundo (no en mazmorras)."
+  duel-far: "<red>Tienen que estar a menos de <bloques> bloques."
+  duel-same-ip: "<red>No se puede retar a una cuenta de la misma conexión."
+  duel-stake: "<red>La apuesta tiene que ser de <min> a <max>."
+  duel-no-money: "<red>La apuesta es <apuesta> y tienes <dinero>."
+  duel-pair-limit: "<red>Ustedes dos ya hicieron <max> duelos hoy."
+  duel-sent: "<gray>Retaste a <white><jugador></white> por <gold><apuesta></gold>. Tiene <segundos> s para aceptar."
+  duel-received: "<gold><jugador></gold> <gray>te reta a un duelo por <gold><apuesta></gold>. <green>/duelo aceptar</green> <gray>o</gray> <red>/duelo rechazar</red> <gray>(<segundos> s)"
+  duel-none: "<gray>No tienes ningún reto pendiente."
+  duel-declined: "<gray><jugador> rechazó el duelo."
+  duel-declined-you: "<gray>Rechazaste el duelo."
+  duel-expired: "<gray><jugador> no aceptó el duelo a tiempo."
+  duel-cancelled: "<red>El duelo se canceló: a alguien le faltó dinero. Nadie perdió nada."
+  duel-countdown: "<yellow>El duelo empieza en <white><n></white>..."
+  duel-start: "<red><bold>¡A pelear!</bold></red> <gray>El ganador se lleva <gold><premio></gold>. Máximo <minutos> min."
+  duel-won: "<gold><bold>¡Ganaste el duelo</bold> contra <white><jugador></white>! <green>+<premio>"
+  duel-lost: "<gray>Perdiste el duelo contra <white><jugador></white>. No perdiste tus cosas."
+  duel-draw: "<gray>Se acabó el tiempo: empate. Se devolvieron las apuestas."
   pay-sent: "<green>Le pagaste <gold><dinero></gold> a <white><jugador></white>."
   pay-received: "<green><white><jugador></white> te pagó <gold><dinero></gold>."
   travel-paid: "<gray>Viaje pagado: <gold><cost></gold>."
@@ -1210,6 +1239,19 @@ rendimiento:
 
 # Lotería del domingo (T1.5). Boletos con /loteria; el sorteo es el domingo a hora-sorteo (hora del servidor).
 # El ganador se lleva porcentaje-ganador del bote; el resto se destruye (sale de la economía).
+duelos:
+  # /duelo <jugador> <apuesta>: las dos apuestas se retienen antes de empezar. El golpe que mataría termina el
+  # duelo (nadie pierde sus cosas). Desconectarse = perder. Si se acaba el tiempo, empate y se devuelve todo.
+  activo: true
+  apuesta-minima: 100
+  apuesta-maxima: 50000
+  comision-destruida: 0.05        # del total de las dos apuestas; se destruye
+  max-por-pareja-dia: 3           # contra lavado de dinero entre cuentas
+  distancia-maxima: 30            # bloques entre los dos al retar y al aceptar
+  segundos-para-aceptar: 60
+  cuenta-atras: 3
+  minutos-maximos: 5
+
 loteria:
   activa: true
   precio-boleto: 250

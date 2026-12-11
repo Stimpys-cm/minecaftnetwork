@@ -68,6 +68,8 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private AntiAlt antiAlt;
     private MobRewards mobRewards;
     private Lottery lottery;
+    private Mailbox mailbox;
+    private Duels duels;
     private Votes votes;
     private MenuRouter<Player, Menu> menus;
 
@@ -124,8 +126,16 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         crates = new Crates(this);
         crates.load();
         getServer().getPluginManager().registerEvents(crates, this);
+        mailbox = new Mailbox(this);   // T1.6: buzón en MariaDB; las subastas lo usan
+        getServer().getPluginManager().registerEvents(mailbox, this);
+        bind(mailbox, "buzon");
         auctions = new Auctions(this);
         auctions.start();
+        mailbox.start();
+        duels = new Duels(this);   // T1.6: duelos con apuesta retenida
+        duels.start();
+        getServer().getPluginManager().registerEvents(duels, this);
+        bind(duels, "duelo");
         getServer().getPluginManager().registerEvents(auctions, this);
         progress = new Progress(this);
         fun = new Fun(this);
@@ -360,6 +370,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
         if (auctions != null) {
             auctions.shutdown();
+        }
+        if (duels != null) {
+            duels.stop();   // devuelve las apuestas antes de que se guarde la economía
         }
         if (mine != null) {
             mine.stop();
@@ -893,6 +906,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         modules.register(Module.of("borde", this::applyWorldBorder));
         modules.register(Module.of("antialt", antiAlt::load));
         modules.register(Module.of("monstruos", mobRewards::load));
+    }
+
+    Mailbox mailbox() {
+        return mailbox;
     }
 
     Votes votes() {
