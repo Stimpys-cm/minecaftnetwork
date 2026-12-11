@@ -313,10 +313,20 @@ final class Shop implements Listener {
             return 0;
         }
         int have = count(p, e.material());
-        int n = Math.min(have, amount);
-        if (n <= 0) {
+        int want = Math.min(have, amount);
+        if (want <= 0) {
             if (!quiet) {
                 plugin.send(p, "shop-none", "item", e.name());
+            }
+            return 0;
+        }
+        // T1.2: tramos por lo ganado hoy, tope diario y precio dinámico del ítem
+        double unit = e.sell() * plugin.events().multiplier("venta") * plugin.progress().moneyBonus(p, "minero");
+        MarketPricing.Quote q = plugin.market().quote(p, e.material(), unit, want);
+        int n = q.units();
+        if (n <= 0) {
+            if (!quiet) {
+                plugin.send(p, "shop-daily-cap", "tope", money(EconomyService.dollars(plugin.market().pricing().hardCap())));
             }
             return 0;
         }
@@ -332,12 +342,16 @@ final class Shop implements Listener {
             }
         }
         p.getInventory().setStorageContents(contents);
-        double pay = e.sell() * n * plugin.events().multiplier("venta") * plugin.progress().moneyBonus(p, "minero");
-        eco().depositPlayer(p, pay);
-        plugin.ledger().log(p, "tienda-venta", pay, n + " " + e.material().getKey().getKey());
+        double pay = EconomyService.dollars(q.netCents());
+        pay(p, pay, "tienda-venta", n + " " + e.material().getKey().getKey());
+        plugin.market().record(p, e, q);
         plugin.fun().sold(p, pay);
         if (!quiet) {
             plugin.send(p, "shop-sold", "amount", String.valueOf(n), "item", e.name(), "price", money(pay));
+            if (n < want) {
+                plugin.send(p, "shop-sold-partial", "amount", String.valueOf(want - n), "item", e.name());
+            }
+            marketStatus(p);
         }
         return pay;
     }
@@ -350,26 +364,48 @@ final class Shop implements Listener {
         if (!ready(p)) {
             return new double[]{0, 0};
         }
-        double base = 0;
-        int n = 0;
         ItemStack[] contents = inv.getContents();
-        for (int i = 0; i < contents.length; i++) {
-            ItemStack it = contents[i];
+        // cuántas unidades vendibles hay de cada ítem
+        Map<Entry, Integer> have = new LinkedHashMap<>();
+        for (ItemStack it : contents) {
             Entry e = it == null ? null : entries.get(it.getType());
-            if (e == null || e.sell() <= 0 || !it.isSimilar(new ItemStack(e.material()))) {
+            if (e != null && e.sell() > 0 && it.isSimilar(new ItemStack(e.material()))) {
+                have.merge(e, it.getAmount(), Integer::sum);
+            }
+        }
+        double bonus = plugin.events().multiplier("venta") * plugin.progress().moneyBonus(p, "minero");
+        long cents = 0;
+        int n = 0;
+        for (Map.Entry<Entry, Integer> h : have.entrySet()) {
+            Entry e = h.getKey();
+            MarketPricing.Quote q = plugin.market().quote(p, e.material(), e.sell() * bonus, h.getValue());
+            if (q.units() <= 0) {
                 continue;
             }
-            base += e.sell() * it.getAmount();
-            n += it.getAmount();
-            contents[i] = null;
+            // T1.2: solo se sacan las unidades que el Comerciante compra (tope diario)
+            int left = q.units();
+            for (int i = 0; i < contents.length && left > 0; i++) {
+                ItemStack it = contents[i];
+                if (it != null && it.getType() == e.material() && it.isSimilar(new ItemStack(e.material()))) {
+                    int take = Math.min(left, it.getAmount());
+                    it.setAmount(it.getAmount() - take);
+                    contents[i] = it.getAmount() <= 0 ? null : it;
+                    left -= take;
+                }
+            }
+            plugin.market().record(p, e, q);
+            cents += q.netCents();
+            n += q.units();
         }
         if (n == 0) {
+            if (!have.isEmpty()) {
+                plugin.send(p, "shop-daily-cap", "tope", money(EconomyService.dollars(plugin.market().pricing().hardCap())));
+            }
             return new double[]{0, 0};
         }
         inv.setContents(contents);
-        double pay = base * plugin.events().multiplier("venta") * plugin.progress().moneyBonus(p, "minero");
-        eco().depositPlayer(p, pay);
-        plugin.ledger().log(p, "tienda-venta", pay, n + " objetos (" + detail + ")");
+        double pay = EconomyService.dollars(cents);
+        pay(p, pay, "tienda-venta", n + " objetos (" + detail + ")");
         plugin.fun().sold(p, pay);
         return new double[]{pay, n};
     }
@@ -388,10 +424,24 @@ final class Shop implements Listener {
             }
         }
         if (kinds == 0) {
-            plugin.send(p, "shop-nothing");
+            if (plugin.market().earnedToday(p.getUniqueId()) >= plugin.market().pricing().hardCap()) {
+                plugin.send(p, "shop-daily-cap", "tope", money(EconomyService.dollars(plugin.market().pricing().hardCap())));
+            } else {
+                plugin.send(p, "shop-nothing");
+            }
         } else {
             plugin.send(p, "shop-sold-all", "price", money(total), "balance", money(balance(p)));
+            marketStatus(p);
         }
+    }
+
+    /** "Hoy llevas $X de $12,000 vendiendo (tramo al 50 %)." */
+    void marketStatus(Player p) {
+        Market m = plugin.market();
+        long earned = m.earnedToday(p.getUniqueId());
+        plugin.send(p, "shop-market-status", "ganado", money(EconomyService.dollars(earned)),
+                "tope", money(EconomyService.dollars(m.pricing().hardCap())),
+                "tramo", Math.round(m.pricing().tierMult(earned) * 100) + " %");
     }
 
     void sellHand(Player p) {

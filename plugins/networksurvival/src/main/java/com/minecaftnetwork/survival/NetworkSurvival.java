@@ -64,6 +64,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private ModuleRegistry modules;
     private DataLayer dataLayer;
     private EconomyService economy;
+    private Market market;
     private MenuRouter<Player, Menu> menus;
 
     @Override
@@ -102,6 +103,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         mine = new Mine(this);
         shop = new Shop(this);
         shop.load();
+        market = new Market(this);   // T1.2: tramos, tope diario y precios dinámicos del Comerciante
+        market.load();
+        market.start();
         events = new Events(this);
         events.start();
         getServer().getPluginManager().registerEvents(events, this);
@@ -370,6 +374,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         if (ledger != null) {
             ledger.shutdown();
         }
+        if (market != null) {
+            market.stop();
+        }
         if (economy != null) {
             economy.stop();   // antes que la capa de datos: escribe lo pendiente
         }
@@ -387,6 +394,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     /** Abre un {@link Menu} en la versión que toca a cada jugador. */
     MenuRouter<Player, Menu> menus() {
         return menus;
+    }
+
+    Market market() {
+        return market;
     }
 
     EconomyService economy() {
@@ -826,7 +837,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     /** Partes que /ns reload <modulo> recarga por separado (T0.3). */
     private void registerModules() {
         modules = new ModuleRegistry(getLogger());
-        modules.register(Module.of("economia", shop::load));
+        modules.register(Module.of("economia", () -> {
+            shop.load();
+            market.load();
+        }));
         modules.register(Module.of("diversion", fun::load));
         modules.register(Module.of("eventos", events::load));
         modules.register(Module.of("cajas", crates::load));

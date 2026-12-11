@@ -384,6 +384,51 @@ solo-spawn:
 
 # Precio de los viajes (se cobra al llegar; moverse lo cancela sin cobrar). 0 = gratis. El staff viaja gratis.
 # /home, /tpa y /warp los cobra EssentialsX (command-costs en su config.yml).
+# Comerciante (T1.2). Tramos por lo que un jugador gana HOY vendiendo; después del tope no compra más.
+# El precio de cada ítem baja si todos venden mucho: max(minimo, 1 - pendiente * volumen / cuota);
+# el volumen se reduce a la mitad cada vida-media-horas. cuotas: unidades por día antes de que baje el precio.
+mercado:
+  tramos:
+    - {hasta: 4000, multiplicador: 1.0}
+    - {hasta: 8000, multiplicador: 0.5}
+    - {hasta: 12000, multiplicador: 0.2}
+  tope-diario: 12000
+  precios-dinamicos:
+    activado: true
+    vida-media-horas: 12
+    multiplicador-minimo: 0.30
+    pendiente: 0.7
+  cuota-por-defecto: 6000
+  cuotas:
+    wheat: 20000
+    carrot: 20000
+    potato: 20000
+    beetroot: 12000
+    sugar_cane: 15000
+    pumpkin: 4000
+    melon_slice: 20000
+    cactus: 8000
+    bamboo: 20000
+    kelp: 15000
+    oak_log: 12000
+    spruce_log: 12000
+    birch_log: 12000
+    cobblestone: 50000
+    coal: 8000
+    copper_ingot: 8000
+    iron_ingot: 6000
+    gold_ingot: 3000
+    redstone: 6000
+    lapis_lazuli: 4000
+    diamond: 400
+    emerald: 400
+    cod: 3000
+    salmon: 3000
+    rotten_flesh: 8000
+    bone: 8000
+    string: 6000
+    gunpowder: 4000
+  guardar-cada-segundos: 30
 costos-viaje:
   spawn: 50
   mina: 50
@@ -1088,6 +1133,9 @@ messages:
   shop-sold: "<green>Vendiste <white><amount> <item></white> por <gold><price></gold>."
   shop-sold-all: "<green>Vendiste todo por <gold><price></gold>. Ahora tienes <gold><balance></gold>."
   shop-none: "<red>No tienes <item> para vender."
+  shop-daily-cap: "<red>El Comerciante ya no te compra más hoy (tope de <tope>). Vuelve mañana."
+  shop-sold-partial: "<yellow>Te quedaron <amount> <item>: llegaste al tope de hoy."
+  shop-market-status: "<gray>Hoy llevas <gold><ganado></gold> de <gold><tope></gold> vendiendo (pago al <white><tramo></white>)."
   shop-nothing: "<red>No tienes nada que el Mercado compre."
   shop-hand-no: "<red>La tienda no compra lo que tienes en la mano."
   sell-usage: "<gray>Uso: <yellow>/vender todo</yellow>, <yellow>/vender mano</yellow> o <yellow>/vender diamond 10</yellow>. Precios: <yellow>/tienda precios</yellow>"
