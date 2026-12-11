@@ -41,36 +41,48 @@ final class ContractStore {
 
     /** Lo cumple filler (no puede ser quien lo publicó). true = este cierre ganó. */
     static boolean fill(Connection c, long id, UUID filler, long now) throws SQLException {
-        try (PreparedStatement ps = c.prepareStatement("UPDATE p2p_contracts SET status = 'DONE', filler = ?, closed_at = ? "
+        try (PreparedStatement ps = c.prepareStatement("UPDATE p2p_contracts FORCE INDEX (PRIMARY) SET status = 'DONE', filler = ?, closed_at = ? "
                 + "WHERE id = ? AND status = 'OPEN' AND expires_at > ? AND poster <> ?")) {
             ps.setBytes(1, EconomyStore.bytes(filler));
             ps.setTimestamp(2, new Timestamp(now));
             ps.setLong(3, id);
             ps.setTimestamp(4, new Timestamp(now));
             ps.setBytes(5, EconomyStore.bytes(filler));
-            return ps.executeUpdate() == 1;
+            return update(ps);
         }
     }
 
     /** Lo cancela quien lo publicó. true = ganó (hay que devolverle la garantía). */
     static boolean cancel(Connection c, long id, UUID poster, long now) throws SQLException {
-        try (PreparedStatement ps = c.prepareStatement("UPDATE p2p_contracts SET status = 'CANCELLED', closed_at = ? "
+        try (PreparedStatement ps = c.prepareStatement("UPDATE p2p_contracts FORCE INDEX (PRIMARY) SET status = 'CANCELLED', closed_at = ? "
                 + "WHERE id = ? AND status = 'OPEN' AND poster = ?")) {
             ps.setTimestamp(1, new Timestamp(now));
             ps.setLong(2, id);
             ps.setBytes(3, EconomyStore.bytes(poster));
-            return ps.executeUpdate() == 1;
+            return update(ps);
         }
     }
 
     /** Vence uno (lo llama el barrido). true = ganó (hay que devolver la garantía). */
     static boolean expire(Connection c, long id, long now) throws SQLException {
-        try (PreparedStatement ps = c.prepareStatement("UPDATE p2p_contracts SET status = 'EXPIRED', closed_at = ? "
+        try (PreparedStatement ps = c.prepareStatement("UPDATE p2p_contracts FORCE INDEX (PRIMARY) SET status = 'EXPIRED', closed_at = ? "
                 + "WHERE id = ? AND status = 'OPEN' AND expires_at <= ?")) {
             ps.setTimestamp(1, new Timestamp(now));
             ps.setLong(2, id);
             ps.setTimestamp(3, new Timestamp(now));
+            return update(ps);
+        }
+    }
+
+    /**
+     * Si dos cierres chocan, InnoDB puede abortar uno por bloqueo mutuo: ese no ganó (el otro sigue), así que no mueve
+     * nada. Se trata como "no ganó".
+     */
+    private static boolean update(PreparedStatement ps) throws SQLException {
+        try {
             return ps.executeUpdate() == 1;
+        } catch (java.sql.SQLTransactionRollbackException deadlock) {
+            return false;
         }
     }
 
