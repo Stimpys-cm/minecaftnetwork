@@ -94,8 +94,11 @@ Formato de cada tarea:
 
 ## Fase 3 · Ciudades y comunidad base
 
-- [ ] **T3.1 Índice espacial de ciudades y parcelas**
+- [x] **T3.1 Índice espacial de ciudades y parcelas**
   Dep: T0.4. GDD: `### Ciudades y Naciones`. Mapa chunkKey → ciudad y parcelas como AABB; listeners de protección; GriefPrevention bloqueado dentro de las ciudades y de su zona de 150 bloques. Hecho cuando: hay tests de consulta punto→parcela y de solapamiento. Aplicar: reiniciar Survival.
+  Hecho: `CityIndex` + `CityIndexTest` 5/5 (territorio = cuadrado de radio por nivel alrededor del núcleo, zona reservada, punto→ciudad, punto→parcela, parcelas que se pisan o salen de la ciudad, distancia entre ciudades), `CityLands` (carga `cities`/`city_members`/`plots`/`plot_trust` del V1 en el índice; protege romper, poner, cubos, cofres, marcos, explosiones, pistones, fuego y líquidos; cancela crear o agrandar terrenos de GriefPrevention que toquen la zona reservada, por reflexión). Permiso `networksurvival.ciudades.saltar`. Config v14 (`ciudades.zona-reservada`, `ciudades.niveles.*.radio`).
+  Supuesto: las ciudades viejas (sobre terrenos de GriefPrevention, tablas `botanic_*`) siguen igual; las nuevas llegan con la Piedra de Fundación (T3.2). Pasar las viejas al sistema nuevo es una decisión aparte (en Ideas). Mientras `cities` esté vacía, nada cambia en el servidor. Permisos provisionales por rol hasta T3.3.
+  Falta: confirmar en la PC el nombre de los eventos de terrenos de la versión de GriefPrevention instalada (el log lo dice al encender).
 - [ ] **T3.2 Piedra de Fundación, Contrato de Fundación y validaciones**
   Dep: T3.1, T1.1. Token PDC de un solo uso, inmovible (pistones y explosiones), chequeo de integridad, vista previa con partículas. Hecho cuando: hay test de que una lodestone renombrada se rechaza. Aplicar: reiniciar Survival.
 - [ ] **T3.3 Roles, permisos y auditoría pública**
@@ -186,3 +189,4 @@ Formato de cada tarea:
 - Convertir Shop, Fun, Events, Crates, Mine, etc. en `Module` completos (enable/disable propios) en vez de envolverlos con `Module.of`.
 - Misiones propias de cada vocación (GDD › Vocaciones) y el menú de fabricar accesorios pasado a la capa `Menu`.
 - Títulos (bestiario, bitácora) como prefijo elegible en el chat; las 120 páginas de la Bitácora; páginas también en mazmorras, jefes y eventos.
+- Migrar las ciudades viejas (terrenos de GriefPrevention, `botanic_cities`) al sistema nuevo de Piedra de Fundación, o dejarlas convivir. Decisión de Moises.

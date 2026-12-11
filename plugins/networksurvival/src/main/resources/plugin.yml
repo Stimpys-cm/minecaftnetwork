@@ -191,6 +191,9 @@ permissions:
   networksurvival.buzon:
     description: /buzon
     default: true
+  networksurvival.ciudades.saltar:
+    description: Construye en cualquier ciudad y crea terrenos de GriefPrevention en su zona reservada
+    default: op
   networksurvival.combate.saltar:
     description: El combat tag no bloquea comandos ni mata al salir
     default: op

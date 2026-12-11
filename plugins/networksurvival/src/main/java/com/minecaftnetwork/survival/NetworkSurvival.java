@@ -80,6 +80,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Bestiary bestiary;
     private Journal journal;
     private Tutorial tutorial;
+    private CityLands cityLands;
     private Mailbox mailbox;
     private Duels duels;
     private Votes votes;
@@ -242,6 +243,16 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         tutorial.start();
         getServer().getPluginManager().registerEvents(tutorial, this);
         bind(tutorial, "brote");
+        cityLands = new CityLands(this);   // T3.1: índice espacial y protección de las ciudades nuevas
+        getServer().getPluginManager().registerEvents(cityLands, this);
+        if (dataLayer != null) {
+            dataLayer.ready().thenRun(() -> {
+                if (isEnabled()) {
+                    Bukkit.getScheduler().runTask(this, cityLands::reload);
+                }
+            });
+        }
+        Bukkit.getScheduler().runTask(this, cityLands::hookGriefPrevention);
         tools = new Tools(this);
         getServer().getPluginManager().registerEvents(tools, this);
         bind(tools, "herramientas");
@@ -881,7 +892,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 13;
+        int target = 14;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -970,6 +981,15 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             if (d.get("aldeanos-plaza.lista.guia.opciones") != null) {
                 c.set("aldeanos-plaza.lista.guia.opciones", plain(d.get("aldeanos-plaza.lista.guia.opciones")));
                 paths.add("aldeanos-plaza.lista.guia.opciones");
+            }
+        }
+        if (current < 14) {
+            // T3.1: claves nuevas dentro de "ciudades" (la sección ya existe, así que no se añaden solas)
+            for (String k : java.util.List.of("ciudades.zona-reservada", "ciudades.niveles")) {
+                if (!c.isSet(k) && d.get(k) != null) {
+                    c.set(k, plain(d.get(k)));
+                    paths.add(k);
+                }
             }
         }
         c.set("version-economia", target);
@@ -1069,6 +1089,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     EssenceWallet essences() {
         return essences;
+    }
+
+    CityLands cityLands() {
+        return cityLands;
     }
 
     Tutorial tutorial() {
