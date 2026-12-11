@@ -24,8 +24,9 @@ Formato de cada tarea:
 - [x] **T0.4 Capa de datos asíncrona + Flyway**
   Dep: T0.3. HikariCP con los valores de `base_datos` en `docs/config.yml`, `AsyncDb` (CompletableFuture + vuelta al main thread) y Flyway con `V1__base.sql`, que copia las tablas de `docs/schema.sql`. Hecho cuando: el servidor arranca y crea las tablas en la BD dev. Aplicar: reiniciar Survival.
   Hecho: `DataLayer` (HikariCP 7.1.0 + Flyway 13.13.0 con `flyway-mysql`, reubicados en el jar), `AsyncDb` (executor propio, `query`, `transaction` con COMMIT/ROLLBACK, `onMain` vuelve al main thread), `db/migration/V1__base.sql` = `docs/schema.sql` sin CREATE DATABASE/USE. `AsyncDbTest` 3/3 en verde. Probado contra MariaDB 10.11 local con tablas previas: baseline 0, V1 crea las 45 tablas y la vista, no toca las existentes; segundo arranque aplica 0. Supuestos: misma base de datos y credenciales que el resto (`database.json`, `minecaft_network`), no `botanic_survival` (no hay que crear otra BD ni usuario); historial en `botanic_flyway_history`; arranca en otro hilo sin frenar el encendido y `BotanicDb` sigue igual; los SQL se copian a `plugins/NetworkSurvival/migraciones/` y Flyway los lee de ahí. Falta: arrancar el Survival real en la PC.
-- [ ] **T0.5 Capa de UI dual**
+- [x] **T0.5 Capa de UI dual**
   Dep: T0.3. `Menu` abstracto que se renderiza como `ChestMenu` (InventoryHolder propio, cancela clic y arrastre) o `FloodgateForm` según `FloodgateApi.isFloodgatePlayer`. Hecho cuando: hay un test del enrutado y un menú de ejemplo `/ns menu-test`. Aplicar: reiniciar Survival. `PARAR`
+  Hecho: `Menu` (título, texto, hasta 7 `Button` con acción), `ChestMenu` (holder propio, cancela clic y arrastre, acción en el siguiente tick), `FloodgateForm` (SimpleForm, respuesta al main thread), `MenuRouter` (Bedrock → formulario; sin Floodgate o si el formulario falla → cofre). `MenuRouterTest` 4/4 en verde. `/ns menu-test` con 3 botones. Supuesto: el enrutado usa `plugin.isBedrock` (ya llama a `FloodgateApi.isFloodgatePlayer`). Los menús viejos (NpcMenu, MainMenu, tienda…) siguen igual; pasarlos a `Menu` queda en Ideas. Falta: probarlo en Java y Bedrock en la PC.
 
 ## Fase 1 · Economía blindada (correcciones críticas)
 
@@ -155,4 +156,5 @@ Formato de cada tarea:
 
 ## Ideas
 (Refactors o mejoras fuera de alcance; no se implementan sin tarea propia.)
+- Pasar NpcMenu, MainMenu y los menús de tienda/banco/subastas a la capa `Menu` para no tener dos versiones de cada uno.
 - Convertir Shop, Fun, Events, Crates, Mine, etc. en `Module` completos (enable/disable propios) en vez de envolverlos con `Module.of`.

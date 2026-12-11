@@ -152,6 +152,7 @@ final class Commands implements TabExecutor {
         line(s, "/buildaldea", "activar o quitar el modo construcción del pueblo (también para admins)");
         line(s, "/ns info", "estado del pueblo, la mina, la tienda y la economía");
         line(s, "/ns reload [modulo|all]", "recargar config.yml y uno o todos los módulos (economia, eventos, pueblo...)");
+        line(s, "/ns menu-test", "abrir el menú de prueba (cofre en Java, formulario en Bedrock)");
         line(s, "/ns pueblo confirmar", "reconstruir el pueblo (pisa lo que haya dentro)");
         line(s, "/ns pueblo vista <1-5>", "puntos fijos para capturas: isométrica, frente, lado, cenital, spawn");
         line(s, "/ns pueblo cancelar", "detener la construcción y dejar el terreno como estaba");
@@ -403,6 +404,38 @@ final class Commands implements TabExecutor {
 
     // ------------------------------------------------------------------ administración
 
+    /** /ns menu-test: menú de ejemplo de la capa de UI doble (T0.5). */
+    private void menuTest(CommandSender s) {
+        if (!(s instanceof Player p)) {
+            plugin.send(s, "only-players");
+            return;
+        }
+        MenuRouter.Kind kind = plugin.menus().open(p, new Menu() {
+            @Override
+            String title() {
+                return "<dark_green>Menú de prueba";
+            }
+
+            @Override
+            List<String> text(Player viewer) {
+                return List.of("Este menú se escribe una vez y se ve", "como cofre en Java y como formulario en Bedrock.");
+            }
+
+            @Override
+            List<Button> buttons(Player viewer) {
+                return List.of(
+                        new Button("<green>Saludar", Material.SUNFLOWER, List.of("Te manda un saludo."),
+                                pl -> plugin.send(pl, "menu-test-hello", "jugador", pl.getName())),
+                        new Button("<gold>Mi dinero", Material.GOLD_INGOT, List.of("Muestra tu saldo."),
+                                pl -> plugin.send(pl, "menu-test-money", "dinero",
+                                        plugin.shop().money(plugin.shop().balance(pl)))),
+                        new Button("<aqua>Sonido", Material.NOTE_BLOCK, List.of("Toca una nota."),
+                                pl -> pl.playSound(pl.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_BELL, 1f, 1.2f)));
+            }
+        });
+        plugin.send(s, "menu-test-opened", "tipo", kind == MenuRouter.Kind.FORM ? "formulario (Bedrock)" : "cofre (Java)");
+    }
+
     /** /ns reload <modulo|all> */
     private void reload(CommandSender s, String module) {
         if (module.equals("all") || module.equals("todo")) {
@@ -431,6 +464,7 @@ final class Commands implements TabExecutor {
         switch (sub) {
             case "ayuda", "help" -> adminHelp(s);
             case "info" -> info(s);
+            case "menu-test" -> menuTest(s);
             case "reload", "recargar" -> reload(s, args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "all");
             case "pueblo", "village" -> {
                 String what = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "";
@@ -684,7 +718,7 @@ final class Commands implements TabExecutor {
                     break;
                 }
                 if (args.length == 1) {
-                    options.addAll(List.of("ayuda", "info", "reload", "pueblo", "mina", "tienda", "evento", "llave", "setspawn",
+                    options.addAll(List.of("ayuda", "info", "reload", "menu-test", "pueblo", "mina", "tienda", "evento", "llave", "setspawn",
                             "economia", "estado", "recursos", "npc", "jefe"));
                 } else if (args.length == 2) {
                     switch (args[0].toLowerCase(Locale.ROOT)) {

@@ -63,6 +63,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Items items;
     private ModuleRegistry modules;
     private DataLayer dataLayer;
+    private MenuRouter<Player, Menu> menus;
 
     @Override
     public void onLoad() {
@@ -158,6 +159,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         Plaza plaza = new Plaza(this);
         getServer().getPluginManager().registerEvents(plaza, this);
         bind(plaza, "taberna", "pueblo");
+        // T0.5: menús dobles (cofre en Java, formulario en Bedrock)
+        ChestMenu chestMenu = new ChestMenu(this);
+        getServer().getPluginManager().registerEvents(chestMenu, this);
+        menus = new MenuRouter<>(this::isBedrock, chestMenu::show, (pl, m) -> FloodgateForm.show(this, pl, m), getLogger());
         menu = new MainMenu(this);
         getServer().getPluginManager().registerEvents(menu, this);
         bind(menu, "menu");
@@ -367,6 +372,11 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     /** El jar del plugin (DataLayer lee de aquí las migraciones). */
     java.io.File pluginJar() {
         return getFile();
+    }
+
+    /** Abre un {@link Menu} en la versión que toca a cada jugador. */
+    MenuRouter<Player, Menu> menus() {
+        return menus;
     }
 
     DataLayer dataLayer() {
