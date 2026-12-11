@@ -860,10 +860,21 @@ herramientas:
     descripcion: ["<dark_gray><i>El Comerciante te debe una.", "", "<yellow>▸ <gray>Clic derecho a un cofre o barril:", "  <gray>vende al Mercado todo lo que se pueda.", "<yellow>▸ <gray>Lo que no se vende se queda en el cofre.", "<yellow>▸ <gray>Recárgala con el Maestro forjador."]
 
 mob-rewards:
-  # Dinero por matar monstruos (no los de generadores). Máximo por jugador y por hora.
+  # Dinero por matar monstruos. Paga solo si el jugador hizo al menos dano-jugador-minimo de la vida del
+  # monstruo; no pagan los de generadores, las mazmorras ni quien está AFK. Anti-granja: si en una celda de
+  # tamano-celda bloques mueren más de muertes-antes-de-penalizar en ventana-minutos, se paga × multiplicador.
   enabled: true
   default: 2
-  max-per-hour: 300
+  tope-por-hora: 200
+  tope-diario: 1500
+  dano-jugador-minimo: 0.50
+  excluir-generadores: true
+  excluir-mazmorras: true
+  anti-granja:
+    tamano-celda: 32
+    ventana-minutos: 10
+    muertes-antes-de-penalizar: 40
+    multiplicador: 0.10
   mobs:
     creeper: 4
     enderman: 6

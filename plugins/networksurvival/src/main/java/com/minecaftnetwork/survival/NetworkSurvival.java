@@ -66,6 +66,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private EconomyService economy;
     private Market market;
     private AntiAlt antiAlt;
+    private MobRewards mobRewards;
     private MenuRouter<Player, Menu> menus;
 
     @Override
@@ -93,6 +94,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         antiAlt.load();
         antiAlt.start();
         getServer().getPluginManager().registerEvents(antiAlt, this);
+        mobRewards = new MobRewards(this);   // T1.4: daño mínimo, anti-granja y topes
+        mobRewards.load();
+        mobRewards.start();
+        getServer().getPluginManager().registerEvents(mobRewards, this);
         ledger = new Ledger(this);
         ledger.start();
         monitor = new Monitor(this);
@@ -378,6 +383,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
         if (ledger != null) {
             ledger.shutdown();
+        }
+        if (mobRewards != null) {
+            mobRewards.stop();
         }
         if (antiAlt != null) {
             antiAlt.stop();
@@ -779,7 +787,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 6;
+        int target = 7;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -823,6 +831,11 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                     "economia.espera-arranque-segundos", "economia.guardar-cada-ticks", "rendimiento.lote_ledger_max",
                     "costos-viaje.home", "costos-viaje.tpa", "costos-viaje.warp"));
         }
+        if (current < 7) {
+            // T1.4: pago por monstruos con daño mínimo, anti-granja y topes por hora y por día
+            paths.addAll(java.util.List.of("mob-rewards.tope-por-hora", "mob-rewards.tope-diario", "mob-rewards.dano-jugador-minimo",
+                    "mob-rewards.excluir-generadores", "mob-rewards.excluir-mazmorras", "mob-rewards.anti-granja"));
+        }
         for (String path : paths) {
             if (d.get(path) != null) {
                 c.set(path, plain(d.get(path)));
@@ -865,6 +878,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }));
         modules.register(Module.of("borde", this::applyWorldBorder));
         modules.register(Module.of("antialt", antiAlt::load));
+        modules.register(Module.of("monstruos", mobRewards::load));
     }
 
     ModuleRegistry modules() {

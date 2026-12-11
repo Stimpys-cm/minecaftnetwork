@@ -12,7 +12,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
@@ -576,43 +575,7 @@ final class Shop implements Listener {
 
     // ------------------------------------------------------------------ dinero por monstruos
 
-    @EventHandler(ignoreCancelled = true)
-    public void onKill(EntityDeathEvent e) {
-        Player killer = e.getEntity().getKiller();
-        if (killer == null || !(e.getEntity() instanceof org.bukkit.entity.Enemy) || eco() == null
-                || plugin.antiAlt().earningPaused(killer)) {   // T1.3: AFK no gana
-            return;
-        }
-        // los que salen de generadores no pagan (evita granjas de dinero)
-        if (e.getEntity().fromMobSpawner()) {
-            return;
-        }
-        ConfigurationSection s = plugin.getConfig().getConfigurationSection("mob-rewards");
-        if (s == null || !s.getBoolean("enabled", true)) {
-            return;
-        }
-        String type = e.getEntity().getType().getKey().getKey();
-        double reward = s.getDouble("mobs." + type, s.getDouble("default", 2));
-        if (reward <= 0) {
-            return;
-        }
-        double cap = s.getDouble("max-per-hour", 300);
-        long hour = System.currentTimeMillis() / 3_600_000L;
-        double[] st = mobEarnings.computeIfAbsent(killer.getUniqueId(), k -> new double[]{0, hour});
-        if (st[1] != hour) {
-            st[0] = 0;
-            st[1] = hour;
-        }
-        if (st[0] >= cap) {
-            return;
-        }
-        reward = Math.min(reward, cap - st[0]);
-        st[0] += reward;
-        reward *= plugin.events().multiplier("caza") * plugin.progress().moneyBonus(killer, "cazador");   // el evento de caza no cuenta para el límite por hora
-        eco().depositPlayer(killer, reward);
-        plugin.ledger().log(killer, "monstruo", reward, type);
-        killer.sendActionBar(MM.deserialize("<gold>+" + money(reward) + " <gray>por el monstruo"));
-    }
+    // T1.4: el pago por monstruos está en MobRewards (daño mínimo, anti-granja y topes).
 
     void forget(UUID id) {
         mobEarnings.remove(id);
