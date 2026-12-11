@@ -69,6 +69,7 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
         PROFESSIONS.put("pescador", "pesca");
         PROFESSIONS.put("cazador", "combate");
         PROFESSIONS.put("explorador", "excavacion");
+        PROFESSIONS.put("artesano", null);   // T2.6: sin habilidad; descuento en mejoras y accesorios
     }
 
     static final int MAX_LEVEL = 50;
@@ -272,15 +273,62 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
 
     // ------------------------------------------------------------------ profesión
 
-    /** Bonus de dinero de la profesión (1.10 si la profesión coincide). */
+    /** Bonus de dinero de la profesión (1.10 si la profesión coincide; "" = de ninguna). */
     double moneyBonus(Player p, String profession) {
-        return profession.equals(data(p).profession) ? 1 + plugin.getConfig().getDouble("profesiones.bonus-dinero", 10) / 100.0 : 1;
+        return !profession.isEmpty() && isVocation(p, profession)
+                ? 1 + plugin.getConfig().getDouble("profesiones.bonus-dinero", 10) / 100.0 : 1;
+    }
+
+    /** ¿Tiene esta vocación ahora? */
+    boolean isVocation(Player p, String profession) {
+        String mine = data(p).profession;
+        return !mine.isEmpty() && mine.equals(profession);
+    }
+
+    private static final Map<String, String> VOCATION_NAMES = Map.of("minero", "Minero", "lenador", "Leñador",
+            "granjero", "Granjero", "pescador", "Pescador", "cazador", "Cazador", "explorador", "Explorador", "artesano", "Artesano");
+    private static final Map<String, Material> VOCATION_ICONS = Map.of("minero", Material.IRON_PICKAXE, "lenador", Material.IRON_AXE,
+            "granjero", Material.WHEAT, "pescador", Material.FISHING_ROD, "cazador", Material.IRON_SWORD,
+            "explorador", Material.COMPASS, "artesano", Material.ANVIL);
+
+    static String vocationName(String id) {
+        return VOCATION_NAMES.getOrDefault(id, id);
+    }
+
+    /** Ventaja de cada vocación en una línea (menú y mensajes). */
+    private String perk(String id) {
+        int money = (int) plugin.getConfig().getDouble("profesiones.bonus-dinero", 10);
+        String skill = PROFESSIONS.get(id);
+        return switch (id) {
+            case "minero" -> "+50 % XP de Minería · +" + money + " % al vender minerales";
+            case "lenador" -> "+50 % XP de Tala · +" + money + " % al vender madera";
+            case "granjero" -> "+50 % XP de Agricultura · +" + money + " % al vender cosechas";
+            case "pescador" -> "+50 % XP de Pesca · +" + money + " % al vender pescado";
+            case "cazador" -> "+50 % XP de Combate · +" + money + " % por monstruos";
+            case "explorador" -> "+50 % XP de Excavación · dinero en cofres de estructuras · +"
+                    + (int) Math.round(plugin.getConfig().getDouble("profesiones.explorador.bonus-dano-jefes", 0.10) * 100) + " % de daño a jefes";
+            case "artesano" -> "-" + plugin.getConfig().getInt("profesiones.descuento-artesano", 10) + " % de dinero en /mejorar y en accesorios";
+            default -> skill == null ? "" : "+50 % XP de " + SKILLS.get(skill);
+        };
+    }
+
+    private long changeWaitMs(Player p) {
+        PlayerStore.Data d = data(p);
+        if (p.hasPermission(Commands.ADMIN)) {
+            return 0;
+        }
+        return VocationRules.msLeft(d.professionChanged, System.currentTimeMillis(),
+                plugin.getConfig().getInt("profesiones.dias-para-cambiar", 7), !d.profession.isEmpty());
     }
 
     private void profession(Player p, String[] args) {
         PlayerStore.Data d = data(p);
         if (args.length < 2 || !args[0].equalsIgnoreCase("elegir")) {
-            plugin.send(p, "profession-info", "profession", d.profession.isEmpty() ? "ninguna" : d.profession,
+            if (args.length == 0) {
+                openVocations(p);
+                return;
+            }
+            plugin.send(p, "profession-info", "profession", d.profession.isEmpty() ? "ninguna" : vocationName(d.profession),
                     "list", String.join(", ", PROFESSIONS.keySet()));
             return;
         }
@@ -289,16 +337,89 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
             plugin.send(p, "profession-unknown", "list", String.join(", ", PROFESSIONS.keySet()));
             return;
         }
-        long days = plugin.getConfig().getLong("profesiones.dias-para-cambiar", 7);
-        long wait = d.professionChanged + days * 86_400_000L - System.currentTimeMillis();
-        if (!d.profession.isEmpty() && wait > 0 && !p.hasPermission(Commands.ADMIN)) {
-            plugin.send(p, "profession-wait", "days", String.valueOf(wait / 86_400_000L + 1));
+        choose(p, choice);
+    }
+
+    private void choose(Player p, String choice) {
+        PlayerStore.Data d = data(p);
+        if (choice.equals(d.profession)) {
+            plugin.send(p, "profession-same");
+            return;
+        }
+        long wait = changeWaitMs(p);
+        if (wait > 0) {
+            plugin.send(p, "profession-wait", "days", String.valueOf(VocationRules.daysShown(wait)));
             return;
         }
         d.profession = choice;
         d.professionChanged = System.currentTimeMillis();
         plugin.fun().store().saveSoon();
-        plugin.send(p, "profession-chosen", "profession", choice, "skill", SKILLS.get(PROFESSIONS.get(choice)));
+        plugin.send(p, "profession-chosen-v2", "profession", vocationName(choice), "perk", perk(choice),
+                "days", String.valueOf(plugin.getConfig().getInt("profesiones.dias-para-cambiar", 7)));
+    }
+
+    /** /profesion sin nada: menú de vocaciones (cofre en Java, formulario en Bedrock). */
+    void openVocations(Player p) {
+        plugin.menus().open(p, new Menu() {
+            @Override
+            String title() {
+                return "<dark_green>Vocaciones";
+            }
+
+            @Override
+            List<String> text(Player viewer) {
+                PlayerStore.Data d = data(viewer);
+                long wait = changeWaitMs(viewer);
+                List<String> out = new ArrayList<>();
+                out.add("Tu vocación: " + (d.profession.isEmpty() ? "ninguna" : vocationName(d.profession)));
+                out.add(wait > 0 ? "Podrás cambiarla en " + VocationRules.daysShown(wait) + " día(s)."
+                        : "Puedes elegir una. Después hay que esperar "
+                            + plugin.getConfig().getInt("profesiones.dias-para-cambiar", 7) + " días para cambiarla.");
+                return out;
+            }
+
+            @Override
+            List<Button> buttons(Player viewer) {
+                List<Button> out = new ArrayList<>();
+                String mine = data(viewer).profession;
+                for (String id : PROFESSIONS.keySet()) {
+                    boolean current = id.equals(mine);
+                    out.add(new Button((current ? "<green>✔ " : "<white>") + vocationName(id), VOCATION_ICONS.getOrDefault(id, Material.BOOK),
+                            List.of(perk(id), current ? "Es tu vocación actual" : "Toca para elegirla"),
+                            v -> {
+                                if (!id.equals(data(v).profession)) {
+                                    confirmVocation(v, id);
+                                }
+                            }));
+                }
+                return out;
+            }
+        });
+    }
+
+    private void confirmVocation(Player p, String id) {
+        if (changeWaitMs(p) > 0) {
+            plugin.send(p, "profession-wait", "days", String.valueOf(VocationRules.daysShown(changeWaitMs(p))));
+            return;
+        }
+        int days = plugin.getConfig().getInt("profesiones.dias-para-cambiar", 7);
+        plugin.menus().open(p, new Menu() {
+            @Override
+            String title() {
+                return "<dark_green>¿Ser " + vocationName(id) + "?";
+            }
+
+            @Override
+            List<String> text(Player viewer) {
+                return List.of(perk(id), "No podrás cambiarla durante " + days + " días.");
+            }
+
+            @Override
+            List<Button> buttons(Player viewer) {
+                return List.of(new Button("<green>Sí, ser " + vocationName(id), Material.LIME_DYE, List.of(), v -> choose(v, id)),
+                        new Button("<red>Volver", Material.BARRIER, List.of(), Progress.this::openVocations));
+            }
+        });
     }
 
     // ------------------------------------------------------------------ logros
@@ -523,7 +644,7 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
     private void skills(Player p) {
         PlayerStore.Data d = data(p);
         p.sendMessage(Botanic.MM.deserialize("<dark_green><bold>Habilidades</bold></dark_green> <gray>· profesión: <white>"
-                + (d.profession.isEmpty() ? "ninguna (/profesion)" : d.profession)));
+                + (d.profession.isEmpty() ? "ninguna (/profesion)" : vocationName(d.profession))));
         for (Map.Entry<String, String> sk : SKILLS.entrySet()) {
             int xp = d.skills.getOrDefault(sk.getKey(), 0);
             int l = level(xp);

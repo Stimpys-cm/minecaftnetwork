@@ -123,9 +123,16 @@ talentos:
         a: {id: cartografo, nombre: "Cartógrafo", descripcion: "Próximamente: mapa de las Ruinas Botánicas cercanas."}
 
 profesiones:
-  # +50 % de experiencia en su habilidad. Minero (+venta de minerales) y cazador (+monstruos) ganan este % más de dinero.
+  # Vocaciones (/profesion abre el menú). +50 % de experiencia en su habilidad y este % más de dinero de su fuente:
+  # minero (minerales), leñador (madera), granjero (cosechas), pescador (pescado) y cazador (monstruos).
   bonus-dinero: 10
   dias-para-cambiar: 7
+  # Artesano: este % menos de dinero en /mejorar y al fabricar accesorios.
+  descuento-artesano: 10
+  explorador:
+    # dinero al abrir por primera vez un cofre de estructura (con tabla de botín), entre estos dos valores
+    pago-cofre-estructura: [50, 150]
+    bonus-dano-jefes: 0.10
 
 logros:
   # tipo: minerales, monstruos, misiones, racha, cajas, niveles (suma de niveles), nivel:<habilidad>, ciudad, clan
@@ -211,9 +218,10 @@ aldeanos-plaza:
         - "Fabrico amuletos que dan efectos sin gastarse:"
         - "prisa, velocidad, visión nocturna, respirar"
         - "bajo el agua, más vida y suerte."
-        - "Funcionan desde tu inventario (hasta 3 a la vez)."
+        - "Se ponen en tus 3 ranuras con /accesorios."
       opciones:
-        - {nombre: "<light_purple><bold>Fabricar accesorios", icono: echo_shard, comando: accesorios, descripcion: "Mira qué pide cada uno|y fabrícalo con un clic."}
+        - {nombre: "<light_purple><bold>Fabricar accesorios", icono: echo_shard, comando: "accesorios fabricar", descripcion: "Mira qué pide cada uno|y fabrícalo con un clic."}
+        - {nombre: "<green><bold>Tus ranuras", icono: echo_shard, comando: accesorios, descripcion: "Pon o quita tus accesorios.|Solo los puestos dan efecto."}
         - {nombre: "<aqua><bold>Mis esencias", icono: amethyst_shard, comando: esencias, descripcion: "Cuántas tienes de cada tipo."}
     banquero:
       nombre: "<yellow><bold>Banquero</bold></yellow> <gray>· banco"
@@ -435,7 +443,7 @@ fuente:
 # Una entrada puede llevar la primera palabra del comando ("mazmorra entrar"). El staff no tiene límite.
 solo-spawn:
   activo: true
-  comandos: [tienda, vender, herramientas, mejorar, reparar, accesorios, cajas, subasta, banco, diario, taberna, "mazmorra entrar", "mazmorra unirse"]
+  comandos: [tienda, vender, herramientas, mejorar, reparar, "accesorios fabricar", cajas, subasta, banco, diario, taberna, "mazmorra entrar", "mazmorra unirse"]
 
 # Comerciante (T1.2). Tramos por lo que un jugador gana HOY vendiendo; después del tope no compra más.
 # El precio de cada ítem baja si todos venden mucho: max(minimo, 1 - pendiente * volumen / cuota);
@@ -783,7 +791,7 @@ menu:
     - {nombre: "<green><bold>Mercado", icono: emerald, comando: tienda, descripcion: "Compra y vende minerales, cultivos,|pescado y botín de monstruos.|Atiende: el Comerciante del Mercado."}
     - {nombre: "<green><bold>Herramientas", icono: iron_pickaxe, comando: herramientas, descripcion: "Martillo 3x3, pala, hacha de leñador,|azada y varita de venta.|Atiende: el Herrero, junto a la Herrería."}
     - {nombre: "<light_purple><bold>Mejorar herramienta", icono: smithing_table, comando: mejorar, descripcion: "Sube tu herramienta a diamante y|netherita con encantamientos.|Atiende: el Maestro forjador."}
-    - {nombre: "<light_purple><bold>Accesorios", icono: echo_shard, comando: accesorios, descripcion: "Amuletos con efectos permanentes|hechos con esencias.|Atiende: el Joyero, junto a la Biblioteca."}
+    - {nombre: "<light_purple><bold>Accesorios", icono: echo_shard, comando: accesorios, descripcion: "Tus 3 ranuras de amuletos.|Se fabrican con el Joyero,|junto a la Biblioteca."}
     - {nombre: "<gold><bold>Banco", icono: gold_ingot, comando: banco, descripcion: "Guarda tu dinero: gana interés|y no lo pierdes al morir.|Atiende: el Banquero, en el Ayuntamiento."}
     - {nombre: "<aqua><bold>Subastas", icono: oak_sign, comando: subasta, descripcion: "Compra lo que venden otros jugadores|o vende lo tuyo.|Atiende: el Subastador del Mercado."}
     - {nombre: "<light_purple><bold>Cajas", icono: chest, comando: cajas, descripcion: "Abre tus llaves y gana premios.|Atiende: el Guardián de cajas."}
@@ -863,7 +871,8 @@ mejoras:
     nivel-3: {dinero: 6000, esencias: {cosecha: 48, estrella: 1}, encantamientos: ["fortune 3", "unbreaking 3"]}
   varita: {dinero: 1500, esencias: {mar: 8}, usos: 50}
 
-# /accesorios: se fabrican con esencias y dinero y funcionan desde el inventario (mano izquierda primero).
+# /accesorios: se fabrican con esencias y dinero (/accesorios fabricar, en el spawn) y se ponen en ranuras
+# (maximo-activos, hasta 6). Sin MariaDB funcionan desde el inventario (mano izquierda primero).
 # efectos: prisa, velocidad, vision-nocturna, respiracion, delfin, salto, resistencia-fuego ("efecto nivel", 0 = I),
 # vida (+vida-extra puntos de vida; 2 = un corazón) y suerte (mejor pesca y el doble de esencias).
 accesorios:
@@ -980,6 +989,14 @@ messages:
   upgrade-info: "<light_purple>Mejorar <white><tool></white>:</light_purple> <gray><what></gray>\n<gray>Cuesta: <cost>\n<gray>Escribe <green>/mejorar confirmar</green> para hacerlo."
   upgrade-done: "<light_purple>✦ <white><tool></white> mejorada:</light_purple> <white><level></white>."
   accessory-made: "<light_purple>✦ Fabricaste <white><accessory></white>.</light_purple> <gray>Llévalo en el inventario (mejor en la mano izquierda)."
+  accessory-made-slots: "<light_purple>✦ Fabricaste <white><accessory></white>.</light_purple> <gray>Ponlo en una ranura con <white>/accesorios</white> para usarlo."
+  accessory-equipped: "<green>✦ Pusiste <white><accessory></white> en la ranura <white><slot></white>.</green>"
+  accessory-unequipped: "<yellow>Quitaste <white><accessory></white>; volvió a tu inventario.</yellow>"
+  accessory-to-mailbox: "<yellow>No cabía en tu inventario: está en tu <white>/buzon</white>.</yellow>"
+  accessory-slot-cannot: "<red>No se pudo cambiar esa ranura. Inténtalo otra vez.</red>"
+  accessory-none-carried: "<red>No llevas ningún accesorio que puedas poner.</red> <gray>Fabrícalos con el Joyero, en el spawn."
+  accessory-loading: "<gray>Cargando tus accesorios… vuelve a intentarlo en un momento."
+  accessory-slots-hint: "<light_purple>✦ Los accesorios ahora van en ranuras:</light_purple> <gray>abre <white>/accesorios</white> y ponlos para tener sus efectos."
   essences-header: "<light_purple>✦ Tus esencias</light_purple> <gray>(se usan en /mejorar y /accesorios)"
   essences-line: "<gray>• <white><essence></white>: <green><amount>"
   menu-hint: "<gray>Abre el menú del servidor con <green>/menu</green>."
@@ -1019,6 +1036,9 @@ messages:
   profession-unknown: "<red>Esa profesión no existe.</red> <gray>Opciones: <list>"
   profession-wait: "<red>Puedes cambiar de profesión en <days> día(s)."
   profession-chosen: "<green>Ahora eres <white><profession></white>: +50 % de experiencia en <skill>."
+  profession-chosen-v2: "<green>Ahora eres <white><profession></white>.</green> <gray><perk>. Podrás cambiarla en <days> días."
+  profession-same: "<gray>Ya tienes esa vocación."
+  vocation-explorer-chest: "<gold>⛏ Explorador:</gold> <gray>encontraste un cofre antiguo, <gold>+<money></gold>."
   achievement-unlocked: "<gold>★ Logro: <white><name></white></gold> <gray>· premio <gold><money></gold>"
   season-none: "<gray>No hay temporada activa."
   season-info: "<dark_green><bold><season></bold></dark_green> <gray>(<state>, termina el <white><end></white>) · tus puntos: <white><points>"

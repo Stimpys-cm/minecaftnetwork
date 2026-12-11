@@ -329,7 +329,7 @@ final class Shop implements Listener {
             return 0;
         }
         // T1.2: tramos por lo ganado hoy, tope diario y precio dinámico del ítem
-        double unit = e.sell() * plugin.events().multiplier("venta") * plugin.progress().moneyBonus(p, "minero");
+        double unit = e.sell() * plugin.events().multiplier("venta") * plugin.progress().moneyBonus(p, VocationRules.sellVocation(e.material().name()));
         MarketPricing.Quote q = plugin.market().quote(p, e.material(), unit, want);
         int n = q.units();
         if (n <= 0) {
@@ -381,12 +381,13 @@ final class Shop implements Listener {
                 have.merge(e, it.getAmount(), Integer::sum);
             }
         }
-        double bonus = plugin.events().multiplier("venta") * plugin.progress().moneyBonus(p, "minero");
+        double bonus = plugin.events().multiplier("venta");
         long cents = 0;
         int n = 0;
         for (Map.Entry<Entry, Integer> h : have.entrySet()) {
             Entry e = h.getKey();
-            MarketPricing.Quote q = plugin.market().quote(p, e.material(), e.sell() * bonus, h.getValue());
+            MarketPricing.Quote q = plugin.market().quote(p, e.material(),
+                    e.sell() * bonus * plugin.progress().moneyBonus(p, VocationRules.sellVocation(e.material().name())), h.getValue());
             if (q.units() <= 0) {
                 continue;
             }

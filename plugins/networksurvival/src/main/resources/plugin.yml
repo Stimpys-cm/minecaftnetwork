@@ -80,7 +80,7 @@ commands:
     aliases: [skills, habilidad, nivel]
     permission: networksurvival.fun
   profesion:
-    description: Profesión (/profesion elegir <minero|lenador|granjero|pescador|cazador|explorador>)
+    description: Vocaciones (menú; /profesion elegir <minero|lenador|granjero|pescador|cazador|explorador|artesano>)
     aliases: [profesiones, job, trabajo]
     permission: networksurvival.fun
   logros:
@@ -104,7 +104,7 @@ commands:
     aliases: [upgrade, herrero]
     permission: networksurvival.fun
   accesorios:
-    description: Fabrica accesorios con esencias
+    description: Tus ranuras de accesorios (/accesorios fabricar, en el spawn)
     aliases: [accesorio, amuletos]
     permission: networksurvival.fun
   esencias:

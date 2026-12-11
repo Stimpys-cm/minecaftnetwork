@@ -75,6 +75,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private EssenceWallet essences;
     private ToolForge forge;
     private TalentEffects talentEffects;
+    private AccessorySlots accessorySlots;
     private Mailbox mailbox;
     private Duels duels;
     private Votes votes;
@@ -218,6 +219,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(items, this);
         items.start();
         bind(items, "mejorar", "accesorios", "esencias");
+        accessorySlots = new AccessorySlots(this);   // T2.6: 3 ranuras de accesorios en MariaDB
+        accessorySlots.start();
+        getServer().getPluginManager().registerEvents(accessorySlots, this);
+        getServer().getPluginManager().registerEvents(new VocationEffects(this), this);   // T2.6: explorador
         tools = new Tools(this);
         getServer().getPluginManager().registerEvents(tools, this);
         bind(tools, "herramientas");
@@ -854,7 +859,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 10;
+        int target = 11;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -923,10 +928,65 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                 c.set(path, plain(d.get(path)));
             }
         }
+        if (current < 11) {
+            accessorySlotsConfig(c);
+            paths.add("solo-spawn.comandos (accesorios → accesorios fabricar)");
+            paths.add("aldeanos-plaza.joyero.opciones");
+            paths.add("profesiones");
+        }
         c.set("version-economia", target);
         saveConfig();
         reloadConfig();
         getLogger().info("Economía v" + target + " aplicada: " + paths + " (copia en config.yml.bak-economia-v" + target + ").");
+    }
+
+    /**
+     * T2.6: /accesorios abre las ranuras en cualquier sitio; solo fabricar sigue en el spawn. Se cambia solo esa entrada
+     * y el botón del Joyero, sin tocar el resto de lo que el dueño haya editado. Añade las claves nuevas de profesiones.
+     */
+    private void accessorySlotsConfig(FileConfiguration c) {
+        java.util.List<String> spawnOnly = new java.util.ArrayList<>(c.getStringList("solo-spawn.comandos"));
+        int i = spawnOnly.indexOf("accesorios");
+        if (i >= 0) {
+            spawnOnly.set(i, "accesorios fabricar");
+            c.set("solo-spawn.comandos", spawnOnly);
+        }
+        if (c.isList("aldeanos-plaza.joyero.opciones")) {
+            java.util.List<Map<String, Object>> opts = new java.util.ArrayList<>();
+            boolean hasSlots = false;
+            for (Map<?, ?> m : c.getMapList("aldeanos-plaza.joyero.opciones")) {
+                Map<String, Object> copy = new java.util.LinkedHashMap<>();
+                m.forEach((k, v) -> copy.put(String.valueOf(k), v));
+                if ("accesorios".equals(copy.get("comando")) && String.valueOf(copy.get("nombre")).contains("Fabricar")) {
+                    copy.put("comando", "accesorios fabricar");
+                } else if ("accesorios".equals(copy.get("comando"))) {
+                    hasSlots = true;
+                }
+                opts.add(copy);
+            }
+            org.bukkit.configuration.Configuration d = c.getDefaults();
+            if (!hasSlots && d != null) {
+                for (Map<?, ?> m : d.getMapList("aldeanos-plaza.joyero.opciones")) {
+                    if ("accesorios".equals(m.get("comando"))) {
+                        Map<String, Object> copy = new java.util.LinkedHashMap<>();
+                        m.forEach((k, v) -> copy.put(String.valueOf(k), v));
+                        opts.add(copy);
+                    }
+                }
+            }
+            c.set("aldeanos-plaza.joyero.opciones", opts);
+            java.util.List<String> text = new java.util.ArrayList<>(c.getStringList("aldeanos-plaza.joyero.texto"));
+            int t = text.indexOf("Funcionan desde tu inventario (hasta 3 a la vez).");
+            if (t >= 0) {
+                text.set(t, "Se ponen en tus 3 ranuras con /accesorios.");
+                c.set("aldeanos-plaza.joyero.texto", text);
+            }
+        }
+        for (String k : java.util.List.of("descuento-artesano", "explorador.pago-cofre-estructura", "explorador.bonus-dano-jefes")) {
+            if (!c.isSet("profesiones." + k) && c.getDefaults() != null && c.getDefaults().get("profesiones." + k) != null) {
+                c.set("profesiones." + k, plain(c.getDefaults().get("profesiones." + k)));
+            }
+        }
     }
 
     /** Copia una sección como mapas normales (para no enlazar la config del jugador con la de fábrica). */
@@ -971,6 +1031,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     EssenceWallet essences() {
         return essences;
+    }
+
+    AccessorySlots accessorySlots() {
+        return accessorySlots;
     }
 
     Talents talents() {

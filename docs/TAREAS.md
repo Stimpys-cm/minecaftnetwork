@@ -74,8 +74,13 @@ Formato de cada tarea:
 - [x] **T2.5 Herramientas I–III con desgaste y reparación**
   Dep: T2.4, T1.1. Ref: `herramientas`. UUID en PDC + `tool_registry`, sin Mending, área bloque a bloque y blacklist. Hecho cuando: hay test de los costos de reparación y de la blacklist. Aplicar: reiniciar Survival.
   Hecho: `ToolRules` (costo de reparar = base del nivel 200/500/1000 + $400 por cada 1000 de desgaste, tope $3,000; lista negra del área) y `ToolForge` (UUID en el PDC y fila en `tool_registry` al usarla por primera vez, al mejorarla y al repararla; sin Mending: no repara con XP, el yunque no se la pone y se quita al mejorar o reparar; `/reparar` con la capa `Menu`, solo en el pueblo). El área ya rompía bloque a bloque con `breakBlock` (pasa por las protecciones); ahora además salta la lista negra. Mending quitado del nivel III en `mejoras`. `ToolRulesTest` 3/3. Config v10. Supuestos: el desgaste es el daño actual de la herramienta; las herramientas viejas con Mending lo conservan hasta repararlas o mejorarlas, pero ya no reparan con XP. Quedan como estaban (anotado en Ideas): martillo 3×3 en vez de 2×3 y Fortuna en toda el área.
-- [ ] **T2.6 Accesorios (menú de 3 ranuras) y vocaciones**
+- [x] **T2.6 Accesorios (menú de 3 ranuras) y vocaciones**
   Dep: T2.4, T0.5. Ref: `accesorios`, `profesiones`. Hecho cuando: el menú funciona en las dos versiones y hay test del cooldown de 7 días. Aplicar: reiniciar Survival.
+  Hecho: `AccessorySlots` (ranuras en la tabla `accessories`; poner saca el ítem, quitar lo devuelve o al buzón; menú dual con `Menu`), `V4__accesorios.sql` (ENUM → VARCHAR para usar los ids del config), `VocationRules` + `VocationRulesTest` (espera de 7 días, venta por fuente, descuento), `VocationEffects` (explorador), menú dual de `/profesion` con confirmación, vocación Artesano, config v11.
+  Supuesto: las ranuras son `accesorios.maximo-activos` (3, tope 6). Los accesorios en el inventario ya no dan efecto; al entrar se avisa que hay que ponerlos. Sin MariaDB sigue el modo viejo (desde el inventario).
+  Supuesto: `/accesorios` abre las ranuras en cualquier sitio; solo `/accesorios fabricar` es del spawn. La v11 cambia solo esa entrada de `solo-spawn` y el botón del Joyero.
+  Supuesto: el +10 % de dinero ahora es por fuente (minerales, madera, cosechas, pescado; monstruos ya estaba). Antes el bonus de minero se aplicaba a toda venta. El descuento del artesano es solo en dinero, no en esencias.
+  Supuesto: explorador cobra $50–150 (con el factor de inflación) la primera vez que se genera el botín de un cofre de estructura (`LootGenerateEvent`) y hace +10 % de daño a jefes. Las misiones propias de cada vocación quedan en Ideas.
 - [ ] **T2.7 Bestiario, Diario y logros**
   Dep: T2.2. Hecho cuando: los rangos del bestiario suman un bonus máximo de 5 % (test). Aplicar: reiniciar Survival.
 - [ ] **T2.8 Tutorial "Brote" con el Guía de Viajes (10 pasos)**
@@ -174,3 +179,4 @@ Formato de cada tarea:
 - Publicar el Índice Botánico en el tablón de la Plaza y en la Gaceta (T1.7 solo tiene `/indice`).
 - Pasar NpcMenu, MainMenu y los menús de tienda/banco/subastas a la capa `Menu` para no tener dos versiones de cada uno.
 - Convertir Shop, Fun, Events, Crates, Mine, etc. en `Module` completos (enable/disable propios) en vez de envolverlos con `Module.of`.
+- Misiones propias de cada vocación (GDD › Vocaciones) y el menú de fabricar accesorios pasado a la capa `Menu`.
