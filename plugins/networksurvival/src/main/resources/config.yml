@@ -41,8 +41,11 @@ recursos:
 banco:
   # Banco en MariaDB (sin MariaDB queda cerrado). Interés diario en %, con tope por día; se cobra al entrar.
   activado: true
-  interes-diario: 0.2
-  interes-maximo-dia: 200
+  # T1.5: solo cobra quien completó una misión en las últimas 24 h y jugó tiempo-activo-minimo-minutos;
+  # si no, ese día se pierde.
+  interes-diario: 0.1
+  interes-maximo-dia: 100
+  tiempo-activo-minimo-minutos: 30
 
 ciudades:
   # Ciudades sobre terrenos de GriefPrevention (MariaDB). Se funda dentro de un terreno propio.
@@ -368,13 +371,15 @@ fuente:
   activo: true
   moneda: gold_ingot
   cada-horas: 20
+  tiempo-activo-total-minimo-horas: 5   # cuentas nuevas no la usan
+  # prob: probabilidad de cada premio; deben sumar 1 (lo revisa un test). Dinero esperado por deseo: $135.
   premios:
-    - {peso: 40, dinero: 150, mensaje: "<gold>+<dinero> <gray>flotan hacia ti"}
-    - {peso: 25, dinero: 400, mensaje: "<gold>+<dinero> <gray>¡la fuente está generosa!"}
-    - {peso: 20, esencia: "aleatoria 3", mensaje: "<aqua>3 esencias <gray>brillan en el agua"}
-    - {peso: 10, llave: "comun 1", mensaje: "<green>Una llave común <gray>sale del agua"}
-    - {peso: 4, dinero: 1500, mensaje: "<gold><bold>+<dinero></bold> <gray>¡un deseo enorme!"}
-    - {peso: 1, esencia: "estrella 1", mensaje: "<light_purple><bold>¡Un Fragmento de estrella!"}
+    - {prob: 0.450, dinero: 100, mensaje: "<gold>+<dinero> <gray>flotan hacia ti"}
+    - {prob: 0.250, dinero: 300, mensaje: "<gold>+<dinero> <gray>¡la fuente está generosa!"}
+    - {prob: 0.200, esencia: "aleatoria 3", mensaje: "<aqua>3 esencias <gray>brillan en el agua"}
+    - {prob: 0.080, llave: "comun 1", mensaje: "<green>Una llave común <gray>sale del agua"}
+    - {prob: 0.015, dinero: 1000, mensaje: "<gold><bold>+<dinero></bold> <gray>¡un deseo enorme!"}
+    - {prob: 0.005, esencia: "estrella 1", mensaje: "<light_purple><bold>¡Un Fragmento de estrella!"}
 
 # Botanic Spawn: estos comandos solo funcionan dentro del pueblo (ahí están los aldeanos que los atienden).
 # Una entrada puede llevar la primera palabra del comando ("mazmorra entrar"). El staff no tiene límite.
@@ -382,8 +387,6 @@ solo-spawn:
   activo: true
   comandos: [tienda, vender, herramientas, mejorar, accesorios, cajas, subasta, banco, diario, taberna, "mazmorra entrar", "mazmorra unirse"]
 
-# Precio de los viajes (se cobra al llegar; moverse lo cancela sin cobrar). 0 = gratis. El staff viaja gratis.
-# /home, /tpa y /warp los cobra EssentialsX (command-costs en su config.yml).
 # Comerciante (T1.2). Tramos por lo que un jugador gana HOY vendiendo; después del tope no compra más.
 # El precio de cada ítem baja si todos venden mucho: max(minimo, 1 - pendiente * volumen / cuota);
 # el volumen se reduce a la mitad cada vida-media-horas. cuotas: unidades por día antes de que baje el precio.
@@ -438,6 +441,7 @@ anti-alt:
   tiempo-activo-minimo-pagar-horas: 24      # /pagar bloqueado hasta sumar esto de juego activo
   afk-minutos: 5
   pausa-ingresos-si-afk: true
+# Precio de los viajes (se cobra al llegar; moverse lo cancela sin cobrar). 0 = gratis. El staff viaja gratis.
 costos-viaje:
   spawn: 50
   mina: 50
@@ -595,6 +599,11 @@ misiones:
   por-dia: 3
   # Extra por completar todas las del día.
   bonus-todas: 300
+  # Misión semanal: completar todas las del día en <dias> días distintos de la semana (lunes a domingo).
+  semanal:
+    activa: true
+    dias: 5
+    recompensa: 2500
   # Llave que se gana al completar todas las misiones del día (vacío = ninguna).
   llave-bonus: comun
   # tipo: minar (picar o talar), matar, cosechar, pescar, vender (dinero ganado en la tienda)
@@ -1079,6 +1088,21 @@ messages:
   pay-new-account: "<red>Podrás usar /pagar cuando lleves <horas> h de juego activo (llevas <llevas> h)."
   faucet-alt: "<red>Esta recompensa solo la cobran <n> cuentas por conexión, y esta no es una de ellas."
   faucet-active: "<red>Para esta recompensa necesitas <min> min de juego activo en las últimas 24 h (llevas <llevas> min)."
+  wish-too-new: "<red>La fuente solo concede deseos a quien lleva <horas> h de juego activo."
+  weekly-progress: "<gray>Misión semanal: <white><dias>/<total></white> días con todas las misiones. Premio: <gold><reward></gold>."
+  weekly-done: "<gold><bold>¡Misión semanal completada!</bold> <gray>+<reward>"
+  lottery-info: "<gold>Lotería del domingo</gold> <gray>· bote <gold><bote></gold> · boletos <white><boletos></white> · tus boletos <white><tuyos></white>/<max> · sorteo <white><cuando></white>"
+  lottery-bought: "<green>Compraste <white><n></white> boleto(s) por <gold><precio></gold>. Tienes <white><tuyos></white>."
+  lottery-max: "<red>Solo puedes tener <max> boletos por semana."
+  lottery-no-money: "<red>Los boletos cuestan <precio> y tienes <dinero>."
+  lottery-too-new: "<red>La lotería es para quien lleva <horas> h de juego activo."
+  lottery-closed: "<red>La lotería no está disponible ahora."
+  lottery-winner: "<gold><bold>¡Lotería!</bold> <white><jugador></white> <gray>ganó <gold><premio></gold> <gray>con <white><boletos></white> boleto(s).</gray>"
+  lottery-empty: "<gray>Lotería: nadie compró boletos esta semana."
+  lottery-usage: "<red>Uso: /loteria [comprar <cantidad>]"
+  vote-thanks: "<green>¡Gracias por votar en <white><sitio></white>! <gold>+<dinero></gold>"
+  vote-streak: "<gold><bold>Racha de <dias> días votando</bold> <gray>+<dinero>"
+  vote-repeated: "<gray>Voto de <jugador> en <sitio> ignorado: ya cobró hoy desde esa conexión."
   pay-sent: "<green>Le pagaste <gold><dinero></gold> a <white><jugador></white>."
   pay-received: "<green><white><jugador></white> te pagó <gold><dinero></gold>."
   travel-paid: "<gray>Viaje pagado: <gold><cost></gold>."
@@ -1183,3 +1207,24 @@ base_datos:
 rendimiento:
   hilos_db: 4                    # hilos para consultas; jamás consultas en el main thread
   lote_ledger_max: 500           # movimientos de dinero por escritura en MariaDB
+
+# Lotería del domingo (T1.5). Boletos con /loteria; el sorteo es el domingo a hora-sorteo (hora del servidor).
+# El ganador se lleva porcentaje-ganador del bote; el resto se destruye (sale de la economía).
+loteria:
+  activa: true
+  precio-boleto: 250
+  max-boletos-por-jugador: 10
+  porcentaje-ganador: 0.75
+  tiempo-activo-minimo-horas: 2
+  hora-sorteo: 20
+
+# Votos (T1.5). Un plugin de votos (p. ej. VotingPlugin con NuVotifier) ejecuta en la consola:
+#   ns voto <jugador> <sitio>
+# Un premio por sitio, por conexión y por día. Racha: votar días seguidos da extra al llegar a cada número.
+votos:
+  activo: true
+  dinero: 250
+  llave: ""                 # caja de crates.yml que se da al votar (vacío = ninguna)
+  racha:
+    7: 1000
+    30: 3000

@@ -199,6 +199,11 @@ final class Plaza implements Listener, TabExecutor {
         if (!plugin.antiAlt().faucet(p, true)) {
             return;   // T1.3: tiempo activo y límite por conexión; la moneda se queda
         }
+        long minTotal = plugin.getConfig().getLong("fuente.tiempo-activo-total-minimo-horas", 5) * 3600;
+        if (plugin.antiAlt().totalActive(p) < minTotal && !p.hasPermission(Commands.ADMIN)) {
+            plugin.send(p, "wish-too-new", "horas", String.valueOf(minTotal / 3600));
+            return;   // T1.5: cuentas nuevas no usan la fuente
+        }
         org.bukkit.inventory.ItemStack st = item.getItemStack();
         if (st.getAmount() > 1) {
             st.setAmount(st.getAmount() - 1);
@@ -218,20 +223,15 @@ final class Plaza implements Listener, TabExecutor {
                 Botanic.MM.deserialize(text.isEmpty() ? "<gray>El agua brilla un momento..." : text)));
     }
 
+    /** Premio al azar: usa prob (suman 1) o, en configs viejas, peso. */
     private Map<?, ?> pick() {
         List<Map<?, ?>> list = plugin.getConfig().getMapList("fuente.premios");
-        double total = 0;
+        List<Double> w = new java.util.ArrayList<>();
         for (Map<?, ?> m : list) {
-            total += num(m.get("peso"), 1);
+            w.add(m.containsKey("prob") ? num(m.get("prob"), 0) : num(m.get("peso"), 1));
         }
-        double r = ThreadLocalRandom.current().nextDouble() * total;
-        for (Map<?, ?> m : list) {
-            r -= num(m.get("peso"), 1);
-            if (r <= 0) {
-                return m;
-            }
-        }
-        return list.isEmpty() ? null : list.getLast();
+        int i = WishTable.pick(w, ThreadLocalRandom.current().nextDouble());
+        return i < 0 ? null : list.get(i);
     }
 
     private static double num(Object o, double def) {

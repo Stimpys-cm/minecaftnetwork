@@ -52,10 +52,13 @@ final class AntiAlt implements Listener {
         long totalActive;
         long today;
         long yesterday;
+        int missionsToday;
+        int missionsYesterday;
         long day = LocalDate.now().toEpochDay();
         List<FaucetPolicy.Account> sameIp = List.of();
         boolean loaded;
         boolean newRow;
+        byte[] ipHash;
         volatile long lastRotation = System.currentTimeMillis();
 
         Profile(UUID uuid) {
@@ -67,7 +70,9 @@ final class AntiAlt implements Listener {
         void roll(long now) {
             if (now != day) {
                 yesterday = now == day + 1 ? today : 0;
+                missionsYesterday = now == day + 1 ? missionsToday : 0;
                 today = 0;
+                missionsToday = 0;
                 day = now;
             }
         }
@@ -75,7 +80,7 @@ final class AntiAlt implements Listener {
 
     private final NetworkSurvival plugin;
     private final Map<UUID, Profile> profiles = new ConcurrentHashMap<>();
-    /** Segundos activos sin guardar: uuid → {día, segundos (hoy), segundos (total)} */
+    /** Segundos activos sin guardar: uuid → {día, segundos (hoy), segundos (total), misiones (hoy)} */
     private final Map<UUID, long[]> pending = new HashMap<>();
     private FaucetPolicy policy;
     private long afkMillis;
@@ -169,6 +174,49 @@ final class AntiAlt implements Listener {
         return false;
     }
 
+    /** Anota una misión diaria completada (para el interés del banco). */
+    void missionDone(Player p) {
+        Profile pr = profiles.get(p.getUniqueId());
+        if (pr != null) {
+            pr.roll(LocalDate.now().toEpochDay());
+            pr.missionsToday++;
+        }
+        synchronized (this) {
+            long day = LocalDate.now().toEpochDay();
+            long[] x = pending.computeIfAbsent(p.getUniqueId(), k -> new long[]{day, 0, 0, 0});
+            x[0] = day;
+            x[3]++;
+        }
+    }
+
+    /** ¿Completó alguna misión hoy o ayer? (aprox. "en las últimas 24 h"). */
+    boolean missionRecently(Player p) {
+        Profile pr = profiles.get(p.getUniqueId());
+        if (pr == null) {
+            return false;
+        }
+        pr.roll(LocalDate.now().toEpochDay());
+        return pr.missionsToday > 0 || pr.missionsYesterday > 0;
+    }
+
+    /** Tiempo activo total (segundos). Sin datos devuelve Long.MAX_VALUE para no bloquear. */
+    long totalActive(Player p) {
+        Profile pr = profiles.get(p.getUniqueId());
+        return pr == null || !pr.loaded ? Long.MAX_VALUE : pr.totalActive;
+    }
+
+    /** Hash de la IP con la que entró (null si no se sabe). */
+    byte[] ipHash(UUID id) {
+        Profile pr = profiles.get(id);
+        return pr == null ? null : pr.ipHash;
+    }
+
+    /** Si hay datos de este jugador (sin MariaDB no se bloquea nada). */
+    boolean known(Player p) {
+        Profile pr = profiles.get(p.getUniqueId());
+        return pr != null && pr.loaded;
+    }
+
     // ------------------------------------------------------------------ eventos
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -183,6 +231,7 @@ final class AntiAlt implements Listener {
             return;
         }
         byte[] ip = hash(e.getAddress().getHostAddress());
+        pr.ipHash = ip;
         String platform = bedrock(pr.uuid) ? "BEDROCK" : "JAVA";
         try {
             db.transaction(c -> {
@@ -252,7 +301,7 @@ final class AntiAlt implements Listener {
 
     private synchronized void addPending(UUID id, long todaySeconds, long totalSeconds) {
         long day = LocalDate.now().toEpochDay();
-        long[] x = pending.computeIfAbsent(id, k -> new long[]{day, 0, 0});
+        long[] x = pending.computeIfAbsent(id, k -> new long[]{day, 0, 0, 0});
         if (x[0] != day) {
             // los segundos de ayer sin guardar se guardan como de hoy: diferencia de un minuto como mucho
             x[0] = day;
@@ -311,7 +360,7 @@ final class AntiAlt implements Listener {
         }
         pr.sameIp = List.copyOf(same);
         long today = LocalDate.now().toEpochDay();
-        try (PreparedStatement ps = c.prepareStatement("SELECT day, active_seconds FROM daily_counters WHERE uuid = ? AND day >= ?")) {
+        try (PreparedStatement ps = c.prepareStatement("SELECT day, active_seconds, missions_done FROM daily_counters WHERE uuid = ? AND day >= ?")) {
             ps.setBytes(1, id);
             ps.setDate(2, Date.valueOf(LocalDate.ofEpochDay(today - 1)));
             try (ResultSet rs = ps.executeQuery()) {
@@ -319,8 +368,10 @@ final class AntiAlt implements Listener {
                     long d = rs.getDate(1).toLocalDate().toEpochDay();
                     if (d == today) {
                         pr.today = rs.getLong(2);
+                        pr.missionsToday = rs.getInt(3);
                     } else if (d == today - 1) {
                         pr.yesterday = rs.getLong(2);
+                        pr.missionsYesterday = rs.getInt(3);
                     }
                 }
             }
@@ -357,8 +408,9 @@ final class AntiAlt implements Listener {
         var future = db.transaction(c -> {
             try (PreparedStatement total = c.prepareStatement(
                     "UPDATE players SET playtime_active_s = playtime_active_s + ?, last_seen = ? WHERE uuid = ?");
-                 PreparedStatement daily = c.prepareStatement("INSERT INTO daily_counters (uuid, day, active_seconds) VALUES (?, ?, ?) "
-                         + "ON DUPLICATE KEY UPDATE active_seconds = active_seconds + VALUES(active_seconds)")) {
+                 PreparedStatement daily = c.prepareStatement("INSERT INTO daily_counters (uuid, day, active_seconds, missions_done) VALUES (?, ?, ?, ?) "
+                         + "ON DUPLICATE KEY UPDATE active_seconds = active_seconds + VALUES(active_seconds), "
+                         + "missions_done = LEAST(255, missions_done + VALUES(missions_done))")) {
                 Timestamp now = new Timestamp(System.currentTimeMillis());
                 for (Map.Entry<UUID, long[]> x : batch.entrySet()) {
                     byte[] id = EconomyStore.bytes(x.getKey());
@@ -366,10 +418,11 @@ final class AntiAlt implements Listener {
                     total.setTimestamp(2, now);
                     total.setBytes(3, id);
                     total.addBatch();
-                    if (x.getValue()[1] > 0) {
+                    if (x.getValue()[1] > 0 || x.getValue()[3] > 0) {
                         daily.setBytes(1, id);
                         daily.setDate(2, Date.valueOf(LocalDate.ofEpochDay(x.getValue()[0])));
                         daily.setLong(3, x.getValue()[1]);
+                        daily.setLong(4, Math.min(255, x.getValue()[3]));
                         daily.addBatch();
                     }
                 }
@@ -383,9 +436,10 @@ final class AntiAlt implements Listener {
                 plugin.getLogger().warning("Anti-alt: no se pudo guardar el tiempo activo, se reintenta: " + AsyncDb.unwrap(err).getMessage());
                 synchronized (this) {
                     batch.forEach((id, v) -> {
-                        long[] cur = pending.computeIfAbsent(id, k -> new long[]{v[0], 0, 0});
+                        long[] cur = pending.computeIfAbsent(id, k -> new long[]{v[0], 0, 0, 0});
                         cur[1] += v[1];
                         cur[2] += v[2];
+                        cur[3] += v[3];
                     });
                 }
             }

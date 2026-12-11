@@ -246,6 +246,40 @@ final class Fun implements Listener {
         return String.join(" + ", parts);
     }
 
+    /**
+     * T1.5: misión semanal. Cada día con todas las misiones diarias cuenta; al llegar a misiones.semanal.dias
+     * en la misma semana (lunes a domingo) se paga misiones.semanal.recompensa una vez. Se guarda en el jugador.
+     */
+    private void weekly(Player p) {
+        if (!plugin.getConfig().getBoolean("misiones.semanal.activa", true)) {
+            return;
+        }
+        var pdc = p.getPersistentDataContainer();
+        org.bukkit.NamespacedKey weekKey = new org.bukkit.NamespacedKey(plugin, "semana");
+        org.bukkit.NamespacedKey daysKey = new org.bukkit.NamespacedKey(plugin, "semana-dias");
+        org.bukkit.NamespacedKey paidKey = new org.bukkit.NamespacedKey(plugin, "semana-pagada");
+        long week = java.time.LocalDate.now().with(java.time.DayOfWeek.MONDAY).toEpochDay();
+        Long saved = pdc.get(weekKey, org.bukkit.persistence.PersistentDataType.LONG);
+        int days = saved != null && saved == week ? pdc.getOrDefault(daysKey, org.bukkit.persistence.PersistentDataType.INTEGER, 0) : 0;
+        boolean paid = saved != null && saved == week && pdc.getOrDefault(paidKey, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 0) == 1;
+        days++;
+        pdc.set(weekKey, org.bukkit.persistence.PersistentDataType.LONG, week);
+        pdc.set(daysKey, org.bukkit.persistence.PersistentDataType.INTEGER, days);
+        int need = plugin.getConfig().getInt("misiones.semanal.dias", 5);
+        double reward = plugin.getConfig().getDouble("misiones.semanal.recompensa", 2500);
+        if (paid || days < need) {
+            plugin.send(p, "weekly-progress", "dias", String.valueOf(Math.min(days, need)), "total", String.valueOf(need),
+                    "reward", plugin.shop().money(reward));
+            return;
+        }
+        if (!plugin.antiAlt().faucet(p, true)) {
+            return;
+        }
+        pdc.set(paidKey, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
+        plugin.shop().pay(p, reward, "mision-semanal", "semana " + week);
+        plugin.send(p, "weekly-done", "reward", plugin.shop().money(reward));
+    }
+
     void claimDaily(Player p) {
         PlayerStore.Data d = store.get(p.getUniqueId());
         if (d.dailyDay == today()) {
@@ -370,6 +404,7 @@ final class Fun implements Listener {
                 plugin.progress().seasonPoints(p, 10);
                 d.done.set(i, true);
                 d.missionsDone++;
+                plugin.antiAlt().missionDone(p);   // T1.5: cuenta para el interés del banco
                 if (plugin.antiAlt().faucet(p, true)) {   // T1.3: tiempo activo y límite por conexión
                     plugin.shop().pay(p, m.reward(), "mision", Botanic.MM.stripTags(m.name()));
                 }
@@ -387,6 +422,7 @@ final class Fun implements Listener {
                     if (crate != null && !crate.isBlank()) {
                         plugin.crates().giveKeys(p.getUniqueId(), crate, 1);
                     }
+                    weekly(p);
                 }
             } else if (now * 4 / m.amount() != (now - amount) * 4 / m.amount()) {
                 // aviso en la barra cada 25 %

@@ -67,6 +67,8 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Market market;
     private AntiAlt antiAlt;
     private MobRewards mobRewards;
+    private Lottery lottery;
+    private Votes votes;
     private MenuRouter<Player, Menu> menus;
 
     @Override
@@ -133,6 +135,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         resources = new Resources(this);
         resources.start();
         bank = new Bank(this);
+        lottery = new Lottery(this);   // T1.5: lotería del domingo y votos
+        lottery.start();
+        bind(lottery, "loteria");
+        votes = new Votes(this);
         bank.start();
         getServer().getPluginManager().registerEvents(bank, this);
         Commands commands = new Commands(this);
@@ -386,6 +392,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
         if (mobRewards != null) {
             mobRewards.stop();
+        }
+        if (lottery != null) {
+            lottery.stop();
         }
         if (antiAlt != null) {
             antiAlt.stop();
@@ -787,7 +796,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 7;
+        int target = 8;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -836,6 +845,11 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             paths.addAll(java.util.List.of("mob-rewards.tope-por-hora", "mob-rewards.tope-diario", "mob-rewards.dano-jugador-minimo",
                     "mob-rewards.excluir-generadores", "mob-rewards.excluir-mazmorras", "mob-rewards.anti-granja"));
         }
+        if (current < 8) {
+            // T1.5: interés del banco con condiciones, misión semanal y fuente con probabilidades y tiempo mínimo
+            paths.addAll(java.util.List.of("banco.interes-diario", "banco.interes-maximo-dia", "banco.tiempo-activo-minimo-minutos",
+                    "misiones.semanal", "fuente.premios", "fuente.tiempo-activo-total-minimo-horas"));
+        }
         for (String path : paths) {
             if (d.get(path) != null) {
                 c.set(path, plain(d.get(path)));
@@ -879,6 +893,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         modules.register(Module.of("borde", this::applyWorldBorder));
         modules.register(Module.of("antialt", antiAlt::load));
         modules.register(Module.of("monstruos", mobRewards::load));
+    }
+
+    Votes votes() {
+        return votes;
     }
 
     ModuleRegistry modules() {

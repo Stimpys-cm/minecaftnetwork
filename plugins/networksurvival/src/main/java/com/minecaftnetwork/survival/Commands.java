@@ -467,6 +467,7 @@ final class Commands implements TabExecutor {
             case "info" -> info(s);
             case "menu-test" -> menuTest(s);
             case "dinero" -> plugin.economy().admin(s, args);
+            case "voto" -> plugin.votes().command(s, args);
             case "reload", "recargar" -> reload(s, args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "all");
             case "pueblo", "village" -> {
                 String what = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "";
@@ -720,7 +721,7 @@ final class Commands implements TabExecutor {
                     break;
                 }
                 if (args.length == 1) {
-                    options.addAll(List.of("ayuda", "info", "reload", "menu-test", "dinero", "pueblo", "mina", "tienda", "evento", "llave", "setspawn",
+                    options.addAll(List.of("ayuda", "info", "reload", "menu-test", "dinero", "voto", "pueblo", "mina", "tienda", "evento", "llave", "setspawn",
                             "economia", "estado", "recursos", "npc", "jefe"));
                 } else if (args.length == 2) {
                     switch (args[0].toLowerCase(Locale.ROOT)) {

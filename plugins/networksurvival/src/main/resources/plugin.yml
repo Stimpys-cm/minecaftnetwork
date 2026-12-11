@@ -139,6 +139,10 @@ commands:
     description: Los jugadores con más dinero
     aliases: [baltop, balancetop]
     permission: networksurvival.dinero
+  loteria:
+    description: Lotería del domingo (/loteria, /loteria comprar <cantidad>)
+    aliases: [lottery]
+    permission: networksurvival.dinero
   setspawn:
     description: Fija el spawn del Survival donde estás parado
     permission: networksurvival.admin
