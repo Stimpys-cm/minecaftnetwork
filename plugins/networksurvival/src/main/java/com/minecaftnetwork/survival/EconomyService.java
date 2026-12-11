@@ -294,6 +294,9 @@ final class EconomyService implements Listener, TabExecutor {
             plugin.send(p, "pay-usage");
             return;
         }
+        if (plugin.antiAlt() != null && !plugin.antiAlt().canPay(p)) {
+            return;   // T1.3: cuentas nuevas
+        }
         OfflinePlayer to = Bukkit.getOfflinePlayerIfCached(args[0]);
         if (to == null || (!to.hasPlayedBefore() && !to.isOnline())) {
             plugin.send(p, "pay-unknown", "jugador", args[0]);

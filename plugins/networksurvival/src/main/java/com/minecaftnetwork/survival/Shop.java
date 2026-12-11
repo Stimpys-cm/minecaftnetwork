@@ -579,7 +579,8 @@ final class Shop implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void onKill(EntityDeathEvent e) {
         Player killer = e.getEntity().getKiller();
-        if (killer == null || !(e.getEntity() instanceof org.bukkit.entity.Enemy) || eco() == null) {
+        if (killer == null || !(e.getEntity() instanceof org.bukkit.entity.Enemy) || eco() == null
+                || plugin.antiAlt().earningPaused(killer)) {   // T1.3: AFK no gana
             return;
         }
         // los que salen de generadores no pagan (evita granjas de dinero)

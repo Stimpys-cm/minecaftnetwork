@@ -65,6 +65,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private DataLayer dataLayer;
     private EconomyService economy;
     private Market market;
+    private AntiAlt antiAlt;
     private MenuRouter<Player, Menu> menus;
 
     @Override
@@ -88,6 +89,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(economy, this);
         bind(economy, "dinero", "pagar", "topdinero");
         getServer().getPluginManager().registerEvents(new CommandCosts(this), this);
+        antiAlt = new AntiAlt(this);   // T1.3: hash de IP, tiempo activo y AFK
+        antiAlt.load();
+        antiAlt.start();
+        getServer().getPluginManager().registerEvents(antiAlt, this);
         ledger = new Ledger(this);
         ledger.start();
         monitor = new Monitor(this);
@@ -374,6 +379,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         if (ledger != null) {
             ledger.shutdown();
         }
+        if (antiAlt != null) {
+            antiAlt.stop();
+        }
         if (market != null) {
             market.stop();
         }
@@ -394,6 +402,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     /** Abre un {@link Menu} en la versión que toca a cada jugador. */
     MenuRouter<Player, Menu> menus() {
         return menus;
+    }
+
+    AntiAlt antiAlt() {
+        return antiAlt;
     }
 
     Market market() {
@@ -852,6 +864,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             }
         }));
         modules.register(Module.of("borde", this::applyWorldBorder));
+        modules.register(Module.of("antialt", antiAlt::load));
     }
 
     ModuleRegistry modules() {

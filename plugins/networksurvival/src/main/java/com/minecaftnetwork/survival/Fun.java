@@ -252,6 +252,9 @@ final class Fun implements Listener {
             plugin.send(p, "daily-already", "streak", String.valueOf(d.streak));
             return;
         }
+        if (!plugin.antiAlt().faucet(p, false)) {
+            return;   // T1.3: solo 2 cuentas por conexión cobran el diario
+        }
         int day = nextStreak(d);
         ConfigurationSection r = rewardFor(day);
         if (r == null) {
@@ -367,7 +370,9 @@ final class Fun implements Listener {
                 plugin.progress().seasonPoints(p, 10);
                 d.done.set(i, true);
                 d.missionsDone++;
-                plugin.shop().pay(p, m.reward(), "mision", Botanic.MM.stripTags(m.name()));
+                if (plugin.antiAlt().faucet(p, true)) {   // T1.3: tiempo activo y límite por conexión
+                    plugin.shop().pay(p, m.reward(), "mision", Botanic.MM.stripTags(m.name()));
+                }
                 p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.7f, 1.1f);
                 plugin.send(p, "mission-done", "mission", m.name(), "reward", plugin.shop().money(m.reward()));
                 if (!d.bonusPaid && d.done.stream().allMatch(b -> b)) {

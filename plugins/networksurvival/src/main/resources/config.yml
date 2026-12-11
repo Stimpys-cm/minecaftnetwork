@@ -429,6 +429,15 @@ mercado:
     string: 6000
     gunpowder: 4000
   guardar-cada-segundos: 30
+# Anti-alt (T1.3). La IP nunca se guarda: solo su hash con una clave propia (pepper.key).
+# AFK = no mover la cámara en afk-minutos; el tiempo AFK no cuenta como activo y no paga monstruos.
+anti-alt:
+  cuentas-con-grifos-por-ip: 2              # diario, misiones y fuente: solo las 2 cuentas más antiguas por conexión
+  respetar-floodgate-linking: true          # Java + Bedrock vinculadas = 1 persona
+  tiempo-activo-minimo-grifos-minutos: 30   # en las últimas 24 h, para misiones y fuente
+  tiempo-activo-minimo-pagar-horas: 24      # /pagar bloqueado hasta sumar esto de juego activo
+  afk-minutos: 5
+  pausa-ingresos-si-afk: true
 costos-viaje:
   spawn: 50
   mina: 50
@@ -1056,6 +1065,9 @@ messages:
   pay-self: "<red>No puedes pagarte a ti mismo."
   pay-invalid: "<red>Cantidad inválida (mínimo <minimo>, hasta 2 decimales)."
   pay-insufficient: "<red>No te alcanza. Tienes <gold><dinero></gold>."
+  pay-new-account: "<red>Podrás usar /pagar cuando lleves <horas> h de juego activo (llevas <llevas> h)."
+  faucet-alt: "<red>Esta recompensa solo la cobran <n> cuentas por conexión, y esta no es una de ellas."
+  faucet-active: "<red>Para esta recompensa necesitas <min> min de juego activo en las últimas 24 h (llevas <llevas> min)."
   pay-sent: "<green>Le pagaste <gold><dinero></gold> a <white><jugador></white>."
   pay-received: "<green><white><jugador></white> te pagó <gold><dinero></gold>."
   travel-paid: "<gray>Viaje pagado: <gold><cost></gold>."

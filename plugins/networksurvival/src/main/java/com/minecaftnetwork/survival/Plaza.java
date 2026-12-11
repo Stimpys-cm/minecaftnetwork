@@ -196,6 +196,9 @@ final class Plaza implements Listener, TabExecutor {
             p.sendActionBar(plugin.text("wish-wait", "time", (left / 3_600_000L) + " h " + (left / 60_000L % 60) + " min"));
             return;   // la moneda se queda flotando: la puede recoger
         }
+        if (!plugin.antiAlt().faucet(p, true)) {
+            return;   // T1.3: tiempo activo y límite por conexión; la moneda se queda
+        }
         org.bukkit.inventory.ItemStack st = item.getItemStack();
         if (st.getAmount() > 1) {
             st.setAmount(st.getAmount() - 1);
