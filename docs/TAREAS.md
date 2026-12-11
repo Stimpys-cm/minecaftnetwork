@@ -15,8 +15,9 @@ Formato de cada tarea:
 - [x] **T0.1 Mapear el repo y ajustar CLAUDE.md**
   Hecho cuando: la sección "Mapa del proyecto" de CLAUDE.md refleja el repo real (un solo `git ls-files | head -200`), y aparece la lista de módulos existentes frente a faltantes en "Notas" de este archivo. Aplicar: nada.
   Hecho: mapa real en CLAUDE.md (paquete `com.minecaftnetwork.survival`, Gradle en `plugins/`, Windows con `runtime/`); módulos existentes y faltantes en Notas.
-- [ ] **T0.2 Scripts de entorno de desarrollo**
+- [x] **T0.2 Scripts de entorno de desarrollo**
   Dep: T0.1. Crear `dev/restart.sh <servicio>`, `dev/console.sh <servicio> "<cmd>"` (vía tmux o screen) y `dev/deploy.sh`, que compila el shadowJar, lo copia y reinicia **solo** el Survival. Hecho cuando: los tres scripts existen y son ejecutables. Aplicar: nada.
+  Hecho: `dev/restart.ps1`, `dev/console.ps1`, `dev/deploy.ps1` (+ `lib.ps1`, `console-inject.ps1`). Supuesto: PowerShell en vez de .sh/tmux (la PC es Windows, sin tmux ni WSL); la consola se escribe con AttachConsole + WriteConsoleInputW, sin activar RCON. `restart` nunca mata el proceso: manda `stop`/`end`, espera 90 s y reabre la ventana MCN-<servicio> con su misma línea. Sin probar en la PC todavía.
 - [ ] **T0.3 Núcleo de módulos y recarga por módulo**
   Dep: T0.1. Interfaz `Module`, `ModuleRegistry` y comando `ns reload <modulo|all>` con autocompletado. Hecho cuando: un test de `ModuleRegistry` recarga un módulo falso sin tocar los demás. Aplicar: reiniciar Survival (una vez).
 - [ ] **T0.4 Capa de datos asíncrona + Flyway**
