@@ -1063,3 +1063,22 @@ messages:
   shop-hand-no: "<red>La tienda no compra lo que tienes en la mano."
   sell-usage: "<gray>Uso: <yellow>/vender todo</yellow>, <yellow>/vender mano</yellow> o <yellow>/vender diamond 10</yellow>. Precios: <yellow>/tienda precios</yellow>"
   village-no-claim: "<red>No puedes proteger terreno dentro del pueblo ni pegado a él (8 bloques). Aléjate un poco."
+
+# Capa de datos nueva (HikariCP + migraciones). Host, usuario y contraseña salen de database.json
+# (lo escribe scripts\setup.bat), igual que el resto del Survival.
+base_datos:
+  pool:
+    tamano_maximo: 10            # (núcleos * 2) + 1 es buen punto de partida
+    minimo_inactivo: 4
+    timeout_conexion_ms: 5000
+    max_lifetime_ms: 1500000     # menor que wait_timeout de MariaDB
+    leak_detection_ms: 8000
+  propiedades:
+    cachePrepStmts: true
+    prepStmtCacheSize: 250
+    prepStmtCacheSqlLimit: 2048
+    useServerPrepStmts: true
+    rewriteBatchedStatements: true
+
+rendimiento:
+  hilos_db: 4                    # hilos para consultas; jamás consultas en el main thread

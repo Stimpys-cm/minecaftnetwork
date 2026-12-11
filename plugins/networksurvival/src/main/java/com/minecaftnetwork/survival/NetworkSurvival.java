@@ -62,6 +62,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private MainMenu menu;
     private Items items;
     private ModuleRegistry modules;
+    private DataLayer dataLayer;
 
     @Override
     public void onLoad() {
@@ -75,6 +76,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         migrateEconomy();
         addMissingDefaults();
         db.start();
+        // T0.4: pool + migraciones; arranca en otro hilo y no frena el encendido
+        dataLayer = new DataLayer(this);
+        dataLayer.start();
         ledger = new Ledger(this);
         ledger.start();
         monitor = new Monitor(this);
@@ -354,7 +358,19 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         if (ledger != null) {
             ledger.shutdown();
         }
+        if (dataLayer != null) {
+            dataLayer.stop();
+        }
         db.shutdown();   // al final: espera a que terminen las escrituras de arriba
+    }
+
+    /** El jar del plugin (DataLayer lee de aquí las migraciones). */
+    java.io.File pluginJar() {
+        return getFile();
+    }
+
+    DataLayer dataLayer() {
+        return dataLayer;
     }
 
     private <T extends org.bukkit.command.CommandExecutor & org.bukkit.command.TabCompleter> void bind(T handler, String... names) {
