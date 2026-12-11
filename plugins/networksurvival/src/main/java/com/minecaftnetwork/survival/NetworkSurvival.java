@@ -76,6 +76,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private ToolForge forge;
     private TalentEffects talentEffects;
     private AccessorySlots accessorySlots;
+    private Titles titles;
+    private Bestiary bestiary;
+    private Journal journal;
     private Mailbox mailbox;
     private Duels duels;
     private Votes votes;
@@ -223,6 +226,17 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         accessorySlots.start();
         getServer().getPluginManager().registerEvents(accessorySlots, this);
         getServer().getPluginManager().registerEvents(new VocationEffects(this), this);   // T2.6: explorador
+        titles = new Titles(this);   // T2.7: títulos, bestiario y bitácora
+        titles.start();
+        getServer().getPluginManager().registerEvents(titles, this);
+        bestiary = new Bestiary(this);
+        bestiary.start();
+        getServer().getPluginManager().registerEvents(bestiary, this);
+        bind(bestiary, "bestiario");
+        journal = new Journal(this);
+        journal.start();
+        getServer().getPluginManager().registerEvents(journal, this);
+        bind(journal, "bitacora");
         tools = new Tools(this);
         getServer().getPluginManager().registerEvents(tools, this);
         bind(tools, "herramientas");
@@ -452,6 +466,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
         if (placedBlocks != null) {
             placedBlocks.stop();
+        }
+        if (bestiary != null) {
+            bestiary.stop();
         }
         if (talentEffects != null) {
             talentEffects.stop();
@@ -859,7 +876,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 11;
+        int target = 12;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -933,6 +950,15 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             paths.add("solo-spawn.comandos (accesorios → accesorios fabricar)");
             paths.add("aldeanos-plaza.joyero.opciones");
             paths.add("profesiones");
+        }
+        if (current < 12) {
+            // T2.7: logros nuevos del bestiario, la bitácora y los títulos (solo los que falten)
+            for (String k : java.util.List.of("rastreador", "cazador-de-leyendas", "primera-pagina", "cronista", "con-titulo")) {
+                if (!c.isSet("logros." + k) && d.get("logros." + k) != null) {
+                    c.set("logros." + k, plain(d.get("logros." + k)));
+                    paths.add("logros." + k);
+                }
+            }
         }
         c.set("version-economia", target);
         saveConfig();
@@ -1031,6 +1057,18 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     EssenceWallet essences() {
         return essences;
+    }
+
+    Titles titles() {
+        return titles;
+    }
+
+    Bestiary bestiary() {
+        return bestiary;
+    }
+
+    Journal journal() {
+        return journal;
     }
 
     AccessorySlots accessorySlots() {

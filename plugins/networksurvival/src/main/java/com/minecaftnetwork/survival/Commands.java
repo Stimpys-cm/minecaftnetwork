@@ -125,7 +125,8 @@ final class Commands implements TabExecutor {
         line(s, "/subasta", "comprar a otros jugadores · /subasta vender <precio> · /subasta mias");
         line(s, "/cajas", "abrir cajas con tus llaves");
         line(s, "/banco", "guardar dinero con interés · /banco depositar <n|todo> · /banco retirar <n|todo>");
-        line(s, "/habilidades", "tus niveles · /profesion elegir <profesión> · /logros · /temporada");
+        line(s, "/habilidades", "tus niveles · /profesion (vocaciones) · /talentos · /logros · /temporada");
+        line(s, "/bestiario · /bitacora", "rangos por monstruo (+daño) y páginas de lore de los cofres");
         line(s, "/menu", "todo el Survival en un menú (Java y Bedrock)");
         line(s, "Aldeanos del pueblo", "tienda, herramientas, mejoras, accesorios, banco, subastas, cajas, diario y taberna: solo en el spawn");
         line(s, "/taberna", "bebidas con efectos por unos minutos (Tabernero)");
@@ -133,7 +134,7 @@ final class Commands implements TabExecutor {
         line(s, "/mazmorra", "mazmorras en grupo con oleadas y un jefe al final");
         line(s, "/herramientas", "martillo 3x3, pala excavadora, hacha de leñador, azada y varita de venta");
         line(s, "/mejorar", "sube de nivel la herramienta que tienes en la mano (esencias + dinero)");
-        line(s, "/accesorios · /esencias", "amuletos con efectos; tus esencias");
+        line(s, "/accesorios · /esencias", "tus 3 ranuras de amuletos; tus esencias");
         line(s, "/ciudad", "funda o únete a una ciudad · /nacion · /clan · /cc <mensaje>");
         line(s, "/evento", "evento activo o cuánto falta para el próximo");
         line(s, "/vender todo", "vender todos tus minerales · /vender mano · /vender <mineral> [cantidad]");

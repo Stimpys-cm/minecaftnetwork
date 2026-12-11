@@ -81,8 +81,10 @@ Formato de cada tarea:
   Supuesto: `/accesorios` abre las ranuras en cualquier sitio; solo `/accesorios fabricar` es del spawn. La v11 cambia solo esa entrada de `solo-spawn` y el botón del Joyero.
   Supuesto: el +10 % de dinero ahora es por fuente (minerales, madera, cosechas, pescado; monstruos ya estaba). Antes el bonus de minero se aplicaba a toda venta. El descuento del artesano es solo en dinero, no en esencias.
   Supuesto: explorador cobra $50–150 (con el factor de inflación) la primera vez que se genera el botín de un cofre de estructura (`LootGenerateEvent`) y hace +10 % de daño a jefes. Las misiones propias de cada vocación quedan en Ideas.
-- [ ] **T2.7 Bestiario, Diario y logros**
+- [x] **T2.7 Bestiario, Diario y logros**
   Dep: T2.2. Hecho cuando: los rangos del bestiario suman un bonus máximo de 5 % (test). Aplicar: reiniciar Survival.
+  Hecho: `BestiaryRules` + `BestiaryRulesTest` (rangos 10/50/250/1000/5000, +1 % por rango con tope duro de 5 %, familias, capítulos, categorías), `Bestiary` (tabla `bestiary`, suma en memoria y vuelca cada 30 s con `kills = kills + ?`; bonus de daño; títulos de familia; `/bestiario` dual con familias, páginas y entradas), `Journal` (`/bitacora`: páginas como papel con clave en PDC que salen en cofres de estructuras; clic derecho la guarda en `journal_pages`; capítulo completo = título), `Titles` (`player_titles`), `/logros` pasa a menú dual con 5 categorías y puntos; tipos nuevos de logro `bestiario`, `paginas`, `titulos`. `V5__bestiario_y_bitacora.sql`, config v12.
+  Supuesto: "Diario" se llama Bitácora del Explorador y usa `/bitacora` porque `/diario` ya es la recompensa diaria. Hay 2 capítulos y 14 páginas de ejemplo (no 120); se añaden en el config. Un título se gana con todos los mobs de la familia en rango 2 (`rango-para-familia`). Los títulos se ven en menús y en /logros; mostrarlos en el chat queda en Ideas. No cuentan mobs de jaula ni jefes. La recompensa "cosmética" de capítulo es el título por ahora.
 - [ ] **T2.8 Tutorial "Brote" con el Guía de Viajes (10 pasos)**
   Dep: T2.3, T2.5. Hecho cuando: la cadena se completa en un servidor de prueba. Aplicar: reiniciar Survival.
 - [ ] **T2.9 PRUEBA-EN-VIVO progresión** `PARAR`
@@ -180,3 +182,4 @@ Formato de cada tarea:
 - Pasar NpcMenu, MainMenu y los menús de tienda/banco/subastas a la capa `Menu` para no tener dos versiones de cada uno.
 - Convertir Shop, Fun, Events, Crates, Mine, etc. en `Module` completos (enable/disable propios) en vez de envolverlos con `Module.of`.
 - Misiones propias de cada vocación (GDD › Vocaciones) y el menú de fabricar accesorios pasado a la capa `Menu`.
+- Títulos (bestiario, bitácora) como prefijo elegible en el chat; las 120 páginas de la Bitácora; páginas también en mazmorras, jefes y eventos.

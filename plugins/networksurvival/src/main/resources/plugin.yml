@@ -159,6 +159,14 @@ commands:
     description: El Forjador repara la herramienta Botanic de tu mano
     aliases: [forjador, repair]
     permission: networksurvival.fun
+  bestiario:
+    description: Bestiario (rangos por mob, +1 % de daño por rango, títulos de familia)
+    aliases: [bestiary, monstruos]
+    permission: networksurvival.help
+  bitacora:
+    description: Bitácora del Explorador (páginas de lore de los cofres de estructuras)
+    aliases: [paginas, cronica, journal]
+    permission: networksurvival.help
   talentos:
     description: Árbol de talentos de tus habilidades
     aliases: [talents, talento]

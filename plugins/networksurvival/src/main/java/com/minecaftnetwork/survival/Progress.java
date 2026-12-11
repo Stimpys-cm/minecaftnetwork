@@ -451,6 +451,9 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
             }
             case "ciudad" -> plugin.cities() != null && plugin.cities().cityOf(p.getUniqueId()) != null ? 1 : 0;
             case "clan" -> plugin.clans() != null && plugin.clans().clanOf(p.getUniqueId()) != null ? 1 : 0;
+            case "bestiario" -> plugin.bestiary() == null ? 0 : plugin.bestiary().rankSum(p);   // T2.7: rangos sumados
+            case "paginas" -> plugin.journal() == null ? 0 : plugin.journal().foundCount(p);
+            case "titulos" -> plugin.titles() == null ? 0 : plugin.titles().of(p).size();
             default -> 0;
         };
     }
@@ -481,31 +484,137 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
         }
     }
 
+    private static final Map<String, String> CATEGORY_NAMES = new LinkedHashMap<>();
+    private static final Map<String, Material> CATEGORY_ICONS = Map.of("oficios", Material.IRON_PICKAXE, "caza", Material.IRON_SWORD,
+            "constancia", Material.CLOCK, "comunidad", Material.BELL, "exploracion", Material.COMPASS);
+
+    static {
+        CATEGORY_NAMES.put("oficios", "Oficios");
+        CATEGORY_NAMES.put("caza", "Caza");
+        CATEGORY_NAMES.put("constancia", "Constancia");
+        CATEGORY_NAMES.put("comunidad", "Comunidad");
+        CATEGORY_NAMES.put("exploracion", "Exploración");
+    }
+
+    private static String category(ConfigurationSection a) {
+        String c = a.getString("categoria");
+        return c != null && CATEGORY_NAMES.containsKey(c) ? c : BestiaryRules.category(a.getString("tipo", ""));
+    }
+
+    /** Puntos de logros (cada logro vale su "puntos", 10 si no lo dice). */
+    int achievementPoints(Player p) {
+        ConfigurationSection sec = plugin.getConfig().getConfigurationSection("logros");
+        int pts = 0;
+        if (sec != null) {
+            for (String id : data(p).achievements) {
+                ConfigurationSection a = sec.getConfigurationSection(id);
+                if (a != null) {
+                    pts += a.getInt("puntos", 10);
+                }
+            }
+        }
+        return pts;
+    }
+
+    /** /logros: categorías (cofre en Java, formulario en Bedrock) y en cada una sus logros. */
     private void achievements(Player p) {
         ConfigurationSection sec = plugin.getConfig().getConfigurationSection("logros");
         if (sec == null) {
             return;
         }
-        PlayerStore.Data d = data(p);
-        int got = 0;
-        List<String> lines = new ArrayList<>();
-        for (String id : sec.getKeys(false)) {
-            ConfigurationSection a = sec.getConfigurationSection(id);
-            if (a == null) {
-                continue;
+        plugin.menus().open(p, new Menu() {
+            @Override
+            String title() {
+                return "<dark_green>Logros";
             }
-            boolean done = d.achievements.contains(id);
-            if (done) {
-                got++;
+
+            @Override
+            List<String> text(Player viewer) {
+                PlayerStore.Data d = data(viewer);
+                int got = 0;
+                for (String id : sec.getKeys(false)) {
+                    if (d.achievements.contains(id)) {
+                        got++;
+                    }
+                }
+                List<String> out = new ArrayList<>();
+                out.add("Completados: " + got + "/" + sec.getKeys(false).size() + " · Puntos: " + achievementPoints(viewer));
+                if (plugin.titles() != null && !plugin.titles().of(viewer).isEmpty()) {
+                    List<String> names = new ArrayList<>();
+                    plugin.titles().of(viewer).forEach(t -> names.add(plugin.titles().name(t)));
+                    out.add("Títulos: " + String.join(", ", names));
+                }
+                return out;
             }
-            int now = Math.min(value(p, a.getString("tipo", "")), a.getInt("cantidad", 1));
-            lines.add((done ? "<green>✔ " : "<gray>• ") + Botanic.MM.escapeTags(a.getString("nombre", id)) + " <dark_gray>— <gray>"
-                    + Botanic.MM.escapeTags(a.getString("descripcion", "")) + (done ? "" : " <white>(" + now + "/" + a.getInt("cantidad", 1) + ")"));
+
+            @Override
+            List<Button> buttons(Player viewer) {
+                List<Button> out = new ArrayList<>();
+                PlayerStore.Data d = data(viewer);
+                for (Map.Entry<String, String> c : CATEGORY_NAMES.entrySet()) {
+                    List<String> ids = new ArrayList<>();
+                    int got = 0;
+                    for (String id : sec.getKeys(false)) {
+                        ConfigurationSection a = sec.getConfigurationSection(id);
+                        if (a != null && category(a).equals(c.getKey())) {
+                            ids.add(id);
+                            if (d.achievements.contains(id)) {
+                                got++;
+                            }
+                        }
+                    }
+                    out.add(new Button("<white>" + c.getValue(), CATEGORY_ICONS.getOrDefault(c.getKey(), Material.BOOK),
+                            List.of(got + "/" + ids.size() + " completados"), v -> achievementList(v, c.getValue(), ids, 0)));
+                }
+                return out;
+            }
+        });
+    }
+
+    private void achievementList(Player p, String title, List<String> ids, int page) {
+        ConfigurationSection sec = plugin.getConfig().getConfigurationSection("logros");
+        if (sec == null) {
+            return;
         }
-        p.sendMessage(Botanic.MM.deserialize("<dark_green><bold>Logros</bold></dark_green> <gray>(" + got + "/" + lines.size() + ")"));
-        for (String l : lines) {
-            p.sendMessage(Botanic.MM.deserialize(l));
-        }
+        int per = 6;
+        int from = page * per;
+        plugin.menus().open(p, new Menu() {
+            @Override
+            String title() {
+                return "<dark_green>" + title;
+            }
+
+            @Override
+            List<String> text(Player viewer) {
+                return List.of(ids.isEmpty() ? "Aún no hay logros en esta categoría." : "Cada logro paga una vez y suma puntos.");
+            }
+
+            @Override
+            List<Button> buttons(Player viewer) {
+                List<Button> out = new ArrayList<>();
+                PlayerStore.Data d = data(viewer);
+                for (int i = from; i < ids.size() && i < from + per; i++) {
+                    ConfigurationSection a = sec.getConfigurationSection(ids.get(i));
+                    if (a == null) {
+                        continue;
+                    }
+                    boolean done = d.achievements.contains(ids.get(i));
+                    int need = a.getInt("cantidad", 1);
+                    int now = Math.min(value(viewer, a.getString("tipo", "")), need);
+                    out.add(new Button((done ? "<green>✔ " : "<white>") + Botanic.MM.escapeTags(a.getString("nombre", ids.get(i))),
+                            done ? Material.LIME_DYE : Material.GRAY_DYE,
+                            List.of(Botanic.MM.escapeTags(a.getString("descripcion", "")), done ? "Completado" : now + "/" + need,
+                                    a.getInt("puntos", 10) + " puntos · " + plugin.shop().money(a.getDouble("dinero", 0))),
+                            v -> { }));
+                }
+                if (ids.size() > from + per) {
+                    out.add(new Button("<yellow>Más →", Material.ARROW, List.of(), v -> achievementList(v, title, ids, page + 1)));
+                } else {
+                    out.add(new Button("<gray>Volver", Material.BARRIER, List.of(), Progress.this::achievements));
+                }
+                return out;
+            }
+        });
     }
 
     // ------------------------------------------------------------------ temporadas
