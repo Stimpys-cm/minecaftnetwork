@@ -182,13 +182,26 @@ final class EconomyService implements Listener, TabExecutor {
         }
     }
 
-    /** Crea la cuenta con el saldo inicial si es nueva. */
+    /** Crea la cuenta de un jugador con el saldo inicial si es nueva. */
     boolean ensureAccount(UUID id) {
+        return ensureAccount(id, true);
+    }
+
+    /**
+     * Crea la cuenta si es nueva. Las cuentas que no son de un jugador (p. ej. "Tax" de QuickShop) empiezan en 0:
+     * el saldo inicial es solo para jugadores.
+     */
+    boolean ensureAccount(UUID id, boolean player) {
         if (accounts.has(id)) {
             return true;
         }
-        accounts.create(id, cents(plugin.getConfig().getDouble("economia.saldo-inicial", 500)));
+        accounts.create(id, player ? cents(plugin.getConfig().getDouble("economia.saldo-inicial", 500)) : 0);
         return true;
+    }
+
+    /** true si es una persona que ya entró al servidor (no una cuenta de un plugin). */
+    static boolean isPlayer(OfflinePlayer o) {
+        return o != null && (o.isOnline() || o.hasPlayedBefore());
     }
 
     // ------------------------------------------------------------------ dinero en dólares (para Shop y Vault)
@@ -331,9 +344,16 @@ final class EconomyService implements Listener, TabExecutor {
         }
         plugin.send(s, "money-top-header");
         int i = 1;
-        for (Map.Entry<UUID, Long> e : accounts.top(10)) {
-            String name = String.valueOf(Bukkit.getOfflinePlayer(e.getKey()).getName());
-            plugin.send(s, "money-top-line", "puesto", String.valueOf(i++), "jugador", name, "dinero", format(e.getValue()));
+        for (Map.Entry<UUID, Long> e : accounts.top(100)) {
+            OfflinePlayer o = Bukkit.getOfflinePlayer(e.getKey());
+            if (!isPlayer(o)) {
+                continue;   // cuentas de plugins (impuestos de QuickShop…)
+            }
+            plugin.send(s, "money-top-line", "puesto", String.valueOf(i++), "jugador", String.valueOf(o.getName()),
+                    "dinero", format(e.getValue()));
+            if (i > 10) {
+                break;
+            }
         }
     }
 
@@ -353,7 +373,7 @@ final class EconomyService implements Listener, TabExecutor {
             plugin.send(s, "money-admin-usage");
             return;
         }
-        ensureAccount(o.getUniqueId());
+        ensureAccount(o.getUniqueId(), isPlayer(o));
         String ref = "por " + s.getName();
         Accounts.Result r = switch (args[1].toLowerCase(Locale.ROOT)) {
             case "dar" -> accounts.deposit(o.getUniqueId(), cents, Accounts.Flow.GRIFO, "ADMIN", ref);

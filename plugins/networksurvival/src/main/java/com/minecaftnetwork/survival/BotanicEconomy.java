@@ -68,7 +68,7 @@ final class BotanicEconomy implements Economy {
         if (cents == 0) {
             return new EconomyResponse(0, getBalance(p), EconomyResponse.ResponseType.SUCCESS, null);
         }
-        service.ensureAccount(p.getUniqueId());
+        service.ensureAccount(p.getUniqueId(), EconomyService.isPlayer(p));
         Accounts.Result r = cents < 0 ? Accounts.Result.INVALID : service.deposit(p.getUniqueId(), cents, REASON, null);
         return response(r, amount, p);
     }
@@ -76,7 +76,7 @@ final class BotanicEconomy implements Economy {
     @Override public EconomyResponse depositPlayer(String name, double amount) { return depositPlayer(byName(name), amount); }
     @Override public EconomyResponse depositPlayer(String name, String world, double amount) { return depositPlayer(byName(name), amount); }
 
-    @Override public boolean createPlayerAccount(OfflinePlayer p) { return p != null && service.ensureAccount(p.getUniqueId()); }
+    @Override public boolean createPlayerAccount(OfflinePlayer p) { return p != null && service.ensureAccount(p.getUniqueId(), EconomyService.isPlayer(p)); }
     @Override public boolean createPlayerAccount(OfflinePlayer p, String world) { return createPlayerAccount(p); }
     @Override public boolean createPlayerAccount(String name) { return createPlayerAccount(byName(name)); }
     @Override public boolean createPlayerAccount(String name, String world) { return createPlayerAccount(byName(name)); }
