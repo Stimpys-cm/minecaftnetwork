@@ -21,6 +21,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -60,6 +61,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Tools tools;
     private MainMenu menu;
     private Items items;
+    private ModuleRegistry modules;
 
     @Override
     public void onLoad() {
@@ -161,6 +163,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             mine.start();
         }
         applyWorldBorder();
+        registerModules();
         // Construcción a medias (el servidor se apagó mientras se construía): continuar donde quedó.
         if (village.hasPendingBuild()) {
             Bukkit.getScheduler().runTaskLater(this, () -> village.resume(Bukkit.getConsoleSender()), 40L);
@@ -774,20 +777,45 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         return v;
     }
 
-    /** /networksurvival reload */
-    void reloadAll() {
+    /** Partes que /ns reload <modulo> recarga por separado (T0.3). */
+    private void registerModules() {
+        modules = new ModuleRegistry(getLogger());
+        modules.register(Module.of("economia", shop::load));
+        modules.register(Module.of("diversion", fun::load));
+        modules.register(Module.of("eventos", events::load));
+        modules.register(Module.of("cajas", crates::load));
+        modules.register(Module.of("pueblo", () -> {
+            loadPlaced();
+            if (placed != null) {
+                mine.start();
+                village.refreshBoard(placed);
+            }
+        }));
+        modules.register(Module.of("borde", this::applyWorldBorder));
+    }
+
+    ModuleRegistry modules() {
+        return modules;
+    }
+
+    private void reloadConfigFile() {
         reloadConfig();
         addMissingDefaults();
-        shop.load();
-        fun.load();
-        events.load();
-        crates.load();
-        loadPlaced();
-        applyWorldBorder();
-        if (placed != null) {
-            mine.start();
-            village.refreshBoard(placed);
+    }
+
+    /** /networksurvival reload: config y todos los módulos. @return los módulos que fallaron */
+    List<String> reloadAll() {
+        reloadConfigFile();
+        return modules.reloadAll();
+    }
+
+    /** /networksurvival reload <modulo>: config y solo ese módulo. */
+    ModuleRegistry.Result reloadModule(String name) {
+        if (!modules.has(name)) {
+            return ModuleRegistry.Result.UNKNOWN;
         }
+        reloadConfigFile();
+        return modules.reload(name);
     }
 
     // ------------------------------------------------------------------ Mensajes

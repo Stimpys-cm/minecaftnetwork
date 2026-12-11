@@ -16,6 +16,15 @@ dependencies {
     }
     // Botanic Core: MariaDB (va dentro del jar, en otro paquete para no chocar con otros plugins).
     implementation("org.mariadb.jdbc:mariadb-java-client:3.5.6")
+
+    // Pruebas (T0.3): JUnit 5, solo en tests; no va dentro del jar.
+    testImplementation(platform("org.junit:junit-bom:5.13.4"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 tasks.processResources {

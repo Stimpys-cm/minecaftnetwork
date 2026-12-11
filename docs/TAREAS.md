@@ -18,8 +18,9 @@ Formato de cada tarea:
 - [x] **T0.2 Scripts de entorno de desarrollo**
   Dep: T0.1. Crear `dev/restart.sh <servicio>`, `dev/console.sh <servicio> "<cmd>"` (vía tmux o screen) y `dev/deploy.sh`, que compila el shadowJar, lo copia y reinicia **solo** el Survival. Hecho cuando: los tres scripts existen y son ejecutables. Aplicar: nada.
   Hecho: `dev/restart.ps1`, `dev/console.ps1`, `dev/deploy.ps1` (+ `lib.ps1`, `console-inject.ps1`). Supuesto: PowerShell en vez de .sh/tmux (la PC es Windows, sin tmux ni WSL); la consola se escribe con AttachConsole + WriteConsoleInputW, sin activar RCON. `restart` nunca mata el proceso: manda `stop`/`end`, espera 90 s y reabre la ventana MCN-<servicio> con su misma línea. Sin probar en la PC todavía.
-- [ ] **T0.3 Núcleo de módulos y recarga por módulo**
+- [x] **T0.3 Núcleo de módulos y recarga por módulo**
   Dep: T0.1. Interfaz `Module`, `ModuleRegistry` y comando `ns reload <modulo|all>` con autocompletado. Hecho cuando: un test de `ModuleRegistry` recarga un módulo falso sin tocar los demás. Aplicar: reiniciar Survival (una vez).
+  Hecho: `Module` (enable/disable opcionales, `Module.of` para envolver clases viejas), `ModuleRegistry` (orden de registro, errores aislados), `/ns reload <modulo|all>` con autocompletado; módulos: economia, diversion, eventos, cajas, pueblo, borde. JUnit 5 en `build.gradle.kts`; `ModuleRegistryTest` 7/7 en verde (corrido con JUnit standalone). Supuesto: las clases existentes se envuelven con `Module.of` en vez de reescribirlas (convertirlas una por una queda en Ideas). Recargar un módulo relee config.yml primero.
 - [ ] **T0.4 Capa de datos asíncrona + Flyway**
   Dep: T0.3. HikariCP con los valores de `base_datos` en `docs/config.yml`, `AsyncDb` (CompletableFuture + vuelta al main thread) y Flyway con `V1__base.sql`, que copia las tablas de `docs/schema.sql`. Hecho cuando: el servidor arranca y crea las tablas en la BD dev. Aplicar: reiniciar Survival.
 - [ ] **T0.5 Capa de UI dual**
@@ -153,3 +154,4 @@ Formato de cada tarea:
 
 ## Ideas
 (Refactors o mejoras fuera de alcance; no se implementan sin tarea propia.)
+- Convertir Shop, Fun, Events, Crates, Mine, etc. en `Module` completos (enable/disable propios) en vez de envolverlos con `Module.of`.

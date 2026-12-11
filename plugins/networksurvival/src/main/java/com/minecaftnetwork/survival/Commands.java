@@ -151,7 +151,7 @@ final class Commands implements TabExecutor {
         s.sendMessage(MM.deserialize("<color:#4A8B5C><bold>❀ NetworkSurvival</bold></color> <dark_gray>· <gray>administración"));
         line(s, "/buildaldea", "activar o quitar el modo construcción del pueblo (también para admins)");
         line(s, "/ns info", "estado del pueblo, la mina, la tienda y la economía");
-        line(s, "/ns reload", "recargar config.yml (precios, mina, mensajes)");
+        line(s, "/ns reload [modulo|all]", "recargar config.yml y uno o todos los módulos (economia, eventos, pueblo...)");
         line(s, "/ns pueblo confirmar", "reconstruir el pueblo (pisa lo que haya dentro)");
         line(s, "/ns pueblo vista <1-5>", "puntos fijos para capturas: isométrica, frente, lado, cenital, spawn");
         line(s, "/ns pueblo cancelar", "detener la construcción y dejar el terreno como estaba");
@@ -403,6 +403,25 @@ final class Commands implements TabExecutor {
 
     // ------------------------------------------------------------------ administración
 
+    /** /ns reload <modulo|all> */
+    private void reload(CommandSender s, String module) {
+        if (module.equals("all") || module.equals("todo")) {
+            List<String> failed = plugin.reloadAll();
+            if (failed.isEmpty()) {
+                plugin.send(s, "reloaded");
+            } else {
+                plugin.send(s, "reload-failed", "modulos", String.join(", ", failed));
+            }
+            return;
+        }
+        switch (plugin.reloadModule(module)) {
+            case OK -> plugin.send(s, "reloaded-module", "modulo", module);
+            case FAILED -> plugin.send(s, "reload-failed", "modulos", module);
+            case UNKNOWN -> plugin.send(s, "reload-unknown", "modulo", module,
+                    "lista", String.join(", ", plugin.modules().names()));
+        }
+    }
+
     private void admin(CommandSender s, String[] args) {
         if (!s.hasPermission(ADMIN)) {
             plugin.send(s, "no-permission");
@@ -412,10 +431,7 @@ final class Commands implements TabExecutor {
         switch (sub) {
             case "ayuda", "help" -> adminHelp(s);
             case "info" -> info(s);
-            case "reload", "recargar" -> {
-                plugin.reloadAll();
-                plugin.send(s, "reloaded");
-            }
+            case "reload", "recargar" -> reload(s, args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "all");
             case "pueblo", "village" -> {
                 String what = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "";
                 boolean confirm = args.length >= 3 && args[2].equalsIgnoreCase("confirmar");
@@ -682,6 +698,10 @@ final class Commands implements TabExecutor {
                         case "tienda" -> options.addAll(List.of("precio", "quitar", "precios"));
                         case "npc" -> options.addAll(List.of("crear", "quitar", "lista"));
                         case "jefe" -> options.addAll(plugin.bosses().ids());
+                        case "reload", "recargar" -> {
+                            options.add("all");
+                            options.addAll(plugin.modules().names());
+                        }
                         default -> { }
                     }
                 } else if (args.length == 3 && args[0].equalsIgnoreCase("npc") && args[1].equalsIgnoreCase("quitar")) {
