@@ -106,7 +106,7 @@ final class EconomyService implements Listener, TabExecutor {
         vault = new BotanicEconomy(this);
         Bukkit.getServicesManager().register(Economy.class, vault, plugin, ServicePriority.Highest);
         long every = Math.max(1, plugin.getConfig().getLong("economia.guardar-cada-ticks", 20));
-        flushTask = Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, this::flush, every, every);
+        flushTask = Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, () -> flush(), every, every);
         active = true;
         for (Player p : Bukkit.getOnlinePlayers()) {
             ensureAccount(p.getUniqueId());
