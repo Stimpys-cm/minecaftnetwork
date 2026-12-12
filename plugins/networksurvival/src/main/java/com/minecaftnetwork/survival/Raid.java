@@ -429,6 +429,9 @@ final class Raid implements Listener, TabExecutor {
                 plugin.pass().xp(p, "raid");
             }
             plugin.progress().seasonPoints(p, cfg().getInt("premio.puntos-temporada", 30));
+            if (plugin.relics() != null) {
+                plugin.relics().roll(p, "raid", 0);
+            }
         }
     }
 

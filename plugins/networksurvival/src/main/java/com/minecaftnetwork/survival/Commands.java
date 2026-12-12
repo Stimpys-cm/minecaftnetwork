@@ -175,6 +175,7 @@ final class Commands implements TabExecutor {
         line(s, "/ns booster <jugador> <tipo> [min]", "pone en la cola un booster global a nombre de ese jugador");
         line(s, "/ns desafio wither|guardian", "empieza el Wither de Raíces (sin mínimo) o abre la Ciudad Antigua 60 min, para probar");
         line(s, "/ns raid", "abre la raid de temporada ya (sin esperar la semana ni el mínimo), para probar");
+        line(s, "/ns reliquia <jugador> <runa>", "da una reliquia (raices, luciernaga, eco, savia, pluma, guia)");
         line(s, "/ns gaceta", "vuelve a armar y publicar la Gaceta de la semana pasada (chat y Discord)");
         line(s, "/ns koth [parar]", "empieza un KOTH en el mundo de recursos (sin mínimo de jugadores) o lo termina");
         line(s, "/setspawn", "fijar el spawn donde estás");
@@ -621,6 +622,15 @@ final class Commands implements TabExecutor {
                         : what.startsWith("g") ? "<green>Ciudad Antigua abierta 60 min (/mazmorra entrar ciudad-antigua)."
                         : "<green>Wither de Raíces: arena abierta, empieza en 1 min (/desafio unirse)."));
             }
+            case "reliquia" -> {
+                if (args.length < 3 || plugin.relics() == null) {
+                    s.sendMessage(MM.deserialize("<gray>Uso: /ns reliquia <jugador> <runa> · runas: "
+                            + (plugin.relics() == null ? "-" : String.join(", ", plugin.relics().ids()))));
+                    break;
+                }
+                String why = plugin.relics().adminGive(args[1], args[2]);
+                s.sendMessage(MM.deserialize(why == null ? "<green>Reliquia dada." : "<red>No se pudo: " + why + "."));
+            }
             case "raid" -> {
                 String why = plugin.raid() == null ? "la raid no está cargada" : plugin.raid().force();
                 s.sendMessage(MM.deserialize(why != null ? "<red>No se pudo: " + why + "."
@@ -799,7 +809,7 @@ final class Commands implements TabExecutor {
                 }
                 if (args.length == 1) {
                     options.addAll(List.of("ayuda", "info", "reload", "menu-test", "dinero", "voto", "pueblo", "mina", "tienda", "evento", "llave", "setspawn",
-                            "economia", "estado", "recursos", "npc", "jefe", "koth", "gaceta", "desafio", "raid", "booster", "cosmetico"));
+                            "economia", "estado", "recursos", "npc", "jefe", "koth", "gaceta", "desafio", "raid", "reliquia", "booster", "cosmetico"));
                 } else if (args.length == 2) {
                     switch (args[0].toLowerCase(Locale.ROOT)) {
                         case "pueblo" -> options.addAll(List.of("confirmar", "cancelar", "restaurar", "vista"));

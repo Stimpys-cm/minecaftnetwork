@@ -1361,6 +1361,61 @@ jefes-remezclados:
     semana: 0
     mazmorra: ciudad-antigua
 
+# Reliquias y Runas (/reliquias). Una reliquia es una pieza vanilla con una runa fija: ayudas, nunca más daño. Cuentan
+# max-activas a la vez (casco, peto, pantalones, botas y lo que tienes en la mano, en ese orden) y se apagan con marca
+# de combate (PvP). Caen al ganar la Pesadilla (probabilidad + por-nivel por cada nivel sobre el I), de los jefes fuera
+# de mazmorras (a quien hizo al menos 5 % del daño) y en la raid. runas vacío = cualquiera. Para dar: /ns reliquia.
+reliquias:
+  activado: true
+  max-activas: 2
+  anunciar: true
+  fuentes:
+    pesadilla: {nombre: "la Pesadilla", probabilidad: 0.08, por-nivel: 0.03, runas: []}
+    jefe: {nombre: "un jefe", probabilidad: 0.12, runas: []}
+    raid: {nombre: "la raid de temporada", probabilidad: 1.0, runas: []}
+  luciernaga: {segundos: 5, espera-segundos: 10}
+  eco: {segundos: 3}
+  savia: {curacion: 2, espera-segundos: 5}
+  guia: {radio: 16, segundos: 3, espera-segundos: 8}
+  pluma: {multiplicador: 0.5}
+  runas:
+    raices:
+      nombre: "<dark_green>Runa de Raíces"
+      reliquia: "<dark_green>Botas de Raíces"
+      pieza: botas
+      material: IRON_BOOTS
+      descripcion: ["Los monstruos no te empujan."]
+    luciernaga:
+      nombre: "<yellow>Runa de Luciérnaga"
+      reliquia: "<yellow>Casco de Luciérnaga"
+      pieza: casco
+      material: IRON_HELMET
+      descripcion: ["Brillas 5 s al recibir daño de un monstruo:", "tu grupo te ve a través de las paredes."]
+    eco:
+      nombre: "<aqua>Runa del Eco"
+      reliquia: "<aqua>Arco del Eco"
+      pieza: arco
+      material: BOW
+      descripcion: ["Tu flecha marca al objetivo 3 s."]
+    savia:
+      nombre: "<green>Runa de Savia"
+      reliquia: "<green>Peto de Savia"
+      pieza: peto
+      material: IRON_CHESTPLATE
+      descripcion: ["Matar un monstruo te cura un corazón", "(cada 5 s)."]
+    pluma:
+      nombre: "<white>Runa de Pluma"
+      reliquia: "<white>Grebas de Pluma"
+      pieza: pantalones
+      material: IRON_LEGGINGS
+      descripcion: ["Recibes la mitad de daño por caída."]
+    guia:
+      nombre: "<gold>Runa Guía"
+      reliquia: "<gold>Espada Guía"
+      pieza: espada
+      material: IRON_SWORD
+      descripcion: ["Matar un monstruo marca a los monstruos", "cercanos 3 s."]
+
 # Raid de temporada "Corazón de la Marchitez" (/raid). Se desbloquea en la semana semana-desbloqueo de la temporada
 # (temporada.inicio) y sale cada semana en su ventana hasta temporada.fin. Se avisa anuncio-previo-minutos antes y desde
 # ahí se entra con /raid unirse (hasta maximo-jugadores); si al empezar hay menos de minimo-jugadores personas, se
@@ -2285,6 +2340,11 @@ messages:
   combat-blocked-instance: "<red>No puedes usar ese comando dentro de una mazmorra."
   combat-logged: "<gray><jugador> salió del juego en combate y perdió sus cosas."
   talent-off: "<red>Los talentos no están disponibles ahora."
+  relic-off: "<red>Las reliquias están apagadas."
+  relic-found: "<gold><bold>¡Reliquia!</bold></gold> <white><relic></white> <gray>(mira <yellow>/reliquias</yellow>; si no cabía, está en tu buzón)"
+  relic-found-all: "<gold><player></gold> <gray>encontró una reliquia en <source>: <white><relic>"
+  relic-too-many: "<gray>Llevas más runas de las que cuentan: solo funcionan <white><max></white> a la vez."
+  relic-rune: "<gold><rune>:</gold> <gray><text>"
   raid-off: "<red>La raid de temporada está apagada."
   raid-info: "<dark_red><bold>Corazón de la Marchitez</bold></dark_red> <gray>· raid de temporada (<min>–<max> jugadores, desde la semana <week>) · <white><state>"
   raid-soon: "<dark_red><bold>¡El Corazón de la Marchitez despierta!</bold></dark_red> <gray>La raid empieza en <white><minutes> min</white>. Entra con <yellow>/raid unirse</yellow> (hasta <max> jugadores)."

@@ -70,6 +70,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private BlueMapBridge blueMap;
     private RemixBosses remix;
     private Raid raid;
+    private Relics relics;
     private Boosters boosters;
     private Cosmetics cosmetics;
     private Store store;
@@ -350,6 +351,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(raid, this);
         bind(raid, "raid");
         raid.start();
+        relics = new Relics(this);   // Reliquias y Runas
+        getServer().getPluginManager().registerEvents(relics, this);
+        bind(relics, "reliquias");
         boosters = new Boosters(this);   // T6.2: boosters globales en cola (arranca con la base de datos)
         bind(boosters, "booster");
         cosmetics = new Cosmetics(this);   // T6.2: sombreros, estelas y aspectos (arranca con la base de datos)
@@ -808,6 +812,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         return raid;
     }
 
+    Relics relics() {
+        return relics;
+    }
+
     Boosters boosters() {
         return boosters;
     }
@@ -1139,7 +1147,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 33;
+        int target = 34;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -1440,6 +1448,12 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             if (changed) {
                 c.set("menu.botones", out);
                 paths.add("menu.botones");
+            }
+        }
+        if (current < 34) {   // Reliquias y Runas
+            if (!c.isSet("reliquias") && d.get("reliquias") != null) {
+                c.set("reliquias", plain(d.get("reliquias")));
+                paths.add("reliquias");
             }
         }
         c.set("version-economia", target);

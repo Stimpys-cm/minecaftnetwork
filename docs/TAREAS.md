@@ -286,6 +286,17 @@ Formato de cada tarea:
   viejo en la descripción del objeto.
   Falta: probarlo en vivo.
 
+- [x] **T7.7 Reliquias y Runas** (elegido por Moises, 2026-12-12)
+  GDD › Reliquias y Runas. Hecho cuando: hay test del máximo de runas y de la probabilidad.
+  Hecho: `RelicRules` + test. `Relics` (`/reliquias` menú dual, `/ns reliquia <jugador> <runa>`): pieza vanilla con la
+  runa en el PDC (`relic-rune`). 6 runas de utilidad, nunca daño: raices (botas, los monstruos no te empujan),
+  luciernaga (casco, brillas 5 s), eco (arco, marca 3 s), savia (peto, curar al matar), pluma (pantalones, mitad de
+  daño por caída) y guia (espada, marca a los monstruos cercanos). Cuentan 2 a la vez y se apagan con marca de combate.
+  Caen en la Pesadilla (8 % + 3 % por nivel), de jefes fuera de mazmorras (12 %, con ≥ 5 % del daño) y en la raid
+  (100 %). Si no cabe, al buzón. Config v34.
+  Supuesto: "desactivadas en PvP" = apagadas mientras hay marca de combate, y sus efectos solo saltan contra monstruos.
+  Falta: probarlo en vivo.
+
 > Fases 5 y 6 detalladas al terminar el código de la fase 4 (su prueba en vivo, T4.8, sigue pendiente).
 
 ---

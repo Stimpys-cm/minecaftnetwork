@@ -667,8 +667,23 @@ final class Bosses implements Listener {
             e.setDroppedExp(0);
         } else {
             reward(a);
+            relicRolls(a);
         }
         end(a, true);
+    }
+
+    /** Reliquias: cada quien que hizo al menos el 5 % del daño tira una vez (fuera de mazmorras, que tiran las suyas). */
+    private void relicRolls(Active a) {
+        if (plugin.relics() == null || (plugin.dungeons() != null && plugin.dungeons().isDungeonWorld(a.entity.getWorld()))) {
+            return;
+        }
+        double total = a.damage.values().stream().mapToDouble(Double::doubleValue).sum();
+        for (Map.Entry<UUID, Double> d : a.damage.entrySet()) {
+            Player p = Bukkit.getPlayer(d.getKey());
+            if (p != null && total > 0 && d.getValue() / total >= 0.05) {
+                plugin.relics().roll(p, "jefe", 0);
+            }
+        }
     }
 
     private void reward(Active a) {

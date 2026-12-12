@@ -105,6 +105,10 @@ commands:
     description: Elige el título que sale antes de tu nombre en el chat (/titulo, /titulo quitar)
     aliases: [titulos, título]
     permission: networksurvival.fun
+  reliquias:
+    description: Tus reliquias y runas (/reliquias)
+    aliases: [runas, reliquia]
+    permission: networksurvival.fun
   raid:
     description: Raid de temporada Corazón de la Marchitez (/raid, /raid unirse, /raid salir)
     permission: networksurvival.fun

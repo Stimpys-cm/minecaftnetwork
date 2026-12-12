@@ -784,6 +784,9 @@ final class Dungeons implements Listener, TabExecutor {
         if (plugin.social() != null) {
             plugin.social().milestone(p, "dungeon");   // T3.7: hito de mentoría
         }
+        if (r.level > 0 && plugin.relics() != null) {
+            plugin.relics().roll(p, "pesadilla", r.level);   // Reliquias: más probables en niveles altos
+        }
         ConfigurationSection ess = c.getConfigurationSection("premio.esencias");
         if (ess != null) {
             for (String k : ess.getKeys(false)) {
