@@ -157,6 +157,21 @@ naciones:
     tributo-destruido: 0.50
     donacion-dinero: 10000
     forja-descuento: 0.25
+    # T5.5: Guerras de Asedio. La capital declara (/nacion guerra declarar <nación>); el costo sale de la tesorería de la
+    # nación y se destruye. La guerra cae en la primera ventana que empiece declaracion-horas después o más. Arena aparte
+    # (mundo "asedio", vacío); los ciudadanos entran con /nacion guerra unirse. El atacante gana si mantiene el núcleo
+    # solo segundos-captura; si no, gana el defensor. Premio: +premio-esencias en el mundo de recursos durante premio-dias.
+    asedio:
+      activado: true
+      mundo: asedio
+      costo-declaracion: 50000
+      declaracion-horas: 48
+      ventanas: ["SABADO 19:00-21:00"]
+      duracion-minutos: 60
+      radio-captura: 5
+      segundos-captura: 300
+      premio-esencias: 0.10
+      premio-dias: 7
     maravillas:
       ARBOL_DEL_MUNDO:
         nombre: "Árbol del Mundo"
@@ -1786,6 +1801,21 @@ messages:
   city-chat: "<dark_green>[<city>]</dark_green> <white><player></white><gray>: <message>"
   city-disband-confirm: "<gold>Esto disuelve <white><city></white>, quita permisos a todos y te da el dinero de su banco. Escribe <white>/ciudad disolver confirmar</white>."
   city-disbanded: "<gray>La ciudad <white><city></white> se disolvió."
+  siege-off: "<gray>Las Guerras de Asedio no están abiertas."
+  siege-none: "<gray>No hay guerras programadas. La capital declara con /nacion guerra declarar <nación>."
+  siege-line: "<gold>⚔ <attacker></gold> <gray>contra</gray> <gold><defender></gold> <gray>· <when> · <state>"
+  siege-cannot-capital: "<red>Solo el Alcalde de la capital declara la guerra."
+  siege-cannot-objetivo: "<red>Esa nación no existe (o es la tuya)."
+  siege-cannot-pendiente: "<red>Ya hay una guerra pendiente entre esas naciones."
+  siege-cannot-tesoreria: "<red>La tesorería de la nación necesita <money> para declarar."
+  siege-declared: "<gold><bold>⚔ <attacker> declaró la guerra a <defender>.</bold></gold> <gray>Asedio el <white><when></white> en la arena (ningún bloque del mundo cambia)."
+  siege-soon: "<gold>⚔ En 10 minutos: asedio de <attacker> contra <defender>.</gold> <gray>Sus ciudadanos entran con /nacion guerra unirse."
+  siege-start: "<gold><bold>⚔ ¡Empieza el asedio!</bold></gold> <gray><attacker> contra <defender> durante <minutes> min. Entra con /nacion guerra unirse."
+  siege-end: "<gold>⚔ <winner> ganó el asedio contra <loser>.</gold> <gray>+10 % de esencias en el mundo de recursos durante 7 días."
+  siege-no-war: "<red>Tu nación no tiene un asedio en curso."
+  siege-not-in: "<red>No estás en un asedio."
+  siege-joined-attacker: "<gold>⚔ Atacas:</gold> <gray>mantén el núcleo (centro) <white><seconds> s</white> sin defensores. Morir no cuesta nada. /nacion guerra salir"
+  siege-joined-defender: "<gold>⚔ Defiendes:</gold> <gray>no dejes que los atacantes se queden en el núcleo; si aguantas hasta el final, ganas. /nacion guerra salir"
   nation2-not-capital: "<red>Eso solo lo hace el Alcalde de la capital de la nación."
   nation2-cannot-nivel: "<red>Para fundar una nación tu ciudad debe ser nivel <level>."
   nation2-cannot-tesoreria: "<red>La tesorería de la ciudad necesita <money> para fundar la nación."

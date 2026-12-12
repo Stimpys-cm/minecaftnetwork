@@ -274,7 +274,8 @@ final class Items implements Listener, TabExecutor {
         }
         // T2.4: Trébol ×2 y el evento de esencias se multiplican, pero nunca pasan del tope (×2)
         chance *= EssenceRules.stack(plugin.getConfig().getDouble("esencias.multiplicador-maximo", 2.0),
-                hasAccessory(p, "trebol") ? 2.0 : 1.0, plugin.events().multiplier("esencias"));
+                hasAccessory(p, "trebol") ? 2.0 : 1.0, plugin.events().multiplier("esencias")
+                        * (plugin.sieges() == null ? 1.0 : plugin.sieges().essenceBonus(p)));   // T5.5: premio del asedio
         if (ThreadLocalRandom.current().nextDouble() < chance) {
             EssenceWallet w = wallet();
             if (w != null) {

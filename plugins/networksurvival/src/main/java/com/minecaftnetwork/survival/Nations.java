@@ -82,6 +82,19 @@ final class Nations {
         return n == null ? null : state.nations().get(n);
     }
 
+    NationStore.Nation nation(int id) {
+        return state.nations().get(id);
+    }
+
+    NationStore.Nation nationByName(String name) {
+        for (NationStore.Nation n : state.nations().values()) {
+            if (n.name().equalsIgnoreCase(name)) {
+                return n;
+            }
+        }
+        return null;
+    }
+
     private NationStore.Nation nationOf(Player p) {
         CityLands.CityInfo c = lands().cityOf(p.getUniqueId());
         return c == null ? null : nationOf(c.id());
@@ -147,6 +160,13 @@ final class Nations {
             }
             case "tributo" -> rate(p, city, args.length > 1 ? args[1] : "");
             case "maravilla", "maravillas" -> wonders(p, city);
+            case "guerra", "asedio" -> {
+                if (plugin.sieges() == null) {
+                    plugin.send(p, "siege-off");
+                } else {
+                    plugin.sieges().command(p, city, args);   // T5.5
+                }
+            }
             case "ir" -> travel(p, city);
             default -> menu(p, city);
         }
