@@ -7,6 +7,8 @@ import com.minecaftnetwork.core.velocity.network.ServerStatus;
 import com.minecaftnetwork.core.velocity.util.Text;
 import com.velocitypowered.api.command.CommandManager;
 import com.velocitypowered.api.command.SimpleCommand;
+import com.velocitypowered.api.event.Subscribe;
+import com.velocitypowered.api.event.command.CommandExecuteEvent;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.server.RegisteredServer;
@@ -55,17 +57,39 @@ public final class InfoCommands {
                 }
             });
         }
+        proxy.getEventManager().register(plugin, this);
         cm.register(cm.metaBuilder("online").aliases("jugadores", "lista").plugin(plugin).build(), new Online());
         cm.register(cm.metaBuilder("ping").plugin(plugin).build(), new Ping());
     }
 
     private boolean passToBackend(SimpleCommand.Invocation inv) {
-        if (!(inv.source() instanceof Player p) || configs.get().backendCommands == null) {
+        return inv.source() instanceof Player p && passToBackend(p, inv.alias());
+    }
+
+    private boolean passToBackend(Player p, String alias) {
+        if (configs.get().backendCommands == null) {
             return false;
         }
         String server = p.getCurrentServer().map(c -> c.getServerInfo().getName().toLowerCase()).orElse("");
         List<String> list = configs.get().backendCommands.get(server);
-        return list != null && list.stream().anyMatch(c -> c.equalsIgnoreCase(inv.alias()));
+        return list != null && list.stream().anyMatch(c -> c.equalsIgnoreCase(alias));
+    }
+
+    /**
+     * Con argumentos ("/tienda precios") negar el permiso no basta: Velocity no encuentra el nodo y responde
+     * "Incorrect argument" sin mandarlo al servidor. Aquí se manda directo al servidor del jugador.
+     */
+    @Subscribe
+    public void onCommand(CommandExecuteEvent event) {
+        if (!(event.getCommandSource() instanceof Player p) || !event.getResult().isAllowed()) {
+            return;
+        }
+        String cmd = event.getCommand().strip();
+        int space = cmd.indexOf(' ');
+        String alias = (space < 0 ? cmd : cmd.substring(0, space)).toLowerCase();
+        if (passToBackend(p, alias)) {
+            event.setResult(CommandExecuteEvent.CommandResult.forwardToServer());
+        }
     }
 
     /** Lee las líneas en cada uso: /networkcore reload cambia el texto sin reiniciar. */
