@@ -48,6 +48,18 @@ public final class ChatService {
     private final Ranks ranks;
     private final Map<UUID, UUID> replyTo = new ConcurrentHashMap<>();
     private final Set<UUID> staffChatToggled = ConcurrentHashMap.newKeySet();
+    /** Título elegido en el servidor (llega con cada mensaje de chat), y de qué servidor vino. */
+    private record ChatTitle(String server, Component title) {}
+    private final Map<UUID, ChatTitle> titles = new ConcurrentHashMap<>();
+    /** Solo colores y estilos: el título viene de un servidor, pero sin clics ni hovers por si acaso. */
+    private static final net.kyori.adventure.text.minimessage.MiniMessage TITLE_MM = net.kyori.adventure.text.minimessage.MiniMessage.builder()
+            .tags(TagResolver.resolver(
+                    net.kyori.adventure.text.minimessage.tag.standard.StandardTags.color(),
+                    net.kyori.adventure.text.minimessage.tag.standard.StandardTags.decorations(),
+                    net.kyori.adventure.text.minimessage.tag.standard.StandardTags.gradient(),
+                    net.kyori.adventure.text.minimessage.tag.standard.StandardTags.rainbow(),
+                    net.kyori.adventure.text.minimessage.tag.standard.StandardTags.reset()))
+            .build();
     private java.util.function.Predicate<Player> muteCheck = p -> false;
     private java.util.function.Predicate<Player> packCheck = p -> false;
 
@@ -220,7 +232,45 @@ public final class ChatService {
 
     /** Mensaje escrito en el chat normal (llega desde el servidor Paper). */
     public void handleChat(Player sender, String raw) {
+        handleChat(sender, raw, "");
+    }
+
+    /**
+     * Igual, con el título que el jugador eligió en ese servidor (MiniMessage, vacío = ninguno). Se recuerda para
+     * /g, /l y /sc mientras siga en el mismo servidor.
+     */
+    public void handleChat(Player sender, String raw, String title) {
+        String server = serverName(sender);
+        String clean = title == null ? "" : title.strip();
+        if (clean.isEmpty() || clean.length() > 120) {
+            titles.remove(sender.getUniqueId());
+        } else {
+            Component t = TITLE_MM.deserialize(clean);
+            if (net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(t).length() > 32) {
+                titles.remove(sender.getUniqueId());
+            } else {
+                titles.put(sender.getUniqueId(), new ChatTitle(server, t));
+            }
+        }
         chat(sender, raw, channelOf(sender));
+    }
+
+    /** El título para mostrar (con un espacio detrás) o vacío. Solo vale si sigue en el servidor de donde vino. */
+    private Component titleOf(Player p) {
+        ChatTitle t = titles.get(p.getUniqueId());
+        if (t == null || !t.server().equals(serverName(p))) {
+            return Component.empty();
+        }
+        return Component.textOfChildren(t.title(), Component.space());
+    }
+
+    /** Si el formato no tiene <title>, el título va justo antes del nombre. */
+    static String withTitle(String format) {
+        if (format.contains("<title>")) {
+            return format;
+        }
+        int i = format.indexOf("<name>");
+        return i < 0 ? format : format.substring(0, i) + "<title>" + format.substring(i);
     }
 
     public void chat(Player sender, String raw, Channel channel) {
@@ -245,11 +295,12 @@ public final class ChatService {
         }
         String message = check.message();
         CoreConfig.Chat c = cfg().chat;
-        String format = switch (channel) {
+        String format = withTitle(switch (channel) {
             case GLOBAL -> c.globalFormat;
             case LOCAL -> c.localFormat;
             case STAFF -> c.staffFormat;
-        };
+        });
+        Component title = titleOf(sender);
         TagResolver senderTags = playerTags(sender);
         TagResolver senderBadgeTags = null;
         Component body = sender.hasPermission(PERM_COLOR)
@@ -291,6 +342,7 @@ public final class ChatService {
                 tags = senderBadgeTags;
             }
             to.sendMessage(Text.MM.deserialize(format, TagResolver.resolver(tags,
+                    Placeholder.component("title", title),
                     Placeholder.component("message", msgComponent))));
         }
         logger.info("[{}][{}] {}: {}", channel.name().charAt(0), server, sender.getUsername(), message);
@@ -372,6 +424,7 @@ public final class ChatService {
     public void forget(Player p) {
         replyTo.remove(p.getUniqueId());
         staffChatToggled.remove(p.getUniqueId());
+        titles.remove(p.getUniqueId());
         spam.forget(p.getUniqueId());
     }
 

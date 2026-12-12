@@ -18,9 +18,11 @@ import org.bukkit.event.player.PlayerQuitEvent;
 
 /**
  * Títulos ganados (T2.7): por completar familias del Bestiario y capítulos de la Bitácora. Tabla {@code player_titles}.
- * Por ahora se muestran en los menús y en /logros; ponerlos en el chat queda para otra tarea.
+ * Se muestran en los menús y en /logros. /titulo elige uno para el chat: se guarda en el PDC del jugador
+ * ({@code networksurvival:chat-title} con el texto y {@code chat-title-id} con el id) y NetworkCore Paper lo manda al
+ * proxy con cada mensaje.
  */
-final class Titles implements Listener {
+final class Titles implements Listener, org.bukkit.command.TabExecutor {
 
     private final NetworkSurvival plugin;
     private final Map<UUID, Set<String>> owned = new ConcurrentHashMap<>();
@@ -89,9 +91,11 @@ final class Titles implements Listener {
             }
             return out;
         }), set -> {
-            if (Bukkit.getPlayer(id) != null) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) {
                 owned.put(id, ConcurrentHashMap.newKeySet());
                 owned.get(id).addAll(set);
+                refreshChatTitle(p);
             }
         }, "títulos de " + id);
     }
@@ -136,5 +140,126 @@ final class Titles implements Listener {
                 plugin.progress().checkAchievements(p);
             }
         }));
+    }
+
+    // ------------------------------------------------------------------ título en el chat
+
+    private org.bukkit.NamespacedKey textKey() {
+        return new org.bukkit.NamespacedKey(plugin, "chat-title");
+    }
+
+    private org.bukkit.NamespacedKey idKey() {
+        return new org.bukkit.NamespacedKey(plugin, "chat-title-id");
+    }
+
+    private int maxLength() {
+        return Math.max(4, Math.min(32, plugin.getConfig().getInt("titulos-chat.largo-maximo", 24)));
+    }
+
+    /** Al cargar: el nombre se vuelve a leer del config (por si cambió); si ya no lo tiene o no cabe, se quita. */
+    private void refreshChatTitle(Player p) {
+        var pdc = p.getPersistentDataContainer();
+        String id = pdc.get(idKey(), org.bukkit.persistence.PersistentDataType.STRING);
+        if (id == null) {
+            pdc.remove(textKey());
+            return;
+        }
+        String name = name(id);
+        if (!of(p).contains(id) || !TitleRules.fits(Botanic.MM.stripTags(name), maxLength())
+                || !plugin.getConfig().getBoolean("titulos-chat.activado", true)) {
+            pdc.remove(idKey());
+            pdc.remove(textKey());
+            return;
+        }
+        pdc.set(textKey(), org.bukkit.persistence.PersistentDataType.STRING, name);
+    }
+
+    private void choose(Player p, String id) {
+        if (!of(p).contains(id)) {
+            plugin.send(p, "chat-title-none");
+            return;
+        }
+        String name = name(id);
+        if (!TitleRules.fits(Botanic.MM.stripTags(name), maxLength())) {
+            plugin.send(p, "chat-title-long", "max", String.valueOf(maxLength()));
+            return;
+        }
+        p.getPersistentDataContainer().set(idKey(), org.bukkit.persistence.PersistentDataType.STRING, id);
+        p.getPersistentDataContainer().set(textKey(), org.bukkit.persistence.PersistentDataType.STRING, name);
+        plugin.send(p, "chat-title-set", "title", name);
+    }
+
+    private void clear(Player p) {
+        p.getPersistentDataContainer().remove(idKey());
+        p.getPersistentDataContainer().remove(textKey());
+        plugin.send(p, "chat-title-cleared");
+    }
+
+    @Override
+    public boolean onCommand(org.bukkit.command.CommandSender s, org.bukkit.command.Command cmd, String label, String[] args) {
+        if (!(s instanceof Player p)) {
+            plugin.send(s, "only-players");
+            return true;
+        }
+        if (!plugin.getConfig().getBoolean("titulos-chat.activado", true)) {
+            plugin.send(p, "chat-title-off");
+            return true;
+        }
+        if (!loaded(p)) {
+            plugin.send(p, "chat-title-loading");
+            return true;
+        }
+        if (args.length > 0 && (args[0].equalsIgnoreCase("quitar") || args[0].equalsIgnoreCase("ninguno"))) {
+            clear(p);
+            return true;
+        }
+        open(p, 0);
+        return true;
+    }
+
+    @Override
+    public java.util.List<String> onTabComplete(org.bukkit.command.CommandSender s, org.bukkit.command.Command cmd, String label, String[] args) {
+        return args.length == 1 && "quitar".startsWith(args[0].toLowerCase(java.util.Locale.ROOT)) ? java.util.List.of("quitar") : java.util.List.of();
+    }
+
+    /** Hasta 5 títulos por página, más "Quitar" y "Más". */
+    private void open(Player p, int page) {
+        java.util.List<String> mine = new java.util.ArrayList<>(of(p));
+        if (mine.isEmpty()) {
+            plugin.send(p, "chat-title-empty");
+            return;
+        }
+        int per = 5;
+        int pg = TitleRules.page(mine.size(), page, per);
+        int pages = TitleRules.pages(mine.size(), per);
+        String current = p.getPersistentDataContainer().get(idKey(), org.bukkit.persistence.PersistentDataType.STRING);
+        plugin.menus().open(p, new Menu() {
+            @Override
+            String title() {
+                return "<gold>Tu título" + (pages > 1 ? " <dark_gray>(" + (pg + 1) + "/" + pages + ")" : "");
+            }
+
+            @Override
+            java.util.List<String> text(Player viewer) {
+                return java.util.List.of("Elige el título que sale antes de tu nombre en el chat.",
+                        "Ahora: " + (current == null ? "ninguno" : Botanic.MM.stripTags(name(current))));
+            }
+
+            @Override
+            java.util.List<Button> buttons(Player viewer) {
+                java.util.List<Button> out = new java.util.ArrayList<>();
+                for (String id : mine.subList(pg * per, Math.min(mine.size(), pg * per + per))) {
+                    boolean on = id.equals(current);
+                    out.add(new Button(name(id), on ? org.bukkit.Material.NAME_TAG : org.bukkit.Material.PAPER,
+                            java.util.List.of(on ? "Es el que llevas" : "Usar este"), x -> choose(x, id)));
+                }
+                out.add(new Button("<red>Sin título", org.bukkit.Material.BARRIER, java.util.List.of("No mostrar ninguno"), Titles.this::clear));
+                if (pages > 1) {
+                    out.add(new Button("<yellow>Más títulos", org.bukkit.Material.ARROW, java.util.List.of("Página " + ((pg + 1) % pages + 1)),
+                            x -> open(x, (pg + 1) % pages)));
+                }
+                return out;
+            }
+        });
     }
 }

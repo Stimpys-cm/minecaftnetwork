@@ -56,15 +56,19 @@ public final class NetworkListener {
         }
         Player player = connection.getPlayer();
         String message;
+        String title = "";
         try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(event.getData()))) {
             message = in.readUTF();
+            if (in.available() > 0) {
+                title = in.readUTF();   // título elegido en el servidor (NetworkCore Paper nuevo); los viejos no lo mandan
+            }
         } catch (IOException e) {
             return;
         }
         if (message.length() > 256) {
             message = message.substring(0, 256);
         }
-        chat.handleChat(player, message);
+        chat.handleChat(player, message, title);
     }
 
     // ------------------------------------------------------------------ entrar / salir

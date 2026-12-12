@@ -56,4 +56,26 @@ final class GazetteRules {
         String out = sb.toString();
         return out.length() <= max ? out : out.substring(0, Math.max(0, max - 1)) + "…";
     }
+
+    /**
+     * Índice Botánico de la semana: dinero en circulación al cierre, cambio contra el inicio (si hay foto de entonces)
+     * y el factor de los premios. supply en centavos; before &lt;= 0 = sin dato; factor &lt;= 0 = sin foto (sección vacía).
+     */
+    static List<String> index(long supply, long before, double factor) {
+        List<String> out = new ArrayList<>();
+        if (factor <= 0) {
+            return out;
+        }
+        out.add("Dinero en circulación: " + money(supply));
+        if (before > 0) {
+            double pct = (supply - before) * 100.0 / before;
+            out.add("Cambio en la semana: " + (pct >= 0 ? "+" : "") + String.format(java.util.Locale.US, "%.1f", pct) + " %");
+        }
+        out.add("Premios al " + Math.round(factor * 100) + " %" + (factor < 1 ? " (frenando la inflación)" : factor > 1 ? " (hay poco dinero)" : ""));
+        return out;
+    }
+
+    private static String money(long cents) {
+        return "$" + String.format(java.util.Locale.US, "%,d", Math.round(cents / 100.0));
+    }
 }

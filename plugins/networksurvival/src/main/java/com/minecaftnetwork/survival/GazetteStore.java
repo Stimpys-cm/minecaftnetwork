@@ -74,6 +74,26 @@ final class GazetteStore {
             }
         }
         out.add(new GazetteRules.Section("Guerras de Asedio", sieges));
+        // Índice Botánico (fotos horarias de la inflación, T1.7)
+        long supply = 0;
+        double factor = 0;
+        try (PreparedStatement ps = c.prepareStatement("SELECT money_supply, faucet_factor FROM economy_snapshots WHERE ts < ? ORDER BY ts DESC LIMIT 1")) {
+            ps.setTimestamp(1, new Timestamp(to));
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    supply = rs.getLong(1);
+                    factor = rs.getDouble(2);
+                }
+            }
+        }
+        long before = 0;
+        try (PreparedStatement ps = c.prepareStatement("SELECT money_supply FROM economy_snapshots WHERE ts <= ? ORDER BY ts DESC LIMIT 1")) {
+            ps.setTimestamp(1, new Timestamp(from));
+            try (ResultSet rs = ps.executeQuery()) {
+                before = rs.next() ? rs.getLong(1) : 0;
+            }
+        }
+        out.add(new GazetteRules.Section("Índice Botánico", GazetteRules.index(supply, before, factor)));
         return out;
     }
 

@@ -32,4 +32,13 @@ class GazetteRulesTest {
         assertTrue(d.contains("• Récord 15"));
         assertEquals(50, GazetteRules.discord("2026-W50", sections, 50).length(), "cabe en el límite de Discord");
     }
+
+    @org.junit.jupiter.api.Test
+    void indiceBotanico() {
+        org.junit.jupiter.api.Assertions.assertEquals(List.of(), GazetteRules.index(0, 0, 0), "sin fotos no sale");
+        org.junit.jupiter.api.Assertions.assertEquals(List.of("Dinero en circulación: $1,050,000", "Cambio en la semana: +5.0 %",
+                "Premios al 95 % (frenando la inflación)"), GazetteRules.index(105_000_000, 100_000_000, 0.95));
+        org.junit.jupiter.api.Assertions.assertEquals(List.of("Dinero en circulación: $2,000", "Premios al 100 %"),
+                GazetteRules.index(200_000, 0, 1.0));
+    }
 }

@@ -29,7 +29,7 @@ import org.bukkit.scheduler.BukkitTask;
 
 /**
  * T5.7: Gaceta Botánica. Cada lunes (a la hora del calendario) se arma la de la semana que terminó con datos de MariaDB
- * (Pesadilla, ciudad destacada, KOTH, Encargos de Gremio, Asedios) y el avance de los Proyectos de la Aldea; se guarda,
+ * (Pesadilla, ciudad destacada, KOTH, Encargos de Gremio, Asedios, Índice Botánico) y el avance de los Proyectos de la Aldea; se guarda,
  * se anuncia y, si hay {@code gaceta.discord-webhook}, se publica en Discord. {@code /gaceta}: libro en Java y texto en
  * Bedrock. {@code /ns gaceta} la arma ya.
  */

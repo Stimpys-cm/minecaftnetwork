@@ -24,7 +24,8 @@ class GazetteStoreTest {
                 .baselineOnMigrate(true).baselineVersion("0").load().migrate();
         try (Connection c = DriverManager.getConnection(URL, USER, PASS)) {
             List<GazetteRules.Section> s = GazetteStore.collect(c, "1999-W01", 0, 1_000, id -> "x");
-            assertEquals(5, s.size());
+            assertEquals(6, s.size());
+            assertEquals("Índice Botánico", s.get(5).title());
             assertTrue(s.get(0).lines().isEmpty(), "semana sin Pesadillas");
             String week = "Z" + (System.nanoTime() % 10_000_000);
             GazetteStore.save(c, week, List.of("portada", "página 2"), System.currentTimeMillis() + 10_000_000);

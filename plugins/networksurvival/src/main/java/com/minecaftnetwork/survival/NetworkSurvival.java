@@ -258,6 +258,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         titles = new Titles(this);   // T2.7: títulos, bestiario y bitácora
         titles.start();
         getServer().getPluginManager().registerEvents(titles, this);
+        bind(titles, "titulo");   // elegir el título que sale en el chat
         bestiary = new Bestiary(this);
         bestiary.start();
         getServer().getPluginManager().registerEvents(bestiary, this);
@@ -1107,7 +1108,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 30;
+        int target = 31;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -1362,6 +1363,16 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             if (oldUsage.equals(c.getString("messages.duel-usage"))) {
                 c.set("messages.duel-usage", d.getString("messages.duel-usage"));
                 paths.add("messages.duel-usage");
+            }
+        }
+        if (current < 31) {   // títulos en el chat (/titulo); el aviso de título nuevo ahora apunta a /titulo
+            if (!c.isSet("titulos-chat") && d.get("titulos-chat") != null) {
+                c.set("titulos-chat", plain(d.get("titulos-chat")));
+                paths.add("titulos-chat");
+            }
+            if ("<gold>★ Nuevo título:</gold> <white><title></white> <gray>(míralo en /logros)".equals(c.getString("messages.title-earned"))) {
+                c.set("messages.title-earned", d.getString("messages.title-earned"));
+                paths.add("messages.title-earned");
             }
         }
         c.set("version-economia", target);

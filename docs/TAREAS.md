@@ -250,6 +250,16 @@ Formato de cada tarea:
   - ELO por temporada (`temporada.nombre`) en `duel_ratings` (V15): liga Mixta siempre y liga Bedrock si los dos son
     Bedrock. `DuelRules.elo` + `RatingStore` con pruebas. `/duelo ranking [bedrock]`.
   - Títulos `coliseo:<id>` al llegar a cierta puntuación (`duelos.clasificatorio.titulos`). Config v30.
+- [x] **T7.4 Títulos en el chat e Índice Botánico en la Gaceta** (elegido por Moises, 2026-12-12)
+  Hecho: `/titulo` (menú dual, 5 por página + "Sin título" + "Más títulos"; `/titulo quitar`) guarda el título en el PDC
+  del jugador (`networksurvival:chat-title`). NetworkCore Paper lo manda al proxy detrás de cada mensaje; NetworkCore
+  Velocity lo pone antes del nombre (o donde esté `<title>` en el formato), solo con colores y estilos, y lo recuerda
+  para /g, /l y /sc mientras siga en ese servidor. Compatible en los dos sentidos: un Velocity viejo ignora el título y
+  un Paper viejo no lo manda. `TitleRules` + test. Gaceta: sección "Índice Botánico" (dinero en circulación, cambio de
+  la semana y factor de premios) con test. Config v31.
+  Aplicar: reiniciar Survival y, cuando convenga, Velocity (hasta entonces el chat sigue igual, sin título).
+  Supuesto: el título solo sale al escribir desde Survival (el Lobby no tiene títulos).
+  Falta: probarlo en vivo.
 
 > Fases 5 y 6 detalladas al terminar el código de la fase 4 (su prueba en vivo, T4.8, sigue pendiente).
 
@@ -286,11 +296,11 @@ Formato de cada tarea:
 
 (Refactors o mejoras fuera de alcance; no se implementan sin tarea propia.)
 - Martillo 2×3 y Fortuna solo en el bloque central (diseño de `docs/config.yml`); hoy es 3×3 con Fortuna en toda el área.
-- Publicar el Índice Botánico en el tablón de la Plaza y en la Gaceta (T1.7 solo tiene `/indice`).
+- Publicar el Índice Botánico en el tablón de la Plaza (la Gaceta ya lo trae desde T7.4).
 - Pasar NpcMenu, MainMenu y los menús de tienda/banco/subastas a la capa `Menu` para no tener dos versiones de cada uno. Revisado 2026-12-12: todos ya tienen su formulario de Bedrock (`ShopForms`, `AuctionForms`, `BankForms`, `CrateForms`, `FunForms`, `ItemForms`, `MenuForms`, `NpcForms`, `ToolForms`), así que solo sería ordenar el código; no se hace mientras funcionen (además `Menu` admite 7 botones y la tienda y las subastas usan páginas de 54 huecos).
 - Convertir Shop, Fun, Events, Crates, Mine, etc. en `Module` completos (enable/disable propios) en vez de envolverlos con `Module.of`.
 - Misiones propias de cada vocación (GDD › Vocaciones) y el menú de fabricar accesorios pasado a la capa `Menu`.
-- Títulos (bestiario, bitácora) como prefijo elegible en el chat; las 120 páginas de la Bitácora; páginas también en mazmorras, jefes y eventos.
+- Las 120 páginas de la Bitácora; páginas también en mazmorras, jefes y eventos.
 - Prueba en CI que lea plugin.yml y config.yml como YAML (un `:` sin comillas en una descripción rompió plugin.yml en T4.2 y el CI no lo vio; arreglado en T4.7).
 - Extensión de Geyser para elegir pack completo/ligero en Bedrock por jugador.
 - Migrar las ciudades viejas (terrenos de GriefPrevention, `botanic_cities`) al sistema nuevo de Piedra de Fundación, o dejarlas convivir. Decisión de Moises.

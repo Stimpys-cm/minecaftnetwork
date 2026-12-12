@@ -1419,8 +1419,14 @@ tienda:
       cosmetico: cerezo
       descripcion: ["Estela al caminar: solo apariencia"]
 
+# Título en el chat (/titulo): cada jugador elige uno de sus títulos y sale antes de su nombre cuando escribe desde
+# este servidor. Hace falta NetworkCore Paper y Velocity actualizados. largo-maximo: letras sin colores (hasta 32).
+titulos-chat:
+  activado: true
+  largo-maximo: 24
+
 # Gaceta Botánica (/gaceta). Cada lunes a la hora del calendario se arma la de la semana anterior: récords de
-# Pesadilla, ciudad destacada, KOTH, encargos de Gremio, Guerras de Asedio y proyectos de la Aldea. Sale en el chat,
+# Pesadilla, ciudad destacada, KOTH, encargos de Gremio, Guerras de Asedio, Índice Botánico y proyectos de la Aldea. Sale en el chat,
 # como libro (Java) o texto (Bedrock), y en Discord si pones la URL de un webhook (vacío = sin Discord).
 # bluemap: marcadores de ciudades y Grietas activas en el mapa web, solo si el plugin BlueMap está instalado.
 gaceta:
@@ -2208,7 +2214,14 @@ messages:
   combat-blocked-instance: "<red>No puedes usar ese comando dentro de una mazmorra."
   combat-logged: "<gray><jugador> salió del juego en combate y perdió sus cosas."
   talent-off: "<red>Los talentos no están disponibles ahora."
-  title-earned: "<gold>★ Nuevo título:</gold> <white><title></white> <gray>(míralo en /logros)"
+  title-earned: "<gold>★ Nuevo título:</gold> <white><title></white> <gray>(póntelo en el chat con /titulo)"
+  chat-title-set: "<green>Ahora en el chat sale tu título <white><title></white>."
+  chat-title-cleared: "<gray>Ya no sale ningún título antes de tu nombre."
+  chat-title-none: "<red>No tienes ese título."
+  chat-title-empty: "<gray>Todavía no tienes títulos. Se ganan con el Bestiario, la Bitácora, los jefes, el Coliseo y los eventos (mira <yellow>/logros</yellow>)."
+  chat-title-long: "<red>Ese título es muy largo para el chat (máximo <max> letras)."
+  chat-title-loading: "<gray>Cargando tus títulos, intenta en un momento."
+  chat-title-off: "<red>Los títulos en el chat están apagados."
   bestiary-rank: "<dark_red>☠ Bestiario:</dark_red> <white><mob></white> <gray>sube a rango <white><rank>/5</white> · +<bonus> % de daño contra él."
   bestiary-off: "<red>El bestiario no está disponible ahora."
   journal-saved: "<gold>✎ Guardaste «<page>» en tu bitácora.</gold> <gray>(<found> páginas)"
