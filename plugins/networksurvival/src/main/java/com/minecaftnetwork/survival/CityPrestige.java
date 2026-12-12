@@ -160,8 +160,9 @@ final class CityPrestige {
                         plots = rs.getInt(1);
                     }
                 }
+                int koth = KothStore.captures(c, city.id(), closed);   // T4.6: KOTH capturados esa semana
                 int pts = PrestigeRules.points(new PrestigeRules.Week(active, plots, paidCities.contains(city.id()), city.has("MONUMENTO"),
-                        0, 0, 0, 0), values);
+                        0, koth, 0, 0), values);
                 try (PreparedStatement ps = c.prepareStatement("UPDATE cities SET prestige_week = ?, prestige_season = prestige_season + ? WHERE id = ?")) {
                     ps.setInt(1, pts);
                     ps.setInt(2, pts);

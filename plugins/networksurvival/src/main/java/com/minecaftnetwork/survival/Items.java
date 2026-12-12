@@ -464,7 +464,13 @@ final class Items implements Listener, TabExecutor {
                     switch (parts[0]) {
                         case "vida" -> health = true;
                         case "suerte" -> luck = true;
-                        default -> effect(p, parts[0], parts.length > 1 ? parseInt(parts[1]) : 0);
+                        default -> {
+                            // T4.6: en la zona del KOTH no funcionan los accesorios de movimiento
+                            boolean movement = parts[0].equals("velocidad") || parts[0].equals("salto") || parts[0].equals("delfin");
+                            if (!movement || plugin.koth() == null || !plugin.koth().inZone(p)) {
+                                effect(p, parts[0], parts.length > 1 ? parseInt(parts[1]) : 0);
+                            }
+                        }
                     }
                 }
             }

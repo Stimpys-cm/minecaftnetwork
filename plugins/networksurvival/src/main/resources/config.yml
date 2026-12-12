@@ -961,6 +961,29 @@ mazmorras:
       tiempo-minutos: 25
       premio: {dinero: 4000, llaves: {rara: 1}, esencias: {estrella: 1, sombra: 8}}
 
+# T4.6: KOTH en el mundo de recursos. Cada intervalo (si hay jugadores-minimos conectados) aparece una zona en un punto al
+# azar entre distancia-centro.min y max del centro del mundo. Quien se queda solo (con su ciudad, su clan o solo)
+# segundos-captura dentro del círculo de captura (radio-captura) gana; dos bandos dentro = disputada. En la zona
+# (radio-zona) no funcionan los accesorios de movimiento ni las élitras. Al morir se pierde el inventario (mundo de
+# recursos) y salir en combate es morir. La ciudad del capturador recibe en su tesorería tesoreria-ciudad × lo que él
+# cobró (extra, no se le resta) y el KOTH cuenta para su prestigio semanal (ciudades.prestigio.semanal.koth-capturado).
+# /koth: dónde está. /ns koth: empezar uno ya.
+koth:
+  activado: true
+  intervalo-horas: 3
+  jugadores-minimos: 4
+  radio-zona: 50
+  radio-captura: 6
+  segundos-captura: 180
+  duracion-minutos: 20
+  distancia-centro: {min: 300, max: 1500}
+  tesoreria-ciudad: 0.20
+  recompensas:
+    capturador: {dinero: 2000, esencias: {estrella: 2}, llaves: {rara: 1}}
+    bando-ganador: {estrella-prob: 0.30}
+    participacion-minima-segundos: 120
+    participante: {esencias: {polvo: 1}}
+
 economia:
   # Aviso al staff y a la consola si un jugador gana más que esto en una hora (posible duplicación o abuso).
   # 0 = sin aviso. Cada movimiento queda en MariaDB (botanic_transactions); /ns economia <jugador> los muestra.
@@ -1402,6 +1425,19 @@ messages:
   dungeon-timeout: "<red>Se acabó el tiempo."
   dungeon-dead: "<gray>Caíste en la mazmorra; no pierdes tus cosas, pero quedas fuera de esta partida."
   dungeon-no-entry: "<red>Solo se entra a las mazmorras con /mazmorra."
+  koth-start: "<gold><bold>⚑ ¡KOTH!</bold></gold> <gray>Zona en el mundo de recursos en <white><x> <y> <z></white>. Quédate <white><seconds> s</white> solo (o con tu ciudad) en el círculo de fuego. Dura <minutes> min. /koth"
+  koth-won: "<gold>⚑ <player></gold> <gray>capturó el KOTH para <white><side></white>."
+  koth-end-none: "<gray>⚑ El KOTH terminó sin ganador."
+  koth-reward: "<green>Premio del KOTH:</green> <gold><money></gold> <gray>y lo demás a tu inventario o buzón."
+  koth-city: "<green>Tu ciudad recibió <gold><money></gold> en la tesorería por tu captura."
+  koth-side-star: "<yellow>Tu bando ganó el KOTH: ¡te tocó una estrella!"
+  koth-enter: "<red>⚑ Zona de KOTH:</red> <gray>aquí no funcionan los accesorios de movimiento ni las élitras. Si mueres pierdes lo que llevas."
+  koth-bar-free: "<gold>KOTH · zona libre"
+  koth-bar-contested: "<red>KOTH · ¡disputada!"
+  koth-bar-held: "<gold>KOTH · <white><side></white> · faltan <seconds> s"
+  koth-none: "<gray>No hay KOTH ahora. El próximo en unos <white><minutes> min</white> (si hay gente conectada)."
+  koth-off: "<gray>El KOTH está apagado."
+  koth-status: "<gold>⚑ KOTH</gold> <gray>en <white><x> <y> <z></white> (mundo de recursos) · la lleva <white><side></white> · quedan <minutes> min."
   nightmare-off: "<red>Esta mazmorra no tiene Pesadilla ahora."
   nightmare-level: "<red>Nivel de Pesadilla del 1 al <max>.</red> <gray>Ejemplo: /mazmorra entrar raices 2"
   nightmare-skill: "<red>Para Pesadilla necesitas Combate <level></red> <gray>(tienes <have>)."

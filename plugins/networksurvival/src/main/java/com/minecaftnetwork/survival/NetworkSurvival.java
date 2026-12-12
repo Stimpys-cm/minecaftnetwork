@@ -59,6 +59,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Bosses bosses;
     private Dungeons dungeons;
     private Nightmare nightmare;
+    private Koth koth;
     private Tools tools;
     private MainMenu menu;
     private Items items;
@@ -296,6 +297,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         Bukkit.getScheduler().runTask(this, rifts::start);   // con los mundos ya cargados
         getServer().getPluginManager().registerEvents(rifts, this);
         bind(rifts, "grietas");
+        koth = new Koth(this);   // T4.6: KOTH en el mundo de recursos
+        getServer().getPluginManager().registerEvents(koth, this);
+        koth.start();
+        bind(koth, "koth");
         pack = new MarchitezPack(this);   // T4.7: Pack Marchitez (Java) y copia del pack Bedrock a Geyser
         getServer().getPluginManager().registerEvents(pack, this);
         bind(pack, "pack");
@@ -500,6 +505,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         if (nightmare != null) {
             nightmare.stop();
         }
+        if (koth != null) {
+            koth.stop();
+        }
         if (items != null) {
             items.stop();
         }
@@ -667,6 +675,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     Nightmare nightmare() {
         return nightmare;
+    }
+
+    Koth koth() {
+        return koth;
     }
 
     /** Clanes. */
@@ -1261,7 +1273,8 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             cityLands.reload();
             cityFoundation.reloadCores();
         }));
-        modules.register(Module.of("pack", pack::load));   // T4.7: ns reload pack
+        modules.register(Module.of("pack", pack::load));
+        modules.register(Module.of("koth", () -> { }));   // T4.6: lee koth.* en cada paso; ns reload koth solo relee el config   // T4.7: ns reload pack
         modules.register(Module.of("esquemas", dungeons::reloadSchematics));   // T4.3: esquemas de mazmorras   // T3.1: relee el índice
     }
 
