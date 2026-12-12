@@ -563,6 +563,22 @@ try {
                 if ($gpNew -ne $gpText) { [IO.File]::WriteAllText($gp, $gpNew, (New-Object Text.UTF8Encoding($false))) }
                 Write-Ok 'GriefPrevention: bloques de terreno ajustados'
             }
+            # Mensajes de GriefPrevention en español (tools/estilo/gp_mensajes.py). Una sola vez: GriefPrevention reescribe su
+            # messages.yml al arrancar, así que se deja una marca al lado; con copia de seguridad del archivo anterior.
+            $gpMsg = Join-Path $pluginDir 'GriefPreventionData\messages.yml'
+            $gpMark = "$gpMsg.mcn-estilo-1"
+            if (-not (Test-Path $gpMark)) {
+                New-Item -ItemType Directory -Force -Path (Split-Path $gpMsg) | Out-Null
+                if (Test-Path $gpMsg) { Copy-Item $gpMsg "$gpMsg.bak-estilo" -Force }
+                Copy-Item (Join-Path $Templates 'survival\griefprevention-messages.yml') $gpMsg -Force
+                [IO.File]::WriteAllText($gpMark, '1')
+                Write-Ok 'GriefPrevention: mensajes en español (reiniciar el Survival para que los lea)'
+            }
+            # Misma estética en los avisos del anticheat (solo el prefijo, solo si el archivo ya existe: Grim lo crea al arrancar).
+            $grimMsg = Join-Path $pluginDir 'GrimAC\messages.yml'
+            if (Test-Path $grimMsg) {
+                if (Set-YamlLeaf $grimMsg 'prefix' '"&8[&a❀ &bGrim&8] &7»"') { Write-Ok 'Grim: prefijo con el estilo de la marca' }
+            }
         }
     }
 

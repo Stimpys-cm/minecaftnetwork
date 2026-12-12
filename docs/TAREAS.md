@@ -400,8 +400,13 @@ Lo que falle se anota como tarea nueva en la fase que toque.
   (5) Estética: una paleta para todo (verde `#4A8B5C`, cielo `#7EB8D4`, crema `#F5F0E6`, dorado `#F4C430`, salvia
   `#9CB89A`) aplicada al leer cualquier texto en el Survival (`Botanic`), el Lobby y el proxy (`Palette`), y un solo
   prefijo `[❀ Botanic]` (el Survival decía `[❀ Survival]`). Config del Survival v39.
-  Falta: mensajes de plugins de terceros (EssentialsX, GriefPrevention, QuickShop, CoreProtect, Grim, WorldEdit), ver abajo,
-  y probarlo en vivo con el bot (qué sale al entrar).
+  (6) Plugins de terceros, con los archivos reales de la PC: EssentialsX con los colores de la marca (`message-colors`);
+  GriefPrevention con sus 234 mensajes en español (`templates/survival/griefprevention-messages.yml`, generado por
+  `tools/estilo/gp_mensajes.py`; `setup.ps1` lo copia una vez con copia del anterior); Grim con el prefijo `[❀ Grim]`.
+  Supuesto: GriefPrevention pone el color de cada tipo de mensaje (error, aviso, éxito) y no admite los colores de la
+  marca; solo es texto. No se tocaron CoreProtect (solo staff, su color viene fijo del plugin), QuickShop (sus archivos
+  de mensajes están vacíos: se pueden llenar cuando se vea qué textos salen), WorldEdit y LuckPerms (solo staff).
+  Falta: probarlo en vivo con el bot (qué sale al entrar); los textos de QuickShop si se ve alguno en inglés.
 
 > Las pruebas en vivo de todas las fases siguen pendientes (ver "Estado y cómo retomar" arriba).
 

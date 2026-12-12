@@ -74,22 +74,22 @@ public final class ConfigManager {
             return;
         }
         CoreConfig fresh = new CoreConfig();
-        String oldJoin = "<dark_gray>[<color:#4A8B5C>❀</color>]</dark_gray> <prefix><name> <gray>llegó al jardín";
-        String oldPrefix = "<dark_gray>[<color:#F4C430>☀</color>]</dark_gray> ";
+        boolean oldJoin = c.joinQuit.join != null && c.joinQuit.join.contains("llegó al jardín");
+        boolean oldPrefix = c.announcements.prefix != null && c.announcements.prefix.contains("☀");
         boolean oldWelcome = c.joinQuit.welcome != null && c.joinQuit.welcome.size() == 6
-                && c.joinQuit.welcome.get(1).contains("BOTANIC") && c.joinQuit.welcome.get(3).contains("donde la infancia");
+                && c.joinQuit.welcome.get(3).contains("donde la infancia");
         try {
             Path backup = dataDir.resolve("config.json.bak-estilo");
             if (Files.notExists(backup)) {
                 Files.copy(file, backup);
             }
-            if (oldJoin.equals(c.joinQuit.join)) {
+            if (oldJoin) {
                 c.joinQuit.enabled = false;
             }
             if (oldWelcome) {
                 c.joinQuit.welcome = new java.util.ArrayList<>();
             }
-            if (oldPrefix.equals(c.announcements.prefix)) {
+            if (oldPrefix) {
                 c.announcements.prefix = fresh.announcements.prefix;
                 if (c.announcements.intervalSeconds == 300) {
                     c.announcements.intervalSeconds = fresh.announcements.intervalSeconds;
