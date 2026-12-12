@@ -287,7 +287,7 @@ Formato de cada tarea:
 (Refactors o mejoras fuera de alcance; no se implementan sin tarea propia.)
 - Martillo 2×3 y Fortuna solo en el bloque central (diseño de `docs/config.yml`); hoy es 3×3 con Fortuna en toda el área.
 - Publicar el Índice Botánico en el tablón de la Plaza y en la Gaceta (T1.7 solo tiene `/indice`).
-- Pasar NpcMenu, MainMenu y los menús de tienda/banco/subastas a la capa `Menu` para no tener dos versiones de cada uno.
+- Pasar NpcMenu, MainMenu y los menús de tienda/banco/subastas a la capa `Menu` para no tener dos versiones de cada uno. Revisado 2026-12-12: todos ya tienen su formulario de Bedrock (`ShopForms`, `AuctionForms`, `BankForms`, `CrateForms`, `FunForms`, `ItemForms`, `MenuForms`, `NpcForms`, `ToolForms`), así que solo sería ordenar el código; no se hace mientras funcionen (además `Menu` admite 7 botones y la tienda y las subastas usan páginas de 54 huecos).
 - Convertir Shop, Fun, Events, Crates, Mine, etc. en `Module` completos (enable/disable propios) en vez de envolverlos con `Module.of`.
 - Misiones propias de cada vocación (GDD › Vocaciones) y el menú de fabricar accesorios pasado a la capa `Menu`.
 - Títulos (bestiario, bitácora) como prefijo elegible en el chat; las 120 páginas de la Bitácora; páginas también en mazmorras, jefes y eventos.
