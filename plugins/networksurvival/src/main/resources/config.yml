@@ -961,6 +961,52 @@ mazmorras:
       tiempo-minutos: 25
       premio: {dinero: 4000, llaves: {rara: 1}, esencias: {estrella: 1, sombra: 8}}
 
+# T5.1: Proyectos de la Aldea. Hasta 3 por temporada (activos). /proyectos dona desde el inventario (solo objetos
+# normales, sin nombre ni encantos), el monedero de esencias o el dinero (donacion-dinero por toque); lo donado se
+# destruye. Cada requisito pesa igual; las fases se abren al llegar a 1/3, 2/3 y 3/3. Cartel flotante con el avance y
+# los 10 mayores donantes: en "placa" (mundo vacío = junto al spawn si cartel-junto-al-spawn). Si "construccion" tiene
+# mundo y existe plugins/NetworkSurvival/esquemas/proyectos/<id>-<fase>.schem (con FAWE o WorldEdit), cada fase se pega
+# ahí. funcion: lo que desbloquea al terminar (los eventos de T5.3 la usan).
+aldea-proyectos:
+  activado: true
+  activos: [puerto, observatorio, coliseo]
+  donacion-dinero: 1000
+  cartel-junto-al-spawn: true
+  lista:
+    puerto:
+      nombre: "<aqua>Puerto Pesquero"
+      descripcion: "Trae el torneo de pesca semanal."
+      funcion: torneo-pesca
+      funcion-nombre: "el torneo de pesca de los martes"
+      fases: 3
+      materiales: {OAK_PLANKS: 20000, OAK_LOG: 5000, COD: 2000}
+      esencias: {mar: 300}
+      dinero: 250000
+      placa: {mundo: "", x: 0, y: 0, z: 0}
+      construccion: {mundo: "", x: 0, y: 0, z: 0}
+    observatorio:
+      nombre: "<light_purple>Observatorio"
+      descripcion: "Trae las noches de lluvia de estrellas."
+      funcion: lluvia-estrellas
+      funcion-nombre: "las noches de lluvia de estrellas"
+      fases: 3
+      materiales: {STONE_BRICKS: 30000, GLASS: 5000, COPPER_BLOCK: 500}
+      esencias: {polvo: 200}
+      dinero: 400000
+      placa: {mundo: "", x: 0, y: 0, z: 0}
+      construccion: {mundo: "", x: 0, y: 0, z: 0}
+    coliseo:
+      nombre: "<gold>Coliseo"
+      descripcion: "Trae los duelos clasificatorios."
+      funcion: duelos-clasificatorios
+      funcion-nombre: "los duelos clasificatorios"
+      fases: 3
+      materiales: {STONE_BRICKS: 40000, SMOOTH_STONE: 10000, IRON_BLOCK: 500}
+      esencias: {piedra: 400}
+      dinero: 500000
+      placa: {mundo: "", x: 0, y: 0, z: 0}
+      construccion: {mundo: "", x: 0, y: 0, z: 0}
+
 # T4.6: KOTH en el mundo de recursos. Cada intervalo (si hay jugadores-minimos conectados) aparece una zona en un punto al
 # azar entre distancia-centro.min y max del centro del mundo. Quien se queda solo (con su ciudad, su clan o solo)
 # segundos-captura dentro del círculo de captura (radio-captura) gana; dos bandos dentro = disputada. En la zona
@@ -1425,6 +1471,17 @@ messages:
   dungeon-timeout: "<red>Se acabó el tiempo."
   dungeon-dead: "<gray>Caíste en la mazmorra; no pierdes tus cosas, pero quedas fuera de esta partida."
   dungeon-no-entry: "<red>Solo se entra a las mazmorras con /mazmorra."
+  project-off: "<gray>No hay Proyectos de la Aldea abiertos ahora."
+  project-nothing: "<red>No tienes <item> para donar</red> <gray>(solo cuentan los normales, sin nombre ni encantos)."
+  project-no-money: "<red>Necesitas <money> para donar."
+  project-complete-req: "<green>Ese requisito ya está completo. ¡Gracias!"
+  project-thanks: "<green>❤ Donaste <white><what></white> a <white><project></white>. ¡Gracias!"
+  project-returned: "<gray>Una parte no hacía falta y te la devolvimos (o está en tu buzón)."
+  project-phase: "<green>🏗 <project></green> <gray>avanzó a la fase <white><phase>/<phases></white>. ¡Gracias a todos los que donaron!"
+  project-done: "<gold><bold>🏗 ¡<project> está construido!</bold></gold> <gray>Ya llega <white><function></white>."
+  project-donors: "<gold>Mayores donantes de <project>:"
+  project-donors-empty: "<gray>Nadie ha donado todavía. ¡Sé el primero!"
+  project-donor-line: "<gray><pos>. <white><player>"
   koth-start: "<gold><bold>⚑ ¡KOTH!</bold></gold> <gray>Zona en el mundo de recursos en <white><x> <y> <z></white>. Quédate <white><seconds> s</white> solo (o con tu ciudad) en el círculo de fuego. Dura <minutes> min. /koth"
   koth-won: "<gold>⚑ <player></gold> <gray>capturó el KOTH para <white><side></white>."
   koth-end-none: "<gray>⚑ El KOTH terminó sin ganador."

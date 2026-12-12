@@ -91,6 +91,10 @@ commands:
     description: Temporada actual y ranking
     aliases: [season, temporadas]
     permission: networksurvival.fun
+  proyectos:
+    description: Proyectos de la Aldea (donar entre todos)
+    aliases: [proyecto]
+    permission: networksurvival.fun
   koth:
     description: "KOTH: dónde está la zona y quién la lleva"
     permission: networksurvival.fun
