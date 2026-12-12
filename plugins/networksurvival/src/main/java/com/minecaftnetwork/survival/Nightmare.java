@@ -119,14 +119,7 @@ final class Nightmare implements Listener {
     }
 
     static String roman(int level) {
-        return switch (level) {
-            case 1 -> "I";
-            case 2 -> "II";
-            case 3 -> "III";
-            case 4 -> "IV";
-            case 5 -> "V";
-            default -> String.valueOf(level);
-        };
+        return NightmareRules.roman(level);
     }
 
     /** Requisitos para entrar en Pesadilla: Combate y haber ganado Normal de esa mazmorra. then corre en el hilo principal. */

@@ -171,6 +171,7 @@ final class Commands implements TabExecutor {
         line(s, "/ns npc quitar <id> · /ns npc lista", "quita o lista los NPC");
         line(s, "/ns jefe <id>", "hace aparecer un jefe delante de ti");
         line(s, "/ns jefe mundo", "hace aparecer el siguiente jefe del mundo (sin mínimo de jugadores)");
+        line(s, "/ns gaceta", "vuelve a armar y publicar la Gaceta de la semana pasada (chat y Discord)");
         line(s, "/ns koth [parar]", "empieza un KOTH en el mundo de recursos (sin mínimo de jugadores) o lo termina");
         line(s, "/setspawn", "fijar el spawn donde estás");
         line(s, "/spawn <jugador>", "mandar a alguien al spawn");
@@ -571,6 +572,10 @@ final class Commands implements TabExecutor {
                     s.sendMessage(MM.deserialize(why == null ? "<green>KOTH en camino (mira el aviso en el chat)." : "<red>No se pudo: " + why + "."));
                 }
             }
+            case "gaceta" -> {
+                plugin.gazette().publish(java.time.LocalDate.now().with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)), true);
+                s.sendMessage(MM.deserialize("<green>Armando la Gaceta de la semana pasada (sale en el chat al terminar)."));
+            }
             case "jefe", "boss" -> {
                 if (args.length >= 2 && args[1].equalsIgnoreCase("mundo")) {
                     String id = plugin.bosses().worldBoss(true);
@@ -740,7 +745,7 @@ final class Commands implements TabExecutor {
                 }
                 if (args.length == 1) {
                     options.addAll(List.of("ayuda", "info", "reload", "menu-test", "dinero", "voto", "pueblo", "mina", "tienda", "evento", "llave", "setspawn",
-                            "economia", "estado", "recursos", "npc", "jefe", "koth"));
+                            "economia", "estado", "recursos", "npc", "jefe", "koth", "gaceta"));
                 } else if (args.length == 2) {
                     switch (args[0].toLowerCase(Locale.ROOT)) {
                         case "pueblo" -> options.addAll(List.of("confirmar", "cancelar", "restaurar", "vista"));

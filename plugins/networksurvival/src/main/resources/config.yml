@@ -1257,6 +1257,15 @@ calendario:
     sabado: {aviso: "KOTH especial en el mundo de recursos (/koth).", evento: "", koth: true}
     domingo: {aviso: "Lotería, cierre del ranking semanal y cobro de ciudades.", evento: ""}
 
+# Gaceta Botánica (/gaceta). Cada lunes a la hora del calendario se arma la de la semana anterior: récords de
+# Pesadilla, ciudad destacada, KOTH, encargos de Gremio, Guerras de Asedio y proyectos de la Aldea. Sale en el chat,
+# como libro (Java) o texto (Bedrock), y en Discord si pones la URL de un webhook (vacío = sin Discord).
+# bluemap: marcadores de ciudades y Grietas activas en el mapa web, solo si el plugin BlueMap está instalado.
+gaceta:
+  activado: true
+  discord-webhook: ""
+  bluemap: true
+
 # Cajas (/cajas). Las llaves se guardan con el jugador (no son objetos). Se ganan con la racha de 7 días de
 # /diario, haciendo todas las misiones del día (misiones.llave-bonus) o con /ns llave. peso = probabilidad
 # relativa. Se anuncia a todos el premio si su probabilidad es menor que este %:
@@ -1826,6 +1835,8 @@ messages:
   pass-nothing: "<gray>No tienes niveles nuevos que reclamar. ¡Sigue jugando!"
   pass-claimed: "<gold>★ Pase:</gold> <gray>reclamaste <white><levels></white> niveles: <white><dust></white> polvo, <white><keys></white> llaves y los títulos que tocaban."
   pass-podium: "<gold><bold>🏆 Podio de <season>: #<pos> <player>"
+  gazette-new: "<green>📰 Salió la Gaceta Botánica de la semana <white><week></white>. Léela con <white>/gaceta</white>."
+  gazette-none: "<gray>Todavía no hay Gaceta. Sale cada lunes por la noche."
   siege-off: "<gray>Las Guerras de Asedio no están abiertas."
   siege-none: "<gray>No hay guerras programadas. La capital declara con /nacion guerra declarar <nación>."
   siege-line: "<gold>⚔ <attacker></gold> <gray>contra</gray> <gold><defender></gold> <gray>· <when> · <state>"

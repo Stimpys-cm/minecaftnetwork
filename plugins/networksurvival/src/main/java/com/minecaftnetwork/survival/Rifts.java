@@ -183,6 +183,15 @@ final class Rifts implements Listener, TabExecutor {
         }));
     }
 
+    /** T5.7: dónde hay Grietas activas (para el mapa web). */
+    List<Location> activeCenters() {
+        List<Location> out = new ArrayList<>();
+        for (Rift r : rifts.values()) {
+            out.add(r.center.clone());
+        }
+        return out;
+    }
+
     /** T5.3: un intento extra (Noche de Grietas). */
     void tryExtra() {
         trySpawn();

@@ -66,6 +66,8 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Nations nations;
     private Sieges sieges;
     private BattlePass pass;
+    private Gazette gazette;
+    private BlueMapBridge blueMap;
     private Tools tools;
     private MainMenu menu;
     private Items items;
@@ -281,6 +283,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                         nations.start();
                         sieges.start();
                         pass.start();
+                        gazette.start();
                     });
                 }
             });
@@ -325,6 +328,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(sieges, this);
         pass = new BattlePass(this);   // T5.6: Pase de temporada (arranca con la base de datos)
         bind(pass, "pase");
+        gazette = new Gazette(this);   // T5.7: Gaceta Botánica (arranca con la base de datos)
+        bind(gazette, "gaceta");
+        blueMap = new BlueMapBridge(this);   // T5.7: marcadores en BlueMap, solo si está instalado
+        Bukkit.getScheduler().runTask(this, blueMap::start);
         pack = new MarchitezPack(this);   // T4.7: Pack Marchitez (Java) y copia del pack Bedrock a Geyser
         getServer().getPluginManager().registerEvents(pack, this);
         bind(pack, "pack");
@@ -550,6 +557,12 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         if (pass != null) {
             pass.stop();
         }
+        if (gazette != null) {
+            gazette.stop();
+        }
+        if (blueMap != null) {
+            blueMap.stop();
+        }
         if (items != null) {
             items.stop();
         }
@@ -741,6 +754,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     BattlePass pass() {
         return pass;
+    }
+
+    Gazette gazette() {
+        return gazette;
     }
 
     /** Clanes. */
@@ -1365,6 +1382,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         modules.register(Module.of("naciones", nations::start));   // T5.4
         modules.register(Module.of("asedio", sieges::start));   // T5.5
         modules.register(Module.of("pase", pass::start));   // T5.6
+        modules.register(Module.of("gaceta", () -> {   // T5.7
+            gazette.start();
+            blueMap.start();
+        }));
         modules.register(Module.of("esquemas", dungeons::reloadSchematics));   // T4.3: esquemas de mazmorras   // T3.1: relee el índice
     }
 

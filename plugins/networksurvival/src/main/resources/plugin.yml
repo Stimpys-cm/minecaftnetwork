@@ -4,7 +4,7 @@ main: com.minecaftnetwork.survival.NetworkSurvival
 api-version: '1.21'
 description: Survival de Botanic Network (pueblo inicial protegido, mina pública, tienda de minerales, recompensa diaria, misiones, rankings, spawn, kit de inicio y borde)
 authors: [Botanic Network]
-softdepend: [Essentials, GriefPrevention, Vault, floodgate, BetterModel]
+softdepend: [Essentials, GriefPrevention, Vault, floodgate, BetterModel, BlueMap]
 # Botanic Economy se registra en Vault al encender: estos plugins deben encontrarla al buscar la economía.
 loadbefore: [QuickShop-Hikari]
 commands:
@@ -93,6 +93,9 @@ commands:
     permission: networksurvival.fun
   pase:
     description: Pase de temporada
+    permission: networksurvival.fun
+  gaceta:
+    description: Gaceta Botánica de la semana
     permission: networksurvival.fun
   calendario:
     description: Calendario semanal de eventos

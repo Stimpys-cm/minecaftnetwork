@@ -49,6 +49,17 @@ final class NightmareRules {
         return copy.subList(0, Math.max(0, Math.min(count, copy.size())));
     }
 
+    static String roman(int level) {
+        return switch (level) {
+            case 1 -> "I";
+            case 2 -> "II";
+            case 3 -> "III";
+            case 4 -> "IV";
+            case 5 -> "V";
+            default -> String.valueOf(level);
+        };
+    }
+
     /** Una victoria en Pesadilla: quién, en qué nivel y en cuánto tiempo. */
     record Clear(java.util.UUID player, int level, long millis) {}
 
