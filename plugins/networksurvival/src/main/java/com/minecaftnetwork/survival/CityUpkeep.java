@@ -353,7 +353,13 @@ final class CityUpkeep implements Listener {
             ConfigurationSection l = level(n);
             levelCost[n] = EconomyService.cents(l == null ? 0 : l.getDouble("mantenimiento", 0));
         }
-        record Result(int city, String name, UpkeepRules.Step step, long charge, List<UUID> members) {}
+        record Result(int city, String name, UpkeepRules.Step step, long charge, List<UUID> members, long tribute) {}
+        ConfigurationSection nat = plugin.getConfig().getConfigurationSection("naciones.nuevas");
+        double destroyed = nat == null ? 0.5 : nat.getDouble("tributo-destruido", 0.5);
+        int minCities = nat == null ? 2 : nat.getInt("ciudades-minimas", 2);
+        List<Double> range = nat == null ? List.of() : nat.getDoubleList("tributo-rango");
+        double minRate = range.size() == 2 ? range.get(0) : 0.05;
+        double maxRate = range.size() == 2 ? range.get(1) : 0.20;
         db.onMain(db.transaction(conn -> {
             List<Result> out = new ArrayList<>();
             if (!Jobs.claim(conn, "ciudades-semanal", period)) {
@@ -400,7 +406,8 @@ final class CityUpkeep implements Listener {
                         ps.executeUpdate();
                     }
                 }
-                out.add(new Result(id, (String) r[1], st, charge, members));
+                long tribute = st.paid() ? NationStore.tribute(conn, id, charge, destroyed, minCities, minRate, maxRate, now) : 0;   // T5.4
+                out.add(new Result(id, (String) r[1], st, charge, members, tribute));
             }
             return out;
         }), results -> {
@@ -410,7 +417,8 @@ final class CityUpkeep implements Listener {
             lands().reload();
             plugin.cityFoundation().reloadCores();
             for (Result r : results) {
-                plugin.getLogger().info("Ciudad " + r.name() + ": mantenimiento " + money(r.charge()) + " → " + r.step().state());
+                plugin.getLogger().info("Ciudad " + r.name() + ": mantenimiento " + money(r.charge()) + " → " + r.step().state()
+                        + (r.tribute() > 0 ? " · tributo " + money(r.tribute()) : ""));
                 for (UUID id : r.members()) {
                     Player o = Bukkit.getPlayer(id);
                     if (o != null) {
@@ -418,6 +426,9 @@ final class CityUpkeep implements Listener {
                                 "money", money(r.charge()), "city", r.name());
                     }
                 }
+            }
+            if (plugin.nations() != null) {
+                plugin.nations().reload();
             }
             if (plugin.cityPrestige() != null) {   // T3.6: cierra la semana de prestigio
                 plugin.cityPrestige().weekly(results.stream().filter(x -> x.step().paid()).map(Result::city).toList());

@@ -380,7 +380,11 @@ final class Cities implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(CommandSender s, Command cmd, String label, String[] args) {
         if (cmd.getName().equalsIgnoreCase("nacion")) {
-            nationCommand(s, args);
+            if (s instanceof Player np && plugin.nations() != null && plugin.nations().handles(np)) {
+                plugin.nations().command(np, args);   // T5.4: naciones de las ciudades nuevas
+            } else {
+                nationCommand(s, args);
+            }
             return true;
         }
         if (!(s instanceof Player p)) {

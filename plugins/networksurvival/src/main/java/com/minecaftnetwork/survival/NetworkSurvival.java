@@ -63,6 +63,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private VillageProjects villageProjects;
     private Guilds guilds;
     private WeeklyCalendar calendar;
+    private Nations nations;
     private Tools tools;
     private MainMenu menu;
     private Items items;
@@ -275,6 +276,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                         cityPrestige.start();
                         villageProjects.start();
                         guilds.start();
+                        nations.start();
                     });
                 }
             });
@@ -314,6 +316,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         calendar = new WeeklyCalendar(this);   // T5.3: calendario semanal fijo
         calendar.start();
         bind(calendar, "calendario");
+        nations = new Nations(this);   // T5.4: naciones de las ciudades nuevas (/nacion las enruta Cities)
         pack = new MarchitezPack(this);   // T4.7: Pack Marchitez (Java) y copia del pack Bedrock a Geyser
         getServer().getPluginManager().registerEvents(pack, this);
         bind(pack, "pack");
@@ -530,6 +533,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         if (calendar != null) {
             calendar.stop();
         }
+        if (nations != null) {
+            nations.stop();
+        }
         if (items != null) {
             items.stop();
         }
@@ -709,6 +715,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     Guilds guilds() {
         return guilds;
+    }
+
+    Nations nations() {
+        return nations;
     }
 
     /** Clanes. */
@@ -1015,7 +1025,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 23;
+        int target = 24;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -1219,6 +1229,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                 }
             }
         }
+        if (current < 24 && !c.isSet("naciones.nuevas") && d.get("naciones.nuevas") != null) {
+            c.set("naciones.nuevas", plain(d.get("naciones.nuevas")));   // T5.4: naciones de las ciudades nuevas
+            paths.add("naciones.nuevas");
+        }
         c.set("version-economia", target);
         saveConfig();
         reloadConfig();
@@ -1318,6 +1332,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         modules.register(Module.of("proyectos", villageProjects::start));   // T5.1
         modules.register(Module.of("gremios", guilds::start));   // T5.2
         modules.register(Module.of("calendario", calendar::start));   // T5.3
+        modules.register(Module.of("naciones", nations::start));   // T5.4
         modules.register(Module.of("esquemas", dungeons::reloadSchematics));   // T4.3: esquemas de mazmorras   // T3.1: relee el índice
     }
 

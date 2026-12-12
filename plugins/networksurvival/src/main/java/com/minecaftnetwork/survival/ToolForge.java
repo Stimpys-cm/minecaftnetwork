@@ -157,7 +157,9 @@ final class ToolForge implements Listener, TabExecutor {
         int tier = plugin.tools().levelOf(hand);
         double base = cost(tier, damage);
         // T3.5: el Taller de la ciudad abarata la reparación a sus ciudadanos
-        double price = plugin.cityUpkeep() == null ? base : Math.round(base * plugin.cityUpkeep().repairFactor(p) * 100) / 100.0;
+        double factor = (plugin.cityUpkeep() == null ? 1.0 : plugin.cityUpkeep().repairFactor(p))
+                * (plugin.nations() == null ? 1.0 : plugin.nations().repairFactor(p));   // T5.4: Forja Ancestral
+        double price = Math.round(base * factor * 100) / 100.0;
         if (damage <= 0) {
             plugin.send(p, "repair-not-needed");
             return;

@@ -141,7 +141,35 @@ ciudades:
     integridad-minutos: 5        # cada cuánto se comprueba que la piedra siga en su sitio
 
 naciones:
-  coste-fundar: 20000
+  coste-fundar: 20000           # naciones viejas (ciudades de antes)
+  # T5.4: naciones de las ciudades nuevas (Piedra de Fundación). /nacion con quien es de una ciudad nueva. Funda el
+  # Alcalde de una ciudad de nivel capital-nivel (costo de la tesorería de la ciudad, estrellas suyas). Entran ciudades
+  # de nivel nivel-minimo-miembro+. Tributo: % del mantenimiento semanal de cada ciudad (no la capital); tributo-destruido
+  # se destruye y el resto va a la nación. Maravillas: donación de cualquier ciudadano (DINERO de a donacion-dinero).
+  nuevas:
+    costo-fundacion: 250000
+    estrellas: 15
+    capital-nivel: 4
+    ciudades-minimas: 2
+    nivel-minimo-miembro: 2
+    tributo-por-defecto: 0.10
+    tributo-rango: [0.05, 0.20]
+    tributo-destruido: 0.50
+    donacion-dinero: 10000
+    forja-descuento: 0.25
+    maravillas:
+      ARBOL_DEL_MUNDO:
+        nombre: "Árbol del Mundo"
+        efecto: "Velocidad I en las ciudades de la nación y /nacion ir a la capital"
+        requisitos: {OAK_LOG: 20000, WHEAT: 30000, ESENCIA_BOSQUE: 500, ESENCIA_COSECHA: 500, ESTRELLAS: 30, DINERO: 1500000}
+      FARO_ABISAL:
+        nombre: "Faro Abisal"
+        efecto: "Respiración acuática en las ciudades de la nación"
+        requisitos: {PRISMARINE: 5000, ESENCIA_MAR: 800, ESTRELLAS: 25, DINERO: 1000000}
+      FORJA_ANCESTRAL:
+        nombre: "Forja Ancestral"
+        efecto: "−25 % en /reparar para toda la nación"
+        requisitos: {IRON_BLOCK: 2000, ESENCIA_PIEDRA: 800, ESTRELLAS: 30, DINERO: 1500000}
 
 clanes:
   activado: true
@@ -1758,6 +1786,24 @@ messages:
   city-chat: "<dark_green>[<city>]</dark_green> <white><player></white><gray>: <message>"
   city-disband-confirm: "<gold>Esto disuelve <white><city></white>, quita permisos a todos y te da el dinero de su banco. Escribe <white>/ciudad disolver confirmar</white>."
   city-disbanded: "<gray>La ciudad <white><city></white> se disolvió."
+  nation2-not-capital: "<red>Eso solo lo hace el Alcalde de la capital de la nación."
+  nation2-cannot-nivel: "<red>Para fundar una nación tu ciudad debe ser nivel <level>."
+  nation2-cannot-tesoreria: "<red>La tesorería de la ciudad necesita <money> para fundar la nación."
+  nation2-cannot-estrellas: "<red>Necesitas <stars> estrellas para fundar la nación."
+  nation2-cannot-ya-en-nacion: "<red>Tu ciudad ya es de una nación."
+  nation2-name-taken: "<red>Ya hay una nación con ese nombre."
+  nation2-founded-help: "<gray>Invita ciudades con <white>/nacion invitar <ciudad></white>; la nación funciona desde <min> ciudades."
+  nation2-cannot-invite: "<red>La ciudad <city> no existe, ya es de una nación o no llega a nivel <level>."
+  nation2-invite: "<green>La nación <white><nation></white> invita a tu ciudad.</green> <gray>Acepta con /nacion unirse."
+  nation2-no-invite: "<red>Tu ciudad no tiene invitación (y solo el Alcalde la acepta)."
+  nation2-joined: "<dark_green>⚑ <city> se unió a la nación <nation>."
+  nation2-left: "<gray>⚑ <city> dejó la nación <nation>."
+  nation2-capital-stays: "<red>La capital no puede dejar su nación."
+  nation2-rate: "<green>Tributo de la nación: <white><rate>%</white> del mantenimiento de cada ciudad."
+  nation2-no-warp: "<red>Tu nación aún no tiene el Árbol del Mundo."
+  nation2-none: "<red>Tu ciudad no es de ninguna nación."
+  nation2-cannot-donate: "<red>No se puede donar: la Maravilla ya está o la nación aún no tiene suficientes ciudades."
+  nation2-wonder: "<gold><bold>⚑ ¡La nación <nation> terminó <wonder>!</bold></gold> <gray><effect>"
   nation-already: "<red>Tu ciudad ya es de una nación."
   nation-founded: "<dark_green>⚑ Nueva nación:</dark_green> <white><nation></white> <gray>con capital en <white><city></white>."
   nation-city-unavailable: "<red>La ciudad <city> no existe o no está disponible."
