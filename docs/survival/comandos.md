@@ -4,7 +4,7 @@ Lista de todos los comandos del Survival (plugin NetworkSurvival) al 2026-12-12,
 En el juego: `/survival` muestra la ayuda de jugadores y `/ns ayuda` la del staff. Todos tienen autocompletado con Tab.
 Los menús se abren como cofre en Java y como formulario en Bedrock.
 
-Marcado con ★: nuevo en la Fase 7 (T7.1–T7.10). Nada de la Fase 7 se ha probado en vivo todavía (ver TAREAS).
+Marcado con ★: nuevo en las Fases 7 y 8. Nada de eso se ha probado en vivo todavía (ver TAREAS).
 
 ## Jugadores
 
@@ -74,6 +74,23 @@ Marcado con ★: nuevo en la Fase 7 (T7.1–T7.10). Nada de la Fase 7 se ha prob
 | `/gracias <jugador>` | +1 de reputación, una vez al día |
 | `/mentor apadrinar <jugador>` · `/mentor aceptar` | Mentoría |
 
+## Modo staff (`networksurvival.staff`: HELPER en adelante) ★
+
+| Comando | Qué hace |
+|---|---|
+| `/staff` (`/sm`, `/modostaff`) | Entrar o salir del modo staff: guarda tu inventario, te hace invisible y te da las herramientas |
+| `/staff ir <jugador>` · `/staff azar` | Ir con un jugador (o uno al azar que no sea del staff) |
+| `/staff ver <jugador>` | Ver su inventario y armadura (solo lectura) |
+| `/staff ender <jugador>` | Ver su cofre de ender (MODERATOR en adelante) |
+| `/staff congelar <jugador>` | Congelar o descongelar (no se mueve ni usa comandos; si sale, avisa al staff) |
+| `/staff vanish` | Invisible sí/no |
+| `/staff registro [jugador]` | Últimas acciones del staff (también desde la consola) |
+| `/co i`, `/co lookup`, `/co rollback` | CoreProtect: quién puso o rompió un bloque (HELPER), deshacer (MODERATOR) |
+| `/ban`, `/mute`, `/kick`, `/warn`, `/reportes`, `/sc`, `/alts` | Moderación de la network (NetworkCore), igual que antes |
+
+Con las herramientas en la mano: clic derecho a un jugador (inspeccionar o congelar) o al aire (lista de jugadores; así
+funciona también en Bedrock).
+
 ## Staff (`networksurvival.admin`)
 
 | Comando | Qué hace |
@@ -99,5 +116,8 @@ Marcado con ★: nuevo en la Fase 7 (T7.1–T7.10). Nada de la Fase 7 se ha prob
 
 1. Bajar la rama y correr `dev/deploy.ps1` (compila y reinicia **solo** el Survival). Flyway aplica V15 y V16 solo al
    arrancar; el `config.yml` se migra solo hasta la versión 37 sin borrar lo que se haya editado.
-2. Reiniciar Velocity una vez, cuando convenga, para que salgan los títulos en el chat (T7.4). Sin eso todo lo demás funciona.
-3. Probar con la lista "Pruebas en vivo pendientes" de `docs/TAREAS.md`.
+2. Reiniciar Velocity una vez, cuando convenga, para que salgan los títulos en el chat (T7.4) y se copie el `ranks.txt`
+   nuevo; después `networkcore setupranks` en la consola del proxy para los permisos del staff (modo staff, CoreProtect,
+   avisos de Grim).
+3. `setup.ps1` baja Chunky; para pregenerar el mundo: `/chunky radius 5000` y `/chunky start` en el Survival.
+4. Probar con la lista "Pruebas en vivo pendientes" de `docs/TAREAS.md`.

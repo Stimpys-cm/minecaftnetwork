@@ -248,6 +248,10 @@ commands:
     description: Árbol de talentos de tus habilidades
     aliases: [talents, talento]
     permission: networksurvival.help
+  staff:
+    description: Modo staff (/staff para entrar o salir; ir, ver, congelar, ender, azar, vanish, registro)
+    aliases: [modostaff, sm]
+    permission: networksurvival.staff
   setspawn:
     description: Fija el spawn del Survival donde estás parado
     permission: networksurvival.admin
@@ -290,6 +294,14 @@ permissions:
     children:
       networksurvival.build: true
       networksurvival.spawn.others: true
+      networksurvival.staff: true
+      networksurvival.staff.ender: true
   networksurvival.build:
     description: Construir y romper dentro del pueblo inicial
+    default: op
+  networksurvival.staff:
+    description: Modo staff (vanish, inspeccionar, congelar, ir a jugadores, registro)
+    default: op
+  networksurvival.staff.ender:
+    description: Ver el cofre de ender de un jugador en el modo staff
     default: op

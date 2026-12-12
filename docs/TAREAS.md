@@ -12,13 +12,14 @@ Formato de cada tarea:
 
 ## Estado y cómo retomar (2026-12-12)
 
-- **Código**: hecho todo lo marcado `[x]` (Fases 0–6 y Fase 7 completa, T7.1–T7.10). Cada tarea tiene su test y el CI
+- **Código**: hecho todo lo marcado `[x]` (Fases 0–6, Fase 7 completa, T7.1–T7.10, y Fase 8: modo staff y permisos). Cada tarea tiene su test y el CI
   del PR (#2, rama `claude/project-thread-lu06wi`) compila y pasa los tests. Nada está en la rama principal.
 - **Sin probar en vivo**: ninguna prueba en servidor real se ha hecho. Moises dijo que por ahora no va a probar, así
   que todo lo de abajo sigue pendiente y nada de esto se debe dar por terminado en el juego.
 - **Comandos**: lista completa de jugador y staff en `docs/survival/comandos.md`.
-- **Para instalar en la PC**: `dev/deploy.ps1` (solo reinicia el Survival; Flyway aplica V15 y V16 y el config se migra
-  solo hasta v37). Reiniciar Velocity una vez para los títulos del chat (T7.4).
+- **Para instalar en la PC**: `setup.ps1` (baja Chunky y copia los jars) o `dev/deploy.ps1` (solo el Survival; Flyway
+  aplica V15–V17 y el config se migra solo hasta v38). Reiniciar Velocity una vez (títulos del chat, T7.4, y `ranks.txt`
+  nuevo) y luego `networkcore setupranks` para los permisos del staff (T8.2).
 
 ### Pruebas en vivo pendientes (en este orden)
 1. **T1.9** economía: venta, tramos, subasta, duelo, pago de mobs (Java y Bedrock).
@@ -31,6 +32,8 @@ Formato de cada tarea:
    `/duelo clasificatorio` (T7.3), `/titulo` tras reiniciar Velocity (T7.4), `/ns raid` con 2-3 cuentas (T7.5),
    martillo 3×2 con Fortuna (T7.6), `/ns reliquia <jugador> <runa>` (T7.7), una cuenta con 14+ días fuera (T7.8),
    `/misiones` con vocación (T7.9), `/anfitrion crear` con una cuenta de reputación 10+ (T7.10).
+8. **Fase 8**: `/staff` con una cuenta HELPER (entrar, inspeccionar, congelar, salir; y apagar el servidor estando en el
+   modo para ver que devuelve el inventario), `/co i` y avisos de Grim; pregenerar con Chunky.
 
 Lo que falle se anota como tarea nueva en la fase que toque.
 
@@ -353,6 +356,39 @@ Lo que falle se anota como tarea nueva en la fase que toque.
   Supuesto: la zona protegida es un cuadrado de toda la altura; GriefPrevention y las ciudades siguen protegiendo encima.
   Falta: probarlo en vivo.
 
+## Fase 8 · Staff y lo básico del servidor (Moises, 2026-12-12)
+
+- [x] **T8.1 Modo staff en el Survival**
+  Hecho cuando: hay test del guardado del inventario y de a quién se puede congelar, y test con BD del registro.
+  Hecho: `StaffRules` + test (inventario en bytes ida y vuelta, datos dañados rechazados, movimiento congelado, objetivos),
+  `StaffStore` + test con BD y `V17__registro_staff.sql`. `StaffMode` (`/staff`, alias modostaff y sm; permiso
+  `networksurvival.staff`): al entrar guarda inventario, modo de juego y lugar en el PDC del jugador (mismo archivo que el
+  inventario: un cierre del servidor no lo pierde; al volver a entrar se devuelve solo) y da herramientas: ir a un
+  jugador, inspeccionar, congelar, jugador al azar, registro, invisible y salir. Clic derecho a un jugador o al aire (lista
+  de jugadores en cofre o formulario, sirve en Bedrock). Inspeccionar = foto de solo lectura (cofre en Java, lista en
+  Bedrock); cofre de ender con `networksurvival.staff.ender`. En el modo no rompe, no pone, no recoge, no tira, no pega,
+  no recibe daño, los mobs no lo siguen y no usa comandos de economía (`modo-staff.comandos-bloqueados`). Congelar:
+  no se mueve ni usa comandos (salvo `congelado.comandos-permitidos`), no recibe ni hace daño, sigue congelado si sale y
+  vuelve, y salir congelado avisa al staff. Todo queda en `staff_actions` (`/staff registro [jugador]`) y en la consola.
+  Al salir del servidor o al apagar se devuelve el inventario. Config v38.
+  Supuesto: ban, mute, kick, reportes y staffchat ya están en NetworkCore (Velocity) y no se duplicaron. La invisibilidad
+  es la del servidor Survival (el jugador no lo ve en el mundo ni en la lista del servidor); la lista de TAB de la
+  network puede seguir mostrando el nombre. No hay modo creativo en el modo staff (se podrían sacar objetos).
+  Falta: probarlo en vivo (entrar, inspeccionar a alguien, congelar, salir y apagar el servidor estando en el modo).
+
+- [x] **T8.2 Lo que le faltaba al servidor para el staff**
+  Revisión: el servidor ya tiene moderación (NetworkCore), anticheat (Grim), registro de bloques (CoreProtect), terrenos
+  (GriefPrevention), copias de seguridad, mantenimiento, reportes y anti-xray. Faltaba:
+  Hecho: `ranks.txt` da a HELPER el modo staff, CoreProtect para inspeccionar y buscar (`coreprotect.inspect`, `lookup`,
+  `teleport`, `help`) y los avisos de Grim (`grim.alerts`); a MODERATOR el cofre de ender y `coreprotect.rollback` y
+  `restore`. Chunky en los plugins del Survival (`network.config.json`) para pregenerar el mundo y que no dé lag al explorar.
+  Aplicar: `setup.ps1` (baja Chunky si tiene versión para la versión de Minecraft; si no, avisa y sigue), reiniciar
+  Velocity y `networkcore setupranks`.
+  Supuesto: los permisos de Chunky solo los tiene OWNER (`*`). Los nombres de permisos de CoreProtect y Grim son los de su
+  documentación (docs.coreprotect.net, guía de Grim).
+  Falta: probarlo en vivo (que un HELPER use `/co i` y vea avisos de Grim) y pregenerar: `/chunky radius 5000` y
+  `/chunky start` en el Survival.
+
 > Las pruebas en vivo de todas las fases siguen pendientes (ver "Estado y cómo retomar" arriba).
 
 ---
@@ -384,6 +420,7 @@ Lo que falle se anota como tarea nueva en la fase que toque.
 - Supuesto: Java se compila con `release 25` (lo que ya usa el proyecto), no 21.
 
 ## Ideas
+Reinicio diario automático del Survival a una hora fija (con aviso en el chat 5 y 1 minuto antes)
 - Raid de temporada: modelos 3D de las 4 partes del Corazón y la estatua en el podio (T7.5 usa mobs vanilla grandes).
 
 (Refactors o mejoras fuera de alcance; no se implementan sin tarea propia.)

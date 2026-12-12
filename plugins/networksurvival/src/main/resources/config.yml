@@ -1413,6 +1413,22 @@ regreso:
     llaves: {comun: 2}
     esencias: {polvo: 10}
 
+# Modo staff (/staff, permiso networksurvival.staff; HELPER en adelante con ranks.txt). Guarda tu inventario y te da
+# herramientas: ir a un jugador, inspeccionar, congelar, jugador al azar, invisible y salir. En el modo no rompes, no
+# pones, no recoges, no tiras, no pegas ni recibes daño. Al salir te devuelve tu inventario y (volver-al-salir) te
+# regresa a donde estabas. Todo queda en el registro (/staff registro [jugador]). El cofre de ender pide
+# networksurvival.staff.ender (MODERATOR en adelante). Ban, mute y reportes siguen en NetworkCore (/ban, /reportes...).
+modo-staff:
+  activado: true
+  modo-de-juego: SURVIVAL      # SURVIVAL, ADVENTURE o SPECTATOR (nunca creativo: se podrían sacar objetos)
+  vanish-al-entrar: true
+  volver-al-salir: true
+  ir-solo-en-modo-staff: true  # /staff ir solo dentro del modo (así no se lleva el inventario lleno)
+  registro-lineas: 15
+  comandos-bloqueados: [subasta, vender, tienda, pagar, pay, contrato, cajas, banco, buzon, anfitrion, duelo, sell, ah, trade]
+  congelado:
+    comandos-permitidos: [reglas, ayuda, survival]
+
 # Kit de Anfitrión (/anfitrion): quien tiene reputacion-minima (/gracias) organiza un evento propio donde está parado:
 # zona protegida de "radio" bloques (nadie más rompe ni pone bloques y no hay PvP), anuncio a todos con botón para ir y
 # un premio de su propio dinero (hasta premio-maximo) en garantía. Lo entrega con /anfitrion premiar <jugador> (tiene
@@ -2409,6 +2425,30 @@ messages:
   combat-logged: "<gray><jugador> salió del juego en combate y perdió sus cosas."
   talent-off: "<red>Los talentos no están disponibles ahora."
   vocation-mission-done: "<gold>★ Misión de vocación:</gold> <white><mission></white> <green>+<reward></green> <gray>y <dust> de polvo estelar"
+  staff-on: "<green>Modo staff activado.</green> <gray>Tu inventario quedó guardado. <yellow>/staff</yellow> o la barrera para salir."
+  staff-off: "<gray>Modo staff desactivado: te devolvimos tu inventario."
+  staff-off-config: "<red>El modo staff está apagado en la configuración."
+  staff-restore-failed: "<red>No se pudo devolver tu inventario guardado: sigue a salvo en tus datos. Avisa a un administrador (mira la consola)."
+  staff-usage: "<gray>Uso: <yellow>/staff</yellow> (entrar o salir) · <yellow>/staff ir|ver|congelar|ender <jugador></yellow> · <yellow>/staff azar</yellow> · <yellow>/staff vanish</yellow> · <yellow>/staff registro [jugador]</yellow>"
+  staff-not-online: "<red><player> no está conectado en el Survival."
+  staff-need-mode: "<red>Entra al modo staff primero (<yellow>/staff</yellow>)."
+  staff-teleported: "<gray>Fuiste con <white><player></white>."
+  staff-nobody: "<gray>No hay jugadores (fuera del staff) conectados."
+  staff-not-allowed: "<red>No puedes hacer eso con <player>."
+  staff-frozen-title: "<aqua><bold>CONGELADO"
+  staff-frozen-subtitle: "<gray>Un miembro del staff quiere hablar contigo"
+  staff-frozen: "<aqua>Estás congelado por el staff.</aqua> <gray>No te muevas ni salgas: responde en el chat. Salir estando congelado queda registrado."
+  staff-unfrozen: "<green>Ya puedes moverte. Gracias por esperar."
+  staff-freeze-done: "<aqua><player> congelado."
+  staff-unfreeze-done: "<green><player> descongelado."
+  staff-vanish-on: "<green>Ahora eres invisible para los jugadores (el staff sí te ve)."
+  staff-vanish-off: "<gray>Ahora todos te ven."
+  staff-command-blocked: "<red>Ese comando no se usa en modo staff."
+  staff-alert-frozen-left: "<red>[Staff] <white><player></white> salió estando congelado."
+  staff-alert-frozen-back: "<yellow>[Staff] <white><player></white> volvió y sigue congelado."
+  staff-no-db: "<red>Sin base de datos no hay registro del staff (las acciones salen en la consola)."
+  staff-log-empty: "<gray>No hay acciones registradas."
+  staff-log-header: "<gold><bold>Registro del staff</bold></gold> <gray>(<player>, lo más nuevo primero)"
   host-off: "<red>Los eventos de jugadores están apagados."
   host-usage: "<gray>Uso: <yellow>/anfitrion crear <premio> <minutos> <nombre></yellow> (premio de $0 a <max>) · <yellow>/anfitrion premiar <jugador></yellow> · <yellow>/anfitrion cancelar</yellow> · <yellow>/anfitrion</yellow> para ver los eventos"
   host-prize: "<red>El premio va de $0 a <max>."

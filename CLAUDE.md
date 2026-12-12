@@ -82,9 +82,9 @@ Comandos del entorno de desarrollo (los crea T0.2; la red corre en Windows, en l
 
 ```
 plugins/                          # proyecto Gradle (gradlew aquí): networkcore-velocity, networkcore-paper, networklobby, networksurvival
-  networksurvival/build.gradle.kts  # shadowJar → NetworkSurvival.jar; MariaDB JDBC, HikariCP y Flyway reubicados; tests JUnit (src/test, 67 clases)
+  networksurvival/build.gradle.kts  # shadowJar → NetworkSurvival.jar; MariaDB JDBC, HikariCP y Flyway reubicados; tests JUnit (src/test, 69 clases)
   networksurvival/src/main/java/com/minecaftnetwork/survival/   # *Rules = lógica pura con test; *Store = SQL async con test de BD
-    NetworkSurvival.java  Module  ModuleRegistry   # bootstrap, módulos con reload propio, migraciones de config (version-economia, hoy 37)
+    NetworkSurvival.java  Module  ModuleRegistry   # bootstrap, módulos con reload propio, migraciones de config (version-economia, hoy 38)
     Commands  Botanic  CommandCosts  Accounts       # /ns y comandos base; utilidades; costo de /home y /tpa
     DataLayer  AsyncDb  BotanicDb  PlayerStore  Ledger  Monitor  Jobs   # MariaDB: DataLayer (HikariCP + Flyway) y AsyncDb; BotanicDb (tablas botanic_* viejas), datos de jugador, ledger, tareas únicas
     Menu  ChestMenu  FloodgateForm  FloodgateLink  MenuRouter   # menú dual: cofre en Java, formulario en Bedrock
@@ -98,8 +98,9 @@ plugins/                          # proyecto Gradle (gradlew aquí): networkcore
     Fun(+FunForms)  Events  WeeklyCalendar  BattlePass  PassRules  PassStore  Boosters  Cosmetics  Titles  TitleRules  Gazette  WishTable  StargazeRules
     Social  Contracts  Guilds  VillageProjects  Tutorial  Bestiary  Journal  Duels  DuelRules  RatingStore  CombatTag  CombatFilter  AntiAlt
     WelcomeBack  WelcomeRules  Hosts  HostRules  HostStore   # T7.8 regreso tras 14 días, T7.10 eventos de jugadores
+    StaffMode  StaffRules  StaffStore   # T8.1 /staff: vanish, inspeccionar, congelar, registro (staff_actions)
     Village  VillageGuard  VillageBackup  SpawnRules  Npcs  NpcMenu(+NpcForms)  MainMenu(+MenuForms)  Plaza  BlueMapBridge  AntiXray
-  networksurvival/src/main/resources/config.yml  plugin.yml  map/village.mcnmap  db/migration/V1..V16 (inmutables)
+  networksurvival/src/main/resources/config.yml  plugin.yml  map/village.mcnmap  db/migration/V1..V17 (inmutables)
 scripts/                          # setup.ps1 (instala y actualiza runtime/), start-all.ps1, backup, reset-survival
 templates/                        # configs base de EssentialsX, GriefPrevention, server.properties
 tools/                            # generadores: pueblo (survivalgen), lobby, paquete de recursos, panel web, tienda/ (página estática de la tienda), ci/ (revisión de YAML)

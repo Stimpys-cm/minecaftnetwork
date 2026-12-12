@@ -73,6 +73,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Relics relics;
     private WelcomeBack welcomeBack;
     private Hosts hosts;
+    private StaffMode staffMode;
     private Boosters boosters;
     private Cosmetics cosmetics;
     private Store store;
@@ -362,6 +363,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         hosts = new Hosts(this);   // Kit de Anfitrión: eventos de jugadores con premio en garantía
         getServer().getPluginManager().registerEvents(hosts, this);
         bind(hosts, "anfitrion");
+        staffMode = new StaffMode(this);   // modo staff: vanish, inspeccionar, congelar, registro
+        getServer().getPluginManager().registerEvents(staffMode, this);
+        bind(staffMode, "staff");
         boosters = new Boosters(this);   // T6.2: boosters globales en cola (arranca con la base de datos)
         bind(boosters, "booster");
         cosmetics = new Cosmetics(this);   // T6.2: sombreros, estelas y aspectos (arranca con la base de datos)
@@ -603,6 +607,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         if (raid != null) {
             raid.stop();
         }
+        if (staffMode != null) {
+            staffMode.stop();   // devuelve el inventario a quien siga en el modo antes de guardar
+        }
         if (hosts != null) {
             hosts.stop();
         }
@@ -829,6 +836,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     WelcomeBack welcomeBack() {
         return welcomeBack;
+    }
+
+    StaffMode staffMode() {
+        return staffMode;
     }
 
     Hosts hosts() {
@@ -1166,7 +1177,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 37;
+        int target = 38;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -1498,6 +1509,12 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                 paths.add("anfitrion");
             }
         }
+        if (current < 38) {   // modo staff
+            if (!c.isSet("modo-staff") && d.get("modo-staff") != null) {
+                c.set("modo-staff", plain(d.get("modo-staff")));
+                paths.add("modo-staff");
+            }
+        }
         c.set("version-economia", target);
         saveConfig();
         reloadConfig();
@@ -1607,6 +1624,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         modules.register(Module.of("desafio", remix::start));   // T5.8
         modules.register(Module.of("raid", raid::start));
         modules.register(Module.of("anfitrion", hosts::start));
+        modules.register(Module.of("staff", staffMode::start));
         modules.register(Module.of("boosters", boosters::start));   // T6.2
         modules.register(Module.of("cosmeticos", cosmetics::start));   // T6.2
         modules.register(Module.of("tienda", store::start));   // T6.1

@@ -152,13 +152,16 @@ final class Commands implements TabExecutor {
         line(s, "/kit inicial", "kit de inicio (una vez al día)");
         s.sendMessage(MM.deserialize("<gray>Protege tu terreno con una <gold>pala de oro</gold>: clic derecho en dos esquinas."));
         if (s.hasPermission(ADMIN)) {
-            s.sendMessage(MM.deserialize("<gray>Staff: <yellow>/ns ayuda"));
+            s.sendMessage(MM.deserialize("<gray>Staff: <yellow>/ns ayuda</yellow> · <yellow>/staff</yellow> (modo staff)"));
+        } else if (s.hasPermission(StaffMode.PERM)) {
+            s.sendMessage(MM.deserialize("<gray>Staff: <yellow>/staff</yellow> (modo staff) · <yellow>/staff registro"));
         }
     }
 
     private void adminHelp(CommandSender s) {
         s.sendMessage(MM.deserialize("<color:#4A8B5C><bold>❀ NetworkSurvival</bold></color> <dark_gray>· <gray>administración"));
         line(s, "/buildaldea", "activar o quitar el modo construcción del pueblo (también para admins)");
+        line(s, "/staff", "modo staff: invisible, inspeccionar, congelar, ir a jugadores · /staff registro [jugador]");
         line(s, "/ns info", "estado del pueblo, la mina, la tienda y la economía");
         line(s, "/ns reload [modulo|all]", "recargar config.yml y uno o todos los módulos (economia, eventos, pueblo...)");
         line(s, "/ns dinero <dar|quitar|poner> <jugador> <cantidad>", "cambiar el dinero de un jugador (queda en el ledger)");
