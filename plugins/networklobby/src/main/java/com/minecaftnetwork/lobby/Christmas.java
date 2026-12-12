@@ -408,6 +408,9 @@ public final class Christmas implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onClick(PlayerInteractEvent e) {
+        if (AuthGate.locked(e.getPlayer())) {
+            return;
+        }
         Block b = e.getClickedBlock();
         if (!decorated || b == null || e.getHand() != EquipmentSlot.HAND
                 || (e.getAction() != Action.RIGHT_CLICK_BLOCK && e.getAction() != Action.LEFT_CLICK_BLOCK)

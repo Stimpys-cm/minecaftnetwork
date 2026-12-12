@@ -243,6 +243,9 @@ public final class Hotbar implements Listener {
 
     @EventHandler(priority = EventPriority.LOW)
     public void onUse(PlayerInteractEvent e) {
+        if (AuthGate.locked(e.getPlayer())) {
+            return;
+        }
         if (e.getHand() != EquipmentSlot.HAND || e.getAction() == Action.PHYSICAL) {
             return;
         }

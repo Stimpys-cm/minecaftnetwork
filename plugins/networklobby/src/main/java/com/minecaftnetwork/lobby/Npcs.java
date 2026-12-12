@@ -214,6 +214,9 @@ public final class Npcs implements Listener {
 
     @EventHandler(priority = EventPriority.LOW)
     public void onInteract(PlayerInteractEntityEvent e) {
+        if (AuthGate.locked(e.getPlayer())) {
+            return;
+        }
         if (isNpc(e.getRightClicked())) {
             e.setCancelled(true);
             if (e.getHand() == org.bukkit.inventory.EquipmentSlot.HAND) {
@@ -224,6 +227,9 @@ public final class Npcs implements Listener {
 
     @EventHandler(priority = EventPriority.LOW)
     public void onInteractAt(PlayerInteractAtEntityEvent e) {
+        if (AuthGate.locked(e.getPlayer())) {
+            return;
+        }
         if (isNpc(e.getRightClicked())) {
             e.setCancelled(true);
         }
@@ -231,6 +237,9 @@ public final class Npcs implements Listener {
 
     @EventHandler(priority = EventPriority.LOW)
     public void onAttack(PrePlayerAttackEntityEvent e) {
+        if (AuthGate.locked(e.getPlayer())) {
+            return;
+        }
         if (isNpc(e.getAttacked())) {
             e.setCancelled(true);
             use(e.getPlayer(), e.getAttacked());

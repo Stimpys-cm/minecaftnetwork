@@ -59,7 +59,7 @@ Revisa:
 - **Seguridad:**
   - Reenvío de Velocity: activado y con el mismo secreto que el proxy. El secreto nunca se muestra.
   - `server-ip=127.0.0.1`, RCON y OP.
-  - `online-mode` del proxy público y `bind` del proxy de pruebas.
+  - `online-mode` del proxy público (con las cuentas de NetworkCore activas, `false` es lo correcto) y `bind` del proxy de pruebas.
   - `.gitignore` de los secretos.
   - Puertos que escuchan hacia fuera, con `netstat`. Solo se comprueba en Windows.
 - **Permisos:** busca permisos sensibles en `ranks.txt` y comprueba que el bot tenga privilegios mínimos (todo limitado a `server=lobby`).
@@ -86,7 +86,7 @@ El informe se guarda en `runtime/audit/reports/<fecha>.md` y `.json`, y se compa
 
 - **Seguridad correcta:**
   - El reenvío Velocity está activo y el secreto coincide en los 3 servidores.
-  - El proxy público tiene `online-mode=true` y el proxy de pruebas escucha solo en 127.0.0.1.
+  - El proxy público tenía `online-mode=true` (desde las cuentas de NetworkCore va en `false` a propósito: ver README, "Cuentas") y el proxy de pruebas escucha solo en 127.0.0.1.
   - Los secretos están fuera de git y no hay OP.
 - **Errores en los logs:** ninguno sin explicar. Todos los avisos de Paper y Velocity son conocidos y esperados.
 - **BAJO:** `config.yml` de TAB incompleto (14 secciones con valores por defecto). La propuesta es completarlo, con tu aprobación.

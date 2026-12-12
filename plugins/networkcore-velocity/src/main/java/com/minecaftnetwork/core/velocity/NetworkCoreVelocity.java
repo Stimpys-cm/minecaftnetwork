@@ -1,6 +1,9 @@
 package com.minecaftnetwork.core.velocity;
 
 import com.google.inject.Inject;
+import com.minecaftnetwork.core.velocity.auth.AuthCommands;
+import com.minecaftnetwork.core.velocity.auth.AuthService;
+import com.minecaftnetwork.core.velocity.auth.AuthStore;
 import com.minecaftnetwork.core.velocity.chat.ChatService;
 import com.minecaftnetwork.core.velocity.chat.NetworkListener;
 import com.minecaftnetwork.core.velocity.chat.SpamGuard;
@@ -64,6 +67,8 @@ public final class NetworkCoreVelocity {
     private Database database;
     private boolean databaseReady;
     private ResourcePackService resourcePack;
+    private ModerationService moderation;
+    private AuthService auth;
 
     @Inject
     public NetworkCoreVelocity(ProxyServer proxy, Logger logger, @DataDirectory Path dataDir) {
@@ -114,6 +119,7 @@ public final class NetworkCoreVelocity {
         cm.register(cm.metaBuilder(hub).aliases("lobby").plugin(this).build(), hub);
         new InfoCommands(proxy, configs, chat, status).register(cm, this);
         BedrockUi bedrock = createBedrockUi();
+        setupAuth(chat, bedrock);
         setupSocial(chat, bedrock);
         setupReports(chat, bedrock);
 
@@ -143,11 +149,42 @@ public final class NetworkCoreVelocity {
             registerDisabledModeration(chat);
             return;
         }
-        ModerationService moderation = new ModerationService(proxy, configs, chat, new PunishmentStore(database), logger);
+        moderation = new ModerationService(proxy, configs, chat, new PunishmentStore(database), logger);
         proxy.getEventManager().register(this, moderation);
         chat.setMuteCheck(moderation::blockIfMuted);
         new ModerationCommands(proxy, configs, chat, moderation, ranks, logger).register(cm, this);
         logger.info("Moderación conectada a MariaDB.");
+    }
+
+    /**
+     * Cuentas: /register, /login, /premium. Va antes que todo lo demás en el chat y los comandos.
+     * Sin MariaDB queda en modo de respaldo: Java solo entra con cuenta original (verificada por Mojang).
+     */
+    private void setupAuth(ChatService chat, BedrockUi bedrock) {
+        AuthStore authStore = null;
+        if (databaseReady) {
+            try {
+                authStore = new AuthStore(database);
+                authStore.createTables().join();
+            } catch (Exception e) {
+                logger.error("No se pudo crear la tabla de cuentas; solo podrán entrar cuentas originales.", e);
+                authStore = null;
+            }
+        }
+        auth = new AuthService(this, proxy, configs, authStore, bedrock, logger);
+        proxy.getChannelRegistrar().register(AuthService.LOCK_CHANNEL);
+        proxy.getEventManager().register(this, auth);
+        new AuthCommands(proxy, auth).register(proxy.getCommandManager(), this);
+        // Sin sesión no se habla en el chat (ni por canales); después, lo de siempre (silencios de la moderación).
+        AuthService a = auth;
+        ModerationService m = moderation;
+        chat.setMuteCheck(p -> a.blockChat(p) || (m != null && m.blockIfMuted(p)));
+        proxy.getScheduler().buildTask(this, auth::cleanup).repeat(2, TimeUnit.MINUTES).schedule();
+        if (!configs.get().auth.enabled) {
+            logger.warn("Cuentas desactivadas (auth.enabled = false). Si el proxy está en online-mode = false, cualquiera puede entrar con cualquier nombre.");
+        } else {
+            logger.info("Cuentas activas ({}).", authStore != null ? "MariaDB" : "sin base de datos: solo cuentas originales");
+        }
     }
 
     /** Formularios y detección de Bedrock con Floodgate (si está en el proxy). */
@@ -243,6 +280,9 @@ public final class NetworkCoreVelocity {
         }
         if (staffLogger != null) {
             staffLogger.shutdown();
+        }
+        if (auth != null) {
+            auth.shutdown();
         }
         if (database != null) {
             database.shutdown();

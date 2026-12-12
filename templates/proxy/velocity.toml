@@ -11,9 +11,11 @@ motd = "<bold><color:#7EB8D4>Botanic</color></bold> <color:#F5F0E6>Network</colo
 
 show-max-players = 60
 
-# Verifica cuentas premium de Java con Mojang. Bedrock entra con Floodgate.
-online-mode = true
-force-key-authentication = true
+# Cuentas: el proxy deja entrar cuentas no premium y NetworkCore les pide /register y /login.
+# Las cuentas premium (/premium) y las que ya jugaban antes se siguen verificando con Mojang, sin contraseña.
+# Bedrock entra con Floodgate. Si apagas las cuentas (auth.enabled en networkcore/config.json), pon esto en true.
+online-mode = false
+force-key-authentication = false
 prevent-client-proxy-connections = false
 
 # "modern" es el reenvío seguro de Velocity. Los servidores Paper deben usar el mismo secreto.

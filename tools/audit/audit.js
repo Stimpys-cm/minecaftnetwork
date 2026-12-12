@@ -106,6 +106,8 @@ const memToBytes = (m) => {
 const KNOWN = [
   { re: /RUNNING IN OFFLINE\/INSECURE MODE|make no attempt to authenticate|online-mode" to "true"|possible to use Velocity|docs\.papermc\.io\/velocity\/security/,
     key: 'paper-offline', note: 'Normal detrás de Velocity con reenvío moderno: la autenticación la hace el proxy. Se comprueba aparte que el reenvío esté activo y que el servidor escuche solo en 127.0.0.1.' },
+  { re: /proxy is running in offline mode|running in offline mode.*(security|risk)/i,
+    key: 'velocity-offline', note: 'Normal con las cuentas de NetworkCore: el proxy deja entrar no premium y NetworkCore les pide /register y /login; los premium se siguen verificando con Mojang. Se comprueba aparte que las cuentas estén activas.' },
   { re: /release\(s\) behind the latest stable|running the latest build for your Minecraft version|update as soon as possible|papermc\.io\/downloads\/paper|^\*{20,}$/,
     key: 'paper-outdated', note: 'Paper avisa que hay versiones de Minecraft más nuevas. La versión base está fijada a propósito; no se actualiza sin probar.' },
   { re: /\[TAB\]: \[config\.yml\] .*Missing configuration section/, key: 'tab-missing', note: 'TAB usa valores por defecto para secciones que faltan en config.yml.' },
@@ -286,9 +288,15 @@ async function runAudit (opts = {}) {
   const vt = readText(path.join(RT, 'proxy', 'velocity.toml'))
   if (vt) {
     const online = tomlValue(vt, 'online-mode'); const mode = tomlValue(vt, 'player-info-forwarding-mode')
-    test('Proxy principal con autenticación', 'Velocity comprueba las cuentas de Mojang/Microsoft', 'online-mode=true y reenvío modern', `online-mode=${online}, reenvío=${mode}`,
-      online === 'true' && mode === 'modern' ? 'aprobado' : 'fallido')
-    if (online !== 'true') add('CRÍTICO', 'seguridad', 'El proxy principal no autentica cuentas', 'online-mode=false en el proxy público permite entrar con cualquier nombre.', { file: 'runtime/proxy/velocity.toml' })
+    // Con las cuentas de NetworkCore (/register, /login, /premium) el proxy va en online-mode=false a propósito.
+    const ncCfg = readJson(path.join(RT, 'proxy', 'plugins', 'networkcore', 'config.json'))
+    const ncAuth = !ncCfg || !ncCfg.auth || ncCfg.auth.enabled !== false
+    const authOk = online === 'true' || (online === 'false' && ncAuth)
+    test('Proxy principal con autenticación', 'Velocity comprueba las cuentas (Mojang, o /login de NetworkCore para no premium)',
+      'online-mode=true, o false con las cuentas de NetworkCore activas; reenvío modern',
+      `online-mode=${online}, cuentas NetworkCore=${ncAuth ? 'activas' : 'apagadas'}, reenvío=${mode}`,
+      authOk && mode === 'modern' ? 'aprobado' : 'fallido')
+    if (!authOk) add('CRÍTICO', 'seguridad', 'El proxy principal no autentica cuentas', 'online-mode=false y las cuentas de NetworkCore apagadas (auth.enabled=false): cualquiera puede entrar con cualquier nombre. Activa las cuentas o pon online-mode=true.', { file: 'runtime/proxy/velocity.toml' })
   }
   const vtt = readText(path.join(RT, 'proxy-test', 'velocity.toml'))
   if (vtt) {

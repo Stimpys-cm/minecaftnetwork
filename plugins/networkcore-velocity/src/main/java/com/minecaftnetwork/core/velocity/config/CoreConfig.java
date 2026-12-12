@@ -25,6 +25,7 @@ public final class CoreConfig {
     public ResourcePack resourcePack = new ResourcePack();
     public Badges badges = new Badges();
     public Reports reports = new Reports();
+    public Auth auth = new Auth();
     public List<InfoCommand> infoCommands = InfoCommand.defaults();
     /**
      * Comandos de información que se dejan pasar al servidor donde está el jugador, porque ese servidor tiene su propio
@@ -238,6 +239,45 @@ public final class CoreConfig {
         public int partyInviteSeconds = 60;
         /** Cuando el líder entra a un modo (que no sea un lobby), la party lo sigue. */
         public boolean partyFollowLeader = true;
+    }
+
+    /**
+     * Cuentas de la network: /register, /login y /premium. El proxy va en online-mode = false; los premium que
+     * usan /premium (y los que ya jugaban cuando la network era solo premium) entran verificados por Mojang sin
+     * contraseña. Bedrock (Floodgate) nunca pide contraseña. Si se apaga, hay que volver a poner
+     * online-mode = true en velocity.toml.
+     */
+    public static final class Auth {
+        public boolean enabled = true;
+        /** Servidores donde puede estar alguien que todavía no inició sesión (queda quieto y a ciegas). */
+        public List<String> authServers = new ArrayList<>(List.of("lobby"));
+        /** Segundos para iniciar sesión o registrarse antes de que lo saque. */
+        public int loginTimeoutSeconds = 90;
+        /** Contraseñas incorrectas seguidas antes de sacarlo. */
+        public int maxAttempts = 5;
+        /** Contraseñas incorrectas desde una misma IP (cualquier cuenta) antes de bloquear esa IP un rato. */
+        public int ipMaxFailures = 10;
+        public int ipBlockMinutes = 15;
+        /** Cuentas que se pueden registrar desde una misma IP (0 = sin límite). Las IP de tu casa no cuentan. */
+        public int maxAccountsPerIp = 3;
+        public boolean exemptLocalAddresses = true;
+        public int minPasswordLength = 8;
+        public int maxPasswordLength = 64;
+        /** Coste del hash PBKDF2-SHA256. Subirlo re-hashea solo al iniciar sesión. */
+        public int hashIterations = 600_000;
+        /**
+         * Minutos que se recuerda la sesión: si vuelve a entrar desde la misma IP dentro de ese tiempo, no se le
+         * pide la contraseña. 0 = siempre la pide (lo más seguro).
+         */
+        public int sessionMinutes = 0;
+        /**
+         * Si un nombre nuevo es de una cuenta original que ya tenía cuenta premium aquí con otro nombre (cambió de
+         * nombre en Mojang), se reconoce y conserva sus datos. Consulta la API de Mojang al entrar con un nombre nuevo.
+         */
+        public boolean detectPremiumRenames = true;
+        /** Comandos que se pueden usar sin haber iniciado sesión. */
+        public List<String> allowedCommands = new ArrayList<>(List.of(
+                "login", "log", "iniciar", "register", "reg", "registrar", "registrarse"));
     }
 
     /** /reportar para jugadores y /reportes para el staff (networkcore.staff). */

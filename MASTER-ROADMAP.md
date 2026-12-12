@@ -180,7 +180,7 @@ Ninguna versión se marca ✅ hasta probarla con un cliente real.
 
 | Tema | Diseño |
 |---|---|
-| UUID Java | UUID de Mojang (online-mode en el proxy). |
+| UUID Java | Cada cuenta guarda su UUID en `mcn_auth` y nunca cambia. Premium (y quien ya jugaba antes de las cuentas): UUID de Mojang. No premium: UUID offline del nombre. `/premium` conserva el UUID que ya tenía. |
 | UUID Bedrock | Floodgate genera un UUID propio a partir del XUID; **no es igual al de Java**. Nombre con prefijo `.` para no chocar con nombres Java. |
 | Vinculación | **Global linking de Floodgate** activado: si una persona vincula sus cuentas, Bedrock entra con su UUID de Java y comparte rangos, stats, sanciones y progreso. |
 | Clave de datos | Todo se guarda por UUID efectivo (el de Java si está vinculado). Nunca por nombre. |
@@ -197,7 +197,7 @@ Ninguna versión se marca ✅ hasta probarla con un cliente real.
 | Secretos | ✅ generados localmente, fuera de Git | Rotar al pasar a hosting. |
 | Backends | ✅ solo `127.0.0.1` | En hosting: red privada o firewall, nunca expuestos. |
 | Puertos públicos | — | Solo **25565/TCP** (Java) y **19132/UDP** (Bedrock). Todo lo demás cerrado. |
-| Autenticación Java | ✅ online-mode en el proxy | — |
+| Autenticación Java | ✅ Cuentas de NetworkCore: proxy en online-mode=false; premium verificados por Mojang, no premium con `/register` y `/login` (PBKDF2, límite de intentos por cuenta e IP) | Probar en vivo: no premium, `/premium`, premium que ya jugaba, Bedrock. |
 | Floodgate | ✅ Proxy + backends con la misma clave (no se sube a Git) | Global linking activado por defecto en Floodgate; verificar. |
 | MariaDB | ✅ solo `127.0.0.1`, usuario propio | Backups diarios. |
 | Logs | Log de staff ✅; logs de servidores por defecto | Rotación y retención. |

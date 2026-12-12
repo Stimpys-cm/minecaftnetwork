@@ -30,6 +30,10 @@ public final class NetworkCorePaper extends JavaPlugin implements Listener {
         saveDefaultConfig();
         getServer().getMessenger().registerOutgoingPluginChannel(this, CHAT_CHANNEL);
         getServer().getPluginManager().registerEvents(this, this);
+        // Bloqueo de quien no inició sesión en la network (lo manda el proxy por mcn:auth).
+        AuthLock authLock = new AuthLock(this);
+        getServer().getMessenger().registerIncomingPluginChannel(this, AuthLock.CHANNEL, authLock);
+        getServer().getPluginManager().registerEvents(authLock, this);
 
         if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
             new NetworkPlaceholders(this).register();

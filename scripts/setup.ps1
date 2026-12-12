@@ -443,6 +443,29 @@ try {
     Write-Ok "Velocity $($vel.version)"
 
     Copy-Template (Join-Path $Templates 'proxy\velocity.toml') (Join-Path $proxyDir 'velocity.toml')
+    # Cuentas de NetworkCore (/register, /login, /premium): el proxy deja entrar cuentas no premium y NetworkCore
+    # las verifica (los premium siguen pasando por Mojang). Solo se cambia si las cuentas no están apagadas en config.json.
+    $velToml = Join-Path $proxyDir 'velocity.toml'
+    $ncCfgFile = Join-Path $proxyDir 'plugins\networkcore\config.json'
+    $authOn = $true
+    if (Test-Path $ncCfgFile) {
+        try {
+            $ncCfg = Get-Content $ncCfgFile -Raw -Encoding UTF8 | ConvertFrom-Json
+            if ($ncCfg.auth -and $ncCfg.auth.enabled -eq $false) { $authOn = $false }
+        } catch { Write-Warn2 "No se pudo leer $ncCfgFile; se asume que las cuentas están activas." }
+    }
+    if ($authOn) {
+        $t = [IO.File]::ReadAllText($velToml)
+        $t2 = [regex]::Replace($t, '(?m)^online-mode\s*=\s*true', 'online-mode = false')
+        $t2 = [regex]::Replace($t2, '(?m)^force-key-authentication\s*=\s*true', 'force-key-authentication = false')
+        if ($t2 -ne $t) {
+            Copy-Item $velToml "$velToml.bak-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
+            [IO.File]::WriteAllText($velToml, $t2, (New-Object Text.UTF8Encoding($false)))
+            Write-Ok 'velocity.toml: online-mode = false (las cuentas no premium las verifica NetworkCore con /login)'
+        }
+    } else {
+        Write-Warn2 'Cuentas de NetworkCore apagadas (auth.enabled = false): revisa que velocity.toml tenga online-mode = true.'
+    }
     $icon = Join-Path $Root 'branding\server-icon.png'
     if ((Test-Path $icon) -and -not (Test-Path (Join-Path $proxyDir 'server-icon.png'))) {
         Copy-Item $icon (Join-Path $proxyDir 'server-icon.png')
@@ -487,6 +510,12 @@ try {
         $ncTest = Join-Path $testDir 'plugins\networkcore'
         New-Item -ItemType Directory -Force -Path $ncTest | Out-Null
         Copy-Item -Force (Join-Path $ncDir 'database.json') (Join-Path $ncTest 'database.json')
+        # Sin /login en el proxy de pruebas (solo escucha en 127.0.0.1): el bot entra directo.
+        $ncTestCfg = Join-Path $ncTest 'config.json'
+        $testCfg = [pscustomobject]@{}
+        if (Test-Path $ncTestCfg) { $testCfg = Get-Content $ncTestCfg -Raw -Encoding UTF8 | ConvertFrom-Json }
+        $testCfg | Add-Member -NotePropertyName auth -NotePropertyValue ([pscustomobject]@{ enabled = $false }) -Force
+        [IO.File]::WriteAllText($ncTestCfg, ($testCfg | ConvertTo-Json -Depth 32), (New-Object Text.UTF8Encoding($false)))
         Write-Ok "Proxy de pruebas en 127.0.0.1:$($Config.testProxy.port)"
 
         Write-Step 'Bot de pruebas (Node.js portátil + Mineflayer)'

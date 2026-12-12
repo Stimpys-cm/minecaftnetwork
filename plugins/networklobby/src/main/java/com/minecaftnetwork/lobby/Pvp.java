@@ -69,6 +69,9 @@ public final class Pvp implements Listener {
 
     @EventHandler
     public void onHeld(PlayerItemHeldEvent e) {
+        if (AuthGate.locked(e.getPlayer())) {
+            return;
+        }
         Player p = e.getPlayer();
         if (!enabled() || !p.getWorld().equals(plugin.world())) {
             return;

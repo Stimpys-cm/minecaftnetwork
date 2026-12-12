@@ -199,6 +199,66 @@ public final class Messages {
         put("party-warped", "<color:#FF6B8B>Party › <gray>llevando a la party a <color:#7EB8D4><server></color>.");
         put("party-chat-format", "<color:#FF6B8B>Party</color> <dark_gray>»</dark_gray> <white><name></white><gray>: <message>");
         put("party-chat-usage", "<gray>Uso: <yellow>/pc <mensaje>");
+
+        // Cuentas: /login, /register, /premium
+        put("auth-login-title", "<color:#7EB8D4><bold>Inicia sesión</bold></color>");
+        put("auth-login-subtitle", "<gray>Escribe <yellow>/login <contraseña>");
+        put("auth-register-title", "<color:#4A8B5C><bold>Bienvenido a Botanic</bold></color>");
+        put("auth-register-subtitle", "<gray>Regístrate: <yellow>/register <contraseña> <contraseña>");
+        put("auth-login-reminder", "<gray>Inicia sesión con <yellow>/login <contraseña></yellow>. ¿Tienes cuenta original? Después podrás usar <yellow>/premium</yellow> para no volver a escribirla.");
+        put("auth-register-reminder", "<gray>Crea tu cuenta con <yellow>/register <contraseña> <contraseña></yellow> (mínimo <white><min></white> caracteres, no uses la de otro sitio).");
+        put("auth-timeout", "<red>Se acabó el tiempo para iniciar sesión.\n<gray>Vuelve a entrar y usa <yellow>/login</yellow> o <yellow>/register</yellow>.");
+        put("auth-too-many-attempts", "<red>Demasiadas contraseñas incorrectas.\n<gray>Si la olvidaste, pide ayuda en el Discord: <white><discord>");
+        put("auth-ip-blocked", "<red>Demasiados intentos fallidos desde tu conexión.\n<gray>Espera unos minutos y vuelve a intentarlo.");
+        put("auth-wrong-password", "<red>Contraseña incorrecta. <gray>Te quedan <white><left></white> intentos.");
+        put("auth-logged-in", "<green>Sesión iniciada. ¡Que disfrutes!");
+        put("auth-registered", "<green>Cuenta creada y sesión iniciada. <gray>Guarda bien tu contraseña: el staff nunca te la va a pedir.");
+        put("auth-session-resumed", "<green>Sesión recuperada <gray>(misma conexión de hace poco).");
+        put("auth-premium-welcome", "<green>Cuenta original verificada: <gray>entraste sin contraseña.");
+        put("auth-premium-activated", "<green>¡Listo! Tu cuenta ahora es premium: <gray>ya no tendrás que escribir la contraseña. Tus datos siguen igual.");
+        put("auth-premium-cancelled", "<yellow>No se pudo verificar tu cuenta original, así que se canceló <white>/premium</white>. <gray>Sigue usando <yellow>/login</yellow>.");
+        put("auth-already-logged", "<gray>Ya iniciaste sesión.");
+        put("auth-not-registered", "<red>Todavía no tienes cuenta. <gray>Usa <yellow>/register <contraseña> <contraseña>");
+        put("auth-already-registered", "<red>Ya tienes cuenta. <gray>Usa <yellow>/login <contraseña>");
+        put("auth-login-usage", "<gray>Uso: <yellow>/login <contraseña>");
+        put("auth-register-usage", "<gray>Uso: <yellow>/register <contraseña> <repetir contraseña>");
+        put("auth-pass-mismatch", "<red>Las dos contraseñas no coinciden.");
+        put("auth-pass-short", "<red>La contraseña es muy corta: <gray>mínimo <white><min></white> caracteres.");
+        put("auth-pass-long", "<red>La contraseña es muy larga: <gray>máximo <white><max></white> caracteres.");
+        put("auth-pass-name", "<red>La contraseña no puede contener tu nombre.");
+        put("auth-pass-common", "<red>Esa contraseña es demasiado fácil de adivinar. <gray>Elige otra.");
+        put("auth-too-many-accounts", "<red>Ya se registraron demasiadas cuentas desde tu conexión.");
+        put("auth-wait", "<gray>Espera un momento...");
+        put("auth-need-login", "<red>Primero inicia sesión: <yellow>/login <contraseña></yellow> <gray>o <yellow>/register</yellow>.");
+        put("auth-name-case", "<red>Esta cuenta se registró como <white><name></white>.\n<gray>Entra con el nombre escrito exactamente igual (mayúsculas y minúsculas).");
+        put("auth-premium-owner-changed", "<red>Este nombre pertenece a otra cuenta original.\n<gray>Si es tuya, pide ayuda en el Discord: <white><discord>");
+        put("auth-invalid-name", "<red>Tu nombre no es válido.\n<gray>Usa de 3 a 16 letras, números o guion bajo.");
+        put("auth-unavailable", "<red>El sistema de cuentas no está disponible ahora mismo.");
+        put("auth-error", "<red>Ocurrió un error con tu cuenta. Inténtalo de nuevo en un momento.");
+        put("auth-no-password", "<yellow>Tu cuenta no tiene contraseña. <gray>Crea una con <yellow>/register <contraseña> <contraseña>");
+        put("premium-bedrock", "<gray>En Bedrock no necesitas contraseña: tu cuenta de Xbox ya te identifica.");
+        put("premium-info", "<color:#F4C430><bold>Cuenta premium</bold></color>\n<gray>Si tu cuenta de Minecraft es <white>original</white> (comprada), puedes entrar sin contraseña. Tus datos (rango, Survival, amigos) no cambian.\n<red>Ojo:</red> <gray>a partir de ahí solo podrás entrar con el launcher oficial. Si tu cuenta no es original, no podrás entrar hasta que se cancele sola.\n<click:run_command:'/premium confirmar'><hover:show_text:'<gray>Activar cuenta premium'><green><bold>[Confirmar]</bold></green></hover></click> <gray>o escribe <yellow>/premium confirmar");
+        put("premium-already", "<gray>Tu cuenta ya es premium. Para volver a usar contraseña: <yellow>/nopremium");
+        put("premium-pending", "<yellow>Ya pediste /premium. <gray>Sal y vuelve a entrar con tu cuenta original para terminar.");
+        put("premium-not-found", "<red>No existe ninguna cuenta original con el nombre <white><name></white>.");
+        put("premium-linked-other", "<red>Esa cuenta original ya está vinculada a otra cuenta de la network.");
+        put("premium-reconnect", "<green>Casi listo.\n<gray>Vuelve a entrar con tu cuenta original (launcher oficial) para activar la cuenta premium.\n<gray>Si no es original, en 2 intentos se cancela sola y sigues con tu contraseña.");
+        put("nopremium-info", "<gray>Esto quita el modo premium: volverás a entrar con <yellow>/login</yellow>.\n<click:run_command:'/nopremium confirmar'><hover:show_text:'<gray>Quitar el modo premium'><red><bold>[Confirmar]</bold></red></hover></click> <gray>o escribe <yellow>/nopremium confirmar");
+        put("nopremium-not-premium", "<gray>Tu cuenta no es premium.");
+        put("nopremium-need-password", "<red>Antes crea una contraseña: <yellow>/cambiarclave <nueva> <nueva>");
+        put("nopremium-done", "<yellow>Modo premium quitado.\n<gray>Vuelve a entrar y usa <yellow>/login <contraseña>");
+        put("changepass-usage", "<gray>Uso: <yellow>/cambiarclave <actual> <nueva>");
+        put("changepass-usage-new", "<gray>Tu cuenta no tiene contraseña. Uso: <yellow>/cambiarclave <nueva> <repetir nueva>");
+        put("changepass-done", "<green>Contraseña cambiada.");
+        put("changepass-wrong", "<red>La contraseña actual no es correcta.");
+        put("authadmin-usage", "<gray>Uso: <yellow>/cuentas info <jugador></yellow><gray>, <yellow>/cuentas clave <jugador> <nueva></yellow><gray>, <yellow>/cuentas premium <jugador> si|no</yellow><gray>, <yellow>/cuentas borrar <jugador>");
+        put("authadmin-not-found", "<red><white><name></white> no tiene cuenta.");
+        put("authadmin-info", "<color:#7EB8D4>Cuenta de <white><name></white>\n<gray>UUID: <white><uuid></white>\n<gray>Tipo: <white><type></white>\n<gray>Registrada: <white><created></white> <dark_gray>·</dark_gray> <gray>Último inicio: <white><last></white>\n<gray>IP de registro: <white><regip></white> <dark_gray>·</dark_gray> <gray>Última IP: <white><lastip></white>");
+        put("authadmin-deleted", "<green>Cuenta de <white><name></white> borrada. <gray>Al volver a entrar tendrá que registrarse (sus datos se conservan si usa el mismo nombre).");
+        put("authadmin-password-set", "<green>Contraseña de <white><name></white> cambiada.");
+        put("authadmin-premium-set", "<green><white><name></white> ahora es <white><type></white>.");
+        put("authadmin-premium-need-password", "<red><white><name></white> no tiene contraseña. <gray>Primero ponle una con <yellow>/cuentas clave <name> <nueva>");
+        put("authadmin-kicked", "<yellow>Un administrador cambió tu cuenta.\n<gray>Vuelve a entrar.");
     }
 
     private static void put(String key, String value) {
