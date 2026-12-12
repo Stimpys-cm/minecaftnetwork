@@ -631,12 +631,12 @@ try {
             # EssentialsX: sus mensajes en español (los del propio jar) con los colores y el prefijo de la marca. <primary> y
             # <secondary> ya toman los colores de message-colors (plantilla v6); aquí se cambian los colores fijos que traen
             # algunos mensajes y se pone "[❀ Botanic]" delante de los mensajes de respuesta (no de listas ni de formatos de chat).
-            # Versión 2 del estilo: se regenera el archivo si lo generamos nosotros (marcador .mcn-estilo-1, copia .bak-estilo2);
+            # Versión 3 del estilo: se regenera el archivo si lo generamos nosotros (marcador .mcn-estilo-1, copia .bak-estilo3);
             # si hay un messages_es.properties propio, no se toca.
             $esJar = Get-ChildItem $pluginDir -Filter '*essentialsx*.jar' -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch 'spawn|chat|protect|antibuild|geoip|discord|xmpp' } | Select-Object -First 1
             $esOver = Join-Path $pluginDir 'Essentials\messages\messages_es.properties'
             $esMark1 = "$esOver.mcn-estilo-1"
-            $esMark2 = "$esOver.mcn-estilo-2"
+            $esMark2 = "$esOver.mcn-estilo-3"
             if ($esJar -and -not (Test-Path $esMark2)) {
                 if ((Test-Path $esOver) -and -not (Test-Path $esMark1)) {
                     Write-Warn2 'EssentialsX: ya hay un messages_es.properties propio; no se cambia.'
@@ -659,17 +659,17 @@ try {
                             $outLines = foreach ($ln in $lines) {
                                 if ($ln -match '^([A-Za-z0-9_.]+)=(<(?:primary|secondary|dark_red|red|gray|color:#[0-9A-Fa-f]{6})>.*)$') {
                                     $key = $Matches[1]; $val = $Matches[2]
-                                    if ($key -notmatch 'Format|Tag|Usage|Description|^whois|^tps$|^warpList$|^mailMessage$' -and $val -notmatch '^<[^>]+>\s*-\s' -and -not $val.EndsWith('\')) {
+                                    if ($key -notmatch 'Format|Tag|Usage|Description|^whois|^tps$|^warpList$|^mailMessage$|^errorWithMessage$|^errorBefore' -and $val -notmatch '^<[^>]+>\s*-\s' -and -not $val.EndsWith('\')) {
                                         $ln = "$key=$pre$val"
                                     }
                                 }
                                 $ln
                             }
                             New-Item -ItemType Directory -Force -Path (Split-Path $esOver) | Out-Null
-                            if (Test-Path $esOver) { Copy-Item -Force $esOver "$esOver.bak-estilo2" }
+                            if (Test-Path $esOver) { Copy-Item -Force $esOver "$esOver.bak-estilo3" }
                             [IO.File]::WriteAllText($esOver, (($outLines -join "`n") + "`n"), (New-Object Text.UTF8Encoding($false)))
                             [IO.File]::WriteAllText($esMark1, '1')
-                            [IO.File]::WriteAllText($esMark2, '2')
+                            [IO.File]::WriteAllText($esMark2, '3')
                             Write-Ok 'EssentialsX: mensajes con los colores y el prefijo de la marca (reiniciar el Survival)'
                         } else { Write-Warn2 'EssentialsX: el jar no trae messages_es.properties.' }
                     } finally { $zip.Dispose() }
