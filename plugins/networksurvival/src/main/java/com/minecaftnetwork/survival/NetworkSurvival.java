@@ -83,6 +83,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private CityLands cityLands;
     private CityFoundation cityFoundation;
     private CityGov cityGov;
+    private CityPlots cityPlots;
     private Contracts contracts;
     private Social social;
     private Models models;
@@ -259,6 +260,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                         cityLands.reload();
                         cityFoundation.start();
                         cityGov.start();
+                        cityPlots.start();
                     });
                 }
             });
@@ -267,6 +269,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         cityFoundation = new CityFoundation(this);   // T3.2: Piedra de Fundación (única forma de fundar)
         getServer().getPluginManager().registerEvents(cityFoundation, this);
         cityGov = new CityGov(this);   // T3.3: roles, permisos y registro de las ciudades nuevas
+        cityPlots = new CityPlots(this);   // T3.4: parcelas, impuestos y morosidad
         contracts = new Contracts(this);   // T3.7: tablón de contratos, reputación y mentoría
         contracts.start();
         bind(contracts, "contrato");
@@ -530,6 +533,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
         if (cityGov != null) {
             cityGov.stop();
+        }
+        if (cityPlots != null) {
+            cityPlots.stop();
         }
         if (rifts != null) {
             rifts.stop();
@@ -943,7 +949,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 17;
+        int target = 18;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -1077,6 +1083,16 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                 }
             }
         }
+        if (current < 18) {
+            // T3.4: parcelas (precios mínimos, quema, impuesto, morosidad) y máximo de parcelas por nivel
+            for (String k : java.util.List.of("ciudades.parcelas", "ciudades.niveles.1.max-parcelas", "ciudades.niveles.2.max-parcelas",
+                    "ciudades.niveles.3.max-parcelas", "ciudades.niveles.4.max-parcelas")) {
+                if (!c.isSet(k) && d.get(k) != null) {
+                    c.set(k, plain(d.get(k)));
+                    paths.add(k);
+                }
+            }
+        }
         c.set("version-economia", target);
         saveConfig();
         reloadConfig();
@@ -1200,6 +1216,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     Social social() {
         return social;
+    }
+
+    CityPlots cityPlots() {
+        return cityPlots;
     }
 
     CityGov cityGov() {

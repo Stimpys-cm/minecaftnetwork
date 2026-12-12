@@ -58,10 +58,30 @@ ciudades:
   # según el nivel. Nadie puede crear terrenos de GriefPrevention dentro ni a esta distancia del borde.
   zona-reservada: 150
   niveles:
-    1: {nombre: "Asentamiento", radio: 50}
-    2: {nombre: "Villa", radio: 80}
-    3: {nombre: "Metrópoli", radio: 110}
-    4: {nombre: "Capital", radio: 150}
+    1: {nombre: "Asentamiento", radio: 50, max-parcelas: 10}
+    2: {nombre: "Villa", radio: 80, max-parcelas: 25}
+    3: {nombre: "Metrópoli", radio: 110, max-parcelas: 50}
+    4: {nombre: "Capital", radio: 150, max-parcelas: 100}
+  # T3.4: parcelas (/ciudad parcela). Al vender se destruye impuesto-venta-servidor y al alquilar
+  # impuesto-alquiler-servidor; el resto va a la tesorería (o al vendedor en una reventa). El Alcalde fija el impuesto
+  # diario con /ciudad impuesto <dinero> dentro del rango; cada tipo lo multiplica. Morosidad: gracia-dias (morosa),
+  # luego congelada (el dueño no construye, solo saca cosas) y a los desalojo-dias más, desalojo (cofres al buzón).
+  parcelas:
+    impuesto-venta-servidor: 0.10
+    impuesto-alquiler-servidor: 0.05
+    precio-minimo: 2000
+    precio-minimo-alquiler: 300      # por semana
+    impuesto-minimo: 0
+    impuesto-maximo: 100             # por día
+    gracia-dias: 7
+    desalojo-dias: 14
+    contenido-a-buzon: true
+    reventa-entre-ciudadanos: true
+    tipos:
+      residencial: {multiplicador-cuota: 1.0}
+      comercial: {multiplicador-cuota: 1.5}
+      agricola: {multiplicador-cuota: 0.8}
+      embajada: {multiplicador-cuota: 0.0}
   # T3.3: zona central alrededor de la piedra (hace falta construir-zona-central) y días sin entrar tras los que el
   # Asistente más antiguo pasa a ser Alcalde.
   radio-zona-central: 15
@@ -1383,6 +1403,43 @@ messages:
   city2-log-header: "<dark_green>Registro público de <city></dark_green> <gray>(lo último)"
   city2-log-line: "<gray><when> · <white><who></white> <action> <white><target></white> <dark_gray><detail>"
   city2-new-mayor: "<gold>★ <player> es el nuevo Alcalde</gold> <gray>(el anterior llevaba más de <days> días sin entrar)."
+  plot-help: "<dark_green>Parcelas</dark_green> <gray>(párate dentro de una para ver la información)<newline><gray>/ciudad parcela comprar · pagar · vender <precio> · dejar · confiar <jugador> <acceso|contenedores|construir|nada> · lista<newline><gray>Gobierno: /ciudad parcela esquina (dos veces) · crear <residencial|comercial|agricola> <venta|alquiler> <precio> · precio <precio> · quitar · /ciudad impuesto <dinero>"
+  plot-tax-range: "<red>El impuesto diario debe estar entre <min> y <max>."
+  plot-tax-set: "<green>Impuesto diario de la ciudad: <white><money></white> (cada parcela lo multiplica por su tipo)."
+  plot-corner-1: "<green>Esquina 1 en x <x>, z <z>.</green> <gray>Ve a la esquina opuesta y repite /ciudad parcela esquina."
+  plot-corner-2: "<green>Esquina 2 en x <x>, z <z>.</green> <gray>Ahora: /ciudad parcela crear <tipo> <venta|alquiler> <precio>."
+  plot-price-min: "<red>El precio mínimo es <min>."
+  plot-need-corners: "<red>Marca dos esquinas con /ciudad parcela esquina."
+  plot-bad-area: "<red>La parcela debe quedar dentro de tu ciudad y sin pisar otra."
+  plot-in-central: "<red>La zona central (alrededor de la piedra) es pública: no puede ser parcela."
+  plot-max: "<red>La ciudad ya tiene el máximo de parcelas de su nivel (<max>)."
+  plot-created: "<green>Parcela <white>#<id></white> creada: <kind>, <mode>, <white><money></white>."
+  plot-not-here: "<red>No estás dentro de una parcela."
+  plot-info: "<dark_green>Parcela #<id></dark_green> <gray>· <kind> · <size> · dueño <white><owner></white> · <state> · impuestos debidos <white><debt>"
+  plot-for-venta: "<gold>En venta por <money>.</gold> <gray>/ciudad parcela comprar"
+  plot-for-alquiler: "<gold>En alquiler: <money> por semana.</gold> <gray>/ciudad parcela alquilar"
+  plot-for-resale: "<gold>Su dueño la revende por <money>.</gold> <gray>/ciudad parcela comprar"
+  plot-not-for-sale: "<gray>No está en venta."
+  plot-owned: "<gray>Tiene dueño."
+  plot-only-citizens: "<red>Solo los ciudadanos de esta ciudad pueden comprar o alquilar sus parcelas."
+  plot-embassy: "<red>Las embajadas son para naciones aliadas."
+  plot-bought: "<green>★ ¡La parcela <white>#<id></white> es tuya!</green> <gray>Pagaste <money> (se destruyó <burned>)."
+  plot-rented: "<green>★ Alquilaste la parcela <white>#<id></white> por una semana.</green> <gray>Renueva con /ciudad parcela pagar."
+  plot-not-yours: "<red>Esa parcela no es tuya."
+  plot-nothing-to-pay: "<gray>No debes nada en esta parcela."
+  plot-paid: "<green>Pagaste <white><money></white>. La parcela está al día."
+  plot-no-resale: "<red>La reventa entre ciudadanos está apagada."
+  plot-resale-on: "<green>Tu parcela queda en venta por <white><money></white>."
+  plot-resale-off: "<gray>Tu parcela ya no está en venta."
+  plot-price-set: "<green>Precio puesto: <white><money></white>."
+  plot-taken: "<red>Esa parcela tiene dueño."
+  plot-pay-first: "<red>Paga primero lo que debes: /ciudad parcela pagar."
+  plot-abandoned: "<gray>Dejaste la parcela. Ya no es tuya."
+  plot-trusted: "<green><player>: <level> en tu parcela."
+  plot-deleted: "<gray>Parcela quitada."
+  plot-list-header: "<dark_green>Parcelas de <city></dark_green> <gray>(<count>)"
+  plot-list-line: "<gray>#<id> · <kind> · <mode> <white><money></white> · dueño <white><owner></white> · <state> · x z <at>"
+  plot-evicted: "<red>Te desalojaron de la parcela #<id> por no pagar.</red> <gray>Lo que había en sus cofres está en tu /buzon."
   city-name-taken: "<red>Ese nombre ya existe."
   city-need-own-claim: "<red>Tienes que estar dentro de un terreno tuyo.</red> <gray>Crea uno con una pala de oro."
   city-claim-taken: "<red>Ese terreno ya es de una ciudad."

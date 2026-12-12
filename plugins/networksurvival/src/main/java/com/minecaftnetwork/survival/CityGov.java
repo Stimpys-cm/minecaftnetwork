@@ -78,6 +78,8 @@ final class CityGov {
             case "rol" -> role(p, mine, args);
             case "permiso", "permisos" -> perm(p, mine, args);
             case "registro" -> log(p, mine);
+            case "parcela", "parcelas" -> plugin.cityPlots().command(p, mine, args);   // T3.4
+            case "impuesto" -> plugin.cityPlots().tax(p, mine, args);
             case "ayuda", "help" -> plugin.send(p, "city2-help");
             default -> {
                 return false;
