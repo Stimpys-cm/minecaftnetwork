@@ -962,7 +962,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 20;
+        int target = 21;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -1130,6 +1130,19 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                 }
             }
         }
+        if (current < 21) {
+            // T4.3: instancias, puzle y espera entre partidas de las mazmorras
+            java.util.List<String> keys = new java.util.ArrayList<>(java.util.List.of("mazmorras.instancias", "mazmorras.puzle"));
+            for (String id : java.util.List.of("raices", "pantano", "fortaleza")) {
+                keys.add("mazmorras.lista." + id + ".espera-minutos");
+            }
+            for (String k : keys) {
+                if (!c.isSet(k) && d.get(k) != null && (!k.startsWith("mazmorras.lista.") || c.isSet(k.substring(0, k.lastIndexOf('.'))))) {
+                    c.set(k, plain(d.get(k)));
+                    paths.add(k);
+                }
+            }
+        }
         c.set("version-economia", target);
         saveConfig();
         reloadConfig();
@@ -1224,7 +1237,8 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             cityLands.reload();
             cityFoundation.reloadCores();
         }));
-        modules.register(Module.of("pack", pack::load));   // T4.7: ns reload pack   // T3.1: relee el índice
+        modules.register(Module.of("pack", pack::load));   // T4.7: ns reload pack
+        modules.register(Module.of("esquemas", dungeons::reloadSchematics));   // T4.3: esquemas de mazmorras   // T3.1: relee el índice
     }
 
     ToolForge forge() {

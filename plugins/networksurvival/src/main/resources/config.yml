@@ -880,9 +880,18 @@ mazmorras:
   activado: true
   mundo: mazmorras
   espera-segundos: 20       # tiempo para que otros se unan con /mazmorra unirse <líder>
+  # T4.3: salas iguales por mazmorra (varios grupos a la vez). Si existe plugins/NetworkSurvival/esquemas/<id>.schem y
+  # hay FAWE o WorldEdit, la sala es ese esquema (pegado con su origen en el centro del suelo); "ns reload esquemas"
+  # lo vuelve a leer y cada sala se rehace la próxima vez que se use. Puzle: entre oleadas y jefe, tocar los bloques de
+  # colores en el orden anunciado (un error vuelve a empezar). espera-minutos (en cada mazmorra): tiempo para volver.
+  instancias: 3
+  puzle:
+    activado: true
+    piezas: 4
   lista:
     raices:
       nombre: "<green>Cueva de las Raíces"
+      espera-minutos: 30
       coste: 500
       max-jugadores: 4
       oleadas: 3
@@ -893,6 +902,7 @@ mazmorras:
       premio: {dinero: 1000, llaves: {comun: 1}, esencias: {piedra: 4, sombra: 4}}
     pantano:
       nombre: "<dark_green>Pantano Sombrío"
+      espera-minutos: 45
       coste: 1000
       max-jugadores: 4
       oleadas: 4
@@ -903,6 +913,7 @@ mazmorras:
       premio: {dinero: 2000, llaves: {comun: 2}, esencias: {mar: 6, cosecha: 6}}
     fortaleza:
       nombre: "<gold>Fortaleza de Hueso"
+      espera-minutos: 60
       coste: 2500
       max-jugadores: 5
       oleadas: 5
@@ -1325,6 +1336,10 @@ messages:
   wand-sold: "<green>Vendiste <white><amount></white> objetos por <gold><price></gold>.</green> <gray>Usos que quedan: <white><uses>"
   wand-nothing: "<gray>Ese cofre no tiene nada que compre el Mercado."
   wand-broken: "<red>Tu varita de venta se gastó."
+  dungeon-cooldown: "<red>Acabas de jugar esta mazmorra.</red> <gray>Podrás volver en <white><minutes> min</white>."
+  dungeon-puzzle: "<gold>⚙ Puzle:</gold> <gray>toquen los bloques de colores en el orden de abajo. Un error y vuelve a empezar."
+  dungeon-puzzle-wrong: "<red>¡Orden equivocado! Vuelve a empezar."
+  dungeon-puzzle-done: "<green>★ ¡Puzle resuelto!</green> <gray>Prepárense para el jefe…"
   dungeon-closed: "<red>Las mazmorras están cerradas ahora."
   dungeon-header: "<dark_green>⚔ Mazmorras</dark_green>"
   dungeon-line: "<gray>• <white><name></white> (<id>) · entrada <gold><cost></gold> · hasta <max> jugadores · <state>"
