@@ -316,6 +316,17 @@ Formato de cada tarea:
   (cambiar de vocación cambia la misión). Config v36.
   Falta: probarlo en vivo.
 
+- [x] **T7.10 Kit de Anfitrión** (elegido por Moises, 2026-12-12)
+  GDD › Herramientas sociales. Hecho cuando: hay test de quién puede organizar y de que el premio sale una sola vez.
+  Hecho: `HostRules` + test, `HostStore` + test con BD y `V16__anfitrion.sql`. `Hosts` (`/anfitrion` menú dual con los
+  eventos abiertos; `crear <premio> <minutos> <nombre>`, `premiar <jugador>`, `cancelar`, `ir <id>`): reputación 10+,
+  zona de 20 bloques alrededor del anfitrión (nadie más rompe ni pone bloques, sin PvP), anuncio con botón para ir, premio
+  de su dinero en garantía (con ledger). Cada cierre es un UPDATE condicionado a ABIERTO: premiar, cancelar o vencer
+  pagan una sola vez, también tras un reinicio. No se puede premiar a una cuenta propia ni a alguien fuera de la zona.
+  Config v37.
+  Supuesto: la zona protegida es un cuadrado de toda la altura; GriefPrevention y las ciudades siguen protegiendo encima.
+  Falta: probarlo en vivo.
+
 > Fases 5 y 6 detalladas al terminar el código de la fase 4 (su prueba en vivo, T4.8, sigue pendiente).
 
 ---

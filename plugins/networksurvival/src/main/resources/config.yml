@@ -1413,6 +1413,22 @@ regreso:
     llaves: {comun: 2}
     esencias: {polvo: 10}
 
+# Kit de Anfitrión (/anfitrion): quien tiene reputacion-minima (/gracias) organiza un evento propio donde está parado:
+# zona protegida de "radio" bloques (nadie más rompe ni pone bloques y no hay PvP), anuncio a todos con botón para ir y
+# un premio de su propio dinero (hasta premio-maximo) en garantía. Lo entrega con /anfitrion premiar <jugador> (tiene
+# que estar en la zona y no ser otra cuenta suya); si cancela o se acaba el tiempo, se le devuelve. Un evento por
+# persona, espera-horas entre uno y otro, maximo-a-la-vez en todo el servidor.
+anfitrion:
+  activado: true
+  reputacion-minima: 10
+  premio-maximo: 20000
+  minutos-minimos: 10
+  minutos-maximos: 60
+  radio: 20
+  espera-horas: 24
+  maximo-a-la-vez: 2
+  mundos-prohibidos: []
+
 # Reliquias y Runas (/reliquias). Una reliquia es una pieza vanilla con una runa fija: ayudas, nunca más daño. Cuentan
 # max-activas a la vez (casco, peto, pantalones, botas y lo que tienes en la mano, en ese orden) y se apagan con marca
 # de combate (PvP). Caen al ganar la Pesadilla (probabilidad + por-nivel por cada nivel sobre el I), de los jefes fuera
@@ -2393,6 +2409,28 @@ messages:
   combat-logged: "<gray><jugador> salió del juego en combate y perdió sus cosas."
   talent-off: "<red>Los talentos no están disponibles ahora."
   vocation-mission-done: "<gold>★ Misión de vocación:</gold> <white><mission></white> <green>+<reward></green> <gray>y <dust> de polvo estelar"
+  host-off: "<red>Los eventos de jugadores están apagados."
+  host-usage: "<gray>Uso: <yellow>/anfitrion crear <premio> <minutos> <nombre></yellow> (premio de $0 a <max>) · <yellow>/anfitrion premiar <jugador></yellow> · <yellow>/anfitrion cancelar</yellow> · <yellow>/anfitrion</yellow> para ver los eventos"
+  host-prize: "<red>El premio va de $0 a <max>."
+  host-world: "<red>Aquí no se pueden organizar eventos."
+  host-overlap: "<red>Hay otro evento muy cerca. Muévete un poco."
+  host-cant-reputacion: "<red>Necesitas <min> de reputación para organizar eventos (tienes <rep>). La reputación sube cuando otros te dan /gracias."
+  host-cant-ya-tiene: "<red>Ya tienes un evento abierto."
+  host-cant-espera: "<red>Solo puedes organizar un evento cada <hours> horas."
+  host-cant-lleno: "<red>Ya hay muchos eventos al mismo tiempo. Intenta más tarde."
+  host-error: "<red>No se pudo guardar el evento. Si se te cobró, ya se te devolvió."
+  host-announce: "<gold><bold>Evento de <host>:</bold></gold> <white><name></white> <gray>· premio <green><prize></green> · <minutes> min"
+  host-go-button: "<yellow><u>[Clic para ir]</u>"
+  host-created: "<green>Evento creado. Zona protegida de <radius> bloques a tu alrededor. Al final: <yellow>/anfitrion premiar <jugador></yellow>."
+  host-arrived: "<gold>Llegaste al evento <white><name></white>. Aquí no hay PvP ni se pueden romper bloques."
+  host-none: "<gray>No hay un evento tuyo abierto (o ese evento ya terminó)."
+  host-winner-invalid: "<red>El ganador tiene que estar conectado y no puedes ser tú."
+  host-winner-same: "<red>No puedes premiar a otra cuenta tuya."
+  host-winner-away: "<red><player> no está en la zona del evento."
+  host-winner: "<gold>Evento <white><name></white> de <host>: ¡ganó <white><winner></white>! <green>+<prize>"
+  host-ended: "<gray>El evento <white><name></white> de <host> terminó sin ganador. El premio volvió a su dueño."
+  host-cancelled: "<gray><host> canceló el evento <white><name></white>."
+  host-protected: "<gray>Zona del evento <white><name></white>: protegida"
   welcome-back-header: "<gold><bold>¡Bienvenido de vuelta, <player>!</bold></gold> <gray>Estuviste fuera <white><days> días</white>. Esto es lo que pasó:"
   welcome-back-city: "<gray>• Tu ciudad <white><city></white> es <green><level></green>."
   welcome-back-city-trouble: "<gray>• Tu ciudad <white><city></white> (<level>) está en estado <red><state></red>: habla con tu alcalde."

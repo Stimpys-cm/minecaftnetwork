@@ -72,6 +72,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Raid raid;
     private Relics relics;
     private WelcomeBack welcomeBack;
+    private Hosts hosts;
     private Boosters boosters;
     private Cosmetics cosmetics;
     private Store store;
@@ -358,6 +359,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         welcomeBack = new WelcomeBack(this);   // bienvenida de regreso tras días sin jugar
         getServer().getPluginManager().registerEvents(welcomeBack, this);
         bind(welcomeBack, "regreso");
+        hosts = new Hosts(this);   // Kit de Anfitrión: eventos de jugadores con premio en garantía
+        getServer().getPluginManager().registerEvents(hosts, this);
+        bind(hosts, "anfitrion");
         boosters = new Boosters(this);   // T6.2: boosters globales en cola (arranca con la base de datos)
         bind(boosters, "booster");
         cosmetics = new Cosmetics(this);   // T6.2: sombreros, estelas y aspectos (arranca con la base de datos)
@@ -599,6 +603,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         if (raid != null) {
             raid.stop();
         }
+        if (hosts != null) {
+            hosts.stop();
+        }
         if (remix != null) {
             remix.stop();
         }
@@ -822,6 +829,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     WelcomeBack welcomeBack() {
         return welcomeBack;
+    }
+
+    Hosts hosts() {
+        return hosts;
     }
 
     Boosters boosters() {
@@ -1155,7 +1166,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 36;
+        int target = 37;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -1481,6 +1492,12 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                 }
             }
         }
+        if (current < 37) {   // Kit de Anfitrión
+            if (!c.isSet("anfitrion") && d.get("anfitrion") != null) {
+                c.set("anfitrion", plain(d.get("anfitrion")));
+                paths.add("anfitrion");
+            }
+        }
         c.set("version-economia", target);
         saveConfig();
         reloadConfig();
@@ -1589,6 +1606,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }));
         modules.register(Module.of("desafio", remix::start));   // T5.8
         modules.register(Module.of("raid", raid::start));
+        modules.register(Module.of("anfitrion", hosts::start));
         modules.register(Module.of("boosters", boosters::start));   // T6.2
         modules.register(Module.of("cosmeticos", cosmetics::start));   // T6.2
         modules.register(Module.of("tienda", store::start));   // T6.1

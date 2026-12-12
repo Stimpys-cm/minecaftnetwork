@@ -105,6 +105,10 @@ commands:
     description: Elige el título que sale antes de tu nombre en el chat (/titulo, /titulo quitar)
     aliases: [titulos, título]
     permission: networksurvival.fun
+  anfitrion:
+    description: Eventos organizados por jugadores (/anfitrion, /anfitrion crear, premiar, cancelar)
+    aliases: [anfitrión, eventosjugadores]
+    permission: networksurvival.fun
   regreso:
     description: Tus misiones de regreso (/regreso)
     permission: networksurvival.fun
