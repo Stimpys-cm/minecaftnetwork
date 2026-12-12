@@ -311,6 +311,7 @@ temporada:
       mazmorra-pesadilla: 400
       jefe-mundo: 300
       koth: 300
+      raid: 1000
       grieta: 150
       encargo-gremio: 500
       voto: 50
@@ -943,6 +944,41 @@ jefes:
     dano: 18
     habilidades: [pulso-sculk, raices]
     premio: {dinero: 2500, llaves: {rara: 1}, esencias: {sombra: 6}}
+  # Raid de temporada (raid-temporada.partes): cada parte del Corazón es un jefe quieto con sus habilidades. Sin botín
+  # propio: la raid paga al final. No usar "salto" ni "embestida" (mueven al jefe y estos no se mueven).
+  raid-raiz-este:
+    nombre: "<dark_green><bold>Raíz Este"
+    tipo: iron_golem
+    vida: 1500
+    esbirro: zombie
+    fases:
+      - [raices, rocas]
+      - [raices, rocas, invocar]
+  raid-raiz-oeste:
+    nombre: "<dark_green><bold>Raíz Oeste"
+    tipo: iron_golem
+    vida: 1500
+    esbirro: husk
+    fases:
+      - [muro-espinas, raices]
+      - [muro-espinas, charcos-miel, invocar]
+  raid-corona:
+    nombre: "<dark_purple><bold>Corona Marchita"
+    tipo: ravager
+    vida: 2000
+    esbirro: vex
+    fases:
+      - [lluvia-tridentes, zanganos]
+      - [lluvia-tridentes, golpe-sismico, invocar]
+  raid-corazon:
+    nombre: "<dark_red><bold>Corazón de la Marchitez"
+    tipo: iron_golem
+    vida: 3000
+    esbirro: wither_skeleton
+    fases:
+      - [pulso-sculk, raices, rocas]
+      - [pulso-sculk, golpe-sismico, marea, invocar]
+      - [pulso-sculk, raices, lluvia-tridentes, muro-espinas, invocar]
 
 # Jefe del mundo: aparece en el mundo de recursos cada tantas horas si hay suficientes jugadores conectados.
 # Si nadie lo derrota en minutos-para-irse, se va. cada-horas: 0 lo apaga.
@@ -1325,6 +1361,35 @@ jefes-remezclados:
     semana: 0
     mazmorra: ciudad-antigua
 
+# Raid de temporada "Corazón de la Marchitez" (/raid). Se desbloquea en la semana semana-desbloqueo de la temporada
+# (temporada.inicio) y sale cada semana en su ventana hasta temporada.fin. Se avisa anuncio-previo-minutos antes y desde
+# ahí se entra con /raid unirse (hasta maximo-jugadores); si al empezar hay menos de minimo-jugadores personas, se
+# cancela. Arena en el mundo de jefes de evento (jefes-remezclados.mundo), en "centro", con un árbol colosal: sus partes
+# se rompen en orden y cada una es una fase (jefes.<jefe>, quieto, escalado, con modelo si lo pones). Vida +
+# vida-por-jugador por persona. No se pierde el inventario. Premio a quien hizo al menos contribucion-minima del daño:
+# dinero según su daño (de la bolsa "dinero"), el título de la temporada, el cosmético y XP del Pase. Para probar: /ns raid.
+raid-temporada:
+  activado: true
+  semana-desbloqueo: 10
+  ventana: "SABADO 20:00-21:30"
+  anuncio-previo-minutos: 30
+  minimo-jugadores: 10
+  maximo-jugadores: 20
+  duracion-minutos: 90
+  vida-por-jugador: 0.10
+  centro: {x: 200, z: 0}
+  partes:
+    - {jefe: raid-raiz-este, pos: [9, 0, 0], escala: 2.0}
+    - {jefe: raid-raiz-oeste, pos: [-9, 0, 0], escala: 2.0}
+    - {jefe: raid-corona, pos: [0, 0, -9], escala: 2.5}
+    - {jefe: raid-corazon, pos: [0, 0, 5], escala: 3.0}
+  premio:
+    dinero: 40000
+    contribucion-minima: 0.02
+    titulo: "<dark_red>Raíz del Fruto"
+    cosmetico: corona-marchita
+    puntos-temporada: 30
+
 # T6.2/T6.3: boosters globales (/booster). Ayudan a todos los conectados, no solo a quien lo compró. Se encolan, no se
 # apilan: corren concurrentes-por-tipo a la vez y el resto espera turno. La esencia respeta esencias.multiplicador-maximo
 # y no pasa de max-horas-esencia-por-dia (el que no cabe espera al día siguiente). /booster gracias: una vez por
@@ -1361,6 +1426,7 @@ cosmeticos:
     notas: {tipo: estela, nombre: "<aqua>Estela Musical", icono: NOTE_BLOCK, particula: NOTE, juego: "Premio de eventos de la comunidad"}
     cerezo: {tipo: estela, nombre: "<light_purple>Pétalos de Cerezo", icono: CHERRY_LEAVES, particula: CHERRY_LEAVES, juego: "Premio de eventos de la comunidad"}
     pico-cobre: {tipo: aspecto, nombre: "<gold>Aspecto: Pico de Cobre", icono: COPPER_INGOT, modelo: "minecraft:copper_pickaxe", para: _PICKAXE, juego: "Premio de eventos de la comunidad"}
+    corona-marchita: {tipo: sombrero, nombre: "<dark_red>Corona Marchita", bloque: WITHER_ROSE, juego: "Premio de la raid de temporada"}
     hacha-cobre: {tipo: aspecto, nombre: "<gold>Aspecto: Hacha de Cobre", icono: COPPER_INGOT, modelo: "minecraft:copper_axe", para: _AXE, juego: "Premio de eventos de la comunidad"}
 
 # T6.1/T6.3: tienda propia (/apoyar), sin Tebex. El plugin crea el cobro en Stripe o Clip y le da al jugador el enlace
@@ -2214,6 +2280,29 @@ messages:
   combat-blocked-instance: "<red>No puedes usar ese comando dentro de una mazmorra."
   combat-logged: "<gray><jugador> salió del juego en combate y perdió sus cosas."
   talent-off: "<red>Los talentos no están disponibles ahora."
+  raid-off: "<red>La raid de temporada está apagada."
+  raid-info: "<dark_red><bold>Corazón de la Marchitez</bold></dark_red> <gray>· raid de temporada (<min>–<max> jugadores, desde la semana <week>) · <white><state>"
+  raid-soon: "<dark_red><bold>¡El Corazón de la Marchitez despierta!</bold></dark_red> <gray>La raid empieza en <white><minutes> min</white>. Entra con <yellow>/raid unirse</yellow> (hasta <max> jugadores)."
+  raid-few: "<gray>La raid se canceló: hacían falta al menos <white><min></white> jugadores."
+  raid-start: "<dark_red><bold>¡Empieza la raid!</bold></dark_red> <gray>Rompan las partes del árbol en orden. Tienen <white><minutes> min</white>."
+  raid-phase: "<dark_red><bold>Fase <phase>/<phases>"
+  raid-phase-1: "<green>La Raíz Este despierta"
+  raid-phase-2: "<green>La Raíz Oeste se retuerce"
+  raid-phase-3: "<light_purple>La Corona Marchita grita"
+  raid-phase-4: "<red>¡El Corazón late!"
+  raid-part-down: "<gold>¡Parte rota! <white><down>/<parts></white> <gray>La siguiente despierta en 5 segundos."
+  raid-won: "<gold><bold>¡El Corazón de la Marchitez cayó!</bold></gold> <gray>La Aldea respira un poco mejor."
+  raid-lost: "<gray>El Corazón de la Marchitez resistió (<down>/<parts> partes rotas). Habrá otra oportunidad."
+  raid-timeout: "<gray>Se acabó el tiempo de la raid."
+  raid-reward: "<gold>Tu parte de la raid: <green><money></green> <gray>(<percent>% del daño)"
+  raid-no-reward: "<gray>Hiciste menos del <percent>% del daño: esta vez no hay premio."
+  raid-cosmetic: "<light_purple>Cosmético nuevo: <white><name></white> <gray>(/cosmeticos)"
+  raid-not-open: "<gray>La raid no está abierta. Próxima: <white><when>"
+  raid-full: "<red>La raid está llena (<max> jugadores)."
+  raid-busy: "<red>Ya estás en otro desafío."
+  raid-joined: "<dark_red>Entraste a la raid. <gray>Aquí no pierdes tus cosas. <yellow>/raid salir</yellow> para irte."
+  raid-left: "<gray>Saliste de la raid."
+  raid-not-in: "<gray>No estás en la raid."
   title-earned: "<gold>★ Nuevo título:</gold> <white><title></white> <gray>(póntelo en el chat con /titulo)"
   chat-title-set: "<green>Ahora en el chat sale tu título <white><title></white>."
   chat-title-cleared: "<gray>Ya no sale ningún título antes de tu nombre."

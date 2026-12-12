@@ -261,6 +261,20 @@ Formato de cada tarea:
   Supuesto: el título solo sale al escribir desde Survival (el Lobby no tiene títulos).
   Falta: probarlo en vivo.
 
+- [x] **T7.5 Raid de temporada "Corazón de la Marchitez"** (elegido por Moises, 2026-12-12)
+  GDD › Jefes y PvE (raid de 60–90 min, 10–20 jugadores, desde la semana 10). Hecho cuando: hay test del desbloqueo y del premio.
+  Hecho: `RaidRules` + test (semana de la temporada, desbloqueo, próxima fecha, cupo, premio por daño). `Raid` (`/raid`,
+  `/raid unirse|salir`, `/ns raid` para probar): se abre cada semana en su ventana desde la semana 10 hasta el fin de la
+  temporada (una vez por fecha con `server_jobs`), arena con cúpula y un árbol colosal de bloques en el mundo de jefes de
+  evento (x=200, lejos del Wither). Las 4 partes (Raíz Este, Raíz Oeste, Corona Marchita, Corazón) se rompen en orden;
+  cada una es un jefe de `jefes.raid-*` quieto (sin IA), escalado y con modelo si se configura, con sus habilidades
+  avisadas, y cada una es una fase con título. Vida +10 % por persona. Sin perder inventario. Si se acaba el tiempo o
+  todos se van 1 minuto, se pierde. Premio a quien hizo ≥ 2 % del daño: dinero de una bolsa según su daño, título
+  `raid:<temporada>`, el sombrero cosmético "Corona Marchita", XP del Pase (`raid`) y puntos de temporada. Config v32.
+  Supuesto: "multi-hitbox" = 4 entidades separadas, una por fase (sin modelos todavía se ven como mobs vanilla grandes).
+  Supuesto: la estatua en el podio queda pendiente (necesita un esquema o modelo).
+  Falta: probarlo en vivo (`/ns raid` con 2 o 3 personas).
+
 > Fases 5 y 6 detalladas al terminar el código de la fase 4 (su prueba en vivo, T4.8, sigue pendiente).
 
 ---
@@ -292,7 +306,7 @@ Formato de cada tarea:
 - Supuesto: Java se compila con `release 25` (lo que ya usa el proyecto), no 21.
 
 ## Ideas
-- Raid de temporada "Corazón de la Marchitez" (GDD › Jefes): árbol con 4 partes rompibles, 4 fases, 10–20 jugadores, en la semana 10. Pide su propia tarea (y modelos 3D).
+- Raid de temporada: modelos 3D de las 4 partes del Corazón y la estatua en el podio (T7.5 usa mobs vanilla grandes).
 
 (Refactors o mejoras fuera de alcance; no se implementan sin tarea propia.)
 - Martillo 2×3 y Fortuna solo en el bloque central (diseño de `docs/config.yml`); hoy es 3×3 con Fortuna en toda el área.

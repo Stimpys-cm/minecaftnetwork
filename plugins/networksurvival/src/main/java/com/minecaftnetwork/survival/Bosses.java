@@ -69,6 +69,7 @@ final class Bosses implements Listener {
         boolean shielded;          // protegido unos segundos tras perder una cabeza
         int phases = 1;            // T7.1: fases (jefes.<id>.fases); cada una con sus habilidades
         int phase;                 // fase actual (0 = la primera)
+        boolean noReward;          // parte de la raid: la raid da el premio al final, sin botín propio
 
         Active(String id, LivingEntity entity, BossBar bar) {
             this.id = id;
@@ -661,7 +662,12 @@ final class Bosses implements Listener {
         if (a == null) {
             return;
         }
-        reward(a);
+        if (a.noReward) {
+            e.getDrops().clear();
+            e.setDroppedExp(0);
+        } else {
+            reward(a);
+        }
         end(a, true);
     }
 

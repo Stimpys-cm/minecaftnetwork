@@ -58,7 +58,8 @@ final class Titles implements Listener, org.bukkit.command.TabExecutor {
             case "podio" -> null;
             case "jefe" -> "jefes." + id + ".titulo";   // T5.8: jefes remezclados
             case "gratitud" -> "boosters.gracias.titulos." + id + ".nombre";   // T6.3: canjeados con Puntos de Gratitud
-            case "coliseo" -> "duelos.clasificatorio.titulos." + id + ".nombre";   // T7.3: puntos del ranking de duelos
+            case "coliseo" -> "duelos.clasificatorio.titulos." + id + ".nombre";
+            case "raid" -> "raid-temporada.premio.titulo";   // raid:<temporada>; el nombre es el de la temporada actual   // T7.3: puntos del ranking de duelos
             default -> null;
         };
         if (kind.equals("pase")) {

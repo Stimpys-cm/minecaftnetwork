@@ -120,7 +120,7 @@ final class RemixBosses implements Listener, TabExecutor {
         return cfg().getString("mundo", "jefes-evento");
     }
 
-    private boolean isArena(World w) {
+    boolean isArena(World w) {
         return w != null && w.getName().equals(worldName());
     }
 
@@ -142,7 +142,18 @@ final class RemixBosses implements Listener, TabExecutor {
         }
     }
 
-    // ---------------------------------------------------------------- consultas (Dungeons las usa)
+    // ---------------------------------------------------------------- consultas (Dungeons y Raid las usan)
+
+    /** ¿Está en el Wither de Raíces? */
+    boolean inFight(UUID id) {
+        Fight f = fight;
+        return f != null && !f.over && f.players.contains(id);
+    }
+
+    /** ¿Hay un Wither abierto o en curso? */
+    boolean busy() {
+        return fight != null && !fight.over;
+    }
 
     /** ¿Está abierta la ventana de ese evento ahora? (o forzada con /ns desafio) */
     boolean open(String event) {
@@ -350,6 +361,10 @@ final class RemixBosses implements Listener, TabExecutor {
             plugin.send(p, "combat-blocked", "segundos", String.valueOf(plugin.combat().secondsLeft(p.getUniqueId())));
             return;
         }
+        if (plugin.raid() != null && plugin.raid().allowed(p.getUniqueId())) {
+            plugin.send(p, "raid-busy");
+            return;
+        }
         if (!f.players.contains(p.getUniqueId())) {
             returns.put(p.getUniqueId(), p.getLocation());
             f.players.add(p.getUniqueId());
@@ -375,7 +390,7 @@ final class RemixBosses implements Listener, TabExecutor {
 
     // ---------------------------------------------------------------- arena
 
-    private World arena() {
+    World arena() {
         World w = Bukkit.getWorld(worldName());
         if (w == null) {
             try {
@@ -480,6 +495,9 @@ final class RemixBosses implements Listener, TabExecutor {
         if (fight != null && !fight.over) {
             return "ya hay un Wither en curso";
         }
+        if (plugin.raid() != null && plugin.raid().busy()) {
+            return "hay una raid en curso";
+        }
         LocalDateTime start = now().plusMinutes(1);
         claiming.add(start);
         open(start, true);
@@ -529,7 +547,8 @@ final class RemixBosses implements Listener, TabExecutor {
             return;
         }
         Fight f = fight;
-        boolean ok = f != null && !f.over && f.players.contains(e.getPlayer().getUniqueId());
+        boolean ok = (f != null && !f.over && f.players.contains(e.getPlayer().getUniqueId()))
+                || (plugin.raid() != null && plugin.raid().allowed(e.getPlayer().getUniqueId()));
         if (!ok && !e.getPlayer().hasPermission("networksurvival.admin")) {
             e.setCancelled(true);
         }

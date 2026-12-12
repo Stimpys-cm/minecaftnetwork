@@ -69,6 +69,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Gazette gazette;
     private BlueMapBridge blueMap;
     private RemixBosses remix;
+    private Raid raid;
     private Boosters boosters;
     private Cosmetics cosmetics;
     private Store store;
@@ -345,6 +346,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(remix, this);
         bind(remix, "desafio");
         remix.start();
+        raid = new Raid(this);   // raid de temporada: Corazón de la Marchitez
+        getServer().getPluginManager().registerEvents(raid, this);
+        bind(raid, "raid");
+        raid.start();
         boosters = new Boosters(this);   // T6.2: boosters globales en cola (arranca con la base de datos)
         bind(boosters, "booster");
         cosmetics = new Cosmetics(this);   // T6.2: sombreros, estelas y aspectos (arranca con la base de datos)
@@ -583,6 +588,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         if (blueMap != null) {
             blueMap.stop();
         }
+        if (raid != null) {
+            raid.stop();
+        }
         if (remix != null) {
             remix.stop();
         }
@@ -794,6 +802,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     RemixBosses remix() {
         return remix;
+    }
+
+    Raid raid() {
+        return raid;
     }
 
     Boosters boosters() {
@@ -1108,7 +1120,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 31;
+        int target = 32;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -1375,6 +1387,15 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                 paths.add("messages.title-earned");
             }
         }
+        if (current < 32) {   // raid de temporada (Corazón de la Marchitez): sus jefes, la corona cosmética y la XP del Pase
+            for (String k : List.of("raid-temporada", "jefes.raid-raiz-este", "jefes.raid-raiz-oeste", "jefes.raid-corona",
+                    "jefes.raid-corazon", "cosmeticos.lista.corona-marchita", "temporada.pase.fuentes-xp.raid")) {
+                if (!c.isSet(k) && d.get(k) != null) {
+                    c.set(k, plain(d.get(k)));
+                    paths.add(k);
+                }
+            }
+        }
         c.set("version-economia", target);
         saveConfig();
         reloadConfig();
@@ -1482,6 +1503,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             blueMap.start();
         }));
         modules.register(Module.of("desafio", remix::start));   // T5.8
+        modules.register(Module.of("raid", raid::start));
         modules.register(Module.of("boosters", boosters::start));   // T6.2
         modules.register(Module.of("cosmeticos", cosmetics::start));   // T6.2
         modules.register(Module.of("tienda", store::start));   // T6.1
