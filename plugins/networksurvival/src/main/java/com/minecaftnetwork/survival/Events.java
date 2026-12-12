@@ -14,6 +14,7 @@ import org.bukkit.event.player.PlayerExpChangeEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.Location;
+import org.bukkit.Particle;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
@@ -62,7 +63,7 @@ final class Events implements Listener {
                  String requires) {}
 
     private static final List<String> TYPES = List.of("venta", "caza", "misiones", "experiencia", "esencias", "invasion", "tesoro",
-            "grietas", "pesca");
+            "grietas", "pesca", "estrellas");
 
     private final NetworkSurvival plugin;
     private final Map<String, Event> events = new LinkedHashMap<>();
@@ -75,6 +76,7 @@ final class Events implements Listener {
     private NamespacedKey mobKey;
     private Location treasure;                                       // cofre de la carrera del tesoro
     private final Map<UUID, Integer> fish = new HashMap<>();        // torneo de pesca
+    private final Map<UUID, int[]> gazing = new HashMap<>();        // T7.2: {revisiones mirando, polvo dado}
     private long nextInvasion;
 
     Events(NetworkSurvival plugin) {
@@ -168,6 +170,10 @@ final class Events implements Listener {
                 nextInvasion = now + 30_000L;
                 invade();
             }
+            if (current.type().equals("estrellas") && now >= nextInvasion) {
+                nextInvasion = now + 5_000L;
+                stars();
+            }
             if (current.type().equals("grietas") && now >= nextInvasion && plugin.rifts() != null) {
                 nextInvasion = now + 5 * 60_000L;   // Noche de Grietas: un intento extra cada 5 minutos
                 plugin.rifts().tryExtra();
@@ -215,6 +221,7 @@ final class Events implements Listener {
         current = e;
         endsAt = System.currentTimeMillis() + duration(e) * 60_000L;
         fish.clear();
+        gazing.clear();
         nextInvasion = 0;
         if (e.type().equals("tesoro")) {
             hideTreasure();
@@ -318,6 +325,50 @@ final class Events implements Listener {
                     "fish", String.valueOf(top.get(i).getValue()), "money", plugin.shop().money(paid)));
         }
         fish.clear();
+    }
+
+    // ---------------------------------------------------------------- T7.2: lluvia de estrellas (Observatorio)
+
+    /**
+     * Cada 5 s: estrellas fugaces sobre los que están al aire libre en el mundo normal, y a quien mira el cielo
+     * (cabeza arriba, nada encima) cada {@code cada-revisiones} revisiones le cae 1 de polvo, hasta {@code max-polvo}.
+     */
+    private void stars() {
+        int every = Math.max(1, plugin.getConfig().getInt("eventos.lluvia-estrellas.cada-revisiones", 3));
+        int max = plugin.getConfig().getInt("eventos.lluvia-estrellas.max-polvo", 6);
+        double pitch = plugin.getConfig().getDouble("eventos.lluvia-estrellas.mirar-arriba-grados", 45);
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            World w = p.getWorld();
+            if (w.getEnvironment() != World.Environment.NORMAL) {
+                continue;
+            }
+            Location l = p.getLocation();
+            int top = w.getHighestBlockYAt(l.getBlockX(), l.getBlockZ());
+            if (l.getBlockY() < top) {
+                continue;   // bajo techo: no ve el cielo
+            }
+            for (int i = 0; i < 3; i++) {
+                double x = l.getX() + random.nextInt(60) - 30;
+                double z = l.getZ() + random.nextInt(60) - 30;
+                Location from = new Location(w, x, l.getY() + 35 + random.nextInt(15), z);
+                for (int k = 0; k < 8; k++) {
+                    p.spawnParticle(Particle.END_ROD, from.clone().add(k * 0.9, -k * 0.6, k * 0.4), 1, 0, 0, 0, 0);
+                }
+            }
+            int[] g = gazing.computeIfAbsent(p.getUniqueId(), k -> new int[2]);
+            if (!StargazeRules.gazing(l.getPitch(), l.getBlockY(), top, pitch)) {
+                continue;
+            }
+            g[0]++;
+            if (StargazeRules.reward(g[0], g[1], every, max)) {
+                g[1]++;
+                plugin.items().giveEssence(p, "polvo", 1, "LLUVIA_ESTRELLAS");
+                p.playSound(l, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 1.6f);
+                p.sendActionBar(MM.deserialize("<light_purple>✦ Una estrella fugaz: +1 polvo estelar <gray>(" + g[1] + "/" + max + ")"));
+            } else if (g[1] < max) {
+                p.sendActionBar(MM.deserialize("<gray>Sigue mirando el cielo..."));
+            }
+        }
     }
 
     // ---------------------------------------------------------------- T5.3: carrera del tesoro

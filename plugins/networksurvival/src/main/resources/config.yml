@@ -1266,6 +1266,14 @@ eventos:
     carrera-del-tesoro: {nombre: "Carrera del tesoro", descripcion: "Hay un cofre escondido en el mundo de recursos", tipo: tesoro, multiplicador: 1, duracion-minutos: 20}
     noche-de-grietas: {nombre: "Noche de Grietas", descripcion: "El doble de Grietas de la Marchitez", tipo: grietas, multiplicador: 2, duracion-minutos: 60, solo-calendario: true}
     torneo-de-pesca: {nombre: "Torneo de pesca", descripcion: "Los 3 que más pesquen ganan", tipo: pesca, multiplicador: 1, duracion-minutos: 30, solo-calendario: true, requiere: torneo-pesca}
+    # T7.2: estrellas = lluvia de estrellas del Observatorio (mira el cielo al aire libre en el mundo normal).
+    lluvia-de-estrellas: {nombre: "Lluvia de estrellas", descripcion: "Mira el cielo al aire libre: caen estrellas fugaces", tipo: estrellas, multiplicador: 1, duracion-minutos: 30, solo-calendario: true, requiere: lluvia-estrellas}
+  # T7.2: cada 5 s se revisa quién mira el cielo (cabeza arriba al menos mirar-arriba-grados, sin techo); cada
+  # cada-revisiones revisiones mirando cae 1 de polvo estelar, hasta max-polvo por evento.
+  lluvia-estrellas:
+    cada-revisiones: 3
+    max-polvo: 6
+    mirar-arriba-grados: 45
   torneo-pesca:
     premios: [1500, 1000, 500]
     polvo: 2
@@ -1292,7 +1300,7 @@ calendario:
     martes: {aviso: "Torneo de pesca (cuando el Puerto Pesquero esté construido).", evento: torneo-de-pesca}
     miercoles: {aviso: "Mercado nocturno: llegó la Caravana.", evento: mercado-nocturno}
     jueves: {aviso: "Noche de Grietas.", evento: noche-de-grietas}
-    viernes: {aviso: "Noche de eventos de la comunidad: organiza el tuyo.", evento: ""}
+    viernes: {aviso: "Noche de eventos de la comunidad y lluvia de estrellas (cuando el Observatorio esté construido).", evento: lluvia-de-estrellas}
     sabado: {aviso: "KOTH especial en el mundo de recursos (/koth).", evento: "", koth: true}
     domingo: {aviso: "Lotería, cierre del ranking semanal y cobro de ciudades.", evento: ""}
 

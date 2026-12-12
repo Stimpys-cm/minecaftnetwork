@@ -1107,7 +1107,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 28;
+        int target = 29;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -1338,6 +1338,19 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                     c.set(k, plain(d.get(k)));
                     paths.add(k);
                 }
+            }
+        }
+        if (current < 29) {   // T7.2: lluvia de estrellas del Observatorio (los viernes, si el día no tenía evento)
+            for (String k : List.of("eventos.lista.lluvia-de-estrellas", "eventos.lluvia-estrellas")) {
+                if (!c.isSet(k) && d.get(k) != null) {
+                    c.set(k, plain(d.get(k)));
+                    paths.add(k);
+                }
+            }
+            if (c.getString("calendario.dias.viernes.evento", "").isEmpty() && c.isConfigurationSection("calendario.dias.viernes")) {
+                c.set("calendario.dias.viernes.evento", "lluvia-de-estrellas");
+                c.set("calendario.dias.viernes.aviso", d.getString("calendario.dias.viernes.aviso"));
+                paths.add("calendario.dias.viernes");
             }
         }
         c.set("version-economia", target);

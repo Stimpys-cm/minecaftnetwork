@@ -238,7 +238,11 @@ Formato de cada tarea:
   Hecho: `BossRules.phase` + test (la vida se parte en fases y nunca se vuelve atrás). `Bosses`: `jefes.<id>.fases` (habilidades por fase), aviso de cambio de fase con título; mecánicas nuevas avisadas y sin tocar bloques: `muro-espinas` (anillo de 6 s), `zanganos` (abejas enojadas), `charcos-miel`, `golpe-sismico` (saltar lo esquiva), `rocas`, `lluvia-tridentes` (no se pueden recoger) y `marea`. La rotación se guarda en `server_jobs` ("jefe-rotacion"). Config v28.
   Supuesto: "sube el agua" es la marea (lentitud y arrastre) sin agua real, para no cambiar el mundo de recursos. Los mobs base siguen siendo los del config (no los del GDD).
   Falta: probarlo en vivo (`/ns jefe mundo`).
-- [ ] **T7.2 Observatorio: noches de lluvia de estrellas**
+- [x] **T7.2 Observatorio: noches de lluvia de estrellas**
+  GDD "Proyectos de la Aldea" (el Observatorio desbloquea las noches de lluvia de estrellas). Hecho cuando: hay test de la recompensa por mirar el cielo. Aplicar: reiniciar Survival.
+  Hecho: `StargazeRules` + test (mirar arriba sin techo, polvo cada 3 revisiones con tope por evento). Evento nuevo tipo `estrellas` ("Lluvia de estrellas", 30 min, solo calendario, requiere el Observatorio construido): estrellas fugaces sobre quien está al aire libre en el mundo normal y polvo estelar a quien mira el cielo. El calendario la lanza los viernes a las 20:00 (si el viernes no tenía otro evento). Config v29.
+  Supuesto: la "noche" es la del calendario (20:00 hora real), no la del juego, para que no dependa de la hora del mundo.
+  Falta: probarlo en vivo (`/ns evento lluvia-de-estrellas` con el Observatorio terminado).
 - [ ] **T7.3 Coliseo: duelos clasificatorios con ranking (ELO)**
 
 > Fases 5 y 6 detalladas al terminar el código de la fase 4 (su prueba en vivo, T4.8, sigue pendiente).
