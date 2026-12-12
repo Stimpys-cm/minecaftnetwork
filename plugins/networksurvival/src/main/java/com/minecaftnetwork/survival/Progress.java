@@ -452,7 +452,8 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
                 }
                 yield t;
             }
-            case "ciudad" -> plugin.cities() != null && plugin.cities().cityOf(p.getUniqueId()) != null ? 1 : 0;
+            case "ciudad" -> (plugin.cities() != null && plugin.cities().cityOf(p.getUniqueId()) != null)
+                    || (plugin.cityLands() != null && plugin.cityLands().isMember(p.getUniqueId())) ? 1 : 0;
             case "clan" -> plugin.clans() != null && plugin.clans().clanOf(p.getUniqueId()) != null ? 1 : 0;
             case "bestiario" -> plugin.bestiary() == null ? 0 : plugin.bestiary().rankSum(p);   // T2.7: rangos sumados
             case "paginas" -> plugin.journal() == null ? 0 : plugin.journal().foundCount(p);

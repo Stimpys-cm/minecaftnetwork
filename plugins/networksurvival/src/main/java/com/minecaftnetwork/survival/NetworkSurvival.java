@@ -81,6 +81,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Journal journal;
     private Tutorial tutorial;
     private CityLands cityLands;
+    private CityFoundation cityFoundation;
     private Contracts contracts;
     private Social social;
     private Models models;
@@ -253,11 +254,16 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         if (dataLayer != null) {
             dataLayer.ready().thenRun(() -> {
                 if (isEnabled()) {
-                    Bukkit.getScheduler().runTask(this, cityLands::reload);
+                    Bukkit.getScheduler().runTask(this, () -> {
+                        cityLands.reload();
+                        cityFoundation.start();
+                    });
                 }
             });
         }
         Bukkit.getScheduler().runTask(this, cityLands::hookGriefPrevention);
+        cityFoundation = new CityFoundation(this);   // T3.2: Piedra de Fundación (única forma de fundar)
+        getServer().getPluginManager().registerEvents(cityFoundation, this);
         contracts = new Contracts(this);   // T3.7: tablón de contratos, reputación y mentoría
         contracts.start();
         bind(contracts, "contrato");
@@ -515,6 +521,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
         if (pack != null) {
             pack.stop();
+        }
+        if (cityFoundation != null) {
+            cityFoundation.stop();
         }
         if (rifts != null) {
             rifts.stop();
@@ -928,7 +937,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 15;
+        int target = 16;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -1044,6 +1053,15 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                 paths.add("jefe-mundo.jefes");
             }
         }
+        if (current < 16) {
+            // T3.2: Piedra de Fundación (sección nueva dentro de "ciudades")
+            for (String k : java.util.List.of("ciudades.fundacion")) {
+                if (!c.isSet(k) && d.get(k) != null) {
+                    c.set(k, plain(d.get(k)));
+                    paths.add(k);
+                }
+            }
+        }
         c.set("version-economia", target);
         saveConfig();
         reloadConfig();
@@ -1134,7 +1152,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         modules.register(Module.of("combate", combat::load));
         modules.register(Module.of("habilidades", progress::loadCurve));
         modules.register(Module.of("modelos", models::load));   // T4.1
-        modules.register(Module.of("ciudades", cityLands::reload));
+        modules.register(Module.of("ciudades", () -> {
+            cityLands.reload();
+            cityFoundation.reloadCores();
+        }));
         modules.register(Module.of("pack", pack::load));   // T4.7: ns reload pack   // T3.1: relee el índice
     }
 
@@ -1164,6 +1185,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     Social social() {
         return social;
+    }
+
+    CityFoundation cityFoundation() {
+        return cityFoundation;
     }
 
     CityLands cityLands() {

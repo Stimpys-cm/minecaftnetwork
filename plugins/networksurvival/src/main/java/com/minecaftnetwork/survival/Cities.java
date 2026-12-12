@@ -393,7 +393,7 @@ final class Cities implements CommandExecutor, TabCompleter {
         String sub = args.length > 0 ? args[0].toLowerCase(Locale.ROOT) : "info";
         City mine = cityOf(p.getUniqueId());
         switch (sub) {
-            case "crear", "fundar" -> create(p, args);
+            case "crear", "fundar" -> plugin.cityFoundation().command(p, args);   // T3.2: solo con Piedra de Fundación
             case "info" -> info(p, args.length > 1 ? byName(args[1]) : mine);
             case "lista" -> list(p);
             case "invitar" -> {

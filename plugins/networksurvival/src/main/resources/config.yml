@@ -62,6 +62,26 @@ ciudades:
     2: {nombre: "Villa", radio: 80}
     3: {nombre: "Metrópoli", radio: 110}
     4: {nombre: "Capital", radio: 150}
+  # T3.2: Piedra de Fundación (única forma de fundar una ciudad nueva; "/ciudad crear" ya no funda sobre terrenos).
+  # 1) El clan junta el Contrato de Fundación con /ciudad fundar aportar <dinero|estrellas|piedra|bosque> <cantidad>.
+  #    Si en plazo-dias no se compra, se devuelve todo (dinero a la cuenta, esencias al buzón si no está conectado).
+  # 2) El líder compra la piedra: /ciudad fundar comprar <Nombre>. Lo aportado se destruye (sumidero).
+  # 3) Agachado + clic derecho con la piedra: vista previa. Al colocarla se revisa todo y se funda.
+  # La piedra se reconoce solo por su token (PDC + tabla foundation_tokens): una lodestone renombrada no vale.
+  fundacion:
+    material: LODESTONE
+    costo: 100000
+    estrellas: 3
+    esencia-piedra: 16
+    esencia-bosque: 16
+    plazo-dias: 7
+    miembros-minimos: 3          # del clan
+    horas-minimas: 10            # tiempo activo de cada miembro conectado que cuenta
+    conectados-al-colocar: 3     # personas distintas (IP distinta) conectadas al colocarla
+    mundo: ""                    # vacío = el mundo principal del servidor
+    distancia-spawn: 400
+    distancia-ciudad: 350        # del borde de otra ciudad
+    integridad-minutos: 5        # cada cuánto se comprueba que la piedra siga en su sitio
 
 naciones:
   coste-fundar: 20000
@@ -1303,6 +1323,34 @@ messages:
   city-closed: "<red>Ciudades y clanes no están disponibles ahora (sin base de datos)."
   city-bad-name: "<red>Nombre no válido: 3 a 20 letras, números o _."
   city-already-member: "<red>Ya eres de una ciudad. Sal primero con /ciudad salir."
+  found-need-clan: "<red>Para fundar una ciudad necesitas un clan.</red> <gray>Crea uno con /clan crear <nombre> <etiqueta>."
+  found-old-city: "<red>Estás en una ciudad del sistema viejo.</red> <gray>Pronto se pasan al sistema nuevo; mientras, no puedes fundar otra."
+  found-status: "<gold>Contrato de Fundación de <white><clan></white></gold><newline><gray>Dinero: <white><money></white>/<money_need> · Estrellas: <white><stars></white>/<stars_need> · Esencia de piedra: <white><piedra></white>/<piedra_need> · Esencia de bosque: <white><bosque></white>/<bosque_need><newline><gray>Aportan <white><people></white> personas · vence en <white><left></white> · hacen falta <white><members></white> miembros<newline><gray>/ciudad fundar aportar <dinero|estrellas|piedra|bosque> <cantidad> · el líder: /ciudad fundar comprar <Nombre> · /ciudad fundar cancelar"
+  found-bad-amount: "<red>Cantidad no válida."
+  found-no-essence: "<red>No tienes <amount> de <essence>.</red> <gray>Mira /esencias."
+  found-error: "<red>No se pudo guardar. No se te cobró nada (o se te devolvió). Inténtalo otra vez."
+  found-contributed: "<green><player> aportó <white><amount></white> (<what>) al Contrato de Fundación."
+  found-only-leader: "<red>Solo el líder del clan puede hacer esto."
+  found-few-members: "<red>El clan necesita al menos <min> miembros."
+  found-not-covered: "<red>El Contrato de Fundación aún no cubre el precio de la piedra."
+  found-bought: "<gold>★ <leader> compró la Piedra de Fundación de <white><city></white>.</gold> <gray>Agáchate y haz clic derecho con ella para ver el borde; colócala para fundar."
+  found-cancelled: "<gray>Contrato de Fundación cancelado: se devolvió lo aportado a <white><people></white> personas."
+  found-no-token: "<red>Tu clan no tiene ninguna piedra sin usar."
+  found-recovered: "<green>Te repusimos la Piedra de Fundación.</green> <gray>Si aparece la vieja, solo una de las dos podrá fundar."
+  found-clan-has-city: "<red>Tu clan ya tiene una ciudad."
+  found-founded: "<gold><bold>★ ¡Nace la ciudad de <city>!</bold></gold> <gray>Fundada por <white><player></white>."
+  found-core-protected: "<red>La Piedra de Fundación no se puede romper."
+  found-preview-ok: "<green>Aquí se puede fundar.</green> <gray>Verde: el territorio. Fuego: la zona reservada."
+  found-problem-not_a_stone: "<red>Esto no es una Piedra de Fundación válida."
+  found-problem-wrong_material: "<red>Esto no es una Piedra de Fundación válida."
+  found-problem-token_used: "<red>Esta Piedra de Fundación ya se usó."
+  found-problem-few_members: "<red>El clan necesita al menos <min> miembros."
+  found-problem-few_hours: "<red>Faltan miembros conectados con <hours> h de juego."
+  found-problem-same_people: "<red>Los miembros conectados deben ser personas distintas."
+  found-problem-few_online: "<red>Tienen que estar conectados al menos <online> miembros del clan."
+  found-problem-near_spawn: "<red>Muy cerca del spawn: aléjate al menos <min> bloques."
+  found-problem-near_city: "<red>Muy cerca de otra ciudad: deja <distance> bloques desde su borde."
+  found-problem-wrong_world: "<red>Las ciudades se fundan en el mundo <world>."
   city-name-taken: "<red>Ese nombre ya existe."
   city-need-own-claim: "<red>Tienes que estar dentro de un terreno tuyo.</red> <gray>Crea uno con una pala de oro."
   city-claim-taken: "<red>Ese terreno ya es de una ciudad."
