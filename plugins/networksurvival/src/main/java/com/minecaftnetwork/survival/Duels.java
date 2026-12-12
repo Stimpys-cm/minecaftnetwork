@@ -35,24 +35,28 @@ import org.bukkit.scheduler.BukkitTask;
  * Java, formulario en Bedrock) o /duelo aceptar. Al aceptar se guarda la fila en {@code duels} y se retienen las dos
  * apuestas ANTES de empezar. Nadie pierde equipo: el golpe que mataría termina el duelo. Desconectarse = perder. Si se
  * acaba el tiempo, empate y se devuelve todo. El ganador se lleva las dos apuestas menos la comisión, que se destruye.
+ * <p>T7.3: /duelo clasificatorio &lt;jugador&gt; (cuando el Coliseo está terminado): sin apuesta, suma o resta puntos ELO
+ * de la temporada en la liga MIXTA, y también en la BEDROCK si los dos juegan en Bedrock. /duelo ranking [bedrock].
  */
 final class Duels implements Listener, TabExecutor {
 
-    private record Challenge(UUID from, UUID to, long stake, long at) {}
+    private record Challenge(UUID from, UUID to, long stake, long at, boolean ranked) {}
 
     private static final class Duel {
         final long dbId;
         final UUID a;
         final UUID b;
         final long stake;
+        final boolean ranked;
         boolean fighting;
         final List<BukkitTask> tasks = new ArrayList<>();
 
-        Duel(long dbId, UUID a, UUID b, long stake) {
+        Duel(long dbId, UUID a, UUID b, long stake, boolean ranked) {
             this.dbId = dbId;
             this.a = a;
             this.b = b;
             this.stake = stake;
+            this.ranked = ranked;
         }
 
         UUID other(UUID id) {
@@ -130,7 +134,9 @@ final class Duels implements Listener, TabExecutor {
     void stop() {
         for (Duel d : new ArrayList<>(duels.values())) {
             if (duels.get(d.a) == d) {
-                refund(d);
+                if (!d.ranked) {
+                    refund(d);
+                }
                 finish(d);
                 close(d.dbId, null, "CANCELADO");
             }
@@ -154,6 +160,14 @@ final class Duels implements Listener, TabExecutor {
         switch (sub) {
             case "aceptar", "accept" -> accept(p);
             case "rechazar", "deny" -> decline(p);
+            case "clasificatorio", "ranked" -> {
+                if (args.length < 2) {
+                    plugin.send(p, "duel-usage", "min", money(min()), "max", money(max()));
+                } else {
+                    challenge(p, args[1], null);
+                }
+            }
+            case "ranking", "top" -> ranking(p, args.length > 1 && args[1].equalsIgnoreCase("bedrock"));
             case "" -> plugin.send(p, "duel-usage", "min", money(min()), "max", money(max()));
             default -> {
                 if (args.length < 2) {
@@ -169,10 +183,17 @@ final class Duels implements Listener, TabExecutor {
     @Override
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] args) {
         if (args.length == 1) {
-            List<String> out = new ArrayList<>(List.of("aceptar", "rechazar"));
+            List<String> out = new ArrayList<>(List.of("aceptar", "rechazar", "clasificatorio", "ranking"));
             Bukkit.getOnlinePlayers().forEach(p -> out.add(p.getName()));
             String a = args[0].toLowerCase(Locale.ROOT);
             return out.stream().filter(o -> o.toLowerCase(Locale.ROOT).startsWith(a)).toList();
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("ranking")) {
+            return List.of("bedrock");
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("clasificatorio")) {
+            String a = args[1].toLowerCase(Locale.ROOT);
+            return Bukkit.getOnlinePlayers().stream().map(Player::getName).filter(n -> n.toLowerCase(Locale.ROOT).startsWith(a)).toList();
         }
         if (args.length == 2 && !Arrays.asList("aceptar", "rechazar").contains(args[0].toLowerCase(Locale.ROOT))) {
             return List.of(String.valueOf(EconomyService.dollars(min())).replace(".0", ""));
@@ -213,7 +234,12 @@ final class Duels implements Listener, TabExecutor {
         return false;
     }
 
+    /** stakeText null = duelo clasificatorio (sin apuesta). */
     private void challenge(Player p, String targetName, String stakeText) {
+        boolean ranked = stakeText == null;
+        if (ranked && !rankedOpen(p)) {
+            return;
+        }
         Player t = Bukkit.getPlayerExact(targetName);
         if (t == null) {
             plugin.send(p, "duel-offline", "jugador", targetName);
@@ -223,29 +249,37 @@ final class Duels implements Listener, TabExecutor {
             plugin.send(p, "duel-self");
             return;
         }
-        long stake;
-        try {
-            stake = EconomyService.cents(Double.parseDouble(stakeText.replace(",", ".").replace("$", "")));
-        } catch (NumberFormatException e) {
-            plugin.send(p, "duel-usage", "min", money(min()), "max", money(max()));
+        long stake = 0;
+        if (!ranked) {
+            try {
+                stake = EconomyService.cents(Double.parseDouble(stakeText.replace(",", ".").replace("$", "")));
+            } catch (NumberFormatException e) {
+                plugin.send(p, "duel-usage", "min", money(min()), "max", money(max()));
+                return;
+            }
+            if (DuelRules.check(stake, min(), max(), 0, 1) != null) {
+                plugin.send(p, "duel-stake", "min", money(min()), "max", money(max()));
+                return;
+            }
+        }
+        if (!plugin.antiAlt().canPay(p) || blocked(p, p, t) || (ranked && !atColiseum(p, p, t))) {
             return;
         }
-        if (DuelRules.check(stake, min(), max(), 0, 1) != null) {
-            plugin.send(p, "duel-stake", "min", money(min()), "max", money(max()));
-            return;
-        }
-        if (!plugin.antiAlt().canPay(p) || blocked(p, p, t)) {
-            return;
-        }
-        if (plugin.shop().balance(p) < EconomyService.dollars(stake)) {
+        if (!ranked && plugin.shop().balance(p) < EconomyService.dollars(stake)) {
             plugin.send(p, "duel-no-money", "apuesta", money(stake), "dinero", plugin.shop().money(plugin.shop().balance(p)));
             return;
         }
-        Challenge ch = new Challenge(p.getUniqueId(), t.getUniqueId(), stake, System.currentTimeMillis());
+        Challenge ch = new Challenge(p.getUniqueId(), t.getUniqueId(), stake, System.currentTimeMillis(), ranked);
         pending.put(t.getUniqueId(), ch);
         int secs = c().getInt("duelos.segundos-para-aceptar", 60);
-        plugin.send(p, "duel-sent", "jugador", t.getName(), "apuesta", money(stake), "segundos", String.valueOf(secs));
-        plugin.send(t, "duel-received", "jugador", p.getName(), "apuesta", money(stake), "segundos", String.valueOf(secs));
+        if (ranked) {
+            plugin.send(p, "duel-sent-ranked", "jugador", t.getName(), "segundos", String.valueOf(secs));
+            plugin.send(t, "duel-received-ranked", "jugador", p.getName(), "segundos", String.valueOf(secs));
+        } else {
+            plugin.send(p, "duel-sent", "jugador", t.getName(), "apuesta", money(stake), "segundos", String.valueOf(secs));
+            plugin.send(t, "duel-received", "jugador", p.getName(), "apuesta", money(stake), "segundos", String.valueOf(secs));
+        }
+        long shownStake = stake;
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (pending.remove(t.getUniqueId(), ch)) {
                 Player from = Bukkit.getPlayer(ch.from());
@@ -257,18 +291,23 @@ final class Duels implements Listener, TabExecutor {
         plugin.menus().open(t, new Menu() {
             @Override
             String title() {
-                return "<dark_red>Duelo";
+                return ranked ? "<gold>Duelo clasificatorio" : "<dark_red>Duelo";
             }
 
             @Override
             List<String> text(Player viewer) {
-                return List.of(p.getName() + " te reta a un duelo.", "Apuesta: " + money(stake) + " cada uno.",
-                        "El ganador se lleva " + money(DuelRules.prize(stake, burn())) + ".", "Nadie pierde sus cosas.");
+                if (ranked) {
+                    return List.of(p.getName() + " te reta a un duelo clasificatorio.", "Sin apuesta: se juegan puntos del ranking.",
+                            "Nadie pierde sus cosas.");
+                }
+                return List.of(p.getName() + " te reta a un duelo.", "Apuesta: " + money(shownStake) + " cada uno.",
+                        "El ganador se lleva " + money(DuelRules.prize(shownStake, burn())) + ".", "Nadie pierde sus cosas.");
             }
 
             @Override
             List<Button> buttons(Player viewer) {
-                return List.of(new Button("<green>Aceptar", Material.LIME_CONCRETE, List.of("Apuestas " + money(stake)), Duels.this::accept),
+                List<String> desc = ranked ? List.of("Puntos del ranking") : List.of("Apuestas " + money(shownStake));
+                return List.of(new Button("<green>Aceptar", Material.LIME_CONCRETE, desc, Duels.this::accept),
                         new Button("<red>Rechazar", Material.RED_CONCRETE, List.of(), Duels.this::decline));
             }
         });
@@ -309,11 +348,13 @@ final class Duels implements Listener, TabExecutor {
             plugin.send(t, "duel-offline", "jugador", "?");
             return;
         }
-        if (!plugin.antiAlt().canPay(t) || blocked(t, p, t)) {
+        if (!plugin.antiAlt().canPay(t) || blocked(t, p, t)
+                || (ch.ranked() && (!rankedOpen(t) || !atColiseum(t, p, t)))) {
             return;
         }
         long stake = ch.stake();
-        if (plugin.shop().balance(t) < EconomyService.dollars(stake)) {
+        boolean ranked = ch.ranked();
+        if (!ranked && plugin.shop().balance(t) < EconomyService.dollars(stake)) {
             plugin.send(t, "duel-no-money", "apuesta", money(stake), "dinero", plugin.shop().money(plugin.shop().balance(t)));
             return;
         }
@@ -341,12 +382,13 @@ final class Duels implements Listener, TabExecutor {
             if (DuelRules.check(stake, 0, Long.MAX_VALUE, today, maxPair) != null) {
                 return -1L;
             }
-            try (PreparedStatement ps = conn.prepareStatement("INSERT INTO duels (challenger, opponent, stake, status, created_at) "
-                    + "VALUES (?, ?, ?, 'ESCROW', ?)", Statement.RETURN_GENERATED_KEYS)) {
+            try (PreparedStatement ps = conn.prepareStatement("INSERT INTO duels (challenger, opponent, stake, status, created_at, ranked) "
+                    + "VALUES (?, ?, ?, 'ESCROW', ?, ?)", Statement.RETURN_GENERATED_KEYS)) {
                 ps.setBytes(1, EconomyStore.bytes(a));
                 ps.setBytes(2, EconomyStore.bytes(b));
                 ps.setLong(3, stake);
                 ps.setTimestamp(4, new Timestamp(now));
+                ps.setBoolean(5, ranked);
                 ps.executeUpdate();
                 try (ResultSet rs = ps.getGeneratedKeys()) {
                     rs.next();
@@ -366,7 +408,7 @@ final class Duels implements Listener, TabExecutor {
                 plugin.send(p, "duel-pair-limit", "max", String.valueOf(maxPair));
                 return;
             }
-            escrow(new Duel(id, a, b, stake));
+            escrow(new Duel(id, a, b, stake, ranked));
         }));
     }
 
@@ -379,13 +421,13 @@ final class Duels implements Listener, TabExecutor {
             close(d.dbId, null, "CANCELADO");
             return;
         }
-        if (!plugin.shop().withdraw(p, stake, "duelo-apuesta", d.ref())) {
+        if (!d.ranked && !plugin.shop().withdraw(p, stake, "duelo-apuesta", d.ref())) {
             plugin.send(p, "duel-no-money", "apuesta", money(d.stake), "dinero", plugin.shop().money(plugin.shop().balance(p)));
             plugin.send(t, "duel-cancelled");
             close(d.dbId, null, "CANCELADO");
             return;
         }
-        if (!plugin.shop().withdraw(t, stake, "duelo-apuesta", d.ref())) {
+        if (!d.ranked && !plugin.shop().withdraw(t, stake, "duelo-apuesta", d.ref())) {
             plugin.shop().payOffline(p, stake, "duelo-reembolso", d.ref());
             plugin.send(t, "duel-no-money", "apuesta", money(d.stake), "dinero", plugin.shop().money(plugin.shop().balance(t)));
             plugin.send(p, "duel-cancelled");
@@ -401,16 +443,22 @@ final class Duels implements Listener, TabExecutor {
         }
         d.tasks.add(Bukkit.getScheduler().runTaskLater(plugin, () -> {
             d.fighting = true;
-            both(d, "duel-start", "premio", money(DuelRules.prize(d.stake, burn())),
-                    "minutos", String.valueOf(c().getInt("duelos.minutos-maximos", 5)));
+            if (d.ranked) {
+                both(d, "duel-start-ranked", "minutos", String.valueOf(c().getInt("duelos.minutos-maximos", 5)));
+            } else {
+                both(d, "duel-start", "premio", money(DuelRules.prize(d.stake, burn())),
+                        "minutos", String.valueOf(c().getInt("duelos.minutos-maximos", 5)));
+            }
             close(d.dbId, null, "EN_CURSO");
         }, count * 20L));
         d.tasks.add(Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (duels.get(d.a) == d) {
-                refund(d);
+                if (!d.ranked) {
+                    refund(d);
+                }
                 finish(d);
                 close(d.dbId, null, "CANCELADO");
-                both(d, "duel-draw");
+                both(d, d.ranked ? "duel-draw-ranked" : "duel-draw");
             }
         }, count * 20L + c().getInt("duelos.minutos-maximos", 5) * 1200L));
     }
@@ -443,6 +491,10 @@ final class Duels implements Listener, TabExecutor {
         }
         finish(d);
         UUID loser = d.other(winner);
+        if (d.ranked) {
+            rankedWin(d, winner, loser);
+            return;
+        }
         long prize = DuelRules.prize(d.stake, burn());
         plugin.shop().payOffline(Bukkit.getOfflinePlayer(winner), EconomyService.dollars(prize), "duelo-premio", d.ref());
         close(d.dbId, winner, "FINALIZADO");
@@ -458,6 +510,133 @@ final class Duels implements Listener, TabExecutor {
             heal(l);
             plugin.send(l, "duel-lost", "jugador", wName);
         }
+    }
+
+    // ------------------------------------------------------------------ T7.3: clasificatorios
+
+    private boolean rankedOpen(Player p) {
+        if (!c().getBoolean("duelos.clasificatorio.activo", true)) {
+            plugin.send(p, "duel-ranked-off");
+            return false;
+        }
+        VillageProjects vp = plugin.villageProjects();
+        if (vp == null || !vp.unlocked("duelos-clasificatorios")) {
+            plugin.send(p, "duel-ranked-locked");
+            return false;
+        }
+        return true;
+    }
+
+    /** Si el Coliseo tiene lugar ("construccion" del proyecto), los dos tienen que estar dentro del radio. */
+    private boolean atColiseum(Player to, Player p, Player q) {
+        String world = c().getString("aldea-proyectos.lista.coliseo.construccion.mundo", "");
+        if (world == null || world.isEmpty()) {
+            return true;
+        }
+        org.bukkit.World w = Bukkit.getWorld(world);
+        if (w == null) {
+            return true;
+        }
+        org.bukkit.Location at = new org.bukkit.Location(w, c().getInt("aldea-proyectos.lista.coliseo.construccion.x"),
+                c().getInt("aldea-proyectos.lista.coliseo.construccion.y"), c().getInt("aldea-proyectos.lista.coliseo.construccion.z"));
+        double r = c().getDouble("duelos.clasificatorio.radio-coliseo", 60);
+        for (Player x : List.of(p, q)) {
+            if (!x.getWorld().equals(w) || x.getLocation().distanceSquared(at) > r * r) {
+                plugin.send(to, "duel-ranked-coliseum", "x", String.valueOf(at.getBlockX()), "z", String.valueOf(at.getBlockZ()));
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private String season() {
+        return c().getString("temporada.nombre", "Temporada");
+    }
+
+    private int startRating() {
+        return c().getInt("duelos.clasificatorio.puntos-iniciales", 1000);
+    }
+
+    /** Sin premio en dinero: se cierra el duelo y se actualizan los puntos (MIXTA, y BEDROCK si los dos son Bedrock). */
+    private void rankedWin(Duel d, UUID winner, UUID loser) {
+        close(d.dbId, winner, "FINALIZADO");
+        Player w = Bukkit.getPlayer(winner);
+        Player l = Bukkit.getPlayer(loser);
+        if (w != null) {
+            heal(w);
+        }
+        if (l != null) {
+            heal(l);
+        }
+        boolean bedrock = w != null && l != null && plugin.isBedrock(w) && plugin.isBedrock(l);
+        String wName = w != null ? w.getName() : String.valueOf(Bukkit.getOfflinePlayer(winner).getName());
+        String lName = l != null ? l.getName() : String.valueOf(Bukkit.getOfflinePlayer(loser).getName());
+        String season = season();
+        int start = startRating();
+        int k = c().getInt("duelos.clasificatorio.factor-k", 32);
+        int floor = c().getInt("duelos.clasificatorio.puntos-minimos", 100);
+        AsyncDb db = db();
+        if (db == null) {
+            return;
+        }
+        db.onMain(db.transaction(conn -> {
+            int[] mixed = RatingStore.record(conn, season, "MIXTA", winner, loser, start, k, floor);
+            if (bedrock) {
+                RatingStore.record(conn, season, "BEDROCK", winner, loser, start, k, floor);
+            }
+            return mixed;
+        }), r -> {
+            Player wo = Bukkit.getPlayer(winner);
+            Player lo = Bukkit.getPlayer(loser);
+            if (wo != null) {
+                plugin.send(wo, "duel-won-ranked", "jugador", lName, "puntos", String.valueOf(r[1]), "cambio", "+" + (r[1] - r[0]));
+                rankTitles(wo, r[1]);
+            }
+            if (lo != null) {
+                plugin.send(lo, "duel-lost-ranked", "jugador", wName, "puntos", String.valueOf(r[3]), "cambio", String.valueOf(r[3] - r[2]));
+            }
+        }, "puntos del duelo " + d.dbId);
+    }
+
+    /** Títulos por llegar a cierta puntuación (duelos.clasificatorio.titulos.&lt;id&gt;: nombre + puntos). */
+    private void rankTitles(Player p, int rating) {
+        var sec = c().getConfigurationSection("duelos.clasificatorio.titulos");
+        if (sec == null || plugin.titles() == null) {
+            return;
+        }
+        for (String id : sec.getKeys(false)) {
+            if (rating >= sec.getInt(id + ".puntos", Integer.MAX_VALUE)) {
+                plugin.titles().award(p, "coliseo:" + id, sec.getString(id + ".nombre", id));
+            }
+        }
+    }
+
+    private void ranking(Player p, boolean bedrock) {
+        AsyncDb db = db();
+        String season = season();
+        String league = bedrock ? "BEDROCK" : "MIXTA";
+        int size = Math.max(1, Math.min(20, c().getInt("duelos.clasificatorio.ranking-tamano", 10)));
+        int start = startRating();
+        UUID me = p.getUniqueId();
+        db.onMain(db.query(conn -> {
+            List<RatingStore.Rating> top = RatingStore.top(conn, season, league, size);
+            return Map.entry(top, RatingStore.get(conn, season, league, me, start));
+        }), res -> {
+            if (!p.isOnline()) {
+                return;
+            }
+            plugin.send(p, "duel-ranking-header", "liga", bedrock ? "Bedrock" : "Mixta", "temporada", season);
+            if (res.getKey().isEmpty()) {
+                plugin.send(p, "duel-ranking-empty");
+            }
+            int pos = 1;
+            for (RatingStore.Rating r : res.getKey()) {
+                String name = String.valueOf(Bukkit.getOfflinePlayer(r.player()).getName());
+                plugin.send(p, "duel-ranking-line", "pos", String.valueOf(pos++), "jugador", name, "puntos", String.valueOf(r.rating()),
+                        "victorias", String.valueOf(r.wins()), "derrotas", String.valueOf(r.losses()));
+            }
+            plugin.send(p, "duel-ranking-you", "puntos", String.valueOf(res.getValue()));
+        }, "ranking de duelos");
     }
 
     private static void heal(Player p) {

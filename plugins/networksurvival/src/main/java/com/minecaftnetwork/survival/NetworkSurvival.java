@@ -1107,7 +1107,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 29;
+        int target = 30;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -1351,6 +1351,17 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                 c.set("calendario.dias.viernes.evento", "lluvia-de-estrellas");
                 c.set("calendario.dias.viernes.aviso", d.getString("calendario.dias.viernes.aviso"));
                 paths.add("calendario.dias.viernes");
+            }
+        }
+        if (current < 30) {   // T7.3: duelos clasificatorios del Coliseo (y el uso de /duelo que los menciona)
+            if (!c.isSet("duelos.clasificatorio") && d.get("duelos.clasificatorio") != null) {
+                c.set("duelos.clasificatorio", plain(d.get("duelos.clasificatorio")));
+                paths.add("duelos.clasificatorio");
+            }
+            String oldUsage = "<gray>Uso: <yellow>/duelo <jugador> <apuesta></yellow> (de <min> a <max>) · <yellow>/duelo aceptar</yellow> · <yellow>/duelo rechazar</yellow>";
+            if (oldUsage.equals(c.getString("messages.duel-usage"))) {
+                c.set("messages.duel-usage", d.getString("messages.duel-usage"));
+                paths.add("messages.duel-usage");
             }
         }
         c.set("version-economia", target);

@@ -35,4 +35,14 @@ class DuelRulesTest {
         assertFalse(DuelRules.lethal(4, 4, 6));
         assertTrue(DuelRules.lethal(4, 4, 8));
     }
+
+    @Test
+    void eloClasificatorio() {
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new int[] {1016, 984}, DuelRules.elo(1000, 1000, 32, 100));
+        int[] upset = DuelRules.elo(1000, 1400, 32, 100);   // gana el de menos puntos: sube mucho
+        org.junit.jupiter.api.Assertions.assertEquals(1029, upset[0]);
+        int[] fav = DuelRules.elo(1400, 1000, 32, 100);     // gana el favorito: sube poco (al menos 1)
+        org.junit.jupiter.api.Assertions.assertEquals(1403, fav[0]);
+        org.junit.jupiter.api.Assertions.assertEquals(100, DuelRules.elo(500, 101, 32, 100)[1], "nunca baja del piso");
+    }
 }

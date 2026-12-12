@@ -243,7 +243,13 @@ Formato de cada tarea:
   Hecho: `StargazeRules` + test (mirar arriba sin techo, polvo cada 3 revisiones con tope por evento). Evento nuevo tipo `estrellas` ("Lluvia de estrellas", 30 min, solo calendario, requiere el Observatorio construido): estrellas fugaces sobre quien está al aire libre en el mundo normal y polvo estelar a quien mira el cielo. El calendario la lanza los viernes a las 20:00 (si el viernes no tenía otro evento). Config v29.
   Supuesto: la "noche" es la del calendario (20:00 hora real), no la del juego, para que no dependa de la hora del mundo.
   Falta: probarlo en vivo (`/ns evento lluvia-de-estrellas` con el Observatorio terminado).
-- [ ] **T7.3 Coliseo: duelos clasificatorios con ranking (ELO)**
+- [x] **T7.3 Coliseo: duelos clasificatorios con ranking (ELO)**
+  - `/duelo clasificatorio <jugador>` cuando la Aldea termina el Coliseo (función `duelos-clasificatorios`). Sin apuesta ni
+    escrow; el resto igual que un duelo normal (nadie pierde equipo, límite por pareja al día, misma IP bloqueada).
+  - Si el Coliseo tiene `construccion`, los dos deben estar a menos de `duelos.clasificatorio.radio-coliseo` bloques.
+  - ELO por temporada (`temporada.nombre`) en `duel_ratings` (V15): liga Mixta siempre y liga Bedrock si los dos son
+    Bedrock. `DuelRules.elo` + `RatingStore` con pruebas. `/duelo ranking [bedrock]`.
+  - Títulos `coliseo:<id>` al llegar a cierta puntuación (`duelos.clasificatorio.titulos`). Config v30.
 
 > Fases 5 y 6 detalladas al terminar el código de la fase 4 (su prueba en vivo, T4.8, sigue pendiente).
 

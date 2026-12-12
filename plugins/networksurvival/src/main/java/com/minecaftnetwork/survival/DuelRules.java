@@ -27,4 +27,14 @@ final class DuelRules {
     static boolean lethal(double health, double absorption, double finalDamage) {
         return finalDamage >= health + Math.max(0, absorption);
     }
+
+    /**
+     * T7.3: ELO. Devuelve {nuevo del ganador, nuevo del perdedor}. Esperado = 1 / (1 + 10^((rival − propio) / 400)); el
+     * ganador suma k × (1 − esperado), el perdedor resta lo mismo (al menos 1 punto). Nunca baja de {@code floor}.
+     */
+    static int[] elo(int winner, int loser, int k, int floor) {
+        double expected = 1 / (1 + Math.pow(10, (loser - winner) / 400.0));
+        int delta = Math.max(1, (int) Math.round(k * (1 - expected)));
+        return new int[] {winner + delta, Math.max(floor, loser - delta)};
+    }
 }

@@ -183,7 +183,7 @@ commands:
     aliases: [mailbox, correo]
     permission: networksurvival.buzon
   duelo:
-    description: Duelo con apuesta (/duelo <jugador> <apuesta>, /duelo aceptar|rechazar)
+    description: Duelo con apuesta o clasificatorio (/duelo <jugador> <apuesta>, /duelo aceptar|rechazar, /duelo clasificatorio <jugador>, /duelo ranking [bedrock])
     aliases: [duel]
     permission: networksurvival.duelo
   indice:

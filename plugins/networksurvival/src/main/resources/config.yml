@@ -2284,7 +2284,20 @@ messages:
   mail-new: "<gold>Llegó a tu buzón: <white><item></white>. <yellow>/buzon</yellow>"
   mail-waiting: "<gold>Tienes <white><count></white> objeto(s) en tu buzón: <yellow>/buzon</yellow>"
   mail-closed: "<red>El buzón no está disponible ahora. Inténtalo en un momento."
-  duel-usage: "<gray>Uso: <yellow>/duelo <jugador> <apuesta></yellow> (de <min> a <max>) · <yellow>/duelo aceptar</yellow> · <yellow>/duelo rechazar</yellow>"
+  duel-usage: "<gray>Uso: <yellow>/duelo <jugador> <apuesta></yellow> (de <min> a <max>) · <yellow>/duelo aceptar</yellow> · <yellow>/duelo rechazar</yellow> · <yellow>/duelo clasificatorio <jugador></yellow> · <yellow>/duelo ranking [bedrock]</yellow>"
+  duel-ranked-off: "<red>Los duelos clasificatorios están apagados."
+  duel-ranked-locked: "<red>Los duelos clasificatorios se abren cuando la Aldea termine el <gold>Coliseo</gold>. Mira <yellow>/proyectos</yellow>."
+  duel-ranked-coliseum: "<red>Los duelos clasificatorios se pelean en el Coliseo (<white><x>, <z></white>). Vayan los dos ahí."
+  duel-sent-ranked: "<gold>Retaste a <white><jugador></white> a un duelo clasificatorio. Tiene <segundos> segundos para aceptar."
+  duel-received-ranked: "<gold><white><jugador></white> te reta a un duelo clasificatorio (sin apuesta, se juegan puntos). <yellow>/duelo aceptar</yellow> o <yellow>/duelo rechazar</yellow> (<segundos> s)."
+  duel-start-ranked: "<gold><bold>¡Pelea!</bold> <gray>Duelo clasificatorio. Máximo <minutos> minutos."
+  duel-draw-ranked: "<gray>Se acabó el tiempo: empate. Nadie gana ni pierde puntos."
+  duel-won-ranked: "<gold><bold>¡Ganaste el duelo clasificatorio</bold> contra <white><jugador></white>! <green><cambio></green> <gray>→ <white><puntos></white> puntos."
+  duel-lost-ranked: "<gray>Perdiste el duelo clasificatorio contra <white><jugador></white>. <red><cambio></red> <gray>→ <white><puntos></white> puntos."
+  duel-ranking-header: "<gold><bold>Ranking del Coliseo</bold> <gray>· Liga <liga> · <temporada>"
+  duel-ranking-empty: "<gray>Nadie ha jugado un clasificatorio esta temporada."
+  duel-ranking-line: "<yellow>#<pos></yellow> <white><jugador></white> <gold><puntos></gold> <gray>(<victorias>V / <derrotas>D)"
+  duel-ranking-you: "<gray>Tus puntos: <white><puntos></white>"
   duel-off: "<red>Los duelos no están disponibles ahora."
   duel-self: "<red>No puedes retarte a ti mismo."
   duel-offline: "<red><jugador> no está conectado."
@@ -2447,6 +2460,21 @@ duelos:
   segundos-para-aceptar: 60
   cuenta-atras: 3
   minutos-maximos: 5
+  # T7.3: /duelo clasificatorio <jugador> cuando el Coliseo (proyecto de la Aldea) está terminado. Sin apuesta: se
+  # juegan puntos ELO de la temporada (temporada.nombre). Liga Mixta siempre; si los dos juegan en Bedrock, también la
+  # liga Bedrock. Si el Coliseo tiene "construccion", los dos tienen que estar a menos de radio-coliseo bloques de ahí.
+  # El límite por pareja al día también cuenta para estos. Títulos al llegar a cierta puntuación.
+  clasificatorio:
+    activo: true
+    puntos-iniciales: 1000
+    puntos-minimos: 100
+    factor-k: 32
+    radio-coliseo: 60
+    ranking-tamano: 10
+    titulos:
+      gladiador: {nombre: "<gray>Gladiador", puntos: 1100}
+      campeon: {nombre: "<gold>Campeón del Coliseo", puntos: 1300}
+      leyenda: {nombre: "<light_purple>Leyenda de la Arena", puntos: 1500}
 
 loteria:
   activa: true
