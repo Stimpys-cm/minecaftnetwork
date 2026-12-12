@@ -223,6 +223,7 @@ seguridad si ya había uno) y ajusta GriefPrevention.
 ### Comandos del Survival
 
 Todos tienen autocompletado con Tab, mensajes de uso y permisos. `/survival` muestra la ayuda en el juego.
+La lista completa (ciudades, mazmorras, raid, reliquias, anfitrión y el resto) está en [docs/survival/comandos.md](docs/survival/comandos.md).
 
 | Jugadores | Qué hace |
 |---|---|

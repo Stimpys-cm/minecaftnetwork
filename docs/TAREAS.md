@@ -10,6 +10,32 @@ Formato de cada tarea:
 
 ---
 
+## Estado y cómo retomar (2026-12-12)
+
+- **Código**: hecho todo lo marcado `[x]` (Fases 0–6 y Fase 7 completa, T7.1–T7.10). Cada tarea tiene su test y el CI
+  del PR (#2, rama `claude/project-thread-lu06wi`) compila y pasa los tests. Nada está en la rama principal.
+- **Sin probar en vivo**: ninguna prueba en servidor real se ha hecho. Moises dijo que por ahora no va a probar, así
+  que todo lo de abajo sigue pendiente y nada de esto se debe dar por terminado en el juego.
+- **Comandos**: lista completa de jugador y staff en `docs/survival/comandos.md`.
+- **Para instalar en la PC**: `dev/deploy.ps1` (solo reinicia el Survival; Flyway aplica V15 y V16 y el config se migra
+  solo hasta v37). Reiniciar Velocity una vez para los títulos del chat (T7.4).
+
+### Pruebas en vivo pendientes (en este orden)
+1. **T1.9** economía: venta, tramos, subasta, duelo, pago de mobs (Java y Bedrock).
+2. **T2.9** progresión: habilidades, talentos, vocaciones, tutorial Brote.
+3. **T3.8** ciudades: con 3 cuentas (fundar, terrenos, mantenimiento).
+4. **T4.8** PvE: mazmorras, Pesadilla, jefes, KOTH, con pack y sin pack.
+5. **T5.9** comunidad: calendario, naciones, asedios, Gaceta, desafíos.
+6. **T6.4** tienda en modo sandbox (necesita las claves de prueba de Stripe y Clip en el `config.yml` de la PC).
+7. **Fase 7**, cada una con su comando de prueba: `/ns jefe mundo` (T7.1), `/ns evento lluvia-de-estrellas` (T7.2),
+   `/duelo clasificatorio` (T7.3), `/titulo` tras reiniciar Velocity (T7.4), `/ns raid` con 2-3 cuentas (T7.5),
+   martillo 3×2 con Fortuna (T7.6), `/ns reliquia <jugador> <runa>` (T7.7), una cuenta con 14+ días fuera (T7.8),
+   `/misiones` con vocación (T7.9), `/anfitrion crear` con una cuenta de reputación 10+ (T7.10).
+
+Lo que falle se anota como tarea nueva en la fase que toque.
+
+---
+
 ## Fase 0 · Cimientos
 
 - [x] **T0.1 Mapear el repo y ajustar CLAUDE.md**
@@ -327,7 +353,7 @@ Formato de cada tarea:
   Supuesto: la zona protegida es un cuadrado de toda la altura; GriefPrevention y las ciudades siguen protegiendo encima.
   Falta: probarlo en vivo.
 
-> Fases 5 y 6 detalladas al terminar el código de la fase 4 (su prueba en vivo, T4.8, sigue pendiente).
+> Las pruebas en vivo de todas las fases siguen pendientes (ver "Estado y cómo retomar" arriba).
 
 ---
 
