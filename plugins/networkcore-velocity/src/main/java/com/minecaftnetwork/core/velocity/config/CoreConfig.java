@@ -34,6 +34,8 @@ public final class CoreConfig {
     public Map<String, List<String>> backendCommands = new LinkedHashMap<>(Map.of(
             "survival", new ArrayList<>(List.of("tienda", "shop"))));
     public Map<String, String> messages = new LinkedHashMap<>();
+    /** Versión del estilo de los textos (ver ConfigManager.migrateStyle): 1 = sin banner al entrar y prefijo único; 2 = el aviso "llegó al jardín" se queda. */
+    public int styleVersion = 0;
 
     public static final class Network {
         public String name = "BOTANIC NETWORK";
@@ -80,22 +82,18 @@ public final class CoreConfig {
     }
 
     public static final class JoinQuit {
+        /** Anunciar a todos quién entra y quién sale ("llegó al jardín"). */
         public boolean enabled = true;
         public String join = "<dark_gray>[<color:#4A8B5C>❀</color>]</dark_gray> <prefix><name> <gray>llegó al jardín";
         public String quit = "<dark_gray>[<color:#7B5EA7>❀</color>]</dark_gray> <prefix><name> <gray>se fue de vez en cuando";
-        public List<String> welcome = new ArrayList<>(List.of(
-                "",
-                "<bold><color:#7EB8D4>  BOTANIC</color></bold> <color:#F5F0E6>NETWORK</color>",
-                "<color:#F5F0E6>  Bienvenido al jardín, <color:#F4C430><name></color>.",
-                "<gray><italic>  Botanic Network — donde la infancia nunca se fue del todo.</italic>",
-                "<gray>  Discord: <color:#7B5EA7><discord></color>  <dark_gray>|</dark_gray>  Web: <color:#7EB8D4><website></color>",
-                ""));
+        /** Líneas al entrar a la network. Vacío: el título del lobby ya da la bienvenida (el banner de 4 líneas se quitó). */
+        public List<String> welcome = new ArrayList<>();
     }
 
     public static final class Announcements {
         public boolean enabled = true;
-        public int intervalSeconds = 300;
-        public String prefix = "<dark_gray>[<color:#F4C430>☀</color>]</dark_gray> ";
+        public int intervalSeconds = 900;
+        public String prefix = "<dark_gray>[<color:#4A8B5C>❀</color> <color:#7EB8D4>Botanic</color>]</dark_gray> ";
         public List<String> messages = new ArrayList<>(List.of(
                 "<color:#F5F0E6><italic>Crece, cae, vuelve a subir.</italic> <gray>Prueba el parkour del lobby.",
                 "<gray>De vez en cuando aparece alguien que se queda. Únete al Discord: <color:#7B5EA7><discord></color>",

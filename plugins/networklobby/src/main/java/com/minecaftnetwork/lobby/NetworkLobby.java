@@ -48,6 +48,7 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
     private Menus menus;
     private InfoHolograms infoHolograms;
     private Rewards rewards;
+    private JoinDigest joinDigest;
     private Leaderboards leaderboards;
     private Pets pets;
     private Gadgets gadgets;
@@ -80,6 +81,7 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
         cosmetics = new Cosmetics(this);
         menus = new Menus(this);
         infoHolograms = new InfoHolograms(this);
+        joinDigest = new JoinDigest(this);
         rewards = new Rewards(this);
         leaderboards = new Leaderboards(this);
         pets = new Pets(this);
@@ -308,6 +310,10 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
         return infoHolograms;
     }
 
+    JoinDigest joinDigest() {
+        return joinDigest;
+    }
+
     public Rewards rewards() {
         return rewards;
     }
@@ -514,6 +520,7 @@ public final class NetworkLobby extends JavaPlugin implements Listener {
     public void onQuit(PlayerQuitEvent e) {
         builders.remove(e.getPlayer().getUniqueId());
         flyers.remove(e.getPlayer().getUniqueId());
+        joinDigest.forget(e.getPlayer().getUniqueId());
         npcs.forget(e.getPlayer().getUniqueId());
         cosmetics.forget(e.getPlayer().getUniqueId());
         gadgets.forget(e.getPlayer().getUniqueId());

@@ -152,6 +152,12 @@ lpv group helper permission set networklobby.cosmetic.* true server=lobby
 lpv group helper permission set networklobby.fly true server=lobby
 lpv group helper permission set networkcore.maintenance.bypass true
 lpv group helper permission set luckperms.user.info true
+lpv group helper permission set networksurvival.staff true server=survival
+lpv group helper permission set coreprotect.inspect true server=survival
+lpv group helper permission set coreprotect.lookup true server=survival
+lpv group helper permission set coreprotect.teleport true server=survival
+lpv group helper permission set coreprotect.help true server=survival
+lpv group helper permission set grim.alerts true server=survival
 
 # ---------- MODERATOR (staff) ----------
 lpv group moderator permission set networkcore.punish.limit.moderator true
@@ -170,6 +176,9 @@ lpv group moderator permission set essentials.tphere true server=survival
 lpv group moderator permission set essentials.vanish true server=survival
 lpv group moderator permission set essentials.invsee true server=survival
 lpv group moderator permission set essentials.fly true server=survival
+lpv group moderator permission set networksurvival.staff.ender true server=survival
+lpv group moderator permission set coreprotect.rollback true server=survival
+lpv group moderator permission set coreprotect.restore true server=survival
 
 # ---------- ADMIN (staff) ----------
 lpv group admin permission set networkcore.punish.unlimited true
@@ -202,6 +211,7 @@ lpv group admin permission set essentials.broadcast true server=survival
 lpv group admin permission set essentials.setwarp true server=survival
 lpv group admin permission set essentials.delwarp true server=survival
 lpv group admin permission set essentials.setspawn true server=survival
+lpv group admin permission set essentials.nocommandcost.all true server=survival
 lpv group admin permission set networksurvival.admin true server=survival
 lpv group admin permission set griefprevention.ignoreclaims true server=survival
 lpv group admin permission set griefprevention.adminclaims true server=survival

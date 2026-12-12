@@ -333,6 +333,16 @@ final class Village {
         plugin.saveConfig();
     }
 
+    /** Granja comunal según el mapa del pueblo (x1, z1, x2, z2 relativos a la fuente), o null. */
+    int[] mapFarm() {
+        MapFile m = readMap();
+        if (m == null || !m.markers().has("farm")) {
+            return null;
+        }
+        JsonArray f = m.markers().getAsJsonArray("farm");
+        return new int[]{f.get(0).getAsInt(), f.get(1).getAsInt(), f.get(2).getAsInt(), f.get(3).getAsInt()};
+    }
+
     private MapFile readMap() {
         try (InputStream in = plugin.getResource("map/village.mcnmap")) {
             if (in == null) {
@@ -942,6 +952,7 @@ final class Village {
                         v.setCustomNameVisible(true);
                         v.setProfession(Villager.Profession.TOOLSMITH);
                         v.setVillagerLevel(5);
+                        v.setRecipes(java.util.List.of());   // sin tratos (abre la tienda)
                         v.setAI(false);
                         v.setSilent(true);
                         v.setInvulnerable(true);

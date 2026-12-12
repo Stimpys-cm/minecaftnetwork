@@ -14,7 +14,7 @@ import java.util.List;
 /** Mensajes con MiniMessage tomados de la sección messages del config.yml. */
 public final class Msg {
 
-    public static final MiniMessage MM = MiniMessage.miniMessage();
+    public static final MiniMessage MM = MiniMessage.builder().preProcessor(Palette::apply).build();
     private static ConfigurationSection messages;
 
     private Msg() {}

@@ -6,3 +6,14 @@ forward-chat: true
 
 # Quita los mensajes de entrada/salida de este servidor (el proxy ya anuncia la entrada a la network).
 hide-join-quit-messages: true
+
+# Escudo de comandos: los jugadores no ven ni pueden usar los que enseñan mucha información del servidor.
+# También se bloquean los de espacio de nombres (minecraft:help, bukkit:plugins...). El staff (permiso
+# networksurvival.staff o networkcore.commandshield.bypass) y los OP los conservan.
+# Si borras "hidden" se usa la lista de fábrica.
+command-shield:
+  enabled: true
+  message: "<dark_gray>[<color:#4A8B5C>❀</color> <color:#7EB8D4>Botanic</color>]</dark_gray> <color:#9CB89A>Ese comando no está disponible.</color>"
+  hidden: ["?", help, plugins, pl, version, ver, about, icanhasbukkit, bukkit, paper, spigot, reload, rl, ehelp,
+           essentials, ess, eessentials, viaversion, viaver, lp, luckperms, perm, perms, permission, permissions,
+           we, worldedit, papi, placeholderapi]

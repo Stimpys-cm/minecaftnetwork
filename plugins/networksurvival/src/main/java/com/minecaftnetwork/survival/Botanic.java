@@ -13,19 +13,23 @@ import java.util.regex.Pattern;
  * <p>Paleta de Botanic Network. Todos los textos pasan por {@link #MM}, que cambia los colores básicos de MiniMessage
  * por los de la paleta antes de leer el texto. Así también los mensajes de un config.yml antiguo salen con la paleta,
  * sin tener que reescribirlo. Además existen las etiquetas propias {@code <bosque>}, {@code <esmeralda>},
- * {@code <salvia>}, {@code <crema>}, {@code <madera>} y {@code <madera-clara>}.
+ * {@code <salvia>}, {@code <crema>}, {@code <cielo>}, {@code <dorado>}, {@code <madera>} y {@code <madera-clara>}. Los mismos colores usan el lobby y el proxy.
  *
  * <p>Bedrock no muestra todos los colores hex: Geyser elige el color básico más cercano (verde, gris, blanco, dorado).
  */
 final class Botanic {
 
     static final String BOSQUE = "#2E5E3A";
-    static final String ESMERALDA = "#3FA36B";
+    /** Verde de la marca: el mismo del prefijo, el lobby y el proxy. */
+    static final String ESMERALDA = "#4A8B5C";
     static final String SALVIA = "#9CB89A";
-    static final String CREMA = "#F4F1E8";
+    static final String CREMA = "#F5F0E6";
     static final String MADERA = "#8A5A3B";
     /** Madera más clara para resaltar precios y premios: el marrón oscuro casi no se lee sobre el chat. */
     static final String MADERA_CLARA = "#C8935A";
+    /** Azul cielo de la marca (nombre "Botanic" en el prefijo) y amarillo de los avisos y premios. */
+    static final String CIELO = "#7EB8D4";
+    static final String DORADO = "#F4C430";
 
     /** Etiqueta → color. Los colores de Minecraft que no están aquí (rojo, amarillo, aqua…) se quedan igual. */
     private static final Map<String, String> TAGS = new LinkedHashMap<>();
@@ -36,13 +40,15 @@ final class Botanic {
         TAGS.put("salvia", SALVIA);
         TAGS.put("crema", CREMA);
         TAGS.put("madera-clara", MADERA_CLARA);
+        TAGS.put("cielo", CIELO);
+        TAGS.put("dorado", DORADO);
         TAGS.put("madera", MADERA);
         TAGS.put("dark_green", BOSQUE);
         TAGS.put("green", ESMERALDA);
         TAGS.put("gray", SALVIA);
         TAGS.put("grey", SALVIA);
         TAGS.put("white", CREMA);
-        TAGS.put("gold", MADERA_CLARA);
+        TAGS.put("gold", DORADO);
     }
 
     private static final Pattern TAG = Pattern.compile("<(/?)(" + String.join("|", TAGS.keySet()) + ")>");
