@@ -115,7 +115,7 @@ final class Commands implements TabExecutor {
 
     private void help(CommandSender s) {
         s.sendMessage(MM.deserialize("<color:#4A8B5C><bold>❀ Botanic Survival</bold></color> <dark_gray>· <gray>comandos"));
-        line(s, "/spawn", "volver a la plaza del pueblo");
+        line(s, "/spawn", "volver a la plaza del pueblo (los viajes cuestan dinero)");
         line(s, "/mina", "estado de la mina pública · /mina ir para ir a la entrada");
         line(s, "/recursos", "mundo para minar y talar (se reinicia cada semana)");
         line(s, "/tienda", "comprar y vender minerales · /tienda precios");
@@ -125,17 +125,21 @@ final class Commands implements TabExecutor {
         line(s, "/subasta", "comprar a otros jugadores · /subasta vender <precio> · /subasta mias");
         line(s, "/cajas", "abrir cajas con tus llaves");
         line(s, "/banco", "guardar dinero con interés · /banco depositar <n|todo> · /banco retirar <n|todo>");
-        line(s, "/habilidades", "tus niveles · /profesion elegir <profesión> · /logros · /temporada");
+        line(s, "/habilidades", "tus niveles · /profesion (vocaciones) · /talentos · /logros · /temporada");
+        line(s, "/bestiario · /bitacora", "rangos por monstruo (+daño) y páginas de lore de los cofres");
         line(s, "/menu", "todo el Survival en un menú (Java y Bedrock)");
+        line(s, "Aldeanos del pueblo", "tienda, herramientas, mejoras, accesorios, banco, subastas, cajas, diario y taberna: solo en el spawn");
+        line(s, "/taberna", "bebidas con efectos por unos minutos (Tabernero)");
+        line(s, "Fuente de los deseos", "tira un lingote de oro al agua de la fuente: premio al azar una vez al día");
         line(s, "/mazmorra", "mazmorras en grupo con oleadas y un jefe al final");
         line(s, "/herramientas", "martillo 3x3, pala excavadora, hacha de leñador, azada y varita de venta");
         line(s, "/mejorar", "sube de nivel la herramienta que tienes en la mano (esencias + dinero)");
-        line(s, "/accesorios · /esencias", "amuletos con efectos; tus esencias");
+        line(s, "/accesorios · /esencias", "tus 3 ranuras de amuletos; tus esencias");
         line(s, "/ciudad", "funda o únete a una ciudad · /nacion · /clan · /cc <mensaje>");
         line(s, "/evento", "evento activo o cuánto falta para el próximo");
         line(s, "/vender todo", "vender todos tus minerales · /vender mano · /vender <mineral> [cantidad]");
-        line(s, "/sethome, /home, /delhome", "guardar y volver a tus casas");
-        line(s, "/tpa <jugador>", "pedir ir con alguien · /tpaccept · /tpdeny");
+        line(s, "/sethome, /home, /delhome", "guardar y volver a tus casas (/home cuesta dinero)");
+        line(s, "/tpa <jugador>", "pedir ir con alguien (cuesta dinero) · /tpaccept · /tpdeny");
         line(s, "/bal, /pay, /baltop", "tu dinero, pagar a alguien y los más ricos");
         line(s, "/kit inicial", "kit de inicio (una vez al día)");
         s.sendMessage(MM.deserialize("<gray>Protege tu terreno con una <gold>pala de oro</gold>: clic derecho en dos esquinas."));
@@ -146,8 +150,11 @@ final class Commands implements TabExecutor {
 
     private void adminHelp(CommandSender s) {
         s.sendMessage(MM.deserialize("<color:#4A8B5C><bold>❀ NetworkSurvival</bold></color> <dark_gray>· <gray>administración"));
+        line(s, "/buildaldea", "activar o quitar el modo construcción del pueblo (también para admins)");
         line(s, "/ns info", "estado del pueblo, la mina, la tienda y la economía");
-        line(s, "/ns reload", "recargar config.yml (precios, mina, mensajes)");
+        line(s, "/ns reload [modulo|all]", "recargar config.yml y uno o todos los módulos (economia, eventos, pueblo...)");
+        line(s, "/ns dinero <dar|quitar|poner> <jugador> <cantidad>", "cambiar el dinero de un jugador (queda en el ledger)");
+        line(s, "/ns menu-test", "abrir el menú de prueba (cofre en Java, formulario en Bedrock)");
         line(s, "/ns pueblo confirmar", "reconstruir el pueblo (pisa lo que haya dentro)");
         line(s, "/ns pueblo vista <1-5>", "puntos fijos para capturas: isométrica, frente, lado, cenital, spawn");
         line(s, "/ns pueblo cancelar", "detener la construcción y dejar el terreno como estaba");
@@ -163,6 +170,12 @@ final class Commands implements TabExecutor {
         line(s, "/ns npc crear <id> <comando…>", "pone un NPC donde estás que abre ese comando (sin /)");
         line(s, "/ns npc quitar <id> · /ns npc lista", "quita o lista los NPC");
         line(s, "/ns jefe <id>", "hace aparecer un jefe delante de ti");
+        line(s, "/ns jefe mundo", "hace aparecer el siguiente jefe del mundo (sin mínimo de jugadores)");
+        line(s, "/ns cosmetico <jugador> <id>", "da un cosmético (premios de eventos, pruebas)");
+        line(s, "/ns booster <jugador> <tipo> [min]", "pone en la cola un booster global a nombre de ese jugador");
+        line(s, "/ns desafio wither|guardian", "empieza el Wither de Raíces (sin mínimo) o abre la Ciudad Antigua 60 min, para probar");
+        line(s, "/ns gaceta", "vuelve a armar y publicar la Gaceta de la semana pasada (chat y Discord)");
+        line(s, "/ns koth [parar]", "empieza un KOTH en el mundo de recursos (sin mínimo de jugadores) o lo termina");
         line(s, "/setspawn", "fijar el spawn donde estás");
         line(s, "/spawn <jugador>", "mandar a alguien al spawn");
     }
@@ -338,7 +351,7 @@ final class Commands implements TabExecutor {
             case "", "info" -> mineInfo(s, b);
             case "ir", "tp" -> {
                 if (s instanceof Player p) {
-                    plugin.startTrip(p, Mine.entrance(w, b), "mine-arrived");
+                    plugin.startTrip(p, Mine.entrance(w, b), "mine-arrived", "mina");
                 } else {
                     plugin.send(s, "only-players");
                 }
@@ -399,6 +412,57 @@ final class Commands implements TabExecutor {
 
     // ------------------------------------------------------------------ administración
 
+    /** /ns menu-test: menú de ejemplo de la capa de UI doble (T0.5). */
+    private void menuTest(CommandSender s) {
+        if (!(s instanceof Player p)) {
+            plugin.send(s, "only-players");
+            return;
+        }
+        MenuRouter.Kind kind = plugin.menus().open(p, new Menu() {
+            @Override
+            String title() {
+                return "<dark_green>Menú de prueba";
+            }
+
+            @Override
+            List<String> text(Player viewer) {
+                return List.of("Este menú se escribe una vez y se ve", "como cofre en Java y como formulario en Bedrock.");
+            }
+
+            @Override
+            List<Button> buttons(Player viewer) {
+                return List.of(
+                        new Button("<green>Saludar", Material.SUNFLOWER, List.of("Te manda un saludo."),
+                                pl -> plugin.send(pl, "menu-test-hello", "jugador", pl.getName())),
+                        new Button("<gold>Mi dinero", Material.GOLD_INGOT, List.of("Muestra tu saldo."),
+                                pl -> plugin.send(pl, "menu-test-money", "dinero",
+                                        plugin.shop().money(plugin.shop().balance(pl)))),
+                        new Button("<aqua>Sonido", Material.NOTE_BLOCK, List.of("Toca una nota."),
+                                pl -> pl.playSound(pl.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_BELL, 1f, 1.2f)));
+            }
+        });
+        plugin.send(s, "menu-test-opened", "tipo", kind == MenuRouter.Kind.FORM ? "formulario (Bedrock)" : "cofre (Java)");
+    }
+
+    /** /ns reload <modulo|all> */
+    private void reload(CommandSender s, String module) {
+        if (module.equals("all") || module.equals("todo")) {
+            List<String> failed = plugin.reloadAll();
+            if (failed.isEmpty()) {
+                plugin.send(s, "reloaded");
+            } else {
+                plugin.send(s, "reload-failed", "modulos", String.join(", ", failed));
+            }
+            return;
+        }
+        switch (plugin.reloadModule(module)) {
+            case OK -> plugin.send(s, "reloaded-module", "modulo", module);
+            case FAILED -> plugin.send(s, "reload-failed", "modulos", module);
+            case UNKNOWN -> plugin.send(s, "reload-unknown", "modulo", module,
+                    "lista", String.join(", ", plugin.modules().names()));
+        }
+    }
+
     private void admin(CommandSender s, String[] args) {
         if (!s.hasPermission(ADMIN)) {
             plugin.send(s, "no-permission");
@@ -408,10 +472,10 @@ final class Commands implements TabExecutor {
         switch (sub) {
             case "ayuda", "help" -> adminHelp(s);
             case "info" -> info(s);
-            case "reload", "recargar" -> {
-                plugin.reloadAll();
-                plugin.send(s, "reloaded");
-            }
+            case "menu-test" -> menuTest(s);
+            case "dinero" -> plugin.economy().admin(s, args);
+            case "voto" -> plugin.votes().command(s, args);
+            case "reload", "recargar" -> reload(s, args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "all");
             case "pueblo", "village" -> {
                 String what = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "";
                 boolean confirm = args.length >= 3 && args[2].equalsIgnoreCase("confirmar");
@@ -500,8 +564,72 @@ final class Commands implements TabExecutor {
                 }
             }
             case "npc", "npcs" -> npc(s, args);
+            case "koth" -> {
+                if (args.length >= 2 && args[1].equalsIgnoreCase("parar")) {
+                    boolean was = plugin.koth().running();
+                    plugin.koth().stop();
+                    plugin.koth().start();
+                    s.sendMessage(MM.deserialize(was ? "<green>KOTH terminado sin ganador." : "<gray>No había KOTH."));
+                } else {
+                    String why = plugin.koth().begin(true);
+                    s.sendMessage(MM.deserialize(why == null ? "<green>KOTH en camino (mira el aviso en el chat)." : "<red>No se pudo: " + why + "."));
+                }
+            }
+            case "cosmetico", "cosmético" -> {
+                if (args.length < 3) {
+                    s.sendMessage(MM.deserialize("<gray>Uso: /ns cosmetico <jugador> <id> · ids: " + String.join(", ", plugin.cosmetics().ids(null))));
+                    break;
+                }
+                org.bukkit.OfflinePlayer op = Bukkit.getOfflinePlayerIfCached(args[1]);
+                String id = args[2].toLowerCase(Locale.ROOT);
+                if (op == null || plugin.cosmetics().cosmetic(id) == null) {
+                    s.sendMessage(MM.deserialize("<red>Jugador desconocido o cosmético que no está en cosmeticos.lista."));
+                    break;
+                }
+                plugin.cosmetics().grant(op.getUniqueId(), id, "EVENTO", isNew -> s.sendMessage(MM.deserialize(isNew == null
+                        ? "<red>No se pudo (¿base de datos?)." : isNew ? "<green>Cosmético dado." : "<gray>Ya lo tenía.")));
+            }
+            case "booster" -> {
+                if (args.length < 3) {
+                    s.sendMessage(MM.deserialize("<gray>Uso: /ns booster <jugador> <XP_HABILIDADES|ESENCIA> [minutos]"));
+                    break;
+                }
+                org.bukkit.OfflinePlayer op = Bukkit.getOfflinePlayerIfCached(args[1]);
+                String type = args[2].toUpperCase(Locale.ROOT);
+                if (op == null || !Boosters.TYPES.contains(type)) {
+                    s.sendMessage(MM.deserialize("<red>Jugador desconocido o tipo no válido (XP_HABILIDADES, ESENCIA)."));
+                    break;
+                }
+                int minutes;
+                try {
+                    minutes = args.length >= 4 ? Integer.parseInt(args[3]) : plugin.boosters().defaultMinutes(type);
+                } catch (NumberFormatException e) {
+                    minutes = plugin.boosters().defaultMinutes(type);
+                }
+                plugin.boosters().give(op.getUniqueId(), type, Math.max(1, Math.min(600, minutes)), id -> s.sendMessage(MM.deserialize(id == null
+                        ? "<red>No se pudo encolar (¿base de datos?)." : "<green>Booster encolado (#" + id + ").")));
+            }
+            case "desafio", "desafío" -> {
+                String what = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "";
+                if (!what.startsWith("w") && !what.startsWith("g")) {
+                    s.sendMessage(MM.deserialize("<gray>Uso: /ns desafio wither|guardian"));
+                    break;
+                }
+                String why = plugin.remix().force(what);
+                s.sendMessage(MM.deserialize(why != null ? "<red>No se pudo: " + why + "."
+                        : what.startsWith("g") ? "<green>Ciudad Antigua abierta 60 min (/mazmorra entrar ciudad-antigua)."
+                        : "<green>Wither de Raíces: arena abierta, empieza en 1 min (/desafio unirse)."));
+            }
+            case "gaceta" -> {
+                plugin.gazette().publish(java.time.LocalDate.now().with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)), true);
+                s.sendMessage(MM.deserialize("<green>Armando la Gaceta de la semana pasada (sale en el chat al terminar)."));
+            }
             case "jefe", "boss" -> {
-                if (args.length < 2 || !plugin.bosses().ids().contains(args[1].toLowerCase(Locale.ROOT))) {
+                if (args.length >= 2 && args[1].equalsIgnoreCase("mundo")) {
+                    String id = plugin.bosses().worldBoss(true);
+                    s.sendMessage(MM.deserialize(id == null ? "<red>No hay mundo de recursos o jefe-mundo.jefes está vacío."
+                            : "<green>Jefe del mundo en camino: <white>" + id + "</white> (mira el aviso en el chat)."));
+                } else if (args.length < 2 || !plugin.bosses().ids().contains(args[1].toLowerCase(Locale.ROOT))) {
                     s.sendMessage(MM.deserialize("<gray>Jefes: <white>" + String.join(", ", plugin.bosses().ids())
                             + "</white> · <white>/ns jefe <id></white> (en el juego)"));
                 } else if (!(s instanceof Player p)) {
@@ -664,8 +792,8 @@ final class Commands implements TabExecutor {
                     break;
                 }
                 if (args.length == 1) {
-                    options.addAll(List.of("ayuda", "info", "reload", "pueblo", "mina", "tienda", "evento", "llave", "setspawn",
-                            "economia", "estado", "recursos", "npc", "jefe"));
+                    options.addAll(List.of("ayuda", "info", "reload", "menu-test", "dinero", "voto", "pueblo", "mina", "tienda", "evento", "llave", "setspawn",
+                            "economia", "estado", "recursos", "npc", "jefe", "koth", "gaceta", "desafio", "booster", "cosmetico"));
                 } else if (args.length == 2) {
                     switch (args[0].toLowerCase(Locale.ROOT)) {
                         case "pueblo" -> options.addAll(List.of("confirmar", "cancelar", "restaurar", "vista"));
@@ -677,7 +805,17 @@ final class Commands implements TabExecutor {
                         }
                         case "tienda" -> options.addAll(List.of("precio", "quitar", "precios"));
                         case "npc" -> options.addAll(List.of("crear", "quitar", "lista"));
-                        case "jefe" -> options.addAll(plugin.bosses().ids());
+                        case "jefe" -> {
+                            options.addAll(plugin.bosses().ids());
+                            options.add("mundo");
+                        }
+                        case "dinero" -> options.addAll(List.of("dar", "quitar", "poner"));
+                        case "koth" -> options.addAll(List.of("iniciar", "parar"));
+                        case "desafio" -> options.addAll(List.of("wither", "guardian"));
+                        case "reload", "recargar" -> {
+                            options.add("all");
+                            options.addAll(plugin.modules().names());
+                        }
                         default -> { }
                     }
                 } else if (args.length == 3 && args[0].equalsIgnoreCase("npc") && args[1].equalsIgnoreCase("quitar")) {

@@ -412,6 +412,10 @@ final class Clans implements CommandExecutor, TabCompleter, Listener {
         Clan a = clanOf(attacker.getUniqueId());
         boolean sameClan = a != null && a.members.containsKey(victim.getUniqueId());
         boolean allies = plugin.cities() != null && plugin.cities().allies(attacker.getUniqueId(), victim.getUniqueId());
+        if (!allies && plugin.cityLands() != null) {   // T3.3: misma ciudad nueva
+            CityLands.CityInfo ca = plugin.cityLands().cityOf(attacker.getUniqueId());
+            allies = ca != null && ca.members().containsKey(victim.getUniqueId());
+        }
         if (sameClan || allies) {
             e.setCancelled(true);
         }

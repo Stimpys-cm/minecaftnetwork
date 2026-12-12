@@ -287,7 +287,7 @@ final class Resources {
                 find(p, w, attempt + 1);
                 return;
             }
-            plugin.startTrip(p, new Location(w, x + 0.5, top.getY() + 1, z + 0.5, p.getLocation().getYaw(), 0), "resources-arrived");
+            plugin.startTrip(p, new Location(w, x + 0.5, top.getY() + 1, z + 0.5, p.getLocation().getYaw(), 0), "resources-arrived", "recursos");
         });
     }
 

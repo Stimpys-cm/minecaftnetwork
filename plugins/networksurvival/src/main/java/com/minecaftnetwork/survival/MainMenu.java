@@ -97,7 +97,12 @@ final class MainMenu implements Listener, TabExecutor {
             Button b = list.get(i);
             List<String> lore = new ArrayList<>();
             if (!b.description().isEmpty()) {
-                lore.add("<gray>" + b.description());
+                for (String d : b.description().split("\\|")) {
+                    lore.add("<gray>" + d.trim());
+                }
+            }
+            if (plugin.spawnRules().spawnOnly(b.command())) {
+                lore.add("<gold>⌂ Solo en el spawn, con los aldeanos");
             }
             lore.add("<dark_gray>/" + b.command());
             h.inv.setItem(SLOTS[i], icon(b.icon(), b.name(), lore));
@@ -122,7 +127,11 @@ final class MainMenu implements Listener, TabExecutor {
 
     void run(Player p, Button b) {
         p.closeInventory();
-        Bukkit.getScheduler().runTask(plugin, () -> p.performCommand(b.command()));
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (!plugin.spawnRules().deny(p, b.command())) {
+                p.performCommand(b.command());
+            }
+        });
     }
 
     @EventHandler(priority = EventPriority.HIGH)

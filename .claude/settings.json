@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./gradlew compileJava:*)",
+      "Bash(./gradlew test:*)",
+      "Bash(./gradlew shadowJar:*)",
+      "Bash(./dev/restart.sh:*)",
+      "Bash(./dev/console.sh:*)",
+      "Bash(./dev/deploy.sh:*)",
+      "Bash(rg:*)",
+      "Bash(grep:*)",
+      "Bash(tail:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git ls-files:*)",
+      "Bash(python3 -c:*)",
+      "Bash(python3 -m json.tool:*)"
+    ],
+    "deny": [
+      "Bash(git push:*)",
+      "Bash(rm -rf:*)",
+      "Bash(mysql*DROP*)"
+    ]
+  }
+}

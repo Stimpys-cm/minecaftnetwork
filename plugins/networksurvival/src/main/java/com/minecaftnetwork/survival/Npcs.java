@@ -66,20 +66,168 @@ final class Npcs implements Listener {
         return w == null ? null : new Location(w, n.getDouble("x"), n.getDouble("y"), n.getDouble("z"), (float) n.getDouble("yaw"), 0);
     }
 
+    /**
+     * Aldeanos de la plaza (aldeanos-plaza.lista): la primera vez que hay pueblo, cada uno se agrega a npcs: en un
+     * círculo alrededor de la fuente (entre la fuente y los bancos), mirando hacia fuera. Los ya colocados se anotan en
+     * aldeanos-plaza.colocados, así que si el staff mueve o quita uno con /ns npc, no vuelve a aparecer.
+     */
+    void placePlaza() {
+        Village.Placed v = plugin.placedVillage();
+        ConfigurationSection list = plugin.getConfig().getConfigurationSection("aldeanos-plaza.lista");
+        World w = v == null ? null : Bukkit.getWorld(v.world());
+        if (w == null || list == null) {
+            return;
+        }
+        List<String> done = new java.util.ArrayList<>(plugin.getConfig().getStringList("aldeanos-plaza.colocados"));
+        double radius = plugin.getConfig().getDouble("aldeanos-plaza.radio", 7.0);
+        List<String> ids = List.copyOf(list.getKeys(false));
+        boolean changed = false;
+        for (int i = 0; i < ids.size(); i++) {
+            String id = ids.get(i);
+            ConfigurationSection n = list.getConfigurationSection(id);
+            if (n == null || done.contains(id)) {
+                continue;
+            }
+            int bx, bz;
+            float yaw;
+            List<Integer> pos = n.getIntegerList("pos");
+            if (pos.size() >= 2) {
+                // posición relativa al centro del pueblo (la fuente), como en el mapa del pueblo
+                bx = v.cx() + pos.get(0);
+                bz = v.cz() + pos.get(1);
+                yaw = switch (n.getString("mirando", "south").toLowerCase(Locale.ROOT)) {
+                    case "north" -> 180f;
+                    case "east" -> -90f;
+                    case "west" -> 90f;
+                    default -> 0f;
+                };
+            } else {
+                double a = Math.toRadians(n.getDouble("angulo", 22.5 + i * 45.0));
+                bx = (int) Math.floor(v.cx() + 0.5 + Math.cos(a) * radius);
+                bz = (int) Math.floor(v.cz() + 0.5 + Math.sin(a) * radius);
+                yaw = (float) Math.toDegrees(Math.atan2(-Math.cos(a), Math.sin(a)));   // mirando hacia fuera
+            }
+            int y = standY(w, bx, v.ground() + 1, bz);
+            if (y == Integer.MIN_VALUE) {
+                plugin.getLogger().warning("Aldeano " + id + ": no hay sitio libre en el pueblo (" + bx + ", " + bz + ").");
+                continue;
+            }
+            String base = "npcs." + id;
+            plugin.getConfig().set(base, null);
+            for (String k : List.of("nombre", "comando", "dice", "profesion", "tipo", "texto", "opciones")) {
+                if (n.isSet(k)) {
+                    plugin.getConfig().set(base + "." + k, n.get(k));
+                }
+            }
+            if (!n.isSet("nombre")) {
+                plugin.getConfig().set(base + ".nombre", id);
+            }
+            plugin.getConfig().set(base + ".mundo", w.getName());
+            plugin.getConfig().set(base + ".x", bx + 0.5);
+            plugin.getConfig().set(base + ".y", (double) y);
+            plugin.getConfig().set(base + ".z", bz + 0.5);
+            plugin.getConfig().set(base + ".yaw", (double) yaw);
+            done.add(id);
+            changed = true;
+        }
+        if (changed) {
+            plugin.getConfig().set("aldeanos-plaza.colocados", done);
+            plugin.saveConfig();
+            plugin.getLogger().info("Aldeanos de la plaza colocados: " + done + ".");
+        }
+    }
+
+    /** Altura donde se puede parar un aldeano cerca de y (suelo sólido debajo y dos bloques libres), o MIN_VALUE. */
+    private static int standY(World w, int x, int y, int z) {
+        for (int dy : new int[]{0, 1, -1, 2, -2, 3}) {
+            org.bukkit.block.Block feet = w.getBlockAt(x, y + dy, z);
+            if (feet.getRelative(0, -1, 0).getType().isSolid() && feet.isPassable() && !feet.isLiquid()
+                    && feet.getRelative(0, 1, 0).isPassable() && !feet.getRelative(0, 1, 0).isLiquid()) {
+                return y + dy;
+            }
+        }
+        return Integer.MIN_VALUE;
+    }
+
+    /**
+     * Carteles flotantes del pueblo (carteles-pueblo): {pos: [x, y, z] relativa a la fuente y al suelo, lineas}.
+     * Se crean si faltan, se les pone el texto de la config y se quitan los que ya no están.
+     */
+    private void ensureSigns() {
+        Village.Placed v = plugin.placedVillage();
+        World w = v == null ? null : Bukkit.getWorld(v.world());
+        ConfigurationSection sec = plugin.getConfig().getConfigurationSection("carteles-pueblo");
+        if (w == null) {
+            return;
+        }
+        NamespacedKey signKey = new NamespacedKey(plugin, "cartel");
+        Set<String> present = new HashSet<>();
+        for (org.bukkit.entity.TextDisplay d : w.getEntitiesByClass(org.bukkit.entity.TextDisplay.class)) {
+            String id = d.getPersistentDataContainer().get(signKey, PersistentDataType.STRING);
+            if (id == null) {
+                continue;
+            }
+            ConfigurationSection n = sec == null ? null : sec.getConfigurationSection(id);
+            if (n == null || present.contains(id)) {
+                d.remove();
+                continue;
+            }
+            present.add(id);
+            d.text(Village.lines(n.getStringList("lineas")));
+        }
+        if (sec == null) {
+            return;
+        }
+        for (String id : sec.getKeys(false)) {
+            ConfigurationSection n = sec.getConfigurationSection(id);
+            List<Double> pos = n == null ? List.of() : n.getDoubleList("pos");
+            if (present.contains(id) || pos.size() < 3) {
+                continue;
+            }
+            Location l = new Location(w, v.cx() + pos.get(0), v.ground() + pos.get(1), v.cz() + pos.get(2));
+            if (!l.isChunkLoaded()) {
+                continue;
+            }
+            org.bukkit.entity.TextDisplay d = Village.hologram(l, n.getStringList("lineas"));
+            d.removeScoreboardTag(Village.TAG);   // no es del mapa: lo maneja la config, no la reconstrucción del pueblo
+            d.getPersistentDataContainer().set(signKey, PersistentDataType.STRING, id);
+        }
+    }
+
     /** Crea los NPC que falten (solo si su chunk está cargado) y quita los que ya no están en la config. */
     void ensureAll() {
+        placePlaza();
+        ensureSigns();
         ConfigurationSection sec = section();
         Set<String> present = new HashSet<>();
         for (World w : Bukkit.getWorlds()) {
-            for (Villager v : w.getEntitiesByClass(Villager.class)) {
+            for (org.bukkit.entity.Mob v : w.getEntitiesByClass(org.bukkit.entity.Mob.class)) {
+                if (v instanceof Villager vi && v.getScoreboardTags().contains(Shop.NPC_TAG)) {
+                    vi.setRecipes(List.of());   // el comerciante del Mercado abre la tienda, no tiene tratos
+                }
                 String id = idOf(v);
                 if (id == null) {
                     continue;
                 }
-                if (sec == null || !sec.isConfigurationSection(id) || present.contains(id)) {
+                ConfigurationSection n = sec == null ? null : sec.getConfigurationSection(id);
+                if (n == null || present.contains(id) || v.getType() != type(n)) {
                     v.remove();
-                } else {
-                    present.add(id);
+                    continue;
+                }
+                present.add(id);
+                if (v instanceof Villager vi) {
+                    // Nunca leer getRecipes(): si el aldeano no tiene tratos, Minecraft los inventa en ese momento y
+                    // el cartógrafo busca una mansión en el hilo principal (el servidor se congela segundos).
+                    Villager.Profession want = profession(n);
+                    if (want != null && vi.getProfession() != want) {
+                        vi.setProfession(want);
+                        vi.setVillagerLevel(5);
+                    }
+                    vi.setRecipes(List.of());
+                }
+                Location l = location(n);
+                if (l != null && (!l.getWorld().equals(v.getWorld()) || l.distanceSquared(v.getLocation()) > 1.0)) {
+                    v.teleport(l);   // se movió en la config (o lo empujaron): vuelve a su sitio
                 }
             }
         }
@@ -98,7 +246,40 @@ final class Npcs implements Listener {
         }
     }
 
+    /**
+     * Profesión del aldeano. El cartógrafo se cambia por flechero: sus tratos de mapas buscan estructuras lejanas y
+     * congelan el servidor cada vez que Minecraft se los genera.
+     */
+    private static Villager.Profession profession(ConfigurationSection n) {
+        String prof = n.getString("profesion", "librarian").toLowerCase(Locale.ROOT);
+        if (prof.equals("cartographer")) {
+            prof = "fletcher";
+        }
+        return Registry.VILLAGER_PROFESSION.get(NamespacedKey.minecraft(prof));
+    }
+
+    private static org.bukkit.entity.EntityType type(ConfigurationSection n) {
+        return "iron_golem".equalsIgnoreCase(n.getString("tipo", "")) ? org.bukkit.entity.EntityType.IRON_GOLEM
+                : org.bukkit.entity.EntityType.VILLAGER;
+    }
+
     private void spawn(String id, ConfigurationSection n, Location l) {
+        if (type(n) == org.bukkit.entity.EntityType.IRON_GOLEM) {
+            // guardia: gólem quieto en una salida del pueblo
+            l.getWorld().spawn(l, org.bukkit.entity.IronGolem.class, g -> {
+                g.getPersistentDataContainer().set(key, PersistentDataType.STRING, id);
+                g.customName(Botanic.MM.deserialize(n.getString("nombre", id)));
+                g.setCustomNameVisible(true);
+                g.setAI(false);
+                g.setInvulnerable(true);
+                g.setSilent(true);
+                g.setPersistent(true);
+                g.setRemoveWhenFarAway(false);
+                g.setCollidable(false);
+                g.setPlayerCreated(true);
+            });
+            return;
+        }
         l.getWorld().spawn(l, Villager.class, v -> {
             v.getPersistentDataContainer().set(key, PersistentDataType.STRING, id);
             v.customName(Botanic.MM.deserialize(n.getString("nombre", id)));
@@ -109,12 +290,14 @@ final class Npcs implements Listener {
             v.setPersistent(true);
             v.setRemoveWhenFarAway(false);
             v.setCollidable(false);
-            String prof = n.getString("profesion", "librarian").toLowerCase(Locale.ROOT);
-            Villager.Profession p = Registry.VILLAGER_PROFESSION.get(NamespacedKey.minecraft(prof));
+            Villager.Profession p = profession(n);
             if (p != null) {
                 v.setProfession(p);
             }
             v.setVillagerLevel(5);
+            // Sin tratos: si no, Minecraft los genera al guardar el chunk y el cartógrafo busca estructuras
+            // cargando chunks justo mientras se descargan (error "Cannot update ticket level while unloading chunks").
+            v.setRecipes(List.of());
         });
     }
 
@@ -122,7 +305,7 @@ final class Npcs implements Listener {
     public void onLoad(EntitiesLoadEvent e) {
         // al cargar un chunk con NPC, revisar en el siguiente tick (por si falta o sobra alguno)
         for (Entity en : e.getEntities()) {
-            if (en instanceof Villager v && idOf(v) != null) {
+            if (idOf(en) != null) {
                 Bukkit.getScheduler().runTask(plugin, this::ensureAll);
                 return;
             }
@@ -136,9 +319,24 @@ final class Npcs implements Listener {
             return;
         }
         e.setCancelled(true);
+        if (e.getHand() != org.bukkit.inventory.EquipmentSlot.HAND) {
+            return;   // el clic llega una vez por cada mano
+        }
         ConfigurationSection sec = section();
         ConfigurationSection n = sec == null ? null : sec.getConfigurationSection(id);
         if (n == null) {
+            return;
+        }
+        if (plugin.tutorial() != null) {
+            plugin.tutorial().event(e.getPlayer(), "npc:" + id);   // T2.8: pasos de "habla con…"
+        }
+        // el menú se lee de aldeanos-plaza.lista (así un cambio de textos u opciones no obliga a recolocarlos)
+        ConfigurationSection menu = plugin.getConfig().getConfigurationSection("aldeanos-plaza.lista." + id);
+        if (!NpcMenu.hasMenu(menu)) {
+            menu = n;
+        }
+        if (NpcMenu.hasMenu(menu)) {
+            plugin.npcMenu().open(e.getPlayer(), menu);
             return;
         }
         String cmd = n.getString("comando", "");

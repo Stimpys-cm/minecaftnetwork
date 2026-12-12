@@ -12,7 +12,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
@@ -133,12 +132,22 @@ final class Shop implements Listener {
         return eco() != null;
     }
 
+    /** Botanic Economy si está activa (T1.1); si no, null y se usa Vault como antes. */
+    private EconomyService own() {
+        EconomyService e = plugin.economy();
+        return e != null && e.active() ? e : null;
+    }
+
     String economyName() {
         Economy e = eco();
         return e == null ? "ninguna" : e.getName();
     }
 
     private Economy eco() {
+        EconomyService own = own();
+        if (own != null) {
+            return own.vault();   // siempre la propia, aunque antes se haya guardado la de EssentialsX
+        }
         if (economy == null) {
             try {
                 RegisteredServiceProvider<Economy> rsp = Bukkit.getServicesManager().getRegistration(Economy.class);
@@ -154,6 +163,15 @@ final class Shop implements Listener {
 
     /** Cobra al jugador si tiene suficiente, y lo anota en el registro de economía. */
     boolean withdraw(Player p, double amount, String type, String detail) {
+        EconomyService own = own();
+        if (own != null) {
+            long cents = EconomyService.cents(amount);
+            boolean ok = cents > 0 && own.withdraw(p.getUniqueId(), cents, reason(type), detail) == Accounts.Result.OK;
+            if (ok) {
+                plugin.ledger().log(p, type, -amount, detail);
+            }
+            return ok;
+        }
         Economy e = eco();
         boolean ok = e != null && e.has(p, amount) && e.withdrawPlayer(p, amount).transactionSuccess();
         if (ok) {
@@ -164,6 +182,16 @@ final class Shop implements Listener {
 
     /** Paga a un jugador aunque no esté conectado (subastas, tiendas). */
     boolean payOffline(org.bukkit.OfflinePlayer p, double amount, String type, String detail) {
+        EconomyService own = own();
+        if (own != null) {
+            long cents = EconomyService.cents(amount);
+            own.ensureAccount(p.getUniqueId());
+            if (cents > 0 && own.deposit(p.getUniqueId(), cents, reason(type), detail) == Accounts.Result.OK) {
+                plugin.ledger().log(p.getUniqueId(), p.getName(), type, amount, detail);
+                return true;
+            }
+            return false;
+        }
         Economy e = eco();
         if (e != null && amount > 0 && e.depositPlayer(p, amount).transactionSuccess()) {
             plugin.ledger().log(p.getUniqueId(), p.getName(), type, amount, detail);
@@ -172,20 +200,50 @@ final class Shop implements Listener {
         return false;
     }
 
-    /** Paga dinero del servidor (recompensas). Sin economía no hace nada. */
-    void pay(Player p, double amount, String type, String detail) {
+    /**
+     * Paga dinero del servidor (recompensas y ventas al Comerciante): es un grifo, así que se multiplica por el factor
+     * del regulador de inflación (T1.7). Devuelve lo que de verdad se pagó (0 si no se pudo). Sin economía no hace nada.
+     * Para devolver dinero o pagar entre jugadores usa {@link #payOffline}, que no aplica el factor.
+     */
+    double pay(Player p, double amount, String type, String detail) {
+        double factor = plugin.inflation() == null ? 1.0 : plugin.inflation().factor();
+        amount = InflationMath.apply(amount, factor);
+        EconomyService own = own();
+        if (own != null) {
+            long cents = EconomyService.cents(amount);
+            if (cents > 0 && own.deposit(p.getUniqueId(), cents, reason(type), detail) == Accounts.Result.OK) {
+                plugin.ledger().log(p, type, amount, detail);
+                return amount;
+            }
+            return 0;
+        }
         Economy e = eco();
         if (e != null && amount > 0 && e.depositPlayer(p, amount).transactionSuccess()) {
             plugin.ledger().log(p, type, amount, detail);
+            return amount;
         }
+        return 0;
+    }
+
+    /** Motivo del ledger: "subasta-venta" → "SUBASTA_VENTA". */
+    private static String reason(String type) {
+        return type == null ? "SURVIVAL" : type.toUpperCase(java.util.Locale.ROOT).replace('-', '_').replace(' ', '_');
     }
 
     String money(double v) {
+        EconomyService own = own();
+        if (own != null) {
+            return own.format(EconomyService.cents(v));
+        }
         Economy e = eco();
         return e == null ? "$" + Math.round(v) : e.format(v);
     }
 
     double balance(Player p) {
+        EconomyService own = own();
+        if (own != null) {
+            return EconomyService.dollars(own.balance(p.getUniqueId()));
+        }
         Economy e = eco();
         return e == null ? 0 : e.getBalance(p);
     }
@@ -220,11 +278,11 @@ final class Shop implements Listener {
             return;
         }
         double cost = e.buy() * amount;
-        if (!economy.has(p, cost)) {
+        if (!eco().has(p, cost)) {
             plugin.send(p, "shop-no-money", "price", money(cost), "balance", money(balance(p)));
             return;
         }
-        if (!economy.withdrawPlayer(p, cost).transactionSuccess()) {
+        if (!eco().withdrawPlayer(p, cost).transactionSuccess()) {
             plugin.send(p, "shop-no-money", "price", money(cost), "balance", money(balance(p)));
             return;
         }
@@ -233,7 +291,7 @@ final class Shop implements Listener {
             left += rest.getAmount();
         }
         if (left > 0) {
-            economy.depositPlayer(p, e.buy() * left);   // no cabía: se devuelve lo que no se entregó
+            eco().depositPlayer(p, e.buy() * left);   // no cabía: se devuelve lo que no se entregó
             plugin.send(p, "shop-full");
         }
         int got = amount - left;
@@ -263,10 +321,20 @@ final class Shop implements Listener {
             return 0;
         }
         int have = count(p, e.material());
-        int n = Math.min(have, amount);
-        if (n <= 0) {
+        int want = Math.min(have, amount);
+        if (want <= 0) {
             if (!quiet) {
                 plugin.send(p, "shop-none", "item", e.name());
+            }
+            return 0;
+        }
+        // T1.2: tramos por lo ganado hoy, tope diario y precio dinámico del ítem
+        double unit = e.sell() * plugin.events().multiplier("venta") * plugin.progress().moneyBonus(p, VocationRules.sellVocation(e.material().name()));
+        MarketPricing.Quote q = plugin.market().quote(p, e.material(), unit, want);
+        int n = q.units();
+        if (n <= 0) {
+            if (!quiet) {
+                plugin.send(p, "shop-daily-cap", "tope", money(EconomyService.dollars(plugin.market().pricing().hardCap())));
             }
             return 0;
         }
@@ -282,12 +350,16 @@ final class Shop implements Listener {
             }
         }
         p.getInventory().setStorageContents(contents);
-        double pay = e.sell() * n * plugin.events().multiplier("venta") * plugin.progress().moneyBonus(p, "minero");
-        economy.depositPlayer(p, pay);
-        plugin.ledger().log(p, "tienda-venta", pay, n + " " + e.material().getKey().getKey());
+        double pay = EconomyService.dollars(q.netCents());
+        pay = pay(p, pay, "tienda-venta", n + " " + e.material().getKey().getKey());
+        plugin.market().record(p, e, q);
         plugin.fun().sold(p, pay);
         if (!quiet) {
             plugin.send(p, "shop-sold", "amount", String.valueOf(n), "item", e.name(), "price", money(pay));
+            if (n < want) {
+                plugin.send(p, "shop-sold-partial", "amount", String.valueOf(want - n), "item", e.name());
+            }
+            marketStatus(p);
         }
         return pay;
     }
@@ -300,26 +372,49 @@ final class Shop implements Listener {
         if (!ready(p)) {
             return new double[]{0, 0};
         }
-        double base = 0;
-        int n = 0;
         ItemStack[] contents = inv.getContents();
-        for (int i = 0; i < contents.length; i++) {
-            ItemStack it = contents[i];
+        // cuántas unidades vendibles hay de cada ítem
+        Map<Entry, Integer> have = new LinkedHashMap<>();
+        for (ItemStack it : contents) {
             Entry e = it == null ? null : entries.get(it.getType());
-            if (e == null || e.sell() <= 0 || !it.isSimilar(new ItemStack(e.material()))) {
+            if (e != null && e.sell() > 0 && it.isSimilar(new ItemStack(e.material()))) {
+                have.merge(e, it.getAmount(), Integer::sum);
+            }
+        }
+        double bonus = plugin.events().multiplier("venta");
+        long cents = 0;
+        int n = 0;
+        for (Map.Entry<Entry, Integer> h : have.entrySet()) {
+            Entry e = h.getKey();
+            MarketPricing.Quote q = plugin.market().quote(p, e.material(),
+                    e.sell() * bonus * plugin.progress().moneyBonus(p, VocationRules.sellVocation(e.material().name())), h.getValue());
+            if (q.units() <= 0) {
                 continue;
             }
-            base += e.sell() * it.getAmount();
-            n += it.getAmount();
-            contents[i] = null;
+            // T1.2: solo se sacan las unidades que el Comerciante compra (tope diario)
+            int left = q.units();
+            for (int i = 0; i < contents.length && left > 0; i++) {
+                ItemStack it = contents[i];
+                if (it != null && it.getType() == e.material() && it.isSimilar(new ItemStack(e.material()))) {
+                    int take = Math.min(left, it.getAmount());
+                    it.setAmount(it.getAmount() - take);
+                    contents[i] = it.getAmount() <= 0 ? null : it;
+                    left -= take;
+                }
+            }
+            plugin.market().record(p, e, q);
+            cents += q.netCents();
+            n += q.units();
         }
         if (n == 0) {
+            if (!have.isEmpty()) {
+                plugin.send(p, "shop-daily-cap", "tope", money(EconomyService.dollars(plugin.market().pricing().hardCap())));
+            }
             return new double[]{0, 0};
         }
         inv.setContents(contents);
-        double pay = base * plugin.events().multiplier("venta") * plugin.progress().moneyBonus(p, "minero");
-        economy.depositPlayer(p, pay);
-        plugin.ledger().log(p, "tienda-venta", pay, n + " objetos (" + detail + ")");
+        double pay = EconomyService.dollars(cents);
+        pay = pay(p, pay, "tienda-venta", n + " objetos (" + detail + ")");
         plugin.fun().sold(p, pay);
         return new double[]{pay, n};
     }
@@ -338,10 +433,24 @@ final class Shop implements Listener {
             }
         }
         if (kinds == 0) {
-            plugin.send(p, "shop-nothing");
+            if (plugin.market().earnedToday(p.getUniqueId()) >= plugin.market().pricing().hardCap()) {
+                plugin.send(p, "shop-daily-cap", "tope", money(EconomyService.dollars(plugin.market().pricing().hardCap())));
+            } else {
+                plugin.send(p, "shop-nothing");
+            }
         } else {
             plugin.send(p, "shop-sold-all", "price", money(total), "balance", money(balance(p)));
+            marketStatus(p);
         }
+    }
+
+    /** "Hoy llevas $X de $12,000 vendiendo (tramo al 50 %)." */
+    void marketStatus(Player p) {
+        Market m = plugin.market();
+        long earned = m.earnedToday(p.getUniqueId());
+        plugin.send(p, "shop-market-status", "ganado", money(EconomyService.dollars(earned)),
+                "tope", money(EconomyService.dollars(m.pricing().hardCap())),
+                "tramo", Math.round(m.pricing().tierMult(earned) * 100) + " %");
     }
 
     void sellHand(Player p) {
@@ -464,49 +573,19 @@ final class Shop implements Listener {
         if (t.getScoreboardTags().contains(NPC_TAG)) {
             e.setCancelled(true);
             if (e.getHand() == org.bukkit.inventory.EquipmentSlot.HAND) {
-                open(e.getPlayer());
+                org.bukkit.configuration.ConfigurationSection m = plugin.getConfig().getConfigurationSection("menu-comerciante");
+                if (NpcMenu.hasMenu(m)) {
+                    plugin.npcMenu().open(e.getPlayer(), m);
+                } else {
+                    open(e.getPlayer());
+                }
             }
         }
     }
 
     // ------------------------------------------------------------------ dinero por monstruos
 
-    @EventHandler(ignoreCancelled = true)
-    public void onKill(EntityDeathEvent e) {
-        Player killer = e.getEntity().getKiller();
-        if (killer == null || !(e.getEntity() instanceof org.bukkit.entity.Enemy) || eco() == null) {
-            return;
-        }
-        // los que salen de generadores no pagan (evita granjas de dinero)
-        if (e.getEntity().fromMobSpawner()) {
-            return;
-        }
-        ConfigurationSection s = plugin.getConfig().getConfigurationSection("mob-rewards");
-        if (s == null || !s.getBoolean("enabled", true)) {
-            return;
-        }
-        String type = e.getEntity().getType().getKey().getKey();
-        double reward = s.getDouble("mobs." + type, s.getDouble("default", 2));
-        if (reward <= 0) {
-            return;
-        }
-        double cap = s.getDouble("max-per-hour", 300);
-        long hour = System.currentTimeMillis() / 3_600_000L;
-        double[] st = mobEarnings.computeIfAbsent(killer.getUniqueId(), k -> new double[]{0, hour});
-        if (st[1] != hour) {
-            st[0] = 0;
-            st[1] = hour;
-        }
-        if (st[0] >= cap) {
-            return;
-        }
-        reward = Math.min(reward, cap - st[0]);
-        st[0] += reward;
-        reward *= plugin.events().multiplier("caza") * plugin.progress().moneyBonus(killer, "cazador");   // el evento de caza no cuenta para el límite por hora
-        economy.depositPlayer(killer, reward);
-        plugin.ledger().log(killer, "monstruo", reward, type);
-        killer.sendActionBar(MM.deserialize("<gold>+" + money(reward) + " <gray>por el monstruo"));
-    }
+    // T1.4: el pago por monstruos está en MobRewards (daño mínimo, anti-granja y topes).
 
     void forget(UUID id) {
         mobEarnings.remove(id);

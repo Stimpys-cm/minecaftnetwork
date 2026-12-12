@@ -546,8 +546,9 @@ try {
             [IO.File]::WriteAllText((Join-Path $nsDir 'database.json'), ($ncDb | ConvertTo-Json), (New-Object Text.UTF8Encoding($false)))
             Write-Ok 'NetworkSurvival: MariaDB configurada'
             # EssentialsX: casas por rango, dinero, kits, español. Se actualiza (con copia de seguridad) si no es la versión actual.
-            foreach ($f in 'config.yml', 'kits.yml') {
-                Update-Template (Join-Path $Templates "survival\essentials\$f") (Join-Path $pluginDir "Essentials\$f") 'mcn-template-version: 2'
+            # config.yml va en la versión 3 (cobra /home, /tpa y /warp); kits.yml sigue en la 2.
+            foreach ($t in @(@('config.yml', 'mcn-template-version: 4'), @('kits.yml', 'mcn-template-version: 2'))) {
+                Update-Template (Join-Path $Templates "survival\essentials\$($t[0])") (Join-Path $pluginDir "Essentials\$($t[0])") $t[1]
             }
             # GriefPrevention reescribe su config al arrancar: si no existe, se crea con lo nuestro y él completa el resto;
             # si existe, solo se cambian estos valores.

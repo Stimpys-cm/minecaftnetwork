@@ -62,7 +62,7 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 final class Items implements Listener, TabExecutor {
 
-    static final List<String> ESSENCES = List.of("piedra", "bosque", "cosecha", "mar", "sombra", "estrella");
+    static final List<String> ESSENCES = List.of("piedra", "bosque", "cosecha", "mar", "sombra", "polvo", "estrella");
     static final Material ESSENCE_BASE = Material.AMETHYST_SHARD;
     static final Material ACCESSORY_BASE = Material.ECHO_SHARD;
 
@@ -117,7 +117,8 @@ final class Items implements Listener, TabExecutor {
         for (String l : plugin.getConfig().getStringList("esencias.tipos." + id + ".descripcion")) {
             lore.add(line("<gray>" + l));
         }
-        lore.add(line("<dark_gray>Para /mejorar y /accesorios"));
+        lore.add(Component.empty());
+        lore.add(line("<dark_gray>Úsala con el Maestro forjador o el Joyero."));
         meta.lore(lore);
         meta.getPersistentDataContainer().set(essenceKey, PersistentDataType.STRING, id);
         meta.setEnchantmentGlintOverride(true);
@@ -146,13 +147,38 @@ final class Items implements Listener, TabExecutor {
         }
     }
 
+    /** T2.4: con MariaDB las esencias son virtuales; si no, siguen siendo objetos como antes. */
+    private EssenceWallet wallet() {
+        EssenceWallet w = plugin.essences();
+        return w != null && w.available() ? w : null;
+    }
+
     void giveEssence(Player p, String id, int amount) {
-        if (amount > 0 && ESSENCES.contains(id)) {
-            give(p, essence(id, amount));
+        giveEssence(p, id, amount, "PREMIO");
+    }
+
+    /** Las estrellas de premios respetan el tope semanal. Devuelve cuántas se dieron. */
+    int giveEssence(Player p, String id, int amount, String reason) {
+        if (amount <= 0 || !ESSENCES.contains(id)) {
+            return 0;
         }
+        EssenceWallet w = wallet();
+        if (w == null) {
+            give(p, essence(id, amount));
+            return amount;
+        }
+        int n = id.equals("estrella") ? w.addStars(p, amount, reason) : w.add(p, id, amount, reason);
+        if (n > 0) {
+            p.sendActionBar(Botanic.MM.deserialize("<light_purple>✦ +" + n + " " + Botanic.MM.stripTags(essenceName(id))));
+        }
+        return n;
     }
 
     int count(Player p, String essence) {
+        EssenceWallet w = wallet();
+        if (w != null && w.loaded(p)) {
+            return w.get(p, essence);
+        }
         int n = 0;
         for (ItemStack it : p.getInventory().getStorageContents()) {
             if (essence.equals(essenceOf(it))) {
@@ -163,6 +189,11 @@ final class Items implements Listener, TabExecutor {
     }
 
     private void take(Player p, String essence, int amount) {
+        EssenceWallet w = wallet();
+        if (w != null && w.loaded(p)) {
+            w.take(p, essence, amount, "GASTO");
+            return;
+        }
         ItemStack[] contents = p.getInventory().getStorageContents();
         for (int i = 0; i < contents.length && amount > 0; i++) {
             if (essence.equals(essenceOf(contents[i]))) {
@@ -200,6 +231,15 @@ final class Items implements Listener, TabExecutor {
         return b.toString();
     }
 
+    /** Dinero de una receta (mejora o accesorio), con el descuento del artesano (T2.6). */
+    private double price(Player p, ConfigurationSection c) {
+        long cents = EconomyService.cents(c.getDouble("dinero"));
+        if (plugin.progress() != null && plugin.progress().isVocation(p, "artesano")) {
+            cents = VocationRules.artisanPrice(cents, plugin.getConfig().getInt("profesiones.descuento-artesano", 10));
+        }
+        return EconomyService.dollars(cents);
+    }
+
     /** Cobra dinero y esencias si alcanza todo. */
     private boolean pay(Player p, double money, Map<String, Integer> ess, String type, String detail) {
         for (Map.Entry<String, Integer> e : ess.entrySet()) {
@@ -229,11 +269,21 @@ final class Items implements Listener, TabExecutor {
         if (essence == null || chance <= 0) {
             return;
         }
-        if (hasAccessory(p, "trebol")) {
-            chance *= 2;
+        if (plugin.tools() != null && plugin.tools().areaBreaking(p.getUniqueId())) {
+            return;   // T2.4: herramientas de área = una tirada por golpe (la del bloque central), no una por bloque
         }
+        // T2.4: Trébol ×2 y el evento de esencias se multiplican, pero nunca pasan del tope (×2)
+        chance *= EssenceRules.stack(plugin.getConfig().getDouble("esencias.multiplicador-maximo", 2.0),
+                hasAccessory(p, "trebol") ? 2.0 : 1.0, plugin.events().multiplier("esencias")
+                        * (plugin.sieges() == null ? 1.0 : plugin.sieges().essenceBonus(p))   // T5.5: premio del asedio
+                        * (plugin.boosters() == null ? 1.0 : plugin.boosters().multiplier(BoosterRules.ESSENCE)));   // T6.2: booster (con tope)
         if (ThreadLocalRandom.current().nextDouble() < chance) {
-            give(p, essence(essence, 1));
+            EssenceWallet w = wallet();
+            if (w != null) {
+                w.add(p, essence, 1, "HABILIDAD_" + skill.toUpperCase(java.util.Locale.ROOT));
+            } else {
+                give(p, essence(essence, 1));
+            }
             p.sendActionBar(Botanic.MM.deserialize("<light_purple>✦ " + Botanic.MM.stripTags(essenceName(essence))));
             p.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.7f, 1.4f);
         }
@@ -266,12 +316,12 @@ final class Items implements Listener, TabExecutor {
         String what = tool.equals("varita") ? "recargar (+" + c.getInt("usos", 50) + " usos)" : "subir a nivel " + Tools.roman(level + 1);
         if (plugin.isBedrock(p)) {
             ItemForms.confirm(plugin, p, Botanic.MM.stripTags(plugin.tools().name(tool)), what,
-                    Botanic.MM.stripTags(costText(p, c.getDouble("dinero"), essencesIn(c.getConfigurationSection("esencias")))),
+                    Botanic.MM.stripTags(costText(p, price(p, c), essencesIn(c.getConfigurationSection("esencias")))),
                     () -> upgrade(p));
             return;
         }
         plugin.send(p, "upgrade-info", "tool", Botanic.MM.stripTags(plugin.tools().name(tool)), "what", what,
-                "cost", Botanic.MM.stripTags(costText(p, c.getDouble("dinero"), essencesIn(c.getConfigurationSection("esencias")))));
+                "cost", Botanic.MM.stripTags(costText(p, price(p, c), essencesIn(c.getConfigurationSection("esencias")))));
     }
 
     void upgrade(Player p) {
@@ -287,12 +337,18 @@ final class Items implements Listener, TabExecutor {
             plugin.send(p, "upgrade-max");
             return;
         }
-        if (!pay(p, c.getDouble("dinero"), essencesIn(c.getConfigurationSection("esencias")), "mejora", tool)) {
+        if (!pay(p, price(p, c), essencesIn(c.getConfigurationSection("esencias")), "mejora", tool)) {
             return;
         }
         ItemStack result = tool.equals("varita") ? plugin.tools().recharge(hand, c.getInt("usos", 50))
                 : plugin.tools().withLevel(hand, tool, level + 1);
         p.getInventory().setItemInMainHand(result);
+        if (plugin.forge() != null) {
+            plugin.forge().register(p, p.getInventory().getItemInMainHand());   // T2.5: nivel nuevo en tool_registry
+        }
+        if (!tool.equals("varita") && level + 1 >= 2 && plugin.social() != null) {
+            plugin.social().milestone(p, "tool");   // T3.7: hito de mentoría
+        }
         p.playSound(p.getLocation(), Sound.BLOCK_SMITHING_TABLE_USE, 1f, 1f);
         plugin.send(p, "upgrade-done", "tool", Botanic.MM.stripTags(plugin.tools().name(tool)),
                 "level", tool.equals("varita") ? "recargada" : "nivel " + Tools.roman(level + 1));
@@ -325,7 +381,13 @@ final class Items implements Listener, TabExecutor {
                 lore.add(line("<gray>" + l));
             }
         }
-        lore.add(line("<dark_gray>Funciona en tu inventario"));
+        lore.add(Component.empty());
+        if (plugin.accessorySlots() != null && plugin.accessorySlots().enabled()) {
+            lore.add(line("<gray>Ponlo en una ranura de <white>/accesorios</white> para usarlo"));
+        } else {
+            lore.add(line("<gray>Funciona desde tu inventario <dark_gray>(máx. " + plugin.getConfig().getInt("accesorios.maximo-activos", 3) + " a la vez)"));
+        }
+        lore.add(line("<dark_green>❀ Botanic Network"));
         meta.lore(lore);
         meta.getPersistentDataContainer().set(accessoryKey, PersistentDataType.STRING, id);
         meta.setEnchantmentGlintOverride(true);
@@ -336,7 +398,7 @@ final class Items implements Listener, TabExecutor {
 
     String accessoryCost(Player p, String id) {
         ConfigurationSection c = accCfg(id);
-        return c == null ? "" : costText(p, c.getDouble("dinero"), essencesIn(c.getConfigurationSection("esencias")));
+        return c == null ? "" : costText(p, price(p, c), essencesIn(c.getConfigurationSection("esencias")));
     }
 
     void craftAccessory(Player p, String id) {
@@ -344,17 +406,29 @@ final class Items implements Listener, TabExecutor {
         if (c == null) {
             return;
         }
-        if (!pay(p, c.getDouble("dinero"), essencesIn(c.getConfigurationSection("esencias")), "accesorio", id)) {
+        if (!pay(p, price(p, c), essencesIn(c.getConfigurationSection("esencias")), "accesorio", id)) {
             return;
         }
         give(p, accessory(id));
         p.playSound(p.getLocation(), Sound.BLOCK_ENCHANTMENT_TABLE_USE, 1f, 1.2f);
-        plugin.send(p, "accessory-made", "accessory", Botanic.MM.stripTags(accessoryName(id)));
+        boolean slotsOn = plugin.accessorySlots() != null && plugin.accessorySlots().enabled();
+        plugin.send(p, slotsOn ? "accessory-made-slots" : "accessory-made", "accessory", Botanic.MM.stripTags(accessoryName(id)));
     }
 
-    /** Accesorios que cuentan: primero la mano izquierda y la barra rápida, luego el resto; sin repetir. */
+    /**
+     * Accesorios que cuentan. Con MariaDB, los de las ranuras de /accesorios (T2.6). Sin ella, el modo viejo:
+     * primero la mano izquierda y la barra rápida, luego el resto; sin repetir.
+     */
     Set<String> active(Player p) {
         Set<String> out = new LinkedHashSet<>();
+        if (plugin.accessorySlots() != null && plugin.accessorySlots().enabled()) {
+            for (String id : plugin.accessorySlots().equipped(p)) {
+                if (accCfg(id) != null) {
+                    out.add(id);
+                }
+            }
+            return out;
+        }
         int max = Math.max(0, plugin.getConfig().getInt("accesorios.maximo-activos", 3));
         String off = accessoryOf(p.getInventory().getItemInOffHand());
         if (off != null) {
@@ -392,7 +466,13 @@ final class Items implements Listener, TabExecutor {
                     switch (parts[0]) {
                         case "vida" -> health = true;
                         case "suerte" -> luck = true;
-                        default -> effect(p, parts[0], parts.length > 1 ? parseInt(parts[1]) : 0);
+                        default -> {
+                            // T4.6: en la zona del KOTH no funcionan los accesorios de movimiento
+                            boolean movement = parts[0].equals("velocidad") || parts[0].equals("salto") || parts[0].equals("delfin");
+                            if (!movement || plugin.koth() == null || !plugin.koth().inZone(p)) {
+                                effect(p, parts[0], parts.length > 1 ? parseInt(parts[1]) : 0);
+                            }
+                        }
                     }
                 }
             }
@@ -497,7 +577,7 @@ final class Items implements Listener, TabExecutor {
         }
     }
 
-    void openAccessories(Player p) {
+    void openCraft(Player p) {
         if (plugin.isBedrock(p)) {
             ItemForms.accessories(plugin, this, p);
             return;
@@ -551,7 +631,7 @@ final class Items implements Listener, TabExecutor {
         String id = menu.slots.get(e.getRawSlot());
         if (id != null) {
             craftAccessory(p, id);
-            Bukkit.getScheduler().runTask(plugin, () -> openAccessories(p));
+            Bukkit.getScheduler().runTask(plugin, () -> openCraft(p));
         }
     }
 
@@ -578,8 +658,18 @@ final class Items implements Listener, TabExecutor {
                     upgradeInfo(p);
                 }
             }
-            case "accesorios" -> openAccessories(p);
+            case "accesorios" -> {
+                if (args.length > 0 && args[0].equalsIgnoreCase("fabricar")) {
+                    openCraft(p);
+                } else {
+                    plugin.accessorySlots().open(p);
+                }
+            }
             case "esencias" -> {
+                if (args.length > 0 && args[0].equalsIgnoreCase("convertir")) {
+                    convertDust(p);
+                    return true;
+                }
                 plugin.send(p, "essences-header");
                 for (String e : ESSENCES) {
                     plugin.send(p, "essences-line", "essence", Botanic.MM.stripTags(essenceName(e)), "amount", String.valueOf(count(p, e)));
@@ -590,8 +680,30 @@ final class Items implements Listener, TabExecutor {
         return true;
     }
 
+    /** /esencias convertir: Polvo Estelar → Fragmentos de estrella (no cuenta para el tope semanal). */
+    private void convertDust(Player p) {
+        EssenceWallet w = wallet();
+        int per = Math.max(1, plugin.getConfig().getInt("esencias.polvo-por-estrella", 10));
+        int have = count(p, "polvo");
+        int[] r = EssenceRules.dustToStars(have, per);
+        if (w == null || !w.loaded(p) || r[0] <= 0) {
+            plugin.send(p, "essences-dust-short", "necesita", String.valueOf(per), "tienes", String.valueOf(have));
+            return;
+        }
+        if (w.take(p, "polvo", r[0] * per, "CONVERSION_POLVO")) {
+            w.add(p, "estrella", r[0], "CONVERSION_POLVO");
+            plugin.send(p, "essences-dust-converted", "polvo", String.valueOf(r[0] * per), "estrellas", String.valueOf(r[0]));
+        }
+    }
+
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (args.length == 1 && command.getName().equals("esencias")) {
+            return List.of("convertir");
+        }
+        if (args.length == 1 && command.getName().equals("accesorios")) {
+            return List.of("fabricar");
+        }
         return command.getName().equals("mejorar") && args.length == 1 ? List.of("confirmar") : List.of();
     }
 }

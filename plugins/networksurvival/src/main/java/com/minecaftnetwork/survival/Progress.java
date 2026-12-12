@@ -69,6 +69,7 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
         PROFESSIONS.put("pescador", "pesca");
         PROFESSIONS.put("cazador", "combate");
         PROFESSIONS.put("explorador", "excavacion");
+        PROFESSIONS.put("artesano", null);   // T2.6: sin habilidad; descuento en mejoras y accesorios
     }
 
     static final int MAX_LEVEL = 50;
@@ -76,16 +77,20 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
     private final NetworkSurvival plugin;
     private final Set<String> doubleDrops = new HashSet<>();
     private final File seasonFile;
+    private final SkillSync sync;
     private BukkitTask task;
 
     Progress(NetworkSurvival plugin) {
         this.plugin = plugin;
         this.seasonFile = new File(plugin.getDataFolder(), "temporadas.yml");
+        this.sync = new SkillSync(plugin);
     }
 
     void start() {
         stop();
+        loadCurve();
         task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 600L, 600L);
+        sync.start();
     }
 
     void stop() {
@@ -93,38 +98,40 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
             task.cancel();
             task = null;
         }
+        sync.stop();
     }
 
     private PlayerStore.Data data(Player p) {
         return plugin.fun().data(p);
     }
 
+    /** Vocación del jugador ("" si no tiene). */
+    String vocation(Player p) {
+        return data(p).profession;
+    }
+
     // ------------------------------------------------------------------ niveles
+
+    /** Curva de XP (T2.2): habilidades.curva-base × nivel^habilidades.curva-exponente. */
+    private static volatile SkillCurve curve = SkillCurve.DEFAULT;
+
+    void loadCurve() {
+        curve = new SkillCurve(plugin.getConfig().getDouble("habilidades.curva-base", 100),
+                plugin.getConfig().getDouble("habilidades.curva-exponente", 1.6), MAX_LEVEL);
+    }
 
     /** Experiencia para pasar del nivel l-1 al l. */
     static int need(int level) {
-        return (int) Math.round(50 * Math.pow(level, 1.6));
+        return curve.need(level);
     }
 
     static int level(int xp) {
-        int l = 0;
-        int left = xp;
-        while (l < MAX_LEVEL && left >= need(l + 1)) {
-            left -= need(l + 1);
-            l++;
-        }
-        return l;
+        return curve.level(xp);
     }
 
     /** Experiencia que lleva dentro del nivel actual. */
     static int into(int xp) {
-        int l = 0;
-        int left = xp;
-        while (l < MAX_LEVEL && left >= need(l + 1)) {
-            left -= need(l + 1);
-            l++;
-        }
-        return left;
+        return (int) curve.into(xp);
     }
 
     int level(Player p, String skill) {
@@ -140,10 +147,20 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
         if (skill.equals(PROFESSIONS.get(d.profession))) {
             amount = (int) Math.ceil(amount * 1.5);
         }
+        if (plugin.boosters() != null) {
+            amount = (int) Math.ceil(amount * plugin.boosters().multiplier("XP_HABILIDADES"));   // T6.2: booster global
+        }
+        if (plugin.tutorial() != null) {
+            plugin.tutorial().event(p, "accion:habilidad");
+        }
+        if (plugin.guilds() != null) {
+            plugin.guilds().count(p, skill);   // T5.2: Encargo de Gremio
+        }
         int before = d.skills.getOrDefault(skill, 0);
         int after = before + amount;
         d.skills.put(skill, after);
         plugin.fun().store().changed();
+        sync.changed(p.getUniqueId(), skill);
         int lb = level(before);
         int la = level(after);
         if (la > lb) {
@@ -153,6 +170,11 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
             plugin.send(p, "skill-level-up", "skill", SKILLS.get(skill), "level", String.valueOf(la), "perk", perkText(skill, la));
             seasonPoints(p, 3 * (la - lb));
             checkAchievements(p);
+            if (plugin.talents() != null) {
+                for (int l = lb + 1; l <= la; l++) {
+                    plugin.talents().levelUp(p, skill, l);   // T2.3: se abrió una elección
+                }
+            }
         } else if (ThreadLocalRandom.current().nextInt(4) == 0) {
             p.sendActionBar(Botanic.MM.deserialize("<green>+" + amount + " <gray>" + SKILLS.get(skill) + " · <white>"
                     + into(after) + "/" + need(Math.min(MAX_LEVEL, la + 1))));
@@ -214,6 +236,7 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
 
     void fish(Player p, Item caught) {
         addXp(p, "pesca", 15);
+        plugin.events().fish(p);   // T5.3: torneo de pesca
         plugin.items().roll(p, "pesca", p.getLocation());
         if (ThreadLocalRandom.current().nextDouble() < perk(level(p, "pesca"))) {
             ItemStack extra = caught.getItemStack().clone();
@@ -228,6 +251,10 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
         }
         if (ThreadLocalRandom.current().nextDouble() < perk(level(p, skill))) {
             doubleDrops.add(key(b));
+        } else if (skill.equals("mineria") && plugin.talents() != null && plugin.talents().has(p, "veta")
+                && !tool.containsEnchantment(Enchantment.FORTUNE) && b.getType().getKey().getKey().endsWith("_ore")
+                && ThreadLocalRandom.current().nextDouble() < 0.08) {
+            doubleDrops.add(key(b));   // T2.3 Veta: 8 % de mineral extra, nunca con Fortuna
         }
     }
 
@@ -261,15 +288,62 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
 
     // ------------------------------------------------------------------ profesión
 
-    /** Bonus de dinero de la profesión (1.10 si la profesión coincide). */
+    /** Bonus de dinero de la profesión (1.10 si la profesión coincide; "" = de ninguna). */
     double moneyBonus(Player p, String profession) {
-        return profession.equals(data(p).profession) ? 1 + plugin.getConfig().getDouble("profesiones.bonus-dinero", 10) / 100.0 : 1;
+        return !profession.isEmpty() && isVocation(p, profession)
+                ? 1 + plugin.getConfig().getDouble("profesiones.bonus-dinero", 10) / 100.0 : 1;
+    }
+
+    /** ¿Tiene esta vocación ahora? */
+    boolean isVocation(Player p, String profession) {
+        String mine = data(p).profession;
+        return !mine.isEmpty() && mine.equals(profession);
+    }
+
+    private static final Map<String, String> VOCATION_NAMES = Map.of("minero", "Minero", "lenador", "Leñador",
+            "granjero", "Granjero", "pescador", "Pescador", "cazador", "Cazador", "explorador", "Explorador", "artesano", "Artesano");
+    private static final Map<String, Material> VOCATION_ICONS = Map.of("minero", Material.IRON_PICKAXE, "lenador", Material.IRON_AXE,
+            "granjero", Material.WHEAT, "pescador", Material.FISHING_ROD, "cazador", Material.IRON_SWORD,
+            "explorador", Material.COMPASS, "artesano", Material.ANVIL);
+
+    static String vocationName(String id) {
+        return VOCATION_NAMES.getOrDefault(id, id);
+    }
+
+    /** Ventaja de cada vocación en una línea (menú y mensajes). */
+    private String perk(String id) {
+        int money = (int) plugin.getConfig().getDouble("profesiones.bonus-dinero", 10);
+        String skill = PROFESSIONS.get(id);
+        return switch (id) {
+            case "minero" -> "+50 % XP de Minería · +" + money + " % al vender minerales";
+            case "lenador" -> "+50 % XP de Tala · +" + money + " % al vender madera";
+            case "granjero" -> "+50 % XP de Agricultura · +" + money + " % al vender cosechas";
+            case "pescador" -> "+50 % XP de Pesca · +" + money + " % al vender pescado";
+            case "cazador" -> "+50 % XP de Combate · +" + money + " % por monstruos";
+            case "explorador" -> "+50 % XP de Excavación · dinero en cofres de estructuras · +"
+                    + (int) Math.round(plugin.getConfig().getDouble("profesiones.explorador.bonus-dano-jefes", 0.10) * 100) + " % de daño a jefes";
+            case "artesano" -> "-" + plugin.getConfig().getInt("profesiones.descuento-artesano", 10) + " % de dinero en /mejorar y en accesorios";
+            default -> skill == null ? "" : "+50 % XP de " + SKILLS.get(skill);
+        };
+    }
+
+    private long changeWaitMs(Player p) {
+        PlayerStore.Data d = data(p);
+        if (p.hasPermission(Commands.ADMIN)) {
+            return 0;
+        }
+        return VocationRules.msLeft(d.professionChanged, System.currentTimeMillis(),
+                plugin.getConfig().getInt("profesiones.dias-para-cambiar", 7), !d.profession.isEmpty());
     }
 
     private void profession(Player p, String[] args) {
         PlayerStore.Data d = data(p);
         if (args.length < 2 || !args[0].equalsIgnoreCase("elegir")) {
-            plugin.send(p, "profession-info", "profession", d.profession.isEmpty() ? "ninguna" : d.profession,
+            if (args.length == 0) {
+                openVocations(p);
+                return;
+            }
+            plugin.send(p, "profession-info", "profession", d.profession.isEmpty() ? "ninguna" : vocationName(d.profession),
                     "list", String.join(", ", PROFESSIONS.keySet()));
             return;
         }
@@ -278,16 +352,89 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
             plugin.send(p, "profession-unknown", "list", String.join(", ", PROFESSIONS.keySet()));
             return;
         }
-        long days = plugin.getConfig().getLong("profesiones.dias-para-cambiar", 7);
-        long wait = d.professionChanged + days * 86_400_000L - System.currentTimeMillis();
-        if (!d.profession.isEmpty() && wait > 0 && !p.hasPermission(Commands.ADMIN)) {
-            plugin.send(p, "profession-wait", "days", String.valueOf(wait / 86_400_000L + 1));
+        choose(p, choice);
+    }
+
+    private void choose(Player p, String choice) {
+        PlayerStore.Data d = data(p);
+        if (choice.equals(d.profession)) {
+            plugin.send(p, "profession-same");
+            return;
+        }
+        long wait = changeWaitMs(p);
+        if (wait > 0) {
+            plugin.send(p, "profession-wait", "days", String.valueOf(VocationRules.daysShown(wait)));
             return;
         }
         d.profession = choice;
         d.professionChanged = System.currentTimeMillis();
         plugin.fun().store().saveSoon();
-        plugin.send(p, "profession-chosen", "profession", choice, "skill", SKILLS.get(PROFESSIONS.get(choice)));
+        plugin.send(p, "profession-chosen-v2", "profession", vocationName(choice), "perk", perk(choice),
+                "days", String.valueOf(plugin.getConfig().getInt("profesiones.dias-para-cambiar", 7)));
+    }
+
+    /** /profesion sin nada: menú de vocaciones (cofre en Java, formulario en Bedrock). */
+    void openVocations(Player p) {
+        plugin.menus().open(p, new Menu() {
+            @Override
+            String title() {
+                return "<dark_green>Vocaciones";
+            }
+
+            @Override
+            List<String> text(Player viewer) {
+                PlayerStore.Data d = data(viewer);
+                long wait = changeWaitMs(viewer);
+                List<String> out = new ArrayList<>();
+                out.add("Tu vocación: " + (d.profession.isEmpty() ? "ninguna" : vocationName(d.profession)));
+                out.add(wait > 0 ? "Podrás cambiarla en " + VocationRules.daysShown(wait) + " día(s)."
+                        : "Puedes elegir una. Después hay que esperar "
+                            + plugin.getConfig().getInt("profesiones.dias-para-cambiar", 7) + " días para cambiarla.");
+                return out;
+            }
+
+            @Override
+            List<Button> buttons(Player viewer) {
+                List<Button> out = new ArrayList<>();
+                String mine = data(viewer).profession;
+                for (String id : PROFESSIONS.keySet()) {
+                    boolean current = id.equals(mine);
+                    out.add(new Button((current ? "<green>✔ " : "<white>") + vocationName(id), VOCATION_ICONS.getOrDefault(id, Material.BOOK),
+                            List.of(perk(id), current ? "Es tu vocación actual" : "Toca para elegirla"),
+                            v -> {
+                                if (!id.equals(data(v).profession)) {
+                                    confirmVocation(v, id);
+                                }
+                            }));
+                }
+                return out;
+            }
+        });
+    }
+
+    private void confirmVocation(Player p, String id) {
+        if (changeWaitMs(p) > 0) {
+            plugin.send(p, "profession-wait", "days", String.valueOf(VocationRules.daysShown(changeWaitMs(p))));
+            return;
+        }
+        int days = plugin.getConfig().getInt("profesiones.dias-para-cambiar", 7);
+        plugin.menus().open(p, new Menu() {
+            @Override
+            String title() {
+                return "<dark_green>¿Ser " + vocationName(id) + "?";
+            }
+
+            @Override
+            List<String> text(Player viewer) {
+                return List.of(perk(id), "No podrás cambiarla durante " + days + " días.");
+            }
+
+            @Override
+            List<Button> buttons(Player viewer) {
+                return List.of(new Button("<green>Sí, ser " + vocationName(id), Material.LIME_DYE, List.of(), v -> choose(v, id)),
+                        new Button("<red>Volver", Material.BARRIER, List.of(), Progress.this::openVocations));
+            }
+        });
     }
 
     // ------------------------------------------------------------------ logros
@@ -317,8 +464,12 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
                 }
                 yield t;
             }
-            case "ciudad" -> plugin.cities() != null && plugin.cities().cityOf(p.getUniqueId()) != null ? 1 : 0;
+            case "ciudad" -> (plugin.cities() != null && plugin.cities().cityOf(p.getUniqueId()) != null)
+                    || (plugin.cityLands() != null && plugin.cityLands().isMember(p.getUniqueId())) ? 1 : 0;
             case "clan" -> plugin.clans() != null && plugin.clans().clanOf(p.getUniqueId()) != null ? 1 : 0;
+            case "bestiario" -> plugin.bestiary() == null ? 0 : plugin.bestiary().rankSum(p);   // T2.7: rangos sumados
+            case "paginas" -> plugin.journal() == null ? 0 : plugin.journal().foundCount(p);
+            case "titulos" -> plugin.titles() == null ? 0 : plugin.titles().of(p).size();
             default -> 0;
         };
     }
@@ -341,7 +492,7 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
             plugin.fun().store().saveSoon();
             double money = a.getDouble("dinero", 0);
             if (money > 0) {
-                plugin.shop().pay(p, money, "logro", id);
+                money = plugin.shop().pay(p, money, "logro", id);
             }
             p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.7f, 1f);
             plugin.send(p, "achievement-unlocked", "name", a.getString("nombre", id), "money", plugin.shop().money(money));
@@ -349,36 +500,142 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
         }
     }
 
+    private static final Map<String, String> CATEGORY_NAMES = new LinkedHashMap<>();
+    private static final Map<String, Material> CATEGORY_ICONS = Map.of("oficios", Material.IRON_PICKAXE, "caza", Material.IRON_SWORD,
+            "constancia", Material.CLOCK, "comunidad", Material.BELL, "exploracion", Material.COMPASS);
+
+    static {
+        CATEGORY_NAMES.put("oficios", "Oficios");
+        CATEGORY_NAMES.put("caza", "Caza");
+        CATEGORY_NAMES.put("constancia", "Constancia");
+        CATEGORY_NAMES.put("comunidad", "Comunidad");
+        CATEGORY_NAMES.put("exploracion", "Exploración");
+    }
+
+    private static String category(ConfigurationSection a) {
+        String c = a.getString("categoria");
+        return c != null && CATEGORY_NAMES.containsKey(c) ? c : BestiaryRules.category(a.getString("tipo", ""));
+    }
+
+    /** Puntos de logros (cada logro vale su "puntos", 10 si no lo dice). */
+    int achievementPoints(Player p) {
+        ConfigurationSection sec = plugin.getConfig().getConfigurationSection("logros");
+        int pts = 0;
+        if (sec != null) {
+            for (String id : data(p).achievements) {
+                ConfigurationSection a = sec.getConfigurationSection(id);
+                if (a != null) {
+                    pts += a.getInt("puntos", 10);
+                }
+            }
+        }
+        return pts;
+    }
+
+    /** /logros: categorías (cofre en Java, formulario en Bedrock) y en cada una sus logros. */
     private void achievements(Player p) {
         ConfigurationSection sec = plugin.getConfig().getConfigurationSection("logros");
         if (sec == null) {
             return;
         }
-        PlayerStore.Data d = data(p);
-        int got = 0;
-        List<String> lines = new ArrayList<>();
-        for (String id : sec.getKeys(false)) {
-            ConfigurationSection a = sec.getConfigurationSection(id);
-            if (a == null) {
-                continue;
+        plugin.menus().open(p, new Menu() {
+            @Override
+            String title() {
+                return "<dark_green>Logros";
             }
-            boolean done = d.achievements.contains(id);
-            if (done) {
-                got++;
+
+            @Override
+            List<String> text(Player viewer) {
+                PlayerStore.Data d = data(viewer);
+                int got = 0;
+                for (String id : sec.getKeys(false)) {
+                    if (d.achievements.contains(id)) {
+                        got++;
+                    }
+                }
+                List<String> out = new ArrayList<>();
+                out.add("Completados: " + got + "/" + sec.getKeys(false).size() + " · Puntos: " + achievementPoints(viewer));
+                if (plugin.titles() != null && !plugin.titles().of(viewer).isEmpty()) {
+                    List<String> names = new ArrayList<>();
+                    plugin.titles().of(viewer).forEach(t -> names.add(plugin.titles().name(t)));
+                    out.add("Títulos: " + String.join(", ", names));
+                }
+                return out;
             }
-            int now = Math.min(value(p, a.getString("tipo", "")), a.getInt("cantidad", 1));
-            lines.add((done ? "<green>✔ " : "<gray>• ") + Botanic.MM.escapeTags(a.getString("nombre", id)) + " <dark_gray>— <gray>"
-                    + Botanic.MM.escapeTags(a.getString("descripcion", "")) + (done ? "" : " <white>(" + now + "/" + a.getInt("cantidad", 1) + ")"));
+
+            @Override
+            List<Button> buttons(Player viewer) {
+                List<Button> out = new ArrayList<>();
+                PlayerStore.Data d = data(viewer);
+                for (Map.Entry<String, String> c : CATEGORY_NAMES.entrySet()) {
+                    List<String> ids = new ArrayList<>();
+                    int got = 0;
+                    for (String id : sec.getKeys(false)) {
+                        ConfigurationSection a = sec.getConfigurationSection(id);
+                        if (a != null && category(a).equals(c.getKey())) {
+                            ids.add(id);
+                            if (d.achievements.contains(id)) {
+                                got++;
+                            }
+                        }
+                    }
+                    out.add(new Button("<white>" + c.getValue(), CATEGORY_ICONS.getOrDefault(c.getKey(), Material.BOOK),
+                            List.of(got + "/" + ids.size() + " completados"), v -> achievementList(v, c.getValue(), ids, 0)));
+                }
+                return out;
+            }
+        });
+    }
+
+    private void achievementList(Player p, String title, List<String> ids, int page) {
+        ConfigurationSection sec = plugin.getConfig().getConfigurationSection("logros");
+        if (sec == null) {
+            return;
         }
-        p.sendMessage(Botanic.MM.deserialize("<dark_green><bold>Logros</bold></dark_green> <gray>(" + got + "/" + lines.size() + ")"));
-        for (String l : lines) {
-            p.sendMessage(Botanic.MM.deserialize(l));
-        }
+        int per = 6;
+        int from = page * per;
+        plugin.menus().open(p, new Menu() {
+            @Override
+            String title() {
+                return "<dark_green>" + title;
+            }
+
+            @Override
+            List<String> text(Player viewer) {
+                return List.of(ids.isEmpty() ? "Aún no hay logros en esta categoría." : "Cada logro paga una vez y suma puntos.");
+            }
+
+            @Override
+            List<Button> buttons(Player viewer) {
+                List<Button> out = new ArrayList<>();
+                PlayerStore.Data d = data(viewer);
+                for (int i = from; i < ids.size() && i < from + per; i++) {
+                    ConfigurationSection a = sec.getConfigurationSection(ids.get(i));
+                    if (a == null) {
+                        continue;
+                    }
+                    boolean done = d.achievements.contains(ids.get(i));
+                    int need = a.getInt("cantidad", 1);
+                    int now = Math.min(value(viewer, a.getString("tipo", "")), need);
+                    out.add(new Button((done ? "<green>✔ " : "<white>") + Botanic.MM.escapeTags(a.getString("nombre", ids.get(i))),
+                            done ? Material.LIME_DYE : Material.GRAY_DYE,
+                            List.of(Botanic.MM.escapeTags(a.getString("descripcion", "")), done ? "Completado" : now + "/" + need,
+                                    a.getInt("puntos", 10) + " puntos · " + plugin.shop().money(a.getDouble("dinero", 0))),
+                            v -> { }));
+                }
+                if (ids.size() > from + per) {
+                    out.add(new Button("<yellow>Más →", Material.ARROW, List.of(), v -> achievementList(v, title, ids, page + 1)));
+                } else {
+                    out.add(new Button("<gray>Volver", Material.BARRIER, List.of(), Progress.this::achievements));
+                }
+                return out;
+            }
+        });
     }
 
     // ------------------------------------------------------------------ temporadas
 
-    private String seasonName() {
+    String seasonName() {
         return plugin.getConfig().getString("temporada.nombre", "");
     }
 
@@ -512,7 +769,7 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
     private void skills(Player p) {
         PlayerStore.Data d = data(p);
         p.sendMessage(Botanic.MM.deserialize("<dark_green><bold>Habilidades</bold></dark_green> <gray>· profesión: <white>"
-                + (d.profession.isEmpty() ? "ninguna (/profesion)" : d.profession)));
+                + (d.profession.isEmpty() ? "ninguna (/profesion)" : vocationName(d.profession))));
         for (Map.Entry<String, String> sk : SKILLS.entrySet()) {
             int xp = d.skills.getOrDefault(sk.getKey(), 0);
             int l = level(xp);

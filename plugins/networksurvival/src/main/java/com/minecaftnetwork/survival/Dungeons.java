@@ -56,6 +56,11 @@ import java.util.concurrent.ThreadLocalRandom;
  *
  * <p>En el mundo de mazmorras no se rompen ni ponen bloques, no aparecen monstruos naturales y se conserva el
  * inventario al morir. Quien muere queda fuera de la partida y vuelve al spawn.
+ *
+ * <p>T4.3: instancias. Cada mazmorra tiene hasta {@code mazmorras.instancias} salas iguales (una al lado de otra), así
+ * varios grupos juegan la misma a la vez. Si existe {@code esquemas/<id>.schem} y hay FAWE o WorldEdit, la sala es ese
+ * esquema; si no, la sala construida por el plugin. Entre oleadas y jefe hay un puzle (tocar los bloques de colores en
+ * el orden que se anuncia) y, al terminar, cada jugador espera {@code espera-minutos} para volver a esa mazmorra.
  */
 final class Dungeons implements Listener, TabExecutor {
 
@@ -63,7 +68,11 @@ final class Dungeons implements Listener, TabExecutor {
     private static final int HEIGHT = 9;
     private static final int FLOOR_Y = 64;
 
-    enum Phase { LOBBY, FIGHT, DONE }
+    enum Phase { LOBBY, FIGHT, PUZZLE, DONE }
+
+    private static final Material[] PIECES = {Material.RED_WOOL, Material.BLUE_WOOL, Material.LIME_WOOL, Material.YELLOW_WOOL,
+        Material.PURPLE_WOOL, Material.ORANGE_WOOL};
+    private static final String[] PIECE_NAMES = {"<red>Rojo", "<blue>Azul", "<green>Verde", "<yellow>Amarillo", "<light_purple>Morado", "<gold>Naranja"};
 
     static final class Run {
         final String id;
@@ -77,9 +86,29 @@ final class Dungeons implements Listener, TabExecutor {
         boolean bossUp;
         long nextWaveAt;
 
+        int slot;
+        List<Integer> sequence = List.of();
+        int progress;
+        final List<Location> pieces = new ArrayList<>();
+        final Map<Location, org.bukkit.block.data.BlockData> original = new HashMap<>();
+        boolean puzzleDone;
+
+        // T4.4: Pesadilla (nivel 0 = Normal)
+        int level;
+        List<String> affixes = List.of();
+        double cost;
+        long began;
+        String week = "";
+        final Map<UUID, Integer> deaths = new HashMap<>();
+        final Map<UUID, Long> lost = new HashMap<>();
+
         Run(String id, UUID leader) {
             this.id = id;
             this.leader = leader;
+        }
+
+        String key() {
+            return id + "#" + slot;
         }
     }
 
@@ -96,7 +125,10 @@ final class Dungeons implements Listener, TabExecutor {
     private final NetworkSurvival plugin;
     private final NamespacedKey mobKey;
     private final File dataFile;
-    private final Map<String, Run> runs = new HashMap<>();          // mazmorra → partida
+    private final Map<String, Run> runs = new HashMap<>();          // mazmorra#instancia → partida
+    private final Map<String, Long> cooldowns = new HashMap<>();    // jugador:mazmorra → fin de su última partida
+    private volatile Map<String, String> schematics = Map.of();     // mazmorra → versión del esquema ("esquema-<sha>")
+    private YamlConfiguration built;                                 // mazmorras.yml en memoria
     private final Map<UUID, Run> byPlayer = new HashMap<>();
     private BukkitTask task;
 
@@ -148,6 +180,9 @@ final class Dungeons implements Listener, TabExecutor {
         }
         w.setGameRule(GameRule.KEEP_INVENTORY, true);
         plugin.getLogger().info("Mundo de mazmorras listo: " + w.getName() + " (" + ids().size() + " mazmorras).");
+        java.util.concurrent.CompletableFuture.supplyAsync(() -> YamlConfiguration.loadConfiguration(dataFile))
+                .thenAccept(y -> Bukkit.getScheduler().runTask(plugin, () -> built = y));
+        reloadSchematics();
         task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 40L, 40L);
     }
 
@@ -158,31 +193,100 @@ final class Dungeons implements Listener, TabExecutor {
         }
         for (Run r : new ArrayList<>(runs.values())) {
             // apagado del servidor: se devuelve la entrada a quien sigue conectado
-            ConfigurationSection c = cfg(r.id);
-            double cost = c == null ? 0 : c.getDouble("coste", 0);
+            double cost = r.cost;
             for (Player p : online(r)) {
                 if (cost > 0) {
-                    plugin.shop().pay(p, cost, "mazmorra-devolucion", r.id);
+                    plugin.shop().payOffline(p, cost, "mazmorra-devolucion", r.id);
                 }
             }
             finish(r, false, true);
         }
     }
 
-    private Location center(String id) {
-        int i = Math.max(0, ids().indexOf(id));
-        return new Location(world(), i * 256 + 0.5, FLOOR_Y + 1, 0.5);
+    private int instances() {
+        return Math.max(1, plugin.getConfig().getInt("mazmorras.instancias", 3));
     }
 
-    /** Construye la sala si no está construida (o si cambió la versión de la sala). */
-    private void ensureBuilt(String id) {
-        YamlConfiguration y = YamlConfiguration.loadConfiguration(dataFile);
-        int version = 1;
-        if (y.getInt("construidas." + id, 0) == version) {
+    private Location center(String id, int slot) {
+        int i = Math.max(0, ids().indexOf(id));
+        return new Location(world(), i * 256 + 0.5, FLOOR_Y + 1, slot * 256 + 0.5);
+    }
+
+    private Location center(Run r) {
+        return center(r.id, r.slot);
+    }
+
+    /** T4.3: lee los esquemas de esquemas/ (fuera del hilo principal) y guarda su versión. ns reload esquemas. */
+    void reloadSchematics() {
+        File dir = new File(plugin.getDataFolder(), "esquemas");
+        java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+            Map<String, String> out = new HashMap<>();
+            if (!dir.isDirectory()) {
+                dir.mkdirs();
+                return out;
+            }
+            for (String id : ids()) {
+                File f = new File(dir, id + ".schem");
+                if (f.isFile()) {
+                    try {
+                        out.put(id, "esquema-" + PackZip.sha1Hex(java.nio.file.Files.readAllBytes(f.toPath())).substring(0, 10));
+                    } catch (IOException e) {
+                        plugin.getLogger().warning("Esquema " + f.getName() + ": " + e.getMessage());
+                    }
+                }
+            }
+            return out;
+        }).thenAccept(m -> Bukkit.getScheduler().runTask(plugin, () -> {
+            schematics = Map.copyOf(m);
+            if (!m.isEmpty()) {
+                plugin.getLogger().info("Esquemas de mazmorras: " + m.keySet() + (Schematics.engine() == null
+                        ? " (sin FAWE ni WorldEdit: se usa la sala del plugin)" : ""));
+            }
+        }));
+    }
+
+    /** Construye la sala de esa instancia si no está construida o si cambió (sala del plugin o esquema). */
+    private void ensureBuilt(String id, int slot) {
+        if (built == null) {
+            built = new YamlConfiguration();
+        }
+        String want = schematics.containsKey(id) && Schematics.engine() != null ? schematics.get(id) : "sala-1";
+        String path = "instancias." + id + "." + slot;
+        String have = built.getString(path, slot == 0 && built.getInt("construidas." + id, 0) == 1 ? "sala-1" : "");
+        if (want.equals(have)) {
             return;
         }
+        Location c = center(id, slot);
+        boolean ok = false;
+        if (want.startsWith("esquema-")) {
+            try {
+                Schematics.paste(new File(new File(plugin.getDataFolder(), "esquemas"), id + ".schem"), c.clone().add(0, -1, 0));
+                ok = true;
+            } catch (Exception e) {
+                plugin.getLogger().warning("No se pudo pegar el esquema de " + id + " (" + e.getMessage() + "); se usa la sala del plugin.");
+                want = "sala-1";
+                if (want.equals(have)) {
+                    return;
+                }
+            }
+        }
+        if (!ok) {
+            buildRoom(c);
+        }
+        built.set(path, want);
+        String yaml = built.saveToString();
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+            try {
+                java.nio.file.Files.writeString(dataFile.toPath(), yaml);
+            } catch (IOException e) {
+                plugin.getLogger().warning("No se pudo guardar mazmorras.yml: " + e.getMessage());
+            }
+        });
+        plugin.getLogger().info("Sala de " + id + " (instancia " + slot + ") lista: " + want + " en " + c.getBlockX() + ", " + FLOOR_Y + ", " + c.getBlockZ() + ".");
+    }
+
+    private void buildRoom(Location c) {
         World w = world();
-        Location c = center(id);
         int cx = c.getBlockX();
         int cz = c.getBlockZ();
         for (int x = -HALF - 1; x <= HALF + 1; x++) {
@@ -199,13 +303,6 @@ final class Dungeons implements Listener, TabExecutor {
                         : light ? Material.SHROOMLIGHT : Material.DEEPSLATE_TILES, false);
             }
         }
-        y.set("construidas." + id, version);
-        try {
-            y.save(dataFile);
-        } catch (IOException e) {
-            plugin.getLogger().warning("No se pudo guardar mazmorras.yml: " + e.getMessage());
-        }
-        plugin.getLogger().info("Sala de la mazmorra " + id + " construida en " + cx + ", " + FLOOR_Y + ", " + cz + ".");
     }
 
     private ConfigurationSection cfg(String id) {
@@ -231,7 +328,8 @@ final class Dungeons implements Listener, TabExecutor {
         }
         String sub = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
         switch (sub) {
-            case "entrar" -> enter(p, args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "");
+            case "entrar" -> enter(p, args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "", level(args));
+            case "ranking", "pesadilla" -> plugin.nightmare().ranking(p);
             case "unirse" -> join(p, args.length > 1 ? args[1] : "");
             case "empezar" -> {
                 Run r = byPlayer.get(p.getUniqueId());
@@ -255,52 +353,150 @@ final class Dungeons implements Listener, TabExecutor {
         return true;
     }
 
+    /** "/mazmorra entrar raices 3" o "/mazmorra entrar raices pesadilla 3" → 3; sin nivel → 0 (Normal); inválido → -1. */
+    private int level(String[] args) {
+        String last = args.length > 2 ? args[args.length - 1].toLowerCase(Locale.ROOT) : "";
+        if (last.isEmpty() || last.equals("normal")) {
+            return 0;
+        }
+        int n = switch (last) {
+            case "i" -> 1;
+            case "ii" -> 2;
+            case "iii" -> 3;
+            case "iv" -> 4;
+            case "v" -> 5;
+            default -> {
+                try {
+                    yield Integer.parseInt(last);
+                } catch (NumberFormatException ex) {
+                    yield -1;
+                }
+            }
+        };
+        return n >= 1 && n <= plugin.nightmare().maxLevel() ? n : -1;
+    }
+
+    /** Partida a la que pertenece un monstruo o jefe de mazmorra (o null). */
+    Run runOf(Entity e) {
+        if (e == null) {
+            return null;
+        }
+        String tag = e.getPersistentDataContainer().get(mobKey, PersistentDataType.STRING);
+        return tag == null ? null : runs.get(tag);
+    }
+
+    /** T5.8: id del evento que abre esta mazmorra ("" = siempre abierta). */
+    private String eventOnly(String id) {
+        ConfigurationSection c = cfg(id);
+        return c == null ? "" : c.getString("solo-evento", "");
+    }
+
+    private double cost(String id, int level) {
+        return plugin.nightmare().cost(cfg(id).getDouble("coste", 0), level);
+    }
+
     private void list(Player p) {
         plugin.send(p, "dungeon-header");
         for (String id : ids()) {
             ConfigurationSection c = cfg(id);
-            Run r = runs.get(id);
-            String state = r == null ? "libre" : r.phase == Phase.LOBBY ? "esperando grupo" : "ocupada";
+            long busy = runs.values().stream().filter(x -> x.id.equals(id)).count();
+            String state = busy == 0 ? "libre" : busy >= instances() ? "llena" : (instances() - busy) + " salas libres";
+            String event = eventOnly(id);
+            if (!event.isEmpty() && plugin.remix() != null && !plugin.remix().open(event)) {
+                state = "solo en evento: " + plugin.remix().nextText(event);   // T5.8
+            }
             plugin.send(p, "dungeon-line", "id", id, "name", Botanic.MM.stripTags(name(id)),
                     "cost", plugin.shop().money(c.getDouble("coste", 0)),
                     "max", String.valueOf(c.getInt("max-jugadores", 4)), "state", state);
         }
         plugin.send(p, "dungeon-help");
+        if (plugin.nightmare().enabled()) {
+            Nightmare n = plugin.nightmare();
+            plugin.send(p, "nightmare-week", "low", n.affixNames(n.affixes(1)), "mid", n.affixNames(n.affixes(3)),
+                    "high", n.affixNames(n.affixes(5)));
+        }
     }
 
-    private boolean pay(Player p, String id) {
-        double cost = cfg(id).getDouble("coste", 0);
-        if (cost > 0 && !plugin.shop().withdraw(p, cost, "mazmorra", id)) {
+    private boolean pay(Player p, String id, double cost) {
+        if (cost > 0 && !plugin.shop().withdraw(p, cost, id.contains(":") ? "mazmorra-pesadilla" : "mazmorra", id)) {
             plugin.send(p, "dungeon-no-money", "cost", plugin.shop().money(cost));
             return false;
         }
         return true;
     }
 
-    private void enter(Player p, String id) {
+    private void enter(Player p, String id, int level) {
         if (cfg(id) == null) {
             plugin.send(p, "dungeon-unknown");
             return;
         }
+        if (level < 0) {
+            plugin.send(p, "nightmare-level", "max", String.valueOf(plugin.nightmare().maxLevel()));
+            return;
+        }
+        String event = eventOnly(id);
+        if (!event.isEmpty()) {   // T5.8: Ciudad Antigua (Guardián Profundo) solo en su evento y en Normal
+            if (plugin.remix() == null || !plugin.remix().open(event)) {
+                plugin.send(p, "remix-closed", "name", Botanic.MM.stripTags(name(id)),
+                        "when", plugin.remix() == null ? "?" : plugin.remix().nextText(event));
+                return;
+            }
+            if (level > 0) {
+                plugin.send(p, "remix-normal-only");
+                return;
+            }
+        }
+        if (level > 0) {
+            if (!byPlayer.containsKey(p.getUniqueId()) && cooldownLeft(p, id) <= 0) {
+                plugin.nightmare().check(p, id, () -> open(p, id, level));   // requisitos en la base de datos
+                return;
+            }
+        }
+        open(p, id, level);
+    }
+
+    private void open(Player p, String id, int level) {
         if (byPlayer.containsKey(p.getUniqueId())) {
             plugin.send(p, "dungeon-already");
             return;
         }
-        if (runs.containsKey(id)) {
+        long wait = cooldownLeft(p, id);
+        if (wait > 0) {
+            plugin.send(p, "dungeon-cooldown", "minutes", String.valueOf((wait + 59_999) / 60_000));
+            return;
+        }
+        List<Integer> taken = new ArrayList<>();
+        for (Run x : runs.values()) {
+            if (x.id.equals(id)) {
+                taken.add(x.slot);
+            }
+        }
+        int slot = DungeonRules.freeSlot(taken, instances());
+        if (slot < 0) {
             plugin.send(p, "dungeon-busy");
             return;
         }
-        if (!pay(p, id)) {
+        double cost = cost(id, level);
+        if (!pay(p, level > 0 ? id + ":" + level : id, cost)) {
             return;
         }
         Run r = new Run(id, p.getUniqueId());
+        r.slot = slot;
+        r.level = level;
+        r.cost = cost;
+        r.week = Nightmare.week();
+        r.affixes = level > 0 ? List.copyOf(plugin.nightmare().affixes(level)) : List.of();
         int lobby = Math.max(0, plugin.getConfig().getInt("mazmorras.espera-segundos", 20));
         r.startsAt = System.currentTimeMillis() + lobby * 1000L;
         r.players.add(p.getUniqueId());
-        runs.put(id, r);
+        runs.put(r.key(), r);
         byPlayer.put(p.getUniqueId(), r);
         plugin.send(p, "dungeon-lobby", "name", Botanic.MM.stripTags(name(id)), "seconds", String.valueOf(lobby),
                 "leader", p.getName());
+        if (level > 0) {
+            plugin.send(p, "nightmare-lobby", "level", Nightmare.roman(level), "affixes", plugin.nightmare().affixNames(r.affixes),
+                    "cost", plugin.shop().money(cost));
+        }
         for (Player o : p.getWorld().getPlayers()) {
             if (o != p && o.getLocation().distanceSquared(p.getLocation()) < 64 * 64) {
                 plugin.send(o, "dungeon-invite", "name", Botanic.MM.stripTags(name(id)), "leader", p.getName());
@@ -318,15 +514,32 @@ final class Dungeons implements Listener, TabExecutor {
             plugin.send(p, "dungeon-no-lobby");
             return;
         }
+        if (r.level > 0 && !byPlayer.containsKey(p.getUniqueId())) {
+            plugin.nightmare().check(p, r.id, () -> joinChecked(p, r));
+            return;
+        }
+        joinChecked(p, r);
+    }
+
+    private void joinChecked(Player p, Run r) {
+        if (r.phase != Phase.LOBBY || !runs.containsKey(r.key()) || runs.get(r.key()) != r) {
+            plugin.send(p, "dungeon-no-lobby");
+            return;
+        }
         if (byPlayer.containsKey(p.getUniqueId())) {
             plugin.send(p, "dungeon-already");
+            return;
+        }
+        long wait = cooldownLeft(p, r.id);
+        if (wait > 0) {
+            plugin.send(p, "dungeon-cooldown", "minutes", String.valueOf((wait + 59_999) / 60_000));
             return;
         }
         if (r.players.size() >= cfg(r.id).getInt("max-jugadores", 4)) {
             plugin.send(p, "dungeon-full");
             return;
         }
-        if (!pay(p, r.id)) {
+        if (!pay(p, r.level > 0 ? r.id + ":" + r.level : r.id, r.cost)) {
             return;
         }
         r.players.add(p.getUniqueId());
@@ -351,11 +564,15 @@ final class Dungeons implements Listener, TabExecutor {
         if (r.phase != Phase.LOBBY) {
             return;
         }
-        ensureBuilt(r.id);
+        ensureBuilt(r.id, r.slot);
         r.phase = Phase.FIGHT;
+        r.began = System.currentTimeMillis();
+        for (UUID id : r.players) {
+            r.deaths.put(id, 0);
+        }
         r.endsAt = System.currentTimeMillis() + Math.max(1, cfg(r.id).getInt("tiempo-minutos", 15)) * 60_000L;
         r.nextWaveAt = System.currentTimeMillis() + 5000;
-        Location c = center(r.id);
+        Location c = center(r);
         for (Player p : online(r)) {
             plugin.cancelTrip(p.getUniqueId());
             p.teleportAsync(c.clone().add(ThreadLocalRandom.current().nextInt(-3, 4), 0, ThreadLocalRandom.current().nextInt(-3, 4)))
@@ -379,7 +596,7 @@ final class Dungeons implements Listener, TabExecutor {
                 }
                 continue;
             }
-            if (r.phase != Phase.FIGHT) {
+            if (r.phase != Phase.FIGHT && r.phase != Phase.PUZZLE) {
                 continue;
             }
             if (online(r).isEmpty()) {
@@ -393,7 +610,8 @@ final class Dungeons implements Listener, TabExecutor {
                 finish(r, false, false);
                 continue;
             }
-            if (r.bossUp) {
+            plugin.nightmare().pulse(r, online(r));
+            if (r.bossUp || r.phase == Phase.PUZZLE) {
                 continue;
             }
             r.mobs.removeIf(id -> {
@@ -405,7 +623,7 @@ final class Dungeons implements Listener, TabExecutor {
                 for (UUID id : r.mobs) {
                     Entity e = Bukkit.getEntity(id);
                     if (e != null && e.getLocation().getY() < FLOOR_Y - 5) {
-                        e.teleport(center(r.id));
+                        e.teleport(center(r));
                     }
                 }
                 continue;
@@ -418,6 +636,8 @@ final class Dungeons implements Listener, TabExecutor {
                 r.wave++;
                 spawnWave(r);
                 r.nextWaveAt = now + 4000;
+            } else if (!r.puzzleDone && puzzleOn(r.id)) {
+                startPuzzle(r);
             } else {
                 spawnBoss(r);
             }
@@ -430,8 +650,8 @@ final class Dungeons implements Listener, TabExecutor {
         if (types.isEmpty()) {
             types = List.of("zombie", "skeleton", "spider");
         }
-        int count = Math.min(30, c.getInt("por-oleada", 4) + r.wave * 2 + (r.players.size() - 1) * 2);
-        Location center = center(r.id);
+        int count = Math.min(r.affixes.contains("ENJAMBRE") ? 45 : 30, plugin.nightmare().waveSize(r, c.getInt("por-oleada", 4) + r.wave * 2 + (r.players.size() - 1) * 2));
+        Location center = center(r);
         World w = center.getWorld();
         for (int i = 0; i < count; i++) {
             String type = types.get(ThreadLocalRandom.current().nextInt(types.size())).toLowerCase(Locale.ROOT);
@@ -441,10 +661,16 @@ final class Dungeons implements Listener, TabExecutor {
             }
             double angle = ThreadLocalRandom.current().nextDouble(Math.PI * 2);
             Location at = center.clone().add(Math.cos(angle) * (HALF - 3), 0, Math.sin(angle) * (HALF - 3));
+            if (!at.getBlock().isPassable() || !at.clone().add(0, 1, 0).getBlock().isPassable()) {
+                at = center.clone();   // con un esquema, el anillo puede tener paredes
+            }
             Entity e = w.spawnEntity(at, t);
-            e.getPersistentDataContainer().set(mobKey, PersistentDataType.STRING, r.id);
+            e.getPersistentDataContainer().set(mobKey, PersistentDataType.STRING, r.key());
             e.setPersistent(false);
             r.mobs.add(e.getUniqueId());
+            if (e instanceof LivingEntity le) {
+                plugin.nightmare().buff(r, le);
+            }
             if (e instanceof Mob m) {
                 List<Player> ps = online(r);
                 if (!ps.isEmpty()) {
@@ -462,13 +688,14 @@ final class Dungeons implements Listener, TabExecutor {
         String boss = cfg(r.id).getString("jefe", "");
         r.bossUp = true;
         Bosses.Active a = boss.isEmpty() ? null
-                : plugin.bosses().spawn(boss, center(r.id), defeated -> finish(r, defeated, false));
+                : plugin.bosses().spawn(boss, center(r), defeated -> finish(r, defeated, false));
         if (a == null) {
             // sin jefe configurado (o no válido): basta con pasar las oleadas
             finish(r, true, false);
             return;
         }
-        a.entity.getPersistentDataContainer().set(mobKey, PersistentDataType.STRING, r.id);
+        a.entity.getPersistentDataContainer().set(mobKey, PersistentDataType.STRING, r.key());
+        plugin.nightmare().buff(r, a.entity);
         for (Player p : online(r)) {
             plugin.send(p, "dungeon-boss", "boss", Botanic.MM.stripTags(plugin.getConfig().getString("jefes." + boss + ".nombre", boss)));
         }
@@ -479,42 +706,45 @@ final class Dungeons implements Listener, TabExecutor {
         if (r.phase == Phase.DONE) {
             return;
         }
+        boolean started = r.phase != Phase.LOBBY;
         r.phase = Phase.DONE;
-        runs.remove(r.id);
+        runs.remove(r.key());
+        restorePuzzle(r);
         World w = world();
         if (w != null) {
             for (Entity e : w.getEntities()) {
                 String tag = e.getPersistentDataContainer().get(mobKey, PersistentDataType.STRING);
-                if (r.id.equals(tag) || (e.getPersistentDataContainer().has(plugin.bosses().minionKey())
-                        && e.getLocation().distanceSquared(center(r.id)) < 60 * 60)) {
+                if (r.key().equals(tag) || (e.getPersistentDataContainer().has(plugin.bosses().minionKey())
+                        && e.getLocation().distanceSquared(center(r)) < 60 * 60)) {
                     e.remove();
                 }
             }
+        }
+        if (started && !quiet) {
+            long now = System.currentTimeMillis();
+            for (UUID id : r.players) {
+                cooldowns.put(id + ":" + r.id, now);
+            }
+            plugin.nightmare().record(r, won);   // T4.4: dungeon_runs (también Normal: es el requisito de Pesadilla)
         }
         ConfigurationSection c = cfg(r.id);
         List<Player> ps = online(r);
         for (Player p : ps) {
             byPlayer.remove(p.getUniqueId());
             if (!quiet) {
-                if (won && c != null) {
-                    double money = c.getDouble("premio.dinero", 0);
-                    if (money > 0) {
-                        plugin.shop().pay(p, money, "mazmorra", r.id);
-                    }
-                    ConfigurationSection keys = c.getConfigurationSection("premio.llaves");
-                    if (keys != null) {
-                        for (String crate : keys.getKeys(false)) {
-                            plugin.crates().giveKeys(p.getUniqueId(), crate, keys.getInt(crate));
+                if (won && c != null && r.level > 0) {
+                    plugin.nightmare().claim(p, ok -> {
+                        if (!p.isOnline()) {
+                            return;
                         }
-                    }
-                    plugin.progress().seasonPoints(p, 15);
-                    ConfigurationSection ess = c.getConfigurationSection("premio.esencias");
-                    if (ess != null) {
-                        for (String k : ess.getKeys(false)) {
-                            plugin.items().giveEssence(p, k, ess.getInt(k));
+                        if (ok) {
+                            reward(p, r, c, plugin.nightmare().rewardFactor(r.level));
+                        } else {
+                            plugin.send(p, "nightmare-cap", "max", String.valueOf(plugin.getConfig().getInt("mazmorras.pesadilla.max-corridas-con-premio", 12)));
                         }
-                    }
-                    plugin.send(p, "dungeon-won", "name", Botanic.MM.stripTags(name(r.id)), "money", plugin.shop().money(money));
+                    });
+                } else if (won && c != null) {
+                    reward(p, r, c, 1.0);
                 } else {
                     plugin.send(p, "dungeon-lost", "name", Botanic.MM.stripTags(name(r.id)));
                 }
@@ -536,6 +766,37 @@ final class Dungeons implements Listener, TabExecutor {
         }
     }
 
+    private void reward(Player p, Run r, ConfigurationSection c, double factor) {
+        double money = c.getDouble("premio.dinero", 0) * factor;
+        if (money > 0) {
+            plugin.shop().pay(p, money, "mazmorra", r.id);
+        }
+        ConfigurationSection keys = c.getConfigurationSection("premio.llaves");
+        if (keys != null) {
+            for (String crate : keys.getKeys(false)) {
+                plugin.crates().giveKeys(p.getUniqueId(), crate, keys.getInt(crate));
+            }
+        }
+        plugin.progress().seasonPoints(p, 15);
+        if (plugin.pass() != null) {
+            plugin.pass().xp(p, r.level > 0 ? "mazmorra-pesadilla" : "mazmorra-normal");   // T5.6
+        }
+        if (plugin.social() != null) {
+            plugin.social().milestone(p, "dungeon");   // T3.7: hito de mentoría
+        }
+        ConfigurationSection ess = c.getConfigurationSection("premio.esencias");
+        if (ess != null) {
+            for (String k : ess.getKeys(false)) {
+                plugin.items().giveEssence(p, k, ess.getInt(k));
+            }
+        }
+        String title = c.getString("premio.titulo", "");
+        if (!title.isEmpty() && plugin.titles() != null) {
+            plugin.titles().award(p, title, plugin.titles().name(title));   // T5.8: botín cosmético (título)
+        }
+        plugin.send(p, "dungeon-won", "name", Botanic.MM.stripTags(name(r.id)), "money", plugin.shop().money(money));
+    }
+
     private void leave(Player p, Run r, boolean teleport) {
         r.players.remove(p.getUniqueId());
         byPlayer.remove(p.getUniqueId());
@@ -544,6 +805,99 @@ final class Dungeons implements Listener, TabExecutor {
         }
         if (r.players.isEmpty()) {
             finish(r, false, r.phase == Phase.LOBBY);
+        }
+    }
+
+    private long cooldownLeft(Player p, String id) {
+        ConfigurationSection c = cfg(id);
+        long ms = c == null ? 0 : (long) (c.getDouble("espera-minutos", 0) * 60_000L);
+        return DungeonRules.cooldownLeft(cooldowns.getOrDefault(p.getUniqueId() + ":" + id, 0L), ms, System.currentTimeMillis());
+    }
+
+    // ---------------------------------------------------------------- puzle (T4.3)
+
+    private boolean puzzleOn(String id) {
+        ConfigurationSection c = cfg(id);
+        return plugin.getConfig().getBoolean("mazmorras.puzle.activado", true) && (c == null || c.getBoolean("puzle", true));
+    }
+
+    private void startPuzzle(Run r) {
+        int n = Math.max(2, Math.min(PIECES.length, plugin.getConfig().getInt("mazmorras.puzle.piezas", 4)));
+        r.phase = Phase.PUZZLE;
+        r.sequence = DungeonRules.sequence(n, ThreadLocalRandom.current());
+        r.progress = 0;
+        Location c = center(r);
+        for (int i = 0; i < n; i++) {
+            double angle = Math.PI * 2 * i / n;
+            Location at = c.clone().add(Math.round(Math.cos(angle) * 6), 0, Math.round(Math.sin(angle) * 6)).getBlock().getLocation();
+            r.original.put(at, at.getBlock().getBlockData());
+            at.getBlock().setType(PIECES[i], false);
+            r.pieces.add(at);
+        }
+        announcePuzzle(r);
+    }
+
+    private void announcePuzzle(Run r) {
+        List<String> names = new ArrayList<>();
+        for (int i : r.sequence) {
+            names.add(PIECE_NAMES[i]);
+        }
+        String order = String.join(" <gray>→</gray> ", names);
+        for (Player p : online(r)) {
+            plugin.send(p, "dungeon-puzzle");
+            p.sendMessage(Botanic.MM.deserialize("<gray>Orden: " + order));
+            p.showTitle(net.kyori.adventure.title.Title.title(Botanic.MM.deserialize("<gold>Puzle"), Botanic.MM.deserialize(order)));
+        }
+    }
+
+    private void restorePuzzle(Run r) {
+        for (Map.Entry<Location, org.bukkit.block.data.BlockData> e : r.original.entrySet()) {
+            e.getKey().getBlock().setBlockData(e.getValue(), false);
+        }
+        r.original.clear();
+        r.pieces.clear();
+    }
+
+    @EventHandler(ignoreCancelled = false)
+    public void onPuzzle(org.bukkit.event.player.PlayerInteractEvent e) {
+        if (e.getClickedBlock() == null || e.getHand() != org.bukkit.inventory.EquipmentSlot.HAND) {
+            return;
+        }
+        Run r = byPlayer.get(e.getPlayer().getUniqueId());
+        if (r == null || r.phase != Phase.PUZZLE) {
+            return;
+        }
+        int piece = r.pieces.indexOf(e.getClickedBlock().getLocation());
+        if (piece < 0) {
+            return;
+        }
+        e.setCancelled(true);
+        DungeonRules.Click res = DungeonRules.click(r.sequence, r.progress, piece);
+        Location at = e.getClickedBlock().getLocation().add(0.5, 1.2, 0.5);
+        switch (res) {
+            case RIGHT -> {
+                r.progress++;
+                at.getWorld().spawnParticle(org.bukkit.Particle.HAPPY_VILLAGER, at, 12, 0.3, 0.3, 0.3);
+                at.getWorld().playSound(at, org.bukkit.Sound.BLOCK_NOTE_BLOCK_CHIME, 1f, 0.8f + 0.2f * r.progress);
+            }
+            case WRONG -> {
+                r.progress = 0;
+                at.getWorld().spawnParticle(org.bukkit.Particle.ANGRY_VILLAGER, at, 6, 0.3, 0.3, 0.3);
+                at.getWorld().playSound(at, org.bukkit.Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.5f);
+                for (Player p : online(r)) {
+                    plugin.send(p, "dungeon-puzzle-wrong");
+                }
+                announcePuzzle(r);
+            }
+            case DONE -> {
+                r.puzzleDone = true;
+                restorePuzzle(r);
+                r.phase = Phase.FIGHT;
+                r.nextWaveAt = System.currentTimeMillis() + 2000;
+                for (Player p : online(r)) {
+                    plugin.send(p, "dungeon-puzzle-done");
+                }
+            }
         }
     }
 
@@ -556,8 +910,13 @@ final class Dungeons implements Listener, TabExecutor {
     @EventHandler
     public void onDeath(PlayerDeathEvent e) {
         Run r = byPlayer.get(e.getEntity().getUniqueId());
-        if (r != null && r.phase == Phase.FIGHT) {
+        if (r != null && (r.phase == Phase.FIGHT || r.phase == Phase.PUZZLE)) {
             plugin.send(e.getEntity(), "dungeon-dead");
+            r.deaths.merge(e.getEntity().getUniqueId(), 1, Integer::sum);
+            if (r.level > 0) {
+                long cents = plugin.nightmare().punish(e.getEntity(), r.id);
+                r.lost.merge(e.getEntity().getUniqueId(), cents, Long::sum);
+            }
             leave(e.getEntity(), r, false);
         }
     }
@@ -597,7 +956,7 @@ final class Dungeons implements Listener, TabExecutor {
             return;
         }
         Run r = byPlayer.get(e.getPlayer().getUniqueId());
-        if ((r == null || r.phase != Phase.FIGHT) && !e.getPlayer().hasPermission("networksurvival.admin")) {
+        if ((r == null || (r.phase != Phase.FIGHT && r.phase != Phase.PUZZLE)) && !e.getPlayer().hasPermission("networksurvival.admin")) {
             e.setCancelled(true);
             plugin.send(e.getPlayer(), "dungeon-no-entry");
         }
@@ -642,10 +1001,13 @@ final class Dungeons implements Listener, TabExecutor {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            return filter(List.of("entrar", "unirse", "empezar", "salir"), args[0]);
+            return filter(List.of("entrar", "unirse", "empezar", "salir", "ranking"), args[0]);
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("entrar")) {
             return filter(ids(), args[1]);
+        }
+        if (args.length == 3 && args[0].equalsIgnoreCase("entrar")) {
+            return filter(List.of("normal", "1", "2", "3", "4", "5"), args[2]);
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("unirse")) {
             List<String> names = new ArrayList<>();

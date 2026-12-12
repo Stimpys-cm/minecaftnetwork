@@ -21,6 +21,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -53,11 +54,61 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Progress progress;
     private Monitor monitor;
     private Npcs npcs;
+    private SpawnRules spawnRules;
+    private NpcMenu npcMenu;
     private Bosses bosses;
     private Dungeons dungeons;
+    private Nightmare nightmare;
+    private Koth koth;
+    private VillageProjects villageProjects;
+    private Guilds guilds;
+    private WeeklyCalendar calendar;
+    private Nations nations;
+    private Sieges sieges;
+    private BattlePass pass;
+    private Gazette gazette;
+    private BlueMapBridge blueMap;
+    private RemixBosses remix;
+    private Boosters boosters;
+    private Cosmetics cosmetics;
+    private Store store;
     private Tools tools;
     private MainMenu menu;
     private Items items;
+    private ModuleRegistry modules;
+    private DataLayer dataLayer;
+    private EconomyService economy;
+    private Market market;
+    private AntiAlt antiAlt;
+    private MobRewards mobRewards;
+    private Lottery lottery;
+    private Inflation inflation;
+    private CombatTag combat;
+    private PlacedBlocks placedBlocks;
+    private Talents talents;
+    private EssenceWallet essences;
+    private ToolForge forge;
+    private TalentEffects talentEffects;
+    private AccessorySlots accessorySlots;
+    private Titles titles;
+    private Bestiary bestiary;
+    private Journal journal;
+    private Tutorial tutorial;
+    private CityLands cityLands;
+    private CityFoundation cityFoundation;
+    private CityGov cityGov;
+    private CityPlots cityPlots;
+    private CityUpkeep cityUpkeep;
+    private CityPrestige cityPrestige;
+    private Contracts contracts;
+    private Social social;
+    private Models models;
+    private Rifts rifts;
+    private MarchitezPack pack;
+    private Mailbox mailbox;
+    private Duels duels;
+    private Votes votes;
+    private MenuRouter<Player, Menu> menus;
 
     @Override
     public void onLoad() {
@@ -71,6 +122,26 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         migrateEconomy();
         addMissingDefaults();
         db.start();
+        // T0.4: pool + migraciones; arranca en otro hilo y no frena el encendido
+        dataLayer = new DataLayer(this);
+        dataLayer.start();
+        // T1.1: Botanic Economy (centavos + ledger) como único proveedor de Vault; espera a la capa de datos
+        economy = new EconomyService(this);
+        economy.start();
+        getServer().getPluginManager().registerEvents(economy, this);
+        bind(economy, "dinero", "pagar", "topdinero");
+        getServer().getPluginManager().registerEvents(new CommandCosts(this), this);
+        antiAlt = new AntiAlt(this);   // T1.3: hash de IP, tiempo activo y AFK
+        antiAlt.load();
+        antiAlt.start();
+        getServer().getPluginManager().registerEvents(antiAlt, this);
+        inflation = new Inflation(this);   // T1.7: factor de los grifos e Índice Botánico
+        inflation.start();
+        bind(inflation, "indice");
+        mobRewards = new MobRewards(this);   // T1.4: daño mínimo, anti-granja y topes
+        mobRewards.load();
+        mobRewards.start();
+        getServer().getPluginManager().registerEvents(mobRewards, this);
         ledger = new Ledger(this);
         ledger.start();
         monitor = new Monitor(this);
@@ -80,18 +151,38 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(guard, this);
         // GriefPrevention puede cargar después: se engancha en el primer tick.
         Bukkit.getScheduler().runTask(this, guard::hookGriefPrevention);
+        bind(guard, "buildaldea");
+        guard.startPatrol();
         village = new Village(this);
         mine = new Mine(this);
         shop = new Shop(this);
         shop.load();
+        market = new Market(this);   // T1.2: tramos, tope diario y precios dinámicos del Comerciante
+        market.load();
+        market.start();
         events = new Events(this);
         events.start();
         getServer().getPluginManager().registerEvents(events, this);
         crates = new Crates(this);
         crates.load();
         getServer().getPluginManager().registerEvents(crates, this);
+        mailbox = new Mailbox(this);   // T1.6: buzón en MariaDB; las subastas lo usan
+        getServer().getPluginManager().registerEvents(mailbox, this);
+        bind(mailbox, "buzon");
         auctions = new Auctions(this);
         auctions.start();
+        mailbox.start();
+        duels = new Duels(this);   // T1.6: duelos con apuesta retenida
+        duels.start();
+        getServer().getPluginManager().registerEvents(duels, this);
+        bind(duels, "duelo");
+        placedBlocks = new PlacedBlocks(this);   // T2.1: bloques puestos por jugadores, en el PDC del chunk
+        placedBlocks.start();
+        getServer().getPluginManager().registerEvents(placedBlocks, this);
+        combat = new CombatTag(this);   // T1.8: combat tag, comandos de escape y salir en combate
+        combat.load();
+        combat.start();
+        getServer().getPluginManager().registerEvents(combat, this);
         getServer().getPluginManager().registerEvents(auctions, this);
         progress = new Progress(this);
         fun = new Fun(this);
@@ -101,6 +192,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         resources = new Resources(this);
         resources.start();
         bank = new Bank(this);
+        lottery = new Lottery(this);   // T1.5: lotería del domingo y votos
+        lottery.start();
+        bind(lottery, "loteria");
+        votes = new Votes(this);
         bank.start();
         getServer().getPluginManager().registerEvents(bank, this);
         Commands commands = new Commands(this);
@@ -122,14 +217,32 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         bind(cities, "ciudad", "nacion");
         bind(clans, "clan", "cc");
         progress.start();
+        essences = new EssenceWallet(this);   // T2.4: esencias virtuales con tope semanal de estrellas
+        essences.start();
+        getServer().getPluginManager().registerEvents(essences, this);
+        forge = new ToolForge(this);   // T2.5: registro de herramientas, sin Mending y /reparar
+        getServer().getPluginManager().registerEvents(forge, this);
+        bind(forge, "reparar");
+        talents = new Talents(this);   // T2.3: árbol de talentos
+        talents.start();
+        getServer().getPluginManager().registerEvents(talents, this);
+        bind(talents, "talentos");
+        talentEffects = new TalentEffects(this);
+        talentEffects.start();
+        getServer().getPluginManager().registerEvents(talentEffects, this);
         getServer().getPluginManager().registerEvents(progress, this);
         bind(progress, "habilidades", "profesion", "logros", "temporada");
+        npcMenu = new NpcMenu(this);
+        getServer().getPluginManager().registerEvents(npcMenu, this);
         npcs = new Npcs(this);
         getServer().getPluginManager().registerEvents(npcs, this);
         npcs.start();
         bosses = new Bosses(this);
         getServer().getPluginManager().registerEvents(bosses, this);
         bosses.start();
+        nightmare = new Nightmare(this);   // T4.4: Pesadilla I–V
+        getServer().getPluginManager().registerEvents(nightmare, this);
+        nightmare.start();
         dungeons = new Dungeons(this);
         getServer().getPluginManager().registerEvents(dungeons, this);
         dungeons.start();
@@ -138,9 +251,122 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(items, this);
         items.start();
         bind(items, "mejorar", "accesorios", "esencias");
+        accessorySlots = new AccessorySlots(this);   // T2.6: 3 ranuras de accesorios en MariaDB
+        accessorySlots.start();
+        getServer().getPluginManager().registerEvents(accessorySlots, this);
+        getServer().getPluginManager().registerEvents(new VocationEffects(this), this);   // T2.6: explorador
+        titles = new Titles(this);   // T2.7: títulos, bestiario y bitácora
+        titles.start();
+        getServer().getPluginManager().registerEvents(titles, this);
+        bestiary = new Bestiary(this);
+        bestiary.start();
+        getServer().getPluginManager().registerEvents(bestiary, this);
+        bind(bestiary, "bestiario");
+        journal = new Journal(this);
+        journal.start();
+        getServer().getPluginManager().registerEvents(journal, this);
+        bind(journal, "bitacora");
+        tutorial = new Tutorial(this);   // T2.8: tutorial Brote con el Guía de viajes
+        tutorial.start();
+        getServer().getPluginManager().registerEvents(tutorial, this);
+        bind(tutorial, "brote");
+        cityLands = new CityLands(this);   // T3.1: índice espacial y protección de las ciudades nuevas
+        getServer().getPluginManager().registerEvents(cityLands, this);
+        if (dataLayer != null) {
+            dataLayer.ready().thenRun(() -> {
+                if (isEnabled()) {
+                    Bukkit.getScheduler().runTask(this, () -> {
+                        cityLands.reload();
+                        cityFoundation.start();
+                        cityGov.start();
+                        cityPlots.start();
+                        cityUpkeep.start();
+                        cityPrestige.start();
+                        villageProjects.start();
+                        guilds.start();
+                        nations.start();
+                        sieges.start();
+                        pass.start();
+                        gazette.start();
+                        boosters.start();
+                        cosmetics.start();
+                        bosses.loadRotation();   // T7.1
+                        store.start();
+                    });
+                }
+            });
+        }
+        Bukkit.getScheduler().runTask(this, cityLands::hookGriefPrevention);
+        cityFoundation = new CityFoundation(this);   // T3.2: Piedra de Fundación (única forma de fundar)
+        getServer().getPluginManager().registerEvents(cityFoundation, this);
+        cityGov = new CityGov(this);   // T3.3: roles, permisos y registro de las ciudades nuevas
+        cityPlots = new CityPlots(this);   // T3.4: parcelas, impuestos y morosidad
+        cityUpkeep = new CityUpkeep(this);   // T3.5: niveles, mantenimiento, edificios y beneficios
+        getServer().getPluginManager().registerEvents(cityUpkeep, this);
+        cityPrestige = new CityPrestige(this);   // T3.6: prestigio semanal y /ciudades
+        contracts = new Contracts(this);   // T3.7: tablón de contratos, reputación y mentoría
+        contracts.start();
+        bind(contracts, "contrato");
+        social = new Social(this);
+        social.start();
+        getServer().getPluginManager().registerEvents(social, this);
+        bind(social, "gracias", "mentor");
+        models = new Models(this);   // T4.1: modelos con BetterModel o mob vanilla
+        Bukkit.getScheduler().runTask(this, models::load);   // BetterModel puede cargar después
+        models.start();
+        getServer().getPluginManager().registerEvents(models, this);
+        rifts = new Rifts(this);   // T4.2: Grietas de la Marchitez
+        Bukkit.getScheduler().runTask(this, rifts::start);   // con los mundos ya cargados
+        getServer().getPluginManager().registerEvents(rifts, this);
+        bind(rifts, "grietas");
+        koth = new Koth(this);   // T4.6: KOTH en el mundo de recursos
+        getServer().getPluginManager().registerEvents(koth, this);
+        koth.start();
+        bind(koth, "koth");
+        villageProjects = new VillageProjects(this);   // T5.1: Proyectos de la Aldea (arranca con la base de datos)
+        bind(villageProjects, "proyectos");
+        guilds = new Guilds(this);   // T5.2: gremios de oficio y Encargos (arranca con la base de datos)
+        getServer().getPluginManager().registerEvents(guilds, this);
+        bind(guilds, "gremio");
+        calendar = new WeeklyCalendar(this);   // T5.3: calendario semanal fijo
+        calendar.start();
+        bind(calendar, "calendario");
+        nations = new Nations(this);   // T5.4: naciones de las ciudades nuevas (/nacion las enruta Cities)
+        sieges = new Sieges(this);   // T5.5: Guerras de Asedio en arena aparte
+        getServer().getPluginManager().registerEvents(sieges, this);
+        pass = new BattlePass(this);   // T5.6: Pase de temporada (arranca con la base de datos)
+        bind(pass, "pase");
+        gazette = new Gazette(this);   // T5.7: Gaceta Botánica (arranca con la base de datos)
+        bind(gazette, "gaceta");
+        blueMap = new BlueMapBridge(this);   // T5.7: marcadores en BlueMap, solo si está instalado
+        Bukkit.getScheduler().runTask(this, blueMap::start);
+        remix = new RemixBosses(this);   // T5.8: Wither de Raíces y Guardián Profundo (solo en eventos)
+        getServer().getPluginManager().registerEvents(remix, this);
+        bind(remix, "desafio");
+        remix.start();
+        boosters = new Boosters(this);   // T6.2: boosters globales en cola (arranca con la base de datos)
+        bind(boosters, "booster");
+        cosmetics = new Cosmetics(this);   // T6.2: sombreros, estelas y aspectos (arranca con la base de datos)
+        getServer().getPluginManager().registerEvents(cosmetics, this);
+        bind(cosmetics, "cosmeticos");
+        store = new Store(this);   // T6.1: tienda propia con Stripe y Clip (apagada hasta poner las claves)
+        bind(store, "apoyar");
+        pack = new MarchitezPack(this);   // T4.7: Pack Marchitez (Java) y copia del pack Bedrock a Geyser
+        getServer().getPluginManager().registerEvents(pack, this);
+        bind(pack, "pack");
+        pack.load();
         tools = new Tools(this);
         getServer().getPluginManager().registerEvents(tools, this);
         bind(tools, "herramientas");
+        spawnRules = new SpawnRules(this);
+        getServer().getPluginManager().registerEvents(spawnRules, this);
+        Plaza plaza = new Plaza(this);
+        getServer().getPluginManager().registerEvents(plaza, this);
+        bind(plaza, "taberna", "pueblo");
+        // T0.5: menús dobles (cofre en Java, formulario en Bedrock)
+        ChestMenu chestMenu = new ChestMenu(this);
+        getServer().getPluginManager().registerEvents(chestMenu, this);
+        menus = new MenuRouter<>(this::isBedrock, chestMenu::show, (pl, m) -> FloodgateForm.show(this, pl, m), getLogger());
         menu = new MainMenu(this);
         getServer().getPluginManager().registerEvents(menu, this);
         bind(menu, "menu");
@@ -150,6 +376,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             mine.start();
         }
         applyWorldBorder();
+        registerModules();
         // Construcción a medias (el servidor se apagó mientras se construía): continuar donde quedó.
         if (village.hasPendingBuild()) {
             Bukkit.getScheduler().runTaskLater(this, () -> village.resume(Bukkit.getConsoleSender()), 40L);
@@ -238,9 +465,19 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             placed = null;
             return;
         }
+        int[] farm = Village.parseInts(c.getIntegerList("village.farm"), 4);
+        if (farm == null && village != null) {
+            // un pueblo guardado sin la granja: se toma del mapa (si no, la granja quedaría protegida como el resto)
+            farm = village.mapFarm();
+            if (farm != null) {
+                c.set("village.farm", java.util.Arrays.stream(farm).boxed().toList());
+                saveConfig();
+                getLogger().info("Granja comunal recuperada del mapa: " + java.util.Arrays.toString(farm) + ".");
+            }
+        }
         placed = new Village.Placed(c.getString("village.world", "world"), c.getInt("village.center-x"),
                 c.getInt("village.center-z"), c.getInt("village.ground"), c.getInt("village.radius", 50),
-                c.getInt("village.blend", 70), Village.parseInts(c.getIntegerList("village.farm"), 4),
+                c.getInt("village.blend", 70), farm,
                 Village.parseInts(c.getIntegerList("village.mine-shaft"), 2));
     }
 
@@ -301,6 +538,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         if (auctions != null) {
             auctions.shutdown();
         }
+        if (duels != null) {
+            duels.stop();   // devuelve las apuestas antes de que se guarde la economía
+        }
         if (mine != null) {
             mine.stop();
         }
@@ -311,6 +551,48 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
         if (dungeons != null) {
             dungeons.stop();
+        }
+        if (nightmare != null) {
+            nightmare.stop();
+        }
+        if (koth != null) {
+            koth.stop();
+        }
+        if (villageProjects != null) {
+            villageProjects.stop();
+        }
+        if (guilds != null) {
+            guilds.stop();
+        }
+        if (calendar != null) {
+            calendar.stop();
+        }
+        if (nations != null) {
+            nations.stop();
+        }
+        if (sieges != null) {
+            sieges.stop();
+        }
+        if (pass != null) {
+            pass.stop();
+        }
+        if (gazette != null) {
+            gazette.stop();
+        }
+        if (blueMap != null) {
+            blueMap.stop();
+        }
+        if (remix != null) {
+            remix.stop();
+        }
+        if (boosters != null) {
+            boosters.stop();
+        }
+        if (cosmetics != null) {
+            cosmetics.stop();
+        }
+        if (store != null) {
+            store.stop();
         }
         if (items != null) {
             items.stop();
@@ -330,7 +612,96 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         if (ledger != null) {
             ledger.shutdown();
         }
+        if (mobRewards != null) {
+            mobRewards.stop();
+        }
+        if (lottery != null) {
+            lottery.stop();
+        }
+        if (inflation != null) {
+            inflation.stop();
+        }
+        if (combat != null) {
+            combat.stop();
+        }
+        if (placedBlocks != null) {
+            placedBlocks.stop();
+        }
+        if (bestiary != null) {
+            bestiary.stop();
+        }
+        if (contracts != null) {
+            contracts.stop();
+        }
+        if (pack != null) {
+            pack.stop();
+        }
+        if (cityFoundation != null) {
+            cityFoundation.stop();
+        }
+        if (cityGov != null) {
+            cityGov.stop();
+        }
+        if (cityPlots != null) {
+            cityPlots.stop();
+        }
+        if (cityUpkeep != null) {
+            cityUpkeep.stop();
+        }
+        if (cityPrestige != null) {
+            cityPrestige.stop();
+        }
+        if (rifts != null) {
+            rifts.stop();
+        }
+        if (social != null) {
+            social.stop();
+        }
+        if (talentEffects != null) {
+            talentEffects.stop();
+        }
+        if (essences != null) {
+            essences.stop();
+        }
+        if (antiAlt != null) {
+            antiAlt.stop();
+        }
+        if (market != null) {
+            market.stop();
+        }
+        if (economy != null) {
+            economy.stop();   // antes que la capa de datos: escribe lo pendiente
+        }
+        if (dataLayer != null) {
+            dataLayer.stop();
+        }
         db.shutdown();   // al final: espera a que terminen las escrituras de arriba
+    }
+
+    /** El jar del plugin (DataLayer lee de aquí las migraciones). */
+    java.io.File pluginJar() {
+        return getFile();
+    }
+
+    /** Abre un {@link Menu} en la versión que toca a cada jugador. */
+    MenuRouter<Player, Menu> menus() {
+        return menus;
+    }
+
+    AntiAlt antiAlt() {
+        return antiAlt;
+    }
+
+    Market market() {
+        return market;
+    }
+
+    EconomyService economy() {
+        return economy;
+    }
+
+    DataLayer dataLayer() {
+        return dataLayer;
     }
 
     private <T extends org.bukkit.command.CommandExecutor & org.bukkit.command.TabCompleter> void bind(T handler, String... names) {
@@ -351,6 +722,16 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     /** Botanic Skills: habilidades, profesiones, logros y temporadas. */
     Progress progress() {
         return progress;
+    }
+
+    /** Menús de los aldeanos. */
+    NpcMenu npcMenu() {
+        return npcMenu;
+    }
+
+    /** Botanic Spawn: servicios que solo se usan en el pueblo. */
+    SpawnRules spawnRules() {
+        return spawnRules;
     }
 
     /** Botanic NPCs: aldeanos que abren menús. */
@@ -376,6 +757,50 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     /** Botanic Events: mazmorras. */
     Dungeons dungeons() {
         return dungeons;
+    }
+
+    Nightmare nightmare() {
+        return nightmare;
+    }
+
+    Koth koth() {
+        return koth;
+    }
+
+    VillageProjects villageProjects() {
+        return villageProjects;
+    }
+
+    Guilds guilds() {
+        return guilds;
+    }
+
+    Nations nations() {
+        return nations;
+    }
+
+    Sieges sieges() {
+        return sieges;
+    }
+
+    BattlePass pass() {
+        return pass;
+    }
+
+    Gazette gazette() {
+        return gazette;
+    }
+
+    RemixBosses remix() {
+        return remix;
+    }
+
+    Boosters boosters() {
+        return boosters;
+    }
+
+    Cosmetics cosmetics() {
+        return cosmetics;
     }
 
     /** Clanes. */
@@ -440,25 +865,51 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     /** /spawn: viaje con espera (moverse lo cancela). El staff va al instante. */
     void startSpawnTrip(Player p) {
-        startTrip(p, spawn(), "spawn-done");
+        startTrip(p, spawn(), "spawn-done", "spawn");
     }
 
-    /** Viaje a un lugar después de unos segundos quieto (spawn.delay-seconds). */
+    /** Viaje a un lugar después de unos segundos quieto (spawn.delay-seconds), sin costo. */
     void startTrip(Player p, Location target, String doneKey) {
+        startTrip(p, target, doneKey, null);
+    }
+
+    /**
+     * Viaje a un lugar después de unos segundos quieto. Si costos-viaje.&lt;costKey&gt; es mayor que 0 se revisa el
+     * dinero al pedirlo y se cobra justo al viajar (si se cancela por moverse, no se cobra). El staff viaja gratis.
+     */
+    void startTrip(Player p, Location target, String doneKey, String costKey) {
         cancelTrip(p.getUniqueId());
+        boolean staff = p.hasPermission("networksurvival.admin");
+        double cost = staff || costKey == null || shop == null || !shop.hasEconomy()
+                ? 0 : Math.max(0, getConfig().getDouble("costos-viaje." + costKey, 0));
+        if (cost > 0 && shop.balance(p) < cost) {
+            send(p, "trip-no-money", "cost", shop.money(cost), "balance", shop.money(shop.balance(p)));
+            return;
+        }
         int seconds = Math.max(0, getConfig().getInt("spawn.delay-seconds", 3));
-        if (seconds == 0 || p.hasPermission("networksurvival.admin")) {
-            teleport(p, target, doneKey);
+        if (seconds == 0 || staff) {
+            paidTeleport(p, target, doneKey, cost);
             return;
         }
         send(p, "spawn-done".equals(doneKey) ? "spawn-wait" : "trip-wait", "seconds", String.valueOf(seconds));
+        if (cost > 0) {
+            send(p, "trip-cost", "cost", shop.money(cost));
+        }
         BukkitTask task = Bukkit.getScheduler().runTaskLater(this, () -> {
             pending.remove(p.getUniqueId());
             if (p.isOnline()) {
-                teleport(p, target, doneKey);
+                paidTeleport(p, target, doneKey, cost);
             }
         }, seconds * 20L);
         pending.put(p.getUniqueId(), task);
+    }
+
+    private void paidTeleport(Player p, Location target, String doneKey, double cost) {
+        if (cost > 0 && !shop.withdraw(p, cost, "viaje", doneKey)) {
+            send(p, "trip-no-money", "cost", shop.money(cost), "balance", shop.money(shop.balance(p)));
+            return;
+        }
+        teleport(p, target, doneKey);
     }
 
     void teleport(Player p, Location target, String doneKey) {
@@ -656,7 +1107,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 3;
+        int target = 30;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -681,15 +1132,291 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         if (current < 3) {
             paths.addAll(java.util.List.of("menu.botones", "jefes", "mazmorras.lista"));   // premios con esencias y botones nuevos
         }
+        if (current < 4) {
+            // aldeanos repartidos por el pueblo con menú, descripciones nuevas y la taberna en solo-spawn
+            paths.addAll(java.util.List.of("aldeanos-plaza", "menu.botones", "esencias.tipos", "solo-spawn.comandos"));
+            for (String t : java.util.List.of("martillo", "pala", "hacha", "azada", "varita")) {
+                paths.add("herramientas." + t + ".descripcion");
+            }
+            for (String a : java.util.List.of("amuleto-minero", "pluma-viento", "ojo-noche", "concha-mar", "corazon-raiz", "trebol")) {
+                paths.add("accesorios.lista." + a + ".descripcion");
+            }
+        }
+        if (current < 5) {
+            paths.addAll(java.util.List.of("aldeanos-plaza.lista.guia.opciones"));   // opción "Cómo empezar" (/pueblo)
+        }
+        if (current < 6) {
+            // T1.1: Botanic Economy y cobro de /home, /tpa y /warp (antes los cobraba EssentialsX)
+            paths.addAll(java.util.List.of("economia.saldo-inicial", "economia.pago-minimo", "economia.importar-essentials",
+                    "economia.espera-arranque-segundos", "economia.guardar-cada-ticks", "rendimiento.lote_ledger_max",
+                    "costos-viaje.home", "costos-viaje.tpa", "costos-viaje.warp"));
+        }
+        if (current < 7) {
+            // T1.4: pago por monstruos con daño mínimo, anti-granja y topes por hora y por día
+            paths.addAll(java.util.List.of("mob-rewards.tope-por-hora", "mob-rewards.tope-diario", "mob-rewards.dano-jugador-minimo",
+                    "mob-rewards.excluir-generadores", "mob-rewards.excluir-mazmorras", "mob-rewards.anti-granja"));
+        }
+        if (current < 8) {
+            // T1.5: interés del banco con condiciones, misión semanal y fuente con probabilidades y tiempo mínimo
+            paths.addAll(java.util.List.of("banco.interes-diario", "banco.interes-maximo-dia", "banco.tiempo-activo-minimo-minutos",
+                    "misiones.semanal", "fuente.premios", "fuente.tiempo-activo-total-minimo-horas"));
+        }
+        if (current < 9) {
+            // T2.4: esencias virtuales, Polvo Estelar (vuelve a la fuente) y tope semanal de estrellas
+            paths.addAll(java.util.List.of("esencias.tipos.polvo", "esencias.estrellas-por-semana", "esencias.polvo-por-estrella",
+                    "esencias.multiplicador-maximo", "fuente.premios"));
+        }
+        if (current < 10) {
+            // T2.5: sin Mending en el nivel III, lista negra del área, reparación pagada y /reparar solo en el pueblo
+            paths.addAll(java.util.List.of("mejoras.martillo.nivel-3", "mejoras.pala.nivel-3", "mejoras.hacha.nivel-3",
+                    "mejoras.azada.nivel-3", "herramientas.bloques-prohibidos-area", "reparacion", "solo-spawn.comandos"));
+        }
         for (String path : paths) {
             if (d.get(path) != null) {
                 c.set(path, plain(d.get(path)));
+            }
+        }
+        if (current < 11) {
+            accessorySlotsConfig(c);
+            paths.add("solo-spawn.comandos (accesorios → accesorios fabricar)");
+            paths.add("aldeanos-plaza.lista.joyero.opciones");
+            paths.add("profesiones");
+        }
+        if (current < 12) {
+            // T2.7: logros nuevos del bestiario, la bitácora y los títulos (solo los que falten)
+            for (String k : java.util.List.of("rastreador", "cazador-de-leyendas", "primera-pagina", "cronista", "con-titulo")) {
+                if (!c.isSet("logros." + k) && d.get("logros." + k) != null) {
+                    c.set("logros." + k, plain(d.get("logros." + k)));
+                    paths.add("logros." + k);
+                }
+            }
+        }
+        if (current < 13) {
+            // T2.8: botón "Tutorial Brote" en el Guía de viajes (como en la v6, se copian sus opciones de fábrica)
+            if (d.get("aldeanos-plaza.lista.guia.opciones") != null) {
+                c.set("aldeanos-plaza.lista.guia.opciones", plain(d.get("aldeanos-plaza.lista.guia.opciones")));
+                paths.add("aldeanos-plaza.lista.guia.opciones");
+            }
+        }
+        if (current < 14) {
+            // T3.1: claves nuevas dentro de "ciudades" (la sección ya existe, así que no se añaden solas)
+            for (String k : java.util.List.of("ciudades.zona-reservada", "ciudades.niveles")) {
+                if (!c.isSet(k) && d.get(k) != null) {
+                    c.set(k, plain(d.get(k)));
+                    paths.add(k);
+                }
+            }
+        }
+        if (current < 15) {
+            // T4.5: los cuatro Jefes del Mundo y las claves nuevas de jefe-mundo (la sección ya existe)
+            for (String k : java.util.List.of("jefes.guardian-espinas", "jefes.reina-colmena", "jefes.titan-musgo", "jefes.ahogado-abisal",
+                    "jefe-mundo.anuncio-previo-minutos", "jefe-mundo.vida-por-jugador", "jefe-mundo.contribucion-minima",
+                    "jefe-mundo.recompensas", "jefe-mundo.nombres-escalon")) {
+                if (!c.isSet(k) && d.get(k) != null) {
+                    c.set(k, plain(d.get(k)));
+                    paths.add(k);
+                }
+            }
+            // la rotación nueva solo si el dueño no cambió la lista de antes
+            if (c.getStringList("jefe-mundo.jefes").equals(java.util.List.of("devastador", "rey-esqueleto"))) {
+                c.set("jefe-mundo.jefes", d.getStringList("jefe-mundo.jefes"));
+                paths.add("jefe-mundo.jefes");
+            }
+        }
+        if (current < 16) {
+            // T3.2: Piedra de Fundación (sección nueva dentro de "ciudades")
+            for (String k : java.util.List.of("ciudades.fundacion")) {
+                if (!c.isSet(k) && d.get(k) != null) {
+                    c.set(k, plain(d.get(k)));
+                    paths.add(k);
+                }
+            }
+        }
+        if (current < 17) {
+            // T3.3: zona central y alcalde inactivo
+            for (String k : java.util.List.of("ciudades.radio-zona-central", "ciudades.alcalde-inactivo-dias")) {
+                if (!c.isSet(k) && d.get(k) != null) {
+                    c.set(k, plain(d.get(k)));
+                    paths.add(k);
+                }
+            }
+        }
+        if (current < 18) {
+            // T3.4: parcelas (precios mínimos, quema, impuesto, morosidad) y máximo de parcelas por nivel
+            for (String k : java.util.List.of("ciudades.parcelas", "ciudades.niveles.1.max-parcelas", "ciudades.niveles.2.max-parcelas",
+                    "ciudades.niveles.3.max-parcelas", "ciudades.niveles.4.max-parcelas")) {
+                if (!c.isSet(k) && d.get(k) != null) {
+                    c.set(k, plain(d.get(k)));
+                    paths.add(k);
+                }
+            }
+        }
+        if (current < 19) {
+            // T3.5: niveles (costo, estrellas, ciudadanos, mantenimiento, beneficios), mantenimiento y edificios
+            java.util.List<String> keys = new java.util.ArrayList<>(java.util.List.of("ciudades.mantenimiento", "ciudades.edificios"));
+            for (int n = 1; n <= 4; n++) {
+                for (String sub : java.util.List.of("costo", "estrellas", "ciudadanos-minimos", "mantenimiento", "beneficios")) {
+                    keys.add("ciudades.niveles." + n + "." + sub);
+                }
+            }
+            for (String k : keys) {
+                if (!c.isSet(k) && d.get(k) != null) {
+                    c.set(k, plain(d.get(k)));
+                    paths.add(k);
+                }
+            }
+        }
+        if (current < 20) {
+            // T3.6: prestigio semanal
+            for (String k : java.util.List.of("ciudades.prestigio")) {
+                if (!c.isSet(k) && d.get(k) != null) {
+                    c.set(k, plain(d.get(k)));
+                    paths.add(k);
+                }
+            }
+        }
+        if (current < 21) {
+            // T4.3: instancias, puzle y espera entre partidas de las mazmorras
+            java.util.List<String> keys = new java.util.ArrayList<>(java.util.List.of("mazmorras.instancias", "mazmorras.puzle"));
+            for (String id : java.util.List.of("raices", "pantano", "fortaleza")) {
+                keys.add("mazmorras.lista." + id + ".espera-minutos");
+            }
+            for (String k : keys) {
+                if (!c.isSet(k) && d.get(k) != null && (!k.startsWith("mazmorras.lista.") || c.isSet(k.substring(0, k.lastIndexOf('.'))))) {
+                    c.set(k, plain(d.get(k)));
+                    paths.add(k);
+                }
+            }
+        }
+        if (current < 22) {
+            // T4.4: Pesadilla I–V (la sección entera es nueva) y el registro de cada mazmorra de fábrica
+            java.util.List<String> keys = new java.util.ArrayList<>(java.util.List.of("mazmorras.pesadilla"));
+            for (String id : java.util.List.of("raices", "pantano", "fortaleza")) {
+                keys.add("mazmorras.lista." + id + ".registro");
+            }
+            for (String k : keys) {
+                if (!c.isSet(k) && d.get(k) != null && (!k.startsWith("mazmorras.lista.") || c.isSet(k.substring(0, k.lastIndexOf('.'))))) {
+                    c.set(k, plain(d.get(k)));
+                    paths.add(k);
+                }
+            }
+        }
+        if (current < 23) {
+            // T5.3: eventos nuevos (invasión, tesoro, Grietas, pesca, mercado) y sus ajustes; no toca los que ya había
+            for (String k : java.util.List.of("eventos.lista.mercado-nocturno", "eventos.lista.invasion-pantano", "eventos.lista.carrera-del-tesoro",
+                    "eventos.lista.noche-de-grietas", "eventos.lista.torneo-de-pesca", "eventos.torneo-pesca", "eventos.tesoro", "eventos.invasion")) {
+                if (!c.isSet(k) && d.get(k) != null) {
+                    c.set(k, plain(d.get(k)));
+                    paths.add(k);
+                }
+            }
+        }
+        if (current < 24 && !c.isSet("naciones.nuevas") && d.get("naciones.nuevas") != null) {
+            c.set("naciones.nuevas", plain(d.get("naciones.nuevas")));   // T5.4: naciones de las ciudades nuevas
+            paths.add("naciones.nuevas");
+        }
+        if (current < 25 && c.isSet("naciones.nuevas") && !c.isSet("naciones.nuevas.asedio") && d.get("naciones.nuevas.asedio") != null) {
+            c.set("naciones.nuevas.asedio", plain(d.get("naciones.nuevas.asedio")));   // T5.5
+            paths.add("naciones.nuevas.asedio");
+        }
+        if (current < 26 && !c.isSet("temporada.pase") && d.get("temporada.pase") != null) {
+            c.set("temporada.pase", plain(d.get("temporada.pase")));   // T5.6: Pase de temporada
+            paths.add("temporada.pase");
+        }
+        if (current < 27) {   // T5.8: jefes remezclados y la Ciudad Antigua
+            for (String k : List.of("jefes.wither-raices", "jefes.guardian-profundo", "mazmorras.lista.ciudad-antigua")) {
+                if (!c.isSet(k) && d.get(k) != null) {
+                    c.set(k, plain(d.get(k)));
+                    paths.add(k);
+                }
+            }
+        }
+        if (current < 28) {   // T7.1: fases de los Jefes del Mundo
+            for (String id : List.of("guardian-espinas", "reina-colmena", "titan-musgo", "ahogado-abisal")) {
+                String k = "jefes." + id + ".fases";
+                if (c.isConfigurationSection("jefes." + id) && !c.isSet(k) && d.get(k) != null) {
+                    c.set(k, plain(d.get(k)));
+                    paths.add(k);
+                }
+            }
+        }
+        if (current < 29) {   // T7.2: lluvia de estrellas del Observatorio (los viernes, si el día no tenía evento)
+            for (String k : List.of("eventos.lista.lluvia-de-estrellas", "eventos.lluvia-estrellas")) {
+                if (!c.isSet(k) && d.get(k) != null) {
+                    c.set(k, plain(d.get(k)));
+                    paths.add(k);
+                }
+            }
+            if (c.getString("calendario.dias.viernes.evento", "").isEmpty() && c.isConfigurationSection("calendario.dias.viernes")) {
+                c.set("calendario.dias.viernes.evento", "lluvia-de-estrellas");
+                c.set("calendario.dias.viernes.aviso", d.getString("calendario.dias.viernes.aviso"));
+                paths.add("calendario.dias.viernes");
+            }
+        }
+        if (current < 30) {   // T7.3: duelos clasificatorios del Coliseo (y el uso de /duelo que los menciona)
+            if (!c.isSet("duelos.clasificatorio") && d.get("duelos.clasificatorio") != null) {
+                c.set("duelos.clasificatorio", plain(d.get("duelos.clasificatorio")));
+                paths.add("duelos.clasificatorio");
+            }
+            String oldUsage = "<gray>Uso: <yellow>/duelo <jugador> <apuesta></yellow> (de <min> a <max>) · <yellow>/duelo aceptar</yellow> · <yellow>/duelo rechazar</yellow>";
+            if (oldUsage.equals(c.getString("messages.duel-usage"))) {
+                c.set("messages.duel-usage", d.getString("messages.duel-usage"));
+                paths.add("messages.duel-usage");
             }
         }
         c.set("version-economia", target);
         saveConfig();
         reloadConfig();
         getLogger().info("Economía v" + target + " aplicada: " + paths + " (copia en config.yml.bak-economia-v" + target + ").");
+    }
+
+    /**
+     * T2.6: /accesorios abre las ranuras en cualquier sitio; solo fabricar sigue en el spawn. Se cambia solo esa entrada
+     * y el botón del Joyero, sin tocar el resto de lo que el dueño haya editado. Añade las claves nuevas de profesiones.
+     */
+    private void accessorySlotsConfig(FileConfiguration c) {
+        java.util.List<String> spawnOnly = new java.util.ArrayList<>(c.getStringList("solo-spawn.comandos"));
+        int i = spawnOnly.indexOf("accesorios");
+        if (i >= 0) {
+            spawnOnly.set(i, "accesorios fabricar");
+            c.set("solo-spawn.comandos", spawnOnly);
+        }
+        if (c.isList("aldeanos-plaza.lista.joyero.opciones")) {
+            java.util.List<Map<String, Object>> opts = new java.util.ArrayList<>();
+            boolean hasSlots = false;
+            for (Map<?, ?> m : c.getMapList("aldeanos-plaza.lista.joyero.opciones")) {
+                Map<String, Object> copy = new java.util.LinkedHashMap<>();
+                m.forEach((k, v) -> copy.put(String.valueOf(k), v));
+                if ("accesorios".equals(copy.get("comando")) && String.valueOf(copy.get("nombre")).contains("Fabricar")) {
+                    copy.put("comando", "accesorios fabricar");
+                } else if ("accesorios".equals(copy.get("comando"))) {
+                    hasSlots = true;
+                }
+                opts.add(copy);
+            }
+            org.bukkit.configuration.Configuration d = c.getDefaults();
+            if (!hasSlots && d != null) {
+                for (Map<?, ?> m : d.getMapList("aldeanos-plaza.lista.joyero.opciones")) {
+                    if ("accesorios".equals(m.get("comando"))) {
+                        Map<String, Object> copy = new java.util.LinkedHashMap<>();
+                        m.forEach((k, v) -> copy.put(String.valueOf(k), v));
+                        opts.add(copy);
+                    }
+                }
+            }
+            c.set("aldeanos-plaza.lista.joyero.opciones", opts);
+            java.util.List<String> text = new java.util.ArrayList<>(c.getStringList("aldeanos-plaza.lista.joyero.texto"));
+            int t = text.indexOf("Funcionan desde tu inventario (hasta 3 a la vez).");
+            if (t >= 0) {
+                text.set(t, "Se ponen en tus 3 ranuras con /accesorios.");
+                c.set("aldeanos-plaza.lista.joyero.texto", text);
+            }
+        }
+        for (String k : java.util.List.of("descuento-artesano", "explorador.pago-cofre-estructura", "explorador.bonus-dano-jefes")) {
+            if (!c.isSet("profesiones." + k) && c.getDefaults() != null && c.getDefaults().get("profesiones." + k) != null) {
+                c.set("profesiones." + k, plain(c.getDefaults().get("profesiones." + k)));
+            }
+        }
     }
 
     /** Copia una sección como mapas normales (para no enlazar la config del jugador con la de fábrica). */
@@ -704,20 +1431,174 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         return v;
     }
 
-    /** /networksurvival reload */
-    void reloadAll() {
+    /** Partes que /ns reload <modulo> recarga por separado (T0.3). */
+    private void registerModules() {
+        modules = new ModuleRegistry(getLogger());
+        modules.register(Module.of("economia", () -> {
+            shop.load();
+            market.load();
+        }));
+        modules.register(Module.of("diversion", fun::load));
+        modules.register(Module.of("eventos", events::load));
+        modules.register(Module.of("cajas", crates::load));
+        modules.register(Module.of("pueblo", () -> {
+            loadPlaced();
+            if (placed != null) {
+                mine.start();
+                village.refreshBoard(placed);
+            }
+        }));
+        modules.register(Module.of("borde", this::applyWorldBorder));
+        modules.register(Module.of("antialt", antiAlt::load));
+        modules.register(Module.of("monstruos", mobRewards::load));
+        modules.register(Module.of("combate", combat::load));
+        modules.register(Module.of("habilidades", progress::loadCurve));
+        modules.register(Module.of("modelos", models::load));   // T4.1
+        modules.register(Module.of("ciudades", () -> {
+            cityLands.reload();
+            cityFoundation.reloadCores();
+        }));
+        modules.register(Module.of("pack", pack::load));   // T4.7: ns reload pack
+        modules.register(Module.of("koth", () -> { }));   // T4.6: lee koth.* en cada paso; ns reload koth solo relee el config
+        modules.register(Module.of("proyectos", villageProjects::start));   // T5.1
+        modules.register(Module.of("gremios", guilds::start));   // T5.2
+        modules.register(Module.of("calendario", calendar::start));   // T5.3
+        modules.register(Module.of("naciones", nations::start));   // T5.4
+        modules.register(Module.of("asedio", sieges::start));   // T5.5
+        modules.register(Module.of("pase", pass::start));   // T5.6
+        modules.register(Module.of("gaceta", () -> {   // T5.7
+            gazette.start();
+            blueMap.start();
+        }));
+        modules.register(Module.of("desafio", remix::start));   // T5.8
+        modules.register(Module.of("boosters", boosters::start));   // T6.2
+        modules.register(Module.of("cosmeticos", cosmetics::start));   // T6.2
+        modules.register(Module.of("tienda", store::start));   // T6.1
+        modules.register(Module.of("esquemas", dungeons::reloadSchematics));   // T4.3: esquemas de mazmorras   // T3.1: relee el índice
+    }
+
+    ToolForge forge() {
+        return forge;
+    }
+
+    EssenceWallet essences() {
+        return essences;
+    }
+
+    GpBridge gp() {
+        return gp;
+    }
+
+    Rifts rifts() {
+        return rifts;
+    }
+
+    Models models() {
+        return models;
+    }
+
+    Contracts contracts() {
+        return contracts;
+    }
+
+    Social social() {
+        return social;
+    }
+
+    CityPrestige cityPrestige() {
+        return cityPrestige;
+    }
+
+    CityUpkeep cityUpkeep() {
+        return cityUpkeep;
+    }
+
+    CityPlots cityPlots() {
+        return cityPlots;
+    }
+
+    CityGov cityGov() {
+        return cityGov;
+    }
+
+    CityFoundation cityFoundation() {
+        return cityFoundation;
+    }
+
+    CityLands cityLands() {
+        return cityLands;
+    }
+
+    Tutorial tutorial() {
+        return tutorial;
+    }
+
+    Titles titles() {
+        return titles;
+    }
+
+    Bestiary bestiary() {
+        return bestiary;
+    }
+
+    Journal journal() {
+        return journal;
+    }
+
+    AccessorySlots accessorySlots() {
+        return accessorySlots;
+    }
+
+    Talents talents() {
+        return talents;
+    }
+
+    PlacedBlocks placedBlocks() {
+        return placedBlocks;
+    }
+
+    Duels duels() {
+        return duels;
+    }
+
+    CombatTag combat() {
+        return combat;
+    }
+
+    Inflation inflation() {
+        return inflation;
+    }
+
+    Mailbox mailbox() {
+        return mailbox;
+    }
+
+    Votes votes() {
+        return votes;
+    }
+
+    ModuleRegistry modules() {
+        return modules;
+    }
+
+    private void reloadConfigFile() {
         reloadConfig();
         addMissingDefaults();
-        shop.load();
-        fun.load();
-        events.load();
-        crates.load();
-        loadPlaced();
-        applyWorldBorder();
-        if (placed != null) {
-            mine.start();
-            village.refreshBoard(placed);
+    }
+
+    /** /networksurvival reload: config y todos los módulos. @return los módulos que fallaron */
+    List<String> reloadAll() {
+        reloadConfigFile();
+        return modules.reloadAll();
+    }
+
+    /** /networksurvival reload <modulo>: config y solo ese módulo. */
+    ModuleRegistry.Result reloadModule(String name) {
+        if (!modules.has(name)) {
+            return ModuleRegistry.Result.UNKNOWN;
         }
+        reloadConfigFile();
+        return modules.reload(name);
     }
 
     // ------------------------------------------------------------------ Mensajes
@@ -726,6 +1607,16 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     Component text(String key) {
         String text = getConfig().getString("messages." + key);
         return MM.deserialize(text == null ? "" : text);
+    }
+
+    /** Mensaje sin prefijo con valores (&lt;nombre&gt; → valor, como texto). */
+    Component text(String key, String... pairs) {
+        String text = getConfig().getString("messages." + key);
+        TagResolver.Builder b = TagResolver.builder();
+        for (int i = 0; i + 1 < pairs.length; i += 2) {
+            b.resolver(Placeholder.unparsed(pairs[i], pairs[i + 1]));
+        }
+        return MM.deserialize(text == null ? "" : text, b.build());
     }
 
     void send(CommandSender to, String key, String... pairs) {

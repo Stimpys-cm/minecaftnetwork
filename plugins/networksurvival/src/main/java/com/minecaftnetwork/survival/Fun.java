@@ -22,7 +22,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
-import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
@@ -84,7 +83,6 @@ final class Fun implements Listener {
             new Top("minerales", "Minerales picados", d -> d.ores),
             new Top("monstruos", "Monstruos cazados", d -> d.kills));
     /** Bloques puestos por jugadores (para que poner y picar el mismo mineral no cuente). */
-    private final Set<String> placed = new LinkedHashSet<>();
     /** Cultivos maduros que un jugador empezó a romper en este tick (antes de que la granja los replante). */
     private final Map<UUID, String> ripe = new HashMap<>();
     private BukkitTask saver;
@@ -246,11 +244,48 @@ final class Fun implements Listener {
         return String.join(" + ", parts);
     }
 
+    /**
+     * T1.5: misión semanal. Cada día con todas las misiones diarias cuenta; al llegar a misiones.semanal.dias
+     * en la misma semana (lunes a domingo) se paga misiones.semanal.recompensa una vez. Se guarda en el jugador.
+     */
+    private void weekly(Player p) {
+        if (!plugin.getConfig().getBoolean("misiones.semanal.activa", true)) {
+            return;
+        }
+        var pdc = p.getPersistentDataContainer();
+        org.bukkit.NamespacedKey weekKey = new org.bukkit.NamespacedKey(plugin, "semana");
+        org.bukkit.NamespacedKey daysKey = new org.bukkit.NamespacedKey(plugin, "semana-dias");
+        org.bukkit.NamespacedKey paidKey = new org.bukkit.NamespacedKey(plugin, "semana-pagada");
+        long week = java.time.LocalDate.now().with(java.time.DayOfWeek.MONDAY).toEpochDay();
+        Long saved = pdc.get(weekKey, org.bukkit.persistence.PersistentDataType.LONG);
+        int days = saved != null && saved == week ? pdc.getOrDefault(daysKey, org.bukkit.persistence.PersistentDataType.INTEGER, 0) : 0;
+        boolean paid = saved != null && saved == week && pdc.getOrDefault(paidKey, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 0) == 1;
+        days++;
+        pdc.set(weekKey, org.bukkit.persistence.PersistentDataType.LONG, week);
+        pdc.set(daysKey, org.bukkit.persistence.PersistentDataType.INTEGER, days);
+        int need = plugin.getConfig().getInt("misiones.semanal.dias", 5);
+        double reward = plugin.getConfig().getDouble("misiones.semanal.recompensa", 2500);
+        if (paid || days < need) {
+            plugin.send(p, "weekly-progress", "dias", String.valueOf(Math.min(days, need)), "total", String.valueOf(need),
+                    "reward", plugin.shop().money(reward));
+            return;
+        }
+        if (!plugin.antiAlt().faucet(p, true)) {
+            return;
+        }
+        pdc.set(paidKey, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
+        double got = plugin.shop().pay(p, reward, "mision-semanal", "semana " + week);
+        plugin.send(p, "weekly-done", "reward", plugin.shop().money(got));
+    }
+
     void claimDaily(Player p) {
         PlayerStore.Data d = store.get(p.getUniqueId());
         if (d.dailyDay == today()) {
             plugin.send(p, "daily-already", "streak", String.valueOf(d.streak));
             return;
+        }
+        if (!plugin.antiAlt().faucet(p, false)) {
+            return;   // T1.3: solo 2 cuentas por conexión cobran el diario
         }
         int day = nextStreak(d);
         ConfigurationSection r = rewardFor(day);
@@ -365,23 +400,34 @@ final class Fun implements Listener {
             if (now >= m.amount()) {
                 store.saveSoon();
                 plugin.progress().seasonPoints(p, 10);
+                if (plugin.pass() != null) {
+                    plugin.pass().xp(p, "mision-diaria");   // T5.6
+                }
                 d.done.set(i, true);
                 d.missionsDone++;
-                plugin.shop().pay(p, m.reward(), "mision", Botanic.MM.stripTags(m.name()));
+                plugin.antiAlt().missionDone(p);   // T1.5: cuenta para el interés del banco
+                double paid = m.reward();
+                if (plugin.antiAlt().faucet(p, true)) {   // T1.3: tiempo activo y límite por conexión
+                    paid = plugin.shop().pay(p, m.reward(), "mision", Botanic.MM.stripTags(m.name()));
+                }
                 p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.7f, 1.1f);
-                plugin.send(p, "mission-done", "mission", m.name(), "reward", plugin.shop().money(m.reward()));
+                plugin.send(p, "mission-done", "mission", m.name(), "reward", plugin.shop().money(paid));
                 if (!d.bonusPaid && d.done.stream().allMatch(b -> b)) {
                     d.bonusPaid = true;
                     double bonus = plugin.getConfig().getDouble("misiones.bonus-todas", 0);
                     if (bonus > 0) {
-                        plugin.shop().pay(p, bonus, "mision-bonus", "todas las misiones");
+                        bonus = plugin.shop().pay(p, bonus, "mision-bonus", "todas las misiones");
                         plugin.progress().seasonPoints(p, 20);
+                    }
+                    if (plugin.pass() != null) {
+                        plugin.pass().xp(p, "todas-las-misiones");   // T5.6
                     }
                     plugin.send(p, "mission-all-done", "reward", plugin.shop().money(bonus));
                     String crate = plugin.getConfig().getString("misiones.llave-bonus", "");
                     if (crate != null && !crate.isBlank()) {
                         plugin.crates().giveKeys(p.getUniqueId(), crate, 1);
                     }
+                    weekly(p);
                 }
             } else if (now * 4 / m.amount() != (now - amount) * 4 / m.amount()) {
                 // aviso en la barra cada 25 %
@@ -394,16 +440,6 @@ final class Fun implements Listener {
 
     private static String key(Block b) {
         return b.getWorld().getName() + ":" + b.getX() + ":" + b.getY() + ":" + b.getZ();
-    }
-
-    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
-    public void onPlace(BlockPlaceEvent e) {
-        placed.add(key(e.getBlock()));
-        if (placed.size() > 50_000) {
-            var it = placed.iterator();
-            it.next();
-            it.remove();
-        }
     }
 
     @EventHandler(priority = EventPriority.LOW)
@@ -424,6 +460,8 @@ final class Fun implements Listener {
         Player p = e.getPlayer();
         Block b = e.getBlock();
         String k = key(b);
+        // T2.1: marca persistente en el chunk; se borra al romper (también las cosechas plantadas)
+        boolean wasPlaced = !e.isCancelled() && plugin.placedBlocks().consume(b);
         String crop = ripe.remove(p.getUniqueId());
         if (crop != null && crop.startsWith(k + "|")) {
             // la granja del pueblo cancela la rotura y replanta: también cuenta como cosecha
@@ -438,7 +476,7 @@ final class Fun implements Listener {
         if (e.isCancelled()) {
             return;
         }
-        if (placed.remove(k)) {
+        if (wasPlaced) {
             return;   // lo puso un jugador
         }
         String id = b.getType().getKey().getKey();
@@ -481,6 +519,9 @@ final class Fun implements Listener {
     /** Lo llama la tienda al vender: cuenta el dinero ganado (redondeado). */
     void sold(Player p, double money) {
         progress(p, Kind.SELL, "*", (int) Math.round(money));
+        if (plugin.tutorial() != null && money > 0) {
+            plugin.tutorial().event(p, "accion:vender");
+        }
     }
 
     @EventHandler

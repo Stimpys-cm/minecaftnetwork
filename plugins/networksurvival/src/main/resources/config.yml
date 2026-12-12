@@ -2,7 +2,7 @@
 # Los cambios se aplican con /networksurvival reload (o reiniciando el servidor).
 
 # Versión de la economía (el plugin la usa para actualizar la mina y los precios una sola vez).
-version-economia: 3
+version-economia: 5
 
 spawn:
   # Mundo y posición del spawn. /setspawn los cambia sin tocar este archivo.
@@ -41,8 +41,11 @@ recursos:
 banco:
   # Banco en MariaDB (sin MariaDB queda cerrado). Interés diario en %, con tope por día; se cobra al entrar.
   activado: true
-  interes-diario: 0.2
-  interes-maximo-dia: 200
+  # T1.5: solo cobra quien completó una misión en las últimas 24 h y jugó tiempo-activo-minimo-minutos;
+  # si no, ese día se pierde.
+  interes-diario: 0.1
+  interes-maximo-dia: 100
+  tiempo-activo-minimo-minutos: 30
 
 ciudades:
   # Ciudades sobre terrenos de GriefPrevention (MariaDB). Se funda dentro de un terreno propio.
@@ -51,9 +54,137 @@ ciudades:
   area-minima: 400
   maximo-terrenos: 10
   maximo-ciudadanos: 50
+  # T3.1 (ciudades nuevas con Piedra de Fundación): territorio = cuadrado de "radio" bloques alrededor del núcleo,
+  # según el nivel. Nadie puede crear terrenos de GriefPrevention dentro ni a esta distancia del borde.
+  zona-reservada: 150
+  niveles:
+    1: {nombre: "Asentamiento", radio: 50, max-parcelas: 10, mantenimiento: 6000, costo: 0, estrellas: 0, ciudadanos-minimos: 0, beneficios: []}
+    2: {nombre: "Villa", radio: 80, max-parcelas: 25, mantenimiento: 15000, costo: 250000, estrellas: 5, ciudadanos-minimos: 5, beneficios: [SIN_DANO_CAIDA, TABLON, YUNQUE_IRROMPIBLE]}
+    3: {nombre: "Metrópoli", radio: 110, max-parcelas: 50, mantenimiento: 30000, costo: 500000, estrellas: 10, ciudadanos-minimos: 10, beneficios: [VELOCIDAD_I, BANQUERO]}
+    4: {nombre: "Capital", radio: 150, max-parcelas: 100, mantenimiento: 60000, costo: 1000000, estrellas: 20, ciudadanos-minimos: 15, beneficios: [NACION, COMERCIANTE_PROPIO]}
+  # T3.5: cada semana (dia y hora) se cobra de la tesorería: mantenimiento del nivel + por parcela ocupada + por
+  # ciudadano. Si no alcanza: 1 semana DEUDA (sin /ciudad ir ni mejoras), 2 SUSPENDIDA (sin beneficios), 3 EMBARGADA
+  # (lo público queda sin protección; las parcelas pagadas siguen protegidas), 4 DISUELTA. /ciudad mejorar sube de nivel
+  # (costo de la tesorería, estrellas del Alcalde). Beneficios que funcionan ya: SIN_DANO_CAIDA, YUNQUE_IRROMPIBLE,
+  # VELOCIDAD_I (dentro de tu ciudad).
+  mantenimiento:
+    dia: SUNDAY
+    hora: "20:00"
+    por-parcela-ocupada: 300
+    por-ciudadano: 100
+  # T3.6: prestigio semanal (se calcula al cobrar el mantenimiento). Ciudadano activo = con estas horas activas (no AFK)
+  # en la semana. /ciudades muestra el registro: primero las que tienen Faro y luego por prestigio.
+  prestigio:
+    horas-ciudadano-activo: 3
+    semanal:
+      ciudadano-activo: 10
+      parcela-ocupada: 5
+      mantenimiento-pagado-a-tiempo: 100
+      monumento: 50
+      encargo-municipal-completado: 15
+      koth-capturado: 50
+      evento-organizado: 30
+      objetivo-comunitario-contribucion: 20
+  # /ciudad edificio construir <id> (de la tesorería). Con efecto ya: taller (descuento en /reparar), faro y monumento
+  # (en /ciudades y el prestigio).
+  edificios:
+    granero: {nivel-ciudad: 1, costo: 20000, efecto: "Almacén compartido de 54 espacios (próximamente)"}
+    tablon: {nivel-ciudad: 1, costo: 15000, efecto: "Encargos municipales (próximamente)"}
+    faro: {nivel-ciudad: 2, costo: 60000, efecto: "La ciudad sale destacada en /ciudades"}
+    taller: {nivel-ciudad: 2, costo: 80000, efecto: "Reparación de herramientas más barata para ciudadanos", descuento-reparacion: 0.15}
+    mercado_municipal: {nivel-ciudad: 3, costo: 150000, efecto: "Órdenes de compra de la ciudad (próximamente)"}
+    monumento: {nivel-ciudad: 3, costo: 200000, efecto: "Más prestigio cada semana"}
+    embajada: {nivel-ciudad: 4, costo: 100000, efecto: "Parcelas de embajada para naciones (próximamente)"}
+  # T3.4: parcelas (/ciudad parcela). Al vender se destruye impuesto-venta-servidor y al alquilar
+  # impuesto-alquiler-servidor; el resto va a la tesorería (o al vendedor en una reventa). El Alcalde fija el impuesto
+  # diario con /ciudad impuesto <dinero> dentro del rango; cada tipo lo multiplica. Morosidad: gracia-dias (morosa),
+  # luego congelada (el dueño no construye, solo saca cosas) y a los desalojo-dias más, desalojo (cofres al buzón).
+  parcelas:
+    impuesto-venta-servidor: 0.10
+    impuesto-alquiler-servidor: 0.05
+    precio-minimo: 2000
+    precio-minimo-alquiler: 300      # por semana
+    impuesto-minimo: 0
+    impuesto-maximo: 100             # por día
+    gracia-dias: 7
+    desalojo-dias: 14
+    contenido-a-buzon: true
+    reventa-entre-ciudadanos: true
+    tipos:
+      residencial: {multiplicador-cuota: 1.0}
+      comercial: {multiplicador-cuota: 1.5}
+      agricola: {multiplicador-cuota: 0.8}
+      embajada: {multiplicador-cuota: 0.0}
+  # T3.3: zona central alrededor de la piedra (hace falta construir-zona-central) y días sin entrar tras los que el
+  # Asistente más antiguo pasa a ser Alcalde.
+  radio-zona-central: 15
+  alcalde-inactivo-dias: 21
+  # T3.2: Piedra de Fundación (única forma de fundar una ciudad nueva; "/ciudad crear" ya no funda sobre terrenos).
+  # 1) El clan junta el Contrato de Fundación con /ciudad fundar aportar <dinero|estrellas|piedra|bosque> <cantidad>.
+  #    Si en plazo-dias no se compra, se devuelve todo (dinero a la cuenta, esencias al buzón si no está conectado).
+  # 2) El líder compra la piedra: /ciudad fundar comprar <Nombre>. Lo aportado se destruye (sumidero).
+  # 3) Agachado + clic derecho con la piedra: vista previa. Al colocarla se revisa todo y se funda.
+  # La piedra se reconoce solo por su token (PDC + tabla foundation_tokens): una lodestone renombrada no vale.
+  fundacion:
+    material: LODESTONE
+    costo: 100000
+    estrellas: 3
+    esencia-piedra: 16
+    esencia-bosque: 16
+    plazo-dias: 7
+    miembros-minimos: 3          # del clan
+    horas-minimas: 10            # tiempo activo de cada miembro conectado que cuenta
+    conectados-al-colocar: 3     # personas distintas (IP distinta) conectadas al colocarla
+    mundo: ""                    # vacío = el mundo principal del servidor
+    distancia-spawn: 400
+    distancia-ciudad: 350        # del borde de otra ciudad
+    integridad-minutos: 5        # cada cuánto se comprueba que la piedra siga en su sitio
 
 naciones:
-  coste-fundar: 20000
+  coste-fundar: 20000           # naciones viejas (ciudades de antes)
+  # T5.4: naciones de las ciudades nuevas (Piedra de Fundación). /nacion con quien es de una ciudad nueva. Funda el
+  # Alcalde de una ciudad de nivel capital-nivel (costo de la tesorería de la ciudad, estrellas suyas). Entran ciudades
+  # de nivel nivel-minimo-miembro+. Tributo: % del mantenimiento semanal de cada ciudad (no la capital); tributo-destruido
+  # se destruye y el resto va a la nación. Maravillas: donación de cualquier ciudadano (DINERO de a donacion-dinero).
+  nuevas:
+    costo-fundacion: 250000
+    estrellas: 15
+    capital-nivel: 4
+    ciudades-minimas: 2
+    nivel-minimo-miembro: 2
+    tributo-por-defecto: 0.10
+    tributo-rango: [0.05, 0.20]
+    tributo-destruido: 0.50
+    donacion-dinero: 10000
+    forja-descuento: 0.25
+    # T5.5: Guerras de Asedio. La capital declara (/nacion guerra declarar <nación>); el costo sale de la tesorería de la
+    # nación y se destruye. La guerra cae en la primera ventana que empiece declaracion-horas después o más. Arena aparte
+    # (mundo "asedio", vacío); los ciudadanos entran con /nacion guerra unirse. El atacante gana si mantiene el núcleo
+    # solo segundos-captura; si no, gana el defensor. Premio: +premio-esencias en el mundo de recursos durante premio-dias.
+    asedio:
+      activado: true
+      mundo: asedio
+      costo-declaracion: 50000
+      declaracion-horas: 48
+      ventanas: ["SABADO 19:00-21:00"]
+      duracion-minutos: 60
+      radio-captura: 5
+      segundos-captura: 300
+      premio-esencias: 0.10
+      premio-dias: 7
+    maravillas:
+      ARBOL_DEL_MUNDO:
+        nombre: "Árbol del Mundo"
+        efecto: "Velocidad I en las ciudades de la nación y /nacion ir a la capital"
+        requisitos: {OAK_LOG: 20000, WHEAT: 30000, ESENCIA_BOSQUE: 500, ESENCIA_COSECHA: 500, ESTRELLAS: 30, DINERO: 1500000}
+      FARO_ABISAL:
+        nombre: "Faro Abisal"
+        efecto: "Respiración acuática en las ciudades de la nación"
+        requisitos: {PRISMARINE: 5000, ESENCIA_MAR: 800, ESTRELLAS: 25, DINERO: 1000000}
+      FORJA_ANCESTRAL:
+        nombre: "Forja Ancestral"
+        efecto: "−25 % en /reparar para toda la nación"
+        requisitos: {IRON_BLOCK: 2000, ESENCIA_PIEDRA: 800, ESTRELLAS: 30, DINERO: 1500000}
 
 clanes:
   activado: true
@@ -67,12 +198,69 @@ social:
 habilidades:
   # Minería, tala, agricultura, pesca, combate y excavación (nivel máximo 50). Cada nivel: +0,5 % de doble botín
   # (tope 25 %, nunca con toque de seda) o, en combate, +0,4 % de daño a monstruos (tope 20 %).
+  # XP para subir del nivel l-1 al l: curva-base × l^curva-exponente. Se guarda en MariaDB cada 30 s.
   activado: true
+  curva-base: 100
+  curva-exponente: 1.6
+
+talentos:
+  # /talentos: cada 5 niveles de una habilidad se elige 1 de 2 (a o b). Se reinician gratis una vez por temporada
+  # (temporada.nombre) o pagando costo-reinicio. Los ids con efecto: veta, topo, lenador-agil, reforestador,
+  # mano-verde, pastor, paciencia, cazatesoros, guardian, arquero, arqueologo, ingeniero. Cualquier otro id es solo
+  # de texto (para escalones que aún no tienen efecto). Un escalón con solo "a" es único (la cumbre del 50).
+  activo: true
+  costo-reinicio: 5000
+  cazatesoros-probabilidad: 0.12
+  tesoros: [NAME_TAG, SADDLE, NAUTILUS_SHELL, BOW, FISHING_ROD, BOOK, LILY_PAD]
+  arbol:
+    mineria:
+      10:
+        a: {id: veta, nombre: "Veta", descripcion: "8 % de mineral extra en menas naturales (no con Fortuna)."}
+        b: {id: topo, nombre: "Topo", descripcion: "Prisa I mientras estás bajo Y=0."}
+      50:
+        a: {id: corazon-de-piedra, nombre: "Corazón de Piedra", descripcion: "Próximamente: una brújula a la mena de diamante más cercana una vez al día."}
+    tala:
+      10:
+        a: {id: lenador-agil, nombre: "Leñador ágil", descripcion: "Los troncos caen directo a tu inventario."}
+        b: {id: reforestador, nombre: "Reforestador", descripcion: "Al cortar la base de un árbol se planta su brote."}
+      50:
+        a: {id: espiritu-del-bosque, nombre: "Espíritu del Bosque", descripcion: "Próximamente: semillas de árboles gigantes decorativos."}
+    agricultura:
+      10:
+        a: {id: mano-verde, nombre: "Mano verde", descripcion: "Los cultivos cerca de ti crecen un 10 % más."}
+        b: {id: pastor, nombre: "Pastor", descripcion: "Las crías de animales cerca de ti crecen 15 % más rápido."}
+      50:
+        a: {id: cosecha-eterna, nombre: "Cosecha Eterna", descripcion: "Próximamente: una azada que planta en 5×5."}
+    pesca:
+      10:
+        a: {id: paciencia, nombre: "Paciencia", descripcion: "Esperas un 20 % menos a que piquen."}
+        b: {id: cazatesoros, nombre: "Cazatesoros", descripcion: "Más tesoros y menos peces."}
+      50:
+        a: {id: leyenda-del-mar, nombre: "Leyenda del Mar", descripcion: "Próximamente: peces legendarios (trofeos)."}
+    combate:
+      10:
+        a: {id: guardian, nombre: "Guardián", descripcion: "Tu escudo se recupera un 20 % antes."}
+        b: {id: arquero, nombre: "Arquero", descripcion: "30 % de recuperar la flecha que acierta."}
+      50:
+        a: {id: veterano, nombre: "Veterano", descripcion: "Próximamente: +1 corazón solo contra monstruos."}
+    excavacion:
+      10:
+        a: {id: arqueologo, nombre: "Arqueólogo", descripcion: "50 % de sacar doble botín al cepillar bloques sospechosos."}
+        b: {id: ingeniero, nombre: "Ingeniero", descripcion: "Una pala excavadora nivel II gratis (una vez)."}
+      50:
+        a: {id: cartografo, nombre: "Cartógrafo", descripcion: "Próximamente: mapa de las Ruinas Botánicas cercanas."}
 
 profesiones:
-  # +50 % de experiencia en su habilidad. Minero (+venta de minerales) y cazador (+monstruos) ganan este % más de dinero.
+  # Vocaciones (/profesion abre el menú). +50 % de experiencia en su habilidad y este % más de dinero de su fuente:
+  # minero (minerales), leñador (madera), granjero (cosechas), pescador (pescado) y cazador (monstruos).
   bonus-dinero: 10
   dias-para-cambiar: 7
+  # Artesano: este % menos de dinero en /mejorar y al fabricar accesorios.
+  descuento-artesano: 10
+  explorador:
+    # dinero al abrir por primera vez un cofre de estructura (con tabla de botín), entre estos dos valores
+    pago-cofre-estructura: [50, 150]
+    bonus-dano-jefes: 0.10
 
 logros:
   # tipo: minerales, monstruos, misiones, racha, cajas, niveles (suma de niveles), nivel:<habilidad>, ciudad, clan
@@ -88,6 +276,13 @@ logros:
   vecino: {nombre: "Vecino", descripcion: "Únete a una ciudad", tipo: ciudad, cantidad: 1, dinero: 250}
   hermandad: {nombre: "Hermandad", descripcion: "Únete a un clan", tipo: clan, cantidad: 1, dinero: 250}
   suerte: {nombre: "Buena suerte", descripcion: "Abre 20 cajas", tipo: cajas, cantidad: 20, dinero: 500}
+  # T2.7: bestiario, bitácora y títulos. Cada logro puede llevar puntos (10 si no) y categoria
+  # (oficios, caza, constancia, comunidad, exploracion; si no, se deduce del tipo).
+  rastreador: {nombre: "Rastreador", descripcion: "Suma 10 rangos en el bestiario", tipo: bestiario, cantidad: 10, dinero: 750, puntos: 15}
+  cazador-de-leyendas: {nombre: "Cazador de leyendas", descripcion: "Suma 50 rangos en el bestiario", tipo: bestiario, cantidad: 50, dinero: 5000, puntos: 40}
+  primera-pagina: {nombre: "Tinta vieja", descripcion: "Guarda 1 página de la bitácora", tipo: paginas, cantidad: 1, dinero: 100}
+  cronista: {nombre: "Cronista", descripcion: "Guarda 10 páginas de la bitácora", tipo: paginas, cantidad: 10, dinero: 1500, puntos: 25}
+  con-titulo: {nombre: "Con nombre propio", descripcion: "Gana tu primer título", tipo: titulos, cantidad: 1, dinero: 500, puntos: 20}
 
 temporada:
   # Puntos: misión 10, todas las misiones 20, diario 5, nivel de habilidad 3, logro 15.
@@ -100,11 +295,561 @@ temporada:
     1: {dinero: 25000, llaves: {rara: 5}}
     2: {dinero: 15000, llaves: {rara: 3}}
     3: {dinero: 10000, llaves: {rara: 2}}
+  # T5.6: Pase de la temporada (/pase). 60 niveles de 1,000 XP. Pista gratis: polvo cada nivel, una llave cada 5 y un
+  # título cada 10 (se reclaman en /pase). Pista premium: solo cosméticos (con la tienda). Al llegar a "fin": podio
+  # (título a los 3 con más XP del Pase) y el prestigio de temporada de las ciudades vuelve a 0. Para la temporada
+  # siguiente cambia nombre y fechas: el Pase empieza de cero.
+  pase:
+    activado: true
+    niveles: 60
+    xp-por-nivel: 1000
+    gratis: {polvo: 1, llave: comun}
+    fuentes-xp:
+      mision-diaria: 150
+      todas-las-misiones: 300
+      mazmorra-normal: 200
+      mazmorra-pesadilla: 400
+      jefe-mundo: 300
+      koth: 300
+      grieta: 150
+      encargo-gremio: 500
+      voto: 50
+      mentoria: 200
+      gracias: 25
+
+# Grietas de la Marchitez (T4.2, /grietas). Salen solas en zonas salvajes (nunca en ciudades, reclamos ni cerca del
+# spawn), con oleadas de mobs vanilla equipados y un Corazón que se rompe al final. Suben de nivel si nadie las limpia.
+# Viven en memoria: un reinicio las cierra. "mundos" vacío = mundo de recursos y el principal.
+grietas:
+  activo: true
+  mundos: []
+  maximo-activas: 3
+  minutos-entre-intentos: 10
+  radio: 24
+  radio-busqueda: 3000
+  distancia-spawn: 500
+  separacion: 300
+  crecer-cada-minutos: 120
+  nivel-maximo: 5
+  oleadas-base: 2
+  mobs-por-oleada: 3
+  mobs-maximo: 12
+  vida-corazon: 120
+  modelo-corazon: corazon_marchitez
+  modelo-oleada: brotespina
+  premio:
+    esencias-base: 12
+    polvo-por-nivel: 1
+    participacion-minima: 0.03
+    probabilidad-pagina: 0.25
+
+# T4.7: Pack Marchitez (solo Java), aparte del pack de insignias que ofrece el proxy. "ns reload pack" junta las
+# carpetas de fuentes (rutas dentro de plugins/NetworkSurvival; si dos traen el mismo archivo gana la última),
+# guarda el zip en carpeta-salida con la versión en el nombre (marchitez-<sha1>.zip, nunca reemplaza ni borra los
+# viejos) y se lo vuelve a ofrecer a los conectados. La primera vez crea pack-marchitez/pack.mcmeta.
+# Añade a fuentes la carpeta donde tu plugin de modelos deja su pack (revísalo en su config).
+# Enlace: url-base es donde subes carpeta-salida (CDN). O activa servidor-http: el plugin sirve el zip en ese puerto
+# y enlace-publico es la dirección que ven los jugadores (hay que abrir el puerto en el router).
+# Bedrock: los .mcpack de bedrock.fuente se copian a carpeta-geyser (la carpeta packs de Geyser) sin reemplazar
+# ninguno que ya exista; Geyser los carga cuando se reinicia.
+pack-marchitez:
+  activado: false
+  fuentes: [pack-marchitez]
+  carpeta-salida: pack/salida
+  max-mb: 6
+  url-base: ""
+  obligatorio: false
+  mensaje: "<dark_purple><bold>Pack Marchitez</bold></dark_purple><newline><gray>Modelos 3D de las criaturas de la Marchitez. Es opcional: sin él se juega igual."
+  servidor-http:
+    activado: false
+    puerto: 8164
+    enlace-publico: ""
+  bedrock:
+    fuente: pack/bedrock
+    carpeta-geyser: ""
+
+# Modelos 3D (T4.1). Siempre hay un mob vanilla de base: sin plugin de modelos se ve el mob normal.
+# proveedor: bettermodel (por defecto), modelengine (aún no implementado: se usa vanilla) o vanilla.
+# Cambiarlo: ns reload modelos.
+modelos:
+  proveedor: bettermodel
+
+# Tablón de contratos entre jugadores (T3.7, /contrato). El pago queda en garantía al publicar; quien entrega cobra
+# al instante (menos la comisión, que se destruye) y los objetos van al buzón de quien pidió. Vence a los "dias".
+contratos:
+  activo: true
+  dias: 7
+  comision: 0.02
+  pago-minimo: 100
+  maximo-abiertos: 3
+  cantidad-maxima: 2304
+  prohibidos: [BEDROCK, BARRIER, COMMAND_BLOCK, CHAIN_COMMAND_BLOCK, REPEATING_COMMAND_BLOCK, STRUCTURE_BLOCK, JIGSAW, LIGHT, DEBUG_STICK, KNOWLEDGE_BOOK, SPAWNER, TRIAL_SPAWNER, VAULT]
+
+# Reputación (/gracias): una vez al día por persona; no da poder, solo se ve.
+reputacion:
+  horas-minimas: 1
+
+# Mentoría (/mentor): veteranos apadrinan novatos; cada hito del novato paga al mentor.
+mentoria:
+  horas-mentor: 50
+  horas-novato-maximo: 10
+  maximo-ahijados: 3
+  pago-por-hito: 500
+  titulo: "Mentor del Brote"
+
+# Tutorial Brote (T2.8, /brote). Empieza solo la primera vez que alguien entra. Pasos en orden; disparador:
+# "npc:<id de aldeanos-plaza.lista>" (tocar ese aldeano), "accion:habilidad" (subir XP) o "accion:vender".
+tutorial:
+  activo: true
+  pasos:
+    - {disparador: "npc:guia", texto: "Habla con el Guía de viajes, junto a la fuente.", dinero: 100}
+    - {disparador: "npc:recompensas", texto: "Visita a Recompensas: premio diario, misiones y logros.", dinero: 100}
+    - {disparador: "accion:habilidad", texto: "Sal del pueblo y pica, tala, cava o cosecha algo.", dinero: 100}
+    - {disparador: "accion:vender", texto: "Vende algo al Comerciante del Mercado (/vender).", dinero: 150}
+    - {disparador: "npc:herrero", texto: "Conoce al Herrero: herramientas de área.", dinero: 150}
+    - {disparador: "npc:maestro", texto: "Visita al Maestro forjador: mejoras con esencias.", dinero: 150}
+    - {disparador: "npc:joyero", texto: "Visita al Joyero: accesorios con efectos.", dinero: 150}
+    - {disparador: "npc:banquero", texto: "Habla con el Banquero: guarda tu dinero con interés.", dinero: 150}
+    - {disparador: "npc:capitan", texto: "Habla con el Capitán: mazmorras en grupo.", dinero: 200}
+    - {disparador: "npc:subastador", texto: "Conoce al Subastador: compra y vende a otros jugadores.", dinero: 200}
+  premio-final:
+    dinero: 500
+    herramienta: martillo
+
+# Bestiario (T2.7, /bestiario). Rangos por muertes de cada mob (no cuentan los de jaula ni los jefes).
+# Cada rango da bonus-por-rango de daño contra ese mob; el tope nunca pasa de 5 %, aunque aquí diga más.
+bestiario:
+  activo: true
+  rangos: [10, 50, 250, 1000, 5000]
+  bonus-por-rango: 0.01
+  bonus-maximo: 0.05
+  # una familia se completa cuando todos sus mobs llegan a este rango; da su título
+  rango-para-familia: 2
+  familias:
+    no-muertos: {nombre: "No-muertos", titulo: "Azote de tumbas", mobs: [zombie, husk, drowned, skeleton, stray, bogged, zombie_villager, phantom, wither_skeleton]}
+    artropodos: {nombre: "Artrópodos", titulo: "Pisa-arañas", mobs: [spider, cave_spider, silverfish, endermite]}
+    acuaticos: {nombre: "Acuáticos", titulo: "Terror de las mareas", mobs: [drowned, guardian, elder_guardian]}
+    nether: {nombre: "Criaturas del Nether", titulo: "Caminante de brasas", mobs: [blaze, ghast, magma_cube, piglin_brute, hoglin, zoglin, wither_skeleton]}
+    illagers: {nombre: "Illagers", titulo: "Rompe-asaltos", mobs: [pillager, vindicator, evoker, ravager, witch]}
+  nombres:
+    zombie: "Zombi"
+    husk: "Zombi momificado"
+    drowned: "Ahogado"
+    skeleton: "Esqueleto"
+    stray: "Esqueleto glacial"
+    bogged: "Esqueleto pantanoso"
+    zombie_villager: "Aldeano zombi"
+    phantom: "Fantasma"
+    wither_skeleton: "Esqueleto del Wither"
+    spider: "Araña"
+    cave_spider: "Araña de cueva"
+    silverfish: "Lepisma"
+    endermite: "Endermite"
+    guardian: "Guardián"
+    elder_guardian: "Guardián anciano"
+    blaze: "Blaze"
+    ghast: "Ghast"
+    magma_cube: "Cubo de magma"
+    piglin_brute: "Piglin bruto"
+    hoglin: "Hoglin"
+    zoglin: "Zoglin"
+    pillager: "Saqueador"
+    vindicator: "Vindicador"
+    evoker: "Evocador"
+    ravager: "Devastador"
+    witch: "Bruja"
+    creeper: "Creeper"
+    enderman: "Enderman"
+    slime: "Slime"
+  entradas:
+    zombie: "Los primeros en caer ante la Marchitez. Aún recuerdan el camino a casa, y por eso vuelven cada noche."
+    skeleton: "Huesos limpios por la plaga. Apuntan bien porque ya no les tiembla nada."
+    spider: "No son malas: solo tienen hambre. Pero de noche la Marchitez les susurra."
+    creeper: "Nadie sabe qué son. Los jardineros dicen que son plantas que aprendieron a caminar… y a enfadarse."
+    drowned: "Bajo el agua la Marchitez se mueve más lenta, pero llega igual."
+    enderman: "Cargan bloques de un sitio a otro. Algunos dicen que intentan arreglar el mundo, a su manera."
+    witch: "Venden remedios contra la Marchitez. Ninguno funciona."
+    phantom: "Nacen del cansancio de quien no duerme. Dormir también es cuidar el jardín."
+
+# Bitácora del Explorador (T2.7, /bitacora). Páginas que salen en cofres de estructuras con esta probabilidad.
+# Para añadir páginas: un capítulo nuevo o más entradas en "paginas" (id único en toda la bitácora).
+bitacora:
+  activo: true
+  probabilidad-cofre: 0.10
+  capitulos:
+    raices:
+      nombre: "Capítulo I · Raíces"
+      registro: CUEVA_RAICES
+      titulo: "Guardián de raíces"
+      paginas:
+        raices-1: {titulo: "El último jardín", texto: "Cuando llegamos, Botanic era solo un claro con un pozo. Plantamos el primer roble junto al agua y prometimos cuidarlo."}
+        raices-2: {titulo: "La primera mancha", texto: "Hoy vi una hoja negra en el roble. La arranqué. Mañana había tres."}
+        raices-3: {titulo: "Nombre para la plaga", texto: "El viejo herbolario la llamó Marchitez. Dice que no viene del cielo ni del agua: sube desde las raíces."}
+        raices-4: {titulo: "Los que no duermen", texto: "Por las noches algo camina entre los cultivos. No come: solo toca las plantas, y las plantas se secan."}
+        raices-5: {titulo: "Esencias", texto: "Descubrimos que la piedra, el bosque y el mar guardan un poco de vida pura. La llamamos esencia. Con ella el roble aguantó."}
+        raices-6: {titulo: "La aldea crece", texto: "Llegaron más familias. Cada una trajo semillas distintas. El pueblo huele a pan y a tierra mojada."}
+        raices-7: {titulo: "Bajo el pozo", texto: "El pozo no tiene fondo. Bajamos una cuerda de cien brazas y volvió cubierta de raíces negras."}
+        raices-8: {titulo: "La promesa", texto: "Si alguien encuentra esto: no dejes que el roble muera. Mientras él viva, Botanic vivirá."}
+    marchitez:
+      nombre: "Capítulo II · La Marchitez"
+      titulo: "Testigo de la plaga"
+      paginas:
+        marchitez-1: {titulo: "Grietas", texto: "La tierra se abre en el bosque del norte. De las grietas sale un aire frío que huele a hojas podridas."}
+        marchitez-2: {titulo: "Guardianes", texto: "Algo enorme protege cada raíz infectada. Lo vimos de lejos: tenía corteza en lugar de piel."}
+        marchitez-3: {titulo: "Mazmorras", texto: "Las raíces forman túneles bajo el mundo. Quien entra y vuelve cuenta que los túneles cambian de forma."}
+        marchitez-4: {titulo: "Polvo de estrellas", texto: "Una noche sin luna cayó algo brillante en el claro. Donde tocó el polvo, la Marchitez retrocedió."}
+        marchitez-5: {titulo: "Los gremios", texto: "Mineros, leñadores, granjeros y pescadores firmaron un pacto: nadie trabaja solo contra la plaga."}
+        marchitez-6: {titulo: "Sin final", texto: "No sé si ganaremos. Pero cada brote nuevo es una pequeña victoria. Sigue plantando."}
 
 # Botanic NPCs: aldeanos quietos que abren un comando al tocarlos. Créalos parado donde quieras con
 # /ns npc crear <id> <comando> (por ejemplo: /ns npc crear banquero banco). Se guardan aquí.
 # Campos: nombre, comando (sin /), dice (frase opcional), profesion (aldeano: farmer, librarian…), mundo, x, y, z, yaw.
 npcs: {}
+
+# Botanic Village: aldeanos del pueblo. La primera vez que hay pueblo (o al cambiar de versión) cada uno se coloca en
+# pos [x, z] (relativa a la fuente, como en el mapa del pueblo) mirando a "mirando", y se copia a npcs:, donde el staff
+# lo puede mover o quitar con /ns npc. Los ya colocados se anotan en "colocados" y no se vuelven a crear.
+# Al tocarlos abren su menú: texto (qué hacen) y opciones ({nombre, icono, comando, descripcion}; "|" separa líneas).
+# tipo: iron_golem para los guardias (sin opciones: solo cuentan qué hacen).
+aldeanos-plaza:
+  version: 2
+  lista:
+    herrero:
+      nombre: "<gold><bold>Herrero</bold></gold> <gray>· herramientas"
+      profesion: toolsmith
+      pos: [27, -7]
+      mirando: south
+      texto:
+        - "<white>«El fuego de mi forja nunca se apaga.»"
+        - ""
+        - "Vendo herramientas que trabajan por ti:"
+        - "<yellow>▸</yellow> Martillo: pica 3x3 de piedra."
+        - "<yellow>▸</yellow> Pala: excava 3x3 de tierra y arena."
+        - "<yellow>▸</yellow> Hacha: tala el árbol entero."
+        - "<yellow>▸</yellow> Azada: cosecha 3x3 y replanta."
+        - "<yellow>▸</yellow> Varita: vende cofres completos."
+      opciones:
+        - {nombre: "<green><bold>Ver herramientas", icono: iron_pickaxe, comando: herramientas, descripcion: "Precios y qué hace cada una.|Se compran con dinero del juego."}
+        - {nombre: "<gold><bold>Recargar varita de venta", icono: blaze_rod, comando: mejorar, descripcion: "Con la varita en la mano:|+50 usos por dinero y esencia de mar."}
+    maestro:
+      nombre: "<color:#E8A33D><bold>Maestro forjador</bold></color> <gray>· mejoras"
+      profesion: weaponsmith
+      pos: [33, -7]
+      mirando: south
+      texto:
+        - "<white>«Tráeme esencias y haré de tu herramienta una leyenda.»"
+        - ""
+        - "<yellow>Nivel II</yellow>: se vuelve de diamante y gana encantamientos."
+        - "<light_purple>Nivel III</light_purple>: netherita, Eficiencia V y Reparación."
+        - "Necesitas dinero y esencias. El Fragmento de"
+        - "estrella sale de jefes y mazmorras."
+      opciones:
+        - {nombre: "<yellow><bold>Ver el costo", icono: smithing_table, comando: mejorar, descripcion: "Ten la herramienta en la mano.|Te digo qué falta para subirla."}
+        - {nombre: "<green><bold>Mejorar ahora", icono: anvil, comando: "mejorar confirmar", descripcion: "Cobra el dinero y las esencias|y sube la herramienta un nivel."}
+        - {nombre: "<aqua><bold>Mis esencias", icono: amethyst_shard, comando: esencias, descripcion: "Cuántas tienes de cada tipo."}
+    joyero:
+      nombre: "<color:#B57EDC><bold>Joyero</bold></color> <gray>· accesorios"
+      profesion: cleric
+      pos: [9, -25]
+      mirando: west
+      texto:
+        - "<white>«Cada esencia guarda un poder. Yo sé despertarlo.»"
+        - ""
+        - "Fabrico amuletos que dan efectos sin gastarse:"
+        - "prisa, velocidad, visión nocturna, respirar"
+        - "bajo el agua, más vida y suerte."
+        - "Se ponen en tus 3 ranuras con /accesorios."
+      opciones:
+        - {nombre: "<light_purple><bold>Fabricar accesorios", icono: echo_shard, comando: "accesorios fabricar", descripcion: "Mira qué pide cada uno|y fabrícalo con un clic."}
+        - {nombre: "<green><bold>Tus ranuras", icono: echo_shard, comando: accesorios, descripcion: "Pon o quita tus accesorios.|Solo los puestos dan efecto."}
+        - {nombre: "<aqua><bold>Mis esencias", icono: amethyst_shard, comando: esencias, descripcion: "Cuántas tienes de cada tipo."}
+    banquero:
+      nombre: "<yellow><bold>Banquero</bold></yellow> <gray>· banco"
+      profesion: leatherworker
+      pos: [-9, -25]
+      mirando: east
+      texto:
+        - "<white>«Tu dinero, seguro y creciendo.»"
+        - ""
+        - "Lo que guardas en el banco gana interés"
+        - "y no lo pierdes al morir."
+      opciones:
+        - {nombre: "<gold><bold>Mi cuenta", icono: gold_ingot, comando: banco, descripcion: "Saldo, interés y movimientos."}
+        - {nombre: "<green><bold>Depositar todo", icono: gold_block, comando: "banco depositar todo", descripcion: "Guarda todo tu dinero en el banco."}
+        - {nombre: "<yellow><bold>Retirar todo", icono: raw_gold, comando: "banco retirar todo", descripcion: "Saca todo lo del banco a tu bolsillo."}
+    subastador:
+      nombre: "<aqua><bold>Subastador</bold></aqua> <gray>· subastas"
+      profesion: librarian
+      pos: [19, 8]
+      mirando: north
+      texto:
+        - "<white>«¡Todo se vende, todo se compra!»"
+        - ""
+        - "Aquí compras lo que venden otros jugadores."
+        - "Para vender: objeto en la mano y"
+        - "<yellow>/subasta vender <precio></yellow>"
+      opciones:
+        - {nombre: "<aqua><bold>Ver subastas", icono: oak_sign, comando: subasta, descripcion: "Todo lo que está a la venta ahora."}
+        - {nombre: "<yellow><bold>Mis subastas", icono: name_tag, comando: "subasta mias", descripcion: "Lo que tú vendes y lo que no se vendió."}
+    guardian-cajas:
+      nombre: "<light_purple><bold>Guardián de cajas</bold></light_purple> <gray>· cajas"
+      profesion: mason
+      pos: [33, 8]
+      mirando: north
+      texto:
+        - "<white>«¿Traes llaves? Veamos qué te toca.»"
+        - ""
+        - "Las llaves salen del premio diario, de los"
+        - "jefes, de las mazmorras y de la fuente."
+      opciones:
+        - {nombre: "<light_purple><bold>Abrir cajas", icono: chest, comando: cajas, descripcion: "Tus llaves y lo que puede salir|en cada caja."}
+    recompensas:
+      nombre: "<green><bold>Recompensas</bold></green> <gray>· diario y misiones"
+      profesion: farmer
+      pos: [8, 10]
+      mirando: west
+      texto:
+        - "<white>«Quien vuelve cada día, gana más.»"
+        - ""
+        - "Cobra el premio diario: cuantos más días"
+        - "seguidos, mejor (el día 7 trae un diamante)."
+        - "Cada día hay 3 misiones nuevas que pagan."
+      opciones:
+        - {nombre: "<green><bold>Premio diario", icono: clock, comando: diario, descripcion: "Cóbralo una vez al día."}
+        - {nombre: "<yellow><bold>Misiones de hoy", icono: writable_book, comando: misiones, descripcion: "3 misiones nuevas cada día."}
+        - {nombre: "<gold><bold>Logros", icono: golden_apple, comando: logros, descripcion: "Lo que has conseguido|y lo que te falta."}
+        - {nombre: "<aqua><bold>Temporada", icono: sunflower, comando: temporada, descripcion: "Tus puntos y los premios del final."}
+        - {nombre: "<white><bold>Rankings", icono: gold_block, comando: top, descripcion: "Los mejores del servidor."}
+    capitan:
+      nombre: "<red><bold>Capitán</bold></red> <gray>· mazmorras"
+      profesion: armorer
+      pos: [4, -41]
+      mirando: south
+      texto:
+        - "<white>«Más allá de esta puerta hay oro... y monstruos.»"
+        - ""
+        - "Las mazmorras son en grupo: oleadas de monstruos"
+        - "y un jefe al final. Premio: dinero, llaves,"
+        - "esencias y puntos de temporada."
+        - "Otros se unen con <yellow>/mazmorra unirse <líder></yellow>."
+      opciones:
+        - {nombre: "<gray><bold>Ver mazmorras", icono: map, comando: mazmorra, descripcion: "Cuáles están libres y su precio."}
+        - {nombre: "<green><bold>Cueva de las Raíces", icono: oak_sapling, comando: "mazmorra entrar raices", descripcion: "Fácil · 3 oleadas · entrada $500"}
+        - {nombre: "<dark_green><bold>Pantano Sombrío", icono: slime_ball, comando: "mazmorra entrar pantano", descripcion: "Media · 4 oleadas · entrada $1,000"}
+        - {nombre: "<gold><bold>Fortaleza de Hueso", icono: bone, comando: "mazmorra entrar fortaleza", descripcion: "Difícil · 5 oleadas · entrada $2,500|Premio: Fragmento de estrella."}
+        - {nombre: "<red><bold>Empezar ya", icono: iron_sword, comando: "mazmorra empezar", descripcion: "Si eres el líder, empieza sin|esperar a más jugadores."}
+    tabernero:
+      nombre: "<color:#C9853B><bold>Tabernero</bold></color> <gray>· bebidas"
+      profesion: butcher
+      pos: [-25, 10]
+      mirando: north
+      texto:
+        - "<white>«Siéntate, forastero. ¿Qué te sirvo?»"
+        - ""
+        - "Mis bebidas dan efectos por unos minutos."
+        - "Tómate una antes de salir a minar o a pelear."
+      opciones:
+        - {nombre: "<yellow><bold>Café del minero", icono: cocoa_beans, comando: "taberna cafe", descripcion: "Prisa II · 10 min · $600"}
+        - {nombre: "<aqua><bold>Jugo de viento", icono: sugar, comando: "taberna jugo", descripcion: "Velocidad II y Salto I · 10 min · $400"}
+        - {nombre: "<dark_purple><bold>Té de luna", icono: ender_eye, comando: "taberna te", descripcion: "Visión nocturna · 15 min · $250"}
+        - {nombre: "<red><bold>Sidra de lava", icono: magma_cream, comando: "taberna sidra", descripcion: "Resistencia al fuego · 10 min · $500"}
+        - {nombre: "<gold><bold>Hidromiel del guerrero", icono: honey_bottle, comando: "taberna hidromiel", descripcion: "Fuerza I y Resistencia I · 5 min · $900"}
+        - {nombre: "<green><bold>Licor de trébol", icono: fern, comando: "taberna licor", descripcion: "Suerte I · 15 min · $800|Mejor pesca."}
+    guia:
+      nombre: "<color:#7EB8D4><bold>Guía de viajes</bold></color>"
+      profesion: fletcher
+      pos: [-4, 11]
+      mirando: north
+      texto:
+        - "<white>«¿A dónde vamos hoy?»"
+        - ""
+        - "Te llevo a donde quieras por un precio."
+        - "Se cobra al llegar; si te mueves, se cancela."
+        - "Consejo: tira un <gold>lingote de oro</gold> a la fuente"
+        - "y pide un deseo (una vez al día)."
+      opciones:
+        - {nombre: "<green><bold>Tutorial Brote", icono: oak_sapling, comando: brote, descripcion: "10 pasos por el pueblo.|Cada paso paga y al final|te llevas tu primera herramienta."}
+        - {nombre: "<gold><bold>Cómo empezar", icono: written_book, comando: pueblo, descripcion: "Un libro con todo el pueblo:|quién es quién y qué hacer primero."}
+        - {nombre: "<aqua><bold>Mina pública", icono: iron_ore, comando: "mina ir", descripcion: "Pozo de minerales que se rellena.|$50"}
+        - {nombre: "<green><bold>Mundo de recursos", icono: grass_block, comando: recursos, descripcion: "Para minar y talar sin límites.|Se reinicia cada semana. $100"}
+        - {nombre: "<yellow><bold>Mi ciudad", icono: bell, comando: "ciudad ir", descripcion: "El spawn de tu ciudad. $50"}
+    guardia-norte:
+      nombre: "<gray><bold>Guardia del pueblo"
+      tipo: iron_golem
+      pos: [4, -43]
+      mirando: north
+      texto: ["<white>«Ningún monstruo cruza esta puerta.»", "", "Los guardias echan a cualquier monstruo", "que se acerque al pueblo, de día y de noche."]
+    guardia-sur:
+      nombre: "<gray><bold>Guardia del pueblo"
+      tipo: iron_golem
+      pos: [-4, 43]
+      mirando: south
+      texto: ["<white>«Ningún monstruo cruza esta puerta.»", "", "Los guardias echan a cualquier monstruo", "que se acerque al pueblo, de día y de noche."]
+    guardia-este:
+      nombre: "<gray><bold>Guardia del pueblo"
+      tipo: iron_golem
+      pos: [43, 4]
+      mirando: east
+      texto: ["<white>«Ningún monstruo cruza esta puerta.»", "", "Los guardias echan a cualquier monstruo", "que se acerque al pueblo, de día y de noche."]
+    guardia-oeste:
+      nombre: "<gray><bold>Guardia del pueblo"
+      tipo: iron_golem
+      pos: [-43, -4]
+      mirando: west
+      texto: ["<white>«Ningún monstruo cruza esta puerta.»", "", "Los guardias echan a cualquier monstruo", "que se acerque al pueblo, de día y de noche."]
+  colocados: []
+
+# Granja comunal: cada cada-segundos, cada cultivo sin madurar tiene esta probabilidad de crecer una etapa
+# (crece más rápido que una granja normal para que alcance para todos). Se cosecha rompiendo o con clic derecho.
+granja:
+  cada-segundos: 10
+  probabilidad: 0.35
+
+# Carteles flotantes del pueblo: pos [x, altura sobre el suelo, z] relativa a la fuente. Se pueden agregar más.
+carteles-pueblo:
+  fuente:
+    pos: [0.5, 3.2, -5.5]
+    lineas: ["<gold><bold>✦ Fuente de los deseos ✦", "<gray>Tira un <yellow>lingote de oro</yellow> al agua", "<gray>y recibe un premio (una vez al día)"]
+  taberna:
+    pos: [-24.5, 4.4, 10.5]
+    lineas: ["<color:#C9853B><bold>Taberna", "<gray>Bebidas con efectos por unos minutos"]
+  guia:
+    pos: [-3.5, 4.4, 11.5]
+    lineas: ["<color:#7EB8D4><bold>¿Eres nuevo?", "<gray>Habla con el Guía de viajes"]
+
+# /pueblo (y el Guía de viajes): libro con la guía del pueblo. Una entrada por página (máx. ~14 líneas cortas).
+guia-libro:
+  paginas:
+    - "<dark_green><bold>❀ Botanic Village</bold></dark_green>\n\nEl pueblo es zona segura: aquí no aparecen monstruos y nadie puede romper nada.\n\nTodo lo importante se hace hablando con los <bold>aldeanos</bold>. Pasa la página para ver quién es quién."
+    - "<bold>Al llegar</bold>\n\n<dark_green>Recompensas</dark_green> (junto al spawn): premio diario y misiones.\n\n<dark_aqua>Guía de viajes</dark_aqua> (junto al spawn): te lleva a la mina, al mundo de recursos o a tu ciudad.\n\n<gold>Fuente</gold>: tira un lingote de oro y pide un deseo."
+    - "<bold>Mercado</bold> (este)\n\n<dark_green>Comerciante</dark_green>: compra y vende minerales, cultivos, pescado y botín.\n\n<dark_aqua>Subastador</dark_aqua>: compra a otros jugadores.\n\n<dark_purple>Guardián de cajas</dark_purple>: abre tus llaves."
+    - "<bold>Herrería</bold> (noreste)\n\n<gold>Herrero</gold>: martillo 3x3, pala, hacha de leñador, azada y varita de venta.\n\n<gold>Maestro forjador</gold>: sube tu herramienta a diamante y netherita con esencias.\n\nYunques y mesa de herrería gratis."
+    - "<bold>Biblioteca y Ayuntamiento</bold> (norte)\n\n<dark_purple>Joyero</dark_purple>: accesorios con efectos hechos con esencias.\n\n<gold>Banquero</gold>: guarda tu dinero con interés.\n\nMesa de encantamientos gratis en la Biblioteca."
+    - "<bold>Más cosas</bold>\n\n<dark_red>Capitán</dark_red> (salida norte): mazmorras en grupo.\n\n<gold>Tabernero</gold> (oeste): bebidas con efectos.\n\n<dark_green>Granja comunal</dark_green> (sur): cosecha gratis, se replanta sola.\n\n<dark_aqua>Mina pública</dark_aqua> (sureste)."
+    - "<bold>Primeros pasos</bold>\n\n1. Cobra el premio diario.\n2. Sal por un camino y busca un lugar para tu casa.\n3. Protégelo con una <gold>pala de oro</gold>.\n4. Guarda tu casa con /sethome.\n5. Farmea, vende en el Mercado y mejora tus herramientas."
+
+# Menú del Comerciante del Mercado.
+menu-comerciante:
+  nombre: "<green><bold>Comerciante</bold></green> <gray>· Mercado"
+  texto:
+    - "<white>«Compro y vendo de todo, a precio justo.»"
+    - ""
+    - "Minerales, cultivos, pescado y botín de monstruos."
+    - "Vendo a 3 veces lo que pago, así que farmear"
+    - "y vender siempre deja ganancia."
+  opciones:
+    - {nombre: "<green><bold>Comprar y vender", icono: emerald, comando: tienda, descripcion: "La tienda completa."}
+    - {nombre: "<gold><bold>Vender todo", icono: hopper, comando: "vender todo", descripcion: "Vende todo lo que se pueda|de tu inventario de una vez."}
+    - {nombre: "<yellow><bold>Lista de precios", icono: paper, comando: "tienda precios", descripcion: "Qué pago por cada cosa."}
+
+# Aviso en pantalla al entrar y salir del pueblo.
+aviso-pueblo:
+  activo: true
+  entrar: {titulo: "<color:#4A8B5C><bold>❀ Botanic Village ❀", subtitulo: "<gray>Zona segura · habla con los aldeanos"}
+  salir: {titulo: "<yellow><bold>Saliste del pueblo", subtitulo: "<gray>Aquí hay monstruos y tu terreno no está protegido"}
+
+# Guardias: echan a los monstruos que entran al pueblo o se acercan a "margen" bloques del seto (cada segundo).
+guardias:
+  activo: true
+  margen: 4
+
+# Taberna (/taberna <id>, o el Tabernero): efectos por unos minutos. efectos: "efecto nivel" (0 = I).
+# Efectos: prisa, velocidad, salto, vision-nocturna, respiracion, resistencia-fuego, resistencia, fuerza, regeneracion, suerte.
+taberna:
+  bebidas:
+    cafe: {nombre: "<yellow>Café del minero", efectos: ["prisa 1"], minutos: 10, precio: 600}
+    jugo: {nombre: "<aqua>Jugo de viento", efectos: ["velocidad 1", "salto 0"], minutos: 10, precio: 400}
+    te: {nombre: "<dark_purple>Té de luna", efectos: ["vision-nocturna 0"], minutos: 15, precio: 250}
+    sidra: {nombre: "<red>Sidra de lava", efectos: ["resistencia-fuego 0"], minutos: 10, precio: 500}
+    hidromiel: {nombre: "<gold>Hidromiel del guerrero", efectos: ["fuerza 0", "resistencia 0"], minutos: 5, precio: 900}
+    licor: {nombre: "<green>Licor de trébol", efectos: ["suerte 0"], minutos: 15, precio: 800}
+
+# Fuente de los deseos: tira la moneda al agua de la fuente de la plaza para un premio al azar (una vez cada cada-horas).
+# premios: peso (probabilidad relativa), dinero, esencia ("tipo cantidad" o "aleatoria cantidad"), llave ("caja cantidad").
+fuente:
+  activo: true
+  moneda: gold_ingot
+  cada-horas: 20
+  tiempo-activo-total-minimo-horas: 5   # cuentas nuevas no la usan
+  # prob: probabilidad de cada premio; deben sumar 1 (lo revisa un test). Dinero esperado por deseo: $135.
+  premios:
+    - {prob: 0.450, dinero: 100, mensaje: "<gold>+<dinero> <gray>flotan hacia ti"}
+    - {prob: 0.250, dinero: 300, mensaje: "<gold>+<dinero> <gray>¡la fuente está generosa!"}
+    - {prob: 0.200, esencia: "aleatoria 3", mensaje: "<aqua>3 esencias <gray>brillan en el agua"}
+    - {prob: 0.080, llave: "comun 1", mensaje: "<green>Una llave común <gray>sale del agua"}
+    - {prob: 0.015, dinero: 1000, mensaje: "<gold><bold>+<dinero></bold> <gray>¡un deseo enorme!"}
+    - {prob: 0.005, esencia: "polvo 3", mensaje: "<light_purple><bold>¡3 de Polvo Estelar!"}
+
+# Botanic Spawn: estos comandos solo funcionan dentro del pueblo (ahí están los aldeanos que los atienden).
+# Una entrada puede llevar la primera palabra del comando ("mazmorra entrar"). El staff no tiene límite.
+solo-spawn:
+  activo: true
+  comandos: [tienda, vender, herramientas, mejorar, reparar, "accesorios fabricar", cajas, subasta, banco, diario, taberna, "mazmorra entrar", "mazmorra unirse"]
+
+# Comerciante (T1.2). Tramos por lo que un jugador gana HOY vendiendo; después del tope no compra más.
+# El precio de cada ítem baja si todos venden mucho: max(minimo, 1 - pendiente * volumen / cuota);
+# el volumen se reduce a la mitad cada vida-media-horas. cuotas: unidades por día antes de que baje el precio.
+mercado:
+  tramos:
+    - {hasta: 4000, multiplicador: 1.0}
+    - {hasta: 8000, multiplicador: 0.5}
+    - {hasta: 12000, multiplicador: 0.2}
+  tope-diario: 12000
+  precios-dinamicos:
+    activado: true
+    vida-media-horas: 12
+    multiplicador-minimo: 0.30
+    pendiente: 0.7
+  cuota-por-defecto: 6000
+  cuotas:
+    wheat: 20000
+    carrot: 20000
+    potato: 20000
+    beetroot: 12000
+    sugar_cane: 15000
+    pumpkin: 4000
+    melon_slice: 20000
+    cactus: 8000
+    bamboo: 20000
+    kelp: 15000
+    oak_log: 12000
+    spruce_log: 12000
+    birch_log: 12000
+    cobblestone: 50000
+    coal: 8000
+    copper_ingot: 8000
+    iron_ingot: 6000
+    gold_ingot: 3000
+    redstone: 6000
+    lapis_lazuli: 4000
+    diamond: 400
+    emerald: 400
+    cod: 3000
+    salmon: 3000
+    rotten_flesh: 8000
+    bone: 8000
+    string: 6000
+    gunpowder: 4000
+  guardar-cada-segundos: 30
+# Anti-alt (T1.3). La IP nunca se guarda: solo su hash con una clave propia (pepper.key).
+# AFK = no mover la cámara en afk-minutos; el tiempo AFK no cuenta como activo y no paga monstruos.
+anti-alt:
+  cuentas-con-grifos-por-ip: 2              # diario, misiones y fuente: solo las 2 cuentas más antiguas por conexión
+  respetar-floodgate-linking: true          # Java + Bedrock vinculadas = 1 persona
+  tiempo-activo-minimo-grifos-minutos: 30   # en las últimas 24 h, para misiones y fuente
+  tiempo-activo-minimo-pagar-horas: 24      # /pagar bloqueado hasta sumar esto de juego activo
+  afk-minutos: 5
+  pausa-ingresos-si-afk: true
+# Precio de los viajes (se cobra al llegar; moverse lo cancela sin cobrar). 0 = gratis. El staff viaja gratis.
+costos-viaje:
+  spawn: 50
+  mina: 50
+  recursos: 100
+  ciudad: 50
+  # De EssentialsX, cobrados por NetworkSurvival al teletransportar (el staff no paga)
+  home: 50
+  tpa: 100
+  warp: 50
 
 # Botanic Events: jefes. tipo = monstruo de Minecraft; vida y dano en puntos (2 = un corazón).
 # habilidades: invocar (esbirros), salto (golpe en área), veneno, fuego, embestida.
@@ -139,14 +884,85 @@ jefes:
     vida: 500
     habilidades: [embestida]
     premio: {dinero: 4000, llaves: {rara: 1}, esencias: {estrella: 2}}
+  # T4.5: los cuatro Jefes del Mundo (rotan en jefe-mundo.jefes). Su premio está en jefe-mundo.recompensas.
+  # T7.1: fases = habilidades de cada fase (la vida se parte en tantas fases como listas; al cambiar se avisa con un
+  # título). Mecánicas avisadas antes y sin tocar bloques: muro-espinas, zanganos, charcos-miel, golpe-sismico (saltar
+  # lo esquiva), rocas, lluvia-tridentes y marea (sin agua real).
+  guardian-espinas:
+    nombre: "<dark_green><bold>Guardián de Espinas"
+    tipo: ravager
+    vida: 800
+    dano: 12
+    habilidades: [invocar, embestida, salto]
+    fases: [[embestida, salto], [embestida, muro-espinas, invocar], [muro-espinas, raices, embestida]]
+    esbirro: zombie
+    premio: {dinero: 3000, llaves: {rara: 1}, esencias: {bosque: 8}}
+  reina-colmena:
+    nombre: "<yellow><bold>Reina de la Colmena"
+    tipo: spider
+    vida: 700
+    dano: 10
+    habilidades: [invocar, veneno, salto]
+    fases: [[zanganos, veneno], [zanganos, charcos-miel, salto], [charcos-miel, zanganos, veneno]]
+    esbirro: cave_spider
+    premio: {dinero: 3000, llaves: {rara: 1}, esencias: {cosecha: 8}}
+  titan-musgo:
+    nombre: "<green><bold>Titán de Musgo"
+    tipo: zoglin
+    vida: 900
+    dano: 14
+    habilidades: [embestida, salto, invocar]
+    fases: [[golpe-sismico, embestida], [golpe-sismico, rocas, invocar], [rocas, golpe-sismico, salto]]
+    esbirro: zombie
+    premio: {dinero: 3000, llaves: {rara: 1}, esencias: {piedra: 8}}
+  ahogado-abisal:
+    nombre: "<dark_aqua><bold>Ahogado Abisal"
+    tipo: drowned
+    vida: 750
+    dano: 11
+    habilidades: [invocar, veneno, salto]
+    fases: [[lluvia-tridentes, invocar], [marea, lluvia-tridentes, salto], [marea, lluvia-tridentes, invocar]]
+    esbirro: drowned
+    premio: {dinero: 3000, llaves: {rara: 1}, esencias: {mar: 8}}
+  # T5.8: jefes vanilla remezclados (solo en eventos, ver jefes-remezclados). cabezas: cada tramo de vida es una
+  # cabeza que cae por separado (el jefe queda protegido 5 s y brotan raíces). titulo: botín cosmético.
+  wither-raices:
+    nombre: "<dark_purple><bold>Wither de Raíces"
+    titulo: "Podador del Wither"
+    tipo: wither
+    vida: 900
+    cabezas: 3
+    habilidades: [raices, invocar, raices]
+    esbirro: wither_skeleton
+    premio: {dinero: 5000, llaves: {rara: 2}, esencias: {sombra: 10, estrella: 2}}
+  guardian-profundo:
+    nombre: "<dark_aqua><bold>Guardián Profundo"
+    titulo: "Eco de lo Profundo"
+    tipo: warden
+    vida: 800
+    dano: 18
+    habilidades: [pulso-sculk, raices]
+    premio: {dinero: 2500, llaves: {rara: 1}, esencias: {sombra: 6}}
 
 # Jefe del mundo: aparece en el mundo de recursos cada tantas horas si hay suficientes jugadores conectados.
 # Si nadie lo derrota en minutos-para-irse, se va. cada-horas: 0 lo apaga.
+# T4.5: minimo-jugadores cuenta personas distintas (cuentas alternas = una). jefes va en orden, uno tras otro. Se avisa
+# anuncio-previo-minutos antes. La vida sube vida-por-jugador (0.12 = 12 %) por cada persona más. Premio por escalones
+# de daño: el que más hizo (top1), los dos siguientes (top2-3) y el resto (participante); quien hizo menos de
+# contribucion-minima (0.03 = 3 %) del daño no recibe nada. Los jefes de mazmorra siguen con su premio de siempre.
 jefe-mundo:
   cada-horas: 6
-  minimo-jugadores: 3
+  minimo-jugadores: 4
   minutos-para-irse: 30
-  jefes: [devastador, rey-esqueleto]
+  anuncio-previo-minutos: 10
+  jefes: [guardian-espinas, reina-colmena, titan-musgo, ahogado-abisal]
+  vida-por-jugador: 0.12
+  contribucion-minima: 0.03
+  recompensas:
+    top1: {dinero: 3000, esencias: {estrella: 1}, llaves: {rara: 1}}
+    top2-3: {dinero: 2000, esencias: {estrella: 1}, llaves: {rara: 1}}
+    participante: {dinero: 500, esencias: {polvo: 2}, llaves: {comun: 1}}
+  nombres-escalon: {top1: "Top 1", top2-3: "Top 3", participante: "Participante"}
 
 # Botanic Events: mazmorras. Un mundo vacío ("mazmorras") con una sala por mazmorra que el plugin construye solo.
 # El grupo paga la entrada, pasa las oleadas y al final pelea con el jefe. Si gana, cada uno recibe el premio.
@@ -155,9 +971,53 @@ mazmorras:
   activado: true
   mundo: mazmorras
   espera-segundos: 20       # tiempo para que otros se unan con /mazmorra unirse <líder>
+  # T4.3: salas iguales por mazmorra (varios grupos a la vez). Si existe plugins/NetworkSurvival/esquemas/<id>.schem y
+  # hay FAWE o WorldEdit, la sala es ese esquema (pegado con su origen en el centro del suelo); "ns reload esquemas"
+  # lo vuelve a leer y cada sala se rehace la próxima vez que se use. Puzle: entre oleadas y jefe, tocar los bloques de
+  # colores en el orden anunciado (un error vuelve a empezar). espera-minutos (en cada mazmorra): tiempo para volver.
+  instancias: 3
+  puzle:
+    activado: true
+    piezas: 4
+  # T4.4: Pesadilla I–V. /mazmorra entrar <id> <1-5>. Requisito: haber ganado Normal de esa mazmorra sin morir y Combate
+  # 15. Entrada = coste × multiplicador × (1 + incremento × (nivel − 1)). Enemigos: vida y daño +80 % en I y +20 % por
+  # nivel. Al morir se destruye un % del dinero con tope. Afijos: rotan cada semana (iguales para todos). Solo las
+  # mazmorras con "registro" tienen Pesadilla y ranking. /mazmorra ranking: mejores de la semana; el primero de la
+  # semana pasada recibe el título.
+  pesadilla:
+    activado: true
+    niveles: 5
+    multiplicador-entrada: 2.0
+    incremento-entrada-por-nivel: 0.25
+    vida-dano-nivel1: 0.80
+    vida-dano-por-nivel: 0.20
+    combate-minimo: 15
+    muerte:
+      porcentaje: 0.25
+      tope: 5000
+    max-corridas-con-premio: 12
+    premio-por-nivel: 0.5          # premio de dinero × (1 + 0.5 × nivel)
+    afijos: [VAMPIRICO, EXPLOSIVO, ENJAMBRE, RAICES_ATRAPANTES, NIEBLA, FURIOSO, REFLEJO]
+    afijos-por-nivel: {1-2: 1, 3-4: 2, 5: 3}
+    nombres-afijos:
+      VAMPIRICO: "Vampírico (se curan al golpear)"
+      EXPLOSIVO: "Explosivo (estallan al morir)"
+      ENJAMBRE: "Enjambre (+50 % monstruos)"
+      RAICES_ATRAPANTES: "Raíces (sus golpes te frenan)"
+      NIEBLA: "Niebla (oscuridad)"
+      FURIOSO: "Furioso (más rápidos y fuertes)"
+      REFLEJO: "Reflejo (devuelven 10 % del daño)"
+    vampirico-curacion: 0.3
+    enjambre-extra: 1.5
+    explosivo-potencia: 1.5
+    reflejo-porcentaje: 0.10
+    ranking:
+      activado: true
+      titulo: "Cazador de Pesadillas"
   lista:
     raices:
       nombre: "<green>Cueva de las Raíces"
+      espera-minutos: 30
       coste: 500
       max-jugadores: 4
       oleadas: 3
@@ -168,6 +1028,8 @@ mazmorras:
       premio: {dinero: 1000, llaves: {comun: 1}, esencias: {piedra: 4, sombra: 4}}
     pantano:
       nombre: "<dark_green>Pantano Sombrío"
+      registro: PANTANO_SOMBRIO
+      espera-minutos: 45
       coste: 1000
       max-jugadores: 4
       oleadas: 4
@@ -178,6 +1040,8 @@ mazmorras:
       premio: {dinero: 2000, llaves: {comun: 2}, esencias: {mar: 6, cosecha: 6}}
     fortaleza:
       nombre: "<gold>Fortaleza de Hueso"
+      registro: FORTALEZA_HUESO
+      espera-minutos: 60
       coste: 2500
       max-jugadores: 5
       oleadas: 5
@@ -186,11 +1050,116 @@ mazmorras:
       jefe: rey-esqueleto
       tiempo-minutos: 25
       premio: {dinero: 4000, llaves: {rara: 1}, esencias: {estrella: 1, sombra: 8}}
+    # T5.8: Ciudad Antigua (Guardián Profundo). Solo se abre en la ventana de jefes-remezclados.guardian-profundo y solo
+    # en Normal. Sin oleadas: directo al jefe. Si existe esquemas/ciudad-antigua.schem, la sala es ese esquema.
+    ciudad-antigua:
+      nombre: "<dark_aqua>Ciudad Antigua"
+      solo-evento: guardian-profundo
+      espera-minutos: 120
+      coste: 3000
+      max-jugadores: 4
+      oleadas: 0
+      puzle: false
+      jefe: guardian-profundo
+      tiempo-minutos: 20
+      premio: {dinero: 1500, llaves: {rara: 1}, esencias: {sombra: 6}, titulo: "jefe:guardian-profundo"}
+
+# T5.1: Proyectos de la Aldea. Hasta 3 por temporada (activos). /proyectos dona desde el inventario (solo objetos
+# normales, sin nombre ni encantos), el monedero de esencias o el dinero (donacion-dinero por toque); lo donado se
+# destruye. Cada requisito pesa igual; las fases se abren al llegar a 1/3, 2/3 y 3/3. Cartel flotante con el avance y
+# los 10 mayores donantes: en "placa" (mundo vacío = junto al spawn si cartel-junto-al-spawn). Si "construccion" tiene
+# mundo y existe plugins/NetworkSurvival/esquemas/proyectos/<id>-<fase>.schem (con FAWE o WorldEdit), cada fase se pega
+# ahí. funcion: lo que desbloquea al terminar (los eventos de T5.3 la usan).
+aldea-proyectos:
+  activado: true
+  activos: [puerto, observatorio, coliseo]
+  donacion-dinero: 1000
+  cartel-junto-al-spawn: true
+  lista:
+    puerto:
+      nombre: "<aqua>Puerto Pesquero"
+      descripcion: "Trae el torneo de pesca semanal."
+      funcion: torneo-pesca
+      funcion-nombre: "el torneo de pesca de los martes"
+      fases: 3
+      materiales: {OAK_PLANKS: 20000, OAK_LOG: 5000, COD: 2000}
+      esencias: {mar: 300}
+      dinero: 250000
+      placa: {mundo: "", x: 0, y: 0, z: 0}
+      construccion: {mundo: "", x: 0, y: 0, z: 0}
+    observatorio:
+      nombre: "<light_purple>Observatorio"
+      descripcion: "Trae las noches de lluvia de estrellas."
+      funcion: lluvia-estrellas
+      funcion-nombre: "las noches de lluvia de estrellas"
+      fases: 3
+      materiales: {STONE_BRICKS: 30000, GLASS: 5000, COPPER_BLOCK: 500}
+      esencias: {polvo: 200}
+      dinero: 400000
+      placa: {mundo: "", x: 0, y: 0, z: 0}
+      construccion: {mundo: "", x: 0, y: 0, z: 0}
+    coliseo:
+      nombre: "<gold>Coliseo"
+      descripcion: "Trae los duelos clasificatorios."
+      funcion: duelos-clasificatorios
+      funcion-nombre: "los duelos clasificatorios"
+      fases: 3
+      materiales: {STONE_BRICKS: 40000, SMOOTH_STONE: 10000, IRON_BLOCK: 500}
+      esencias: {piedra: 400}
+      dinero: 500000
+      placa: {mundo: "", x: 0, y: 0, z: 0}
+      construccion: {mundo: "", x: 0, y: 0, z: 0}
+
+# T5.2: gremios de oficio. Cada jugador está en el de su vocación (minero → mineros, leñador → leñadores, granjero →
+# granjeros, pescador → pescadores, cazador y explorador → aventureros; el artesano no tiene gremio). Encargo semanal:
+# cada acción de la habilidad del gremio suma 1 (mineral, tronco, cosecha, pez, monstruo o bloque de excavación). Al
+# cumplirlo, quien aportó al menos aporte-minimo gana premio-polvo de polvo estelar. El gremio con mejor mes (más
+# Encargos cumplidos) gana y quien más aportó elige el evento extra de la semana siguiente (/gremio elegir).
+gremios:
+  activado: true
+  aporte-minimo: 50
+  premio-polvo: 3
+  lista:
+    mineros: {nombre: "<gray>Mineros", icono: IRON_PICKAXE, encargo: "Extraer 5,000 minerales", objetivo: 5000}
+    lenadores: {nombre: "<dark_green>Leñadores", icono: IRON_AXE, encargo: "Talar 8,000 troncos", objetivo: 8000}
+    granjeros: {nombre: "<yellow>Granjeros", icono: IRON_HOE, encargo: "Cosechar 10,000 cultivos", objetivo: 10000}
+    pescadores: {nombre: "<aqua>Pescadores", icono: FISHING_ROD, encargo: "Pescar 1,500 peces", objetivo: 1500}
+    aventureros: {nombre: "<red>Aventureros", icono: IRON_SWORD, encargo: "Derrotar 4,000 monstruos o excavar", objetivo: 4000}
+
+# T4.6: KOTH en el mundo de recursos. Cada intervalo (si hay jugadores-minimos conectados) aparece una zona en un punto al
+# azar entre distancia-centro.min y max del centro del mundo. Quien se queda solo (con su ciudad, su clan o solo)
+# segundos-captura dentro del círculo de captura (radio-captura) gana; dos bandos dentro = disputada. En la zona
+# (radio-zona) no funcionan los accesorios de movimiento ni las élitras. Al morir se pierde el inventario (mundo de
+# recursos) y salir en combate es morir. La ciudad del capturador recibe en su tesorería tesoreria-ciudad × lo que él
+# cobró (extra, no se le resta) y el KOTH cuenta para su prestigio semanal (ciudades.prestigio.semanal.koth-capturado).
+# /koth: dónde está. /ns koth: empezar uno ya.
+koth:
+  activado: true
+  intervalo-horas: 3
+  jugadores-minimos: 4
+  radio-zona: 50
+  radio-captura: 6
+  segundos-captura: 180
+  duracion-minutos: 20
+  distancia-centro: {min: 300, max: 1500}
+  tesoreria-ciudad: 0.20
+  recompensas:
+    capturador: {dinero: 2000, esencias: {estrella: 2}, llaves: {rara: 1}}
+    bando-ganador: {estrella-prob: 0.30}
+    participacion-minima-segundos: 120
+    participante: {esencias: {polvo: 1}}
 
 economia:
   # Aviso al staff y a la consola si un jugador gana más que esto en una hora (posible duplicación o abuso).
   # 0 = sin aviso. Cada movimiento queda en MariaDB (botanic_transactions); /ns economia <jugador> los muestra.
   alerta-por-hora: 50000
+  # Botanic Economy (T1.1): el dinero vive en MariaDB en centavos (tablas balances y economy_ledger) y es el
+  # único proveedor de Vault. Si MariaDB no responde al encender, se queda la economía de EssentialsX.
+  saldo-inicial: 500                 # dinero de un jugador nuevo
+  pago-minimo: 1                     # /pagar
+  importar-essentials: true          # copia una vez los saldos de EssentialsX (archivo economia-importada.txt)
+  espera-arranque-segundos: 20       # cuánto se espera a MariaDB al encender
+  guardar-cada-ticks: 20             # cada cuánto se escriben los movimientos en MariaDB (20 = 1 s)
 
 monitoreo:
   # Una muestra por minuto (TPS, memoria, chunks, entidades) en MariaDB (botanic_stats). /ns estado la muestra.
@@ -246,6 +1215,11 @@ misiones:
   por-dia: 3
   # Extra por completar todas las del día.
   bonus-todas: 300
+  # Misión semanal: completar todas las del día en <dias> días distintos de la semana (lunes a domingo).
+  semanal:
+    activa: true
+    dias: 5
+    recompensa: 2500
   # Llave que se gana al completar todas las misiones del día (vacío = ninguna).
   llave-bonus: comun
   # tipo: minar (picar o talar), matar, cosechar, pescar, vender (dinero ganado en la tienda)
@@ -283,6 +1257,176 @@ eventos:
     noche-de-caza: {nombre: "Noche de caza", descripcion: "Los monstruos dan el triple de dinero", tipo: caza, multiplicador: 3}
     misiones-dobles: {nombre: "Misiones dobles", descripcion: "Las misiones avanzan el doble de rápido", tipo: misiones, multiplicador: 2}
     lluvia-de-xp: {nombre: "Lluvia de experiencia", descripcion: "Ganas el doble de experiencia", tipo: experiencia, multiplicador: 2}
+    # T5.3: tipos nuevos. invasion: criaturas del pantano aparecen cerca de los jugadores (lejos del spawn y fuera de las
+    # ciudades) y los monstruos pagan más; tesoro: cofre escondido en el mundo de recursos; grietas: más Grietas a la vez;
+    # pesca: torneo (los 3 que más pescan ganan). solo-calendario: solo lo lanza el calendario. requiere: función de un
+    # Proyecto de la Aldea que debe estar construido. duracion-minutos: propia del evento.
+    mercado-nocturno: {nombre: "Mercado nocturno", descripcion: "La Caravana llegó: el Mercado paga 50 % más", tipo: venta, multiplicador: 1.5, duracion-minutos: 30, solo-calendario: true}
+    invasion-pantano: {nombre: "Invasión del Pantano", descripcion: "Criaturas del pantano atacan; los monstruos pagan el doble", tipo: invasion, multiplicador: 2}
+    carrera-del-tesoro: {nombre: "Carrera del tesoro", descripcion: "Hay un cofre escondido en el mundo de recursos", tipo: tesoro, multiplicador: 1, duracion-minutos: 20}
+    noche-de-grietas: {nombre: "Noche de Grietas", descripcion: "El doble de Grietas de la Marchitez", tipo: grietas, multiplicador: 2, duracion-minutos: 60, solo-calendario: true}
+    torneo-de-pesca: {nombre: "Torneo de pesca", descripcion: "Los 3 que más pesquen ganan", tipo: pesca, multiplicador: 1, duracion-minutos: 30, solo-calendario: true, requiere: torneo-pesca}
+    # T7.2: estrellas = lluvia de estrellas del Observatorio (mira el cielo al aire libre en el mundo normal).
+    lluvia-de-estrellas: {nombre: "Lluvia de estrellas", descripcion: "Mira el cielo al aire libre: caen estrellas fugaces", tipo: estrellas, multiplicador: 1, duracion-minutos: 30, solo-calendario: true, requiere: lluvia-estrellas}
+  # T7.2: cada 5 s se revisa quién mira el cielo (cabeza arriba al menos mirar-arriba-grados, sin techo); cada
+  # cada-revisiones revisiones mirando cae 1 de polvo estelar, hasta max-polvo por evento.
+  lluvia-estrellas:
+    cada-revisiones: 3
+    max-polvo: 6
+    mirar-arriba-grados: 45
+  torneo-pesca:
+    premios: [1500, 1000, 500]
+    polvo: 2
+  tesoro:
+    distancia-maxima: 1200
+    pista-bloques: 50
+    premio: {dinero: 2500, llaves: {rara: 1}, esencias: {estrella: 1}}
+  invasion:
+    criaturas: [witch, bogged, drowned, slime]
+    por-jugador: 2
+    distancia-spawn: 150
+
+# T5.3: calendario semanal fijo. A "hora" (zona-horaria) se anuncia lo del día y se lanza su evento (de eventos.lista)
+# o el KOTH especial (koth: true). Si el servidor arranca tarde, se lanza dentro de ventana-minutos. Los primeros 7 días
+# del mes, a hora-gremio, va el evento que eligió el gremio ganador del mes (/gremio). /calendario muestra la semana.
+calendario:
+  activado: true
+  zona-horaria: "America/Mexico_City"
+  hora: "20:00"
+  hora-gremio: "21:00"
+  ventana-minutos: 30
+  dias:
+    lunes: {aviso: "Nuevos afijos de Pesadilla esta semana (/mazmorra) y la Gaceta Botánica.", evento: ""}
+    martes: {aviso: "Torneo de pesca (cuando el Puerto Pesquero esté construido).", evento: torneo-de-pesca}
+    miercoles: {aviso: "Mercado nocturno: llegó la Caravana.", evento: mercado-nocturno}
+    jueves: {aviso: "Noche de Grietas.", evento: noche-de-grietas}
+    viernes: {aviso: "Noche de eventos de la comunidad y lluvia de estrellas (cuando el Observatorio esté construido).", evento: lluvia-de-estrellas}
+    sabado: {aviso: "KOTH especial en el mundo de recursos (/koth).", evento: "", koth: true}
+    domingo: {aviso: "Lotería, cierre del ranking semanal y cobro de ciudades.", evento: ""}
+
+# T5.8: jefes vanilla remezclados, solo en eventos programados (/desafio). ventana: día y horas como las de asedio;
+# semana: 0 = todas, 1–4 = esa vez del mes que sale el día, -1 = la última (hora de calendario.zona-horaria).
+# Wither de Raíces: se avisa anuncio-previo-minutos antes y desde ahí se entra a la arena (mundo vacío aparte, sin
+# perder el inventario) con /desafio unirse; si al empezar hay menos de minimo-jugadores personas, se cancela. Vida +
+# vida-por-jugador por cada persona más. Quien le hizo daño gana el título. Guardián Profundo: la mazmorra de "mazmorra"
+# solo se abre en su ventana. Para probar: /ns desafio wither|guardian.
+jefes-remezclados:
+  activado: true
+  mundo: jefes-evento
+  anuncio-previo-minutos: 30
+  wither-raices:
+    ventana: "SABADO 21:00-21:45"
+    semana: 1
+    minimo-jugadores: 3
+    duracion-minutos: 30
+    vida-por-jugador: 0.15
+  guardian-profundo:
+    ventana: "DOMINGO 17:00-20:00"
+    semana: 0
+    mazmorra: ciudad-antigua
+
+# T6.2/T6.3: boosters globales (/booster). Ayudan a todos los conectados, no solo a quien lo compró. Se encolan, no se
+# apilan: corren concurrentes-por-tipo a la vez y el resto espera turno. La esencia respeta esencias.multiplicador-maximo
+# y no pasa de max-horas-esencia-por-dia (el que no cabe espera al día siguiente). /booster gracias: una vez por
+# booster; quien agradece gana XP del Pase (temporada.pase.fuentes-xp.gracias) y el comprador puntos-comprador Puntos de
+# Gratitud, que se canjean por estos títulos (solo títulos, nunca dinero). Se ponen en la cola con la tienda o con
+# /ns booster <jugador> <tipo> [minutos].
+boosters:
+  activado: true
+  concurrentes-por-tipo: 1
+  max-horas-esencia-por-dia: 6
+  tipos:
+    XP_HABILIDADES: {nombre: "XP de habilidades", multiplicador: 1.5, minutos: 60}
+    ESENCIA: {nombre: "Esencias", multiplicador: 1.5, minutos: 60}
+  gracias:
+    puntos-comprador: 1
+    titulos:
+      semillero: {nombre: "Semillero", puntos: 5}
+      jardinero-generoso: {nombre: "Jardinero Generoso", puntos: 15}
+      raiz-de-la-comunidad: {nombre: "Raíz de la Comunidad", puntos: 40}
+
+# T6.2: cosméticos (/cosmeticos). Solo apariencia. tipo: sombrero (bloque en la cabeza si el casco está vacío), estela
+# (particula sin datos extra, al caminar) o aspecto (modelo de la herramienta en la mano: "modelo" es un item_model,
+# vanilla o del pack Marchitez; "para" es el final del nombre del material, p. ej. _PICKAXE). juego: cómo se gana
+# jugando, se muestra en /cosmeticos (cada cosmético de tienda debe tener un camino sin pagar; por ahora los premios de
+# eventos se dan a mano). Se dan con la tienda o /ns cosmetico <jugador> <id>.
+cosmeticos:
+  activado: true
+  lista:
+    girasol: {tipo: sombrero, nombre: "<yellow>Sombrero de Girasol", bloque: SUNFLOWER, juego: "Premio de eventos de la comunidad"}
+    azalea: {tipo: sombrero, nombre: "<light_purple>Corona de Azalea", bloque: FLOWERING_AZALEA, juego: "Premio de eventos de la comunidad"}
+    farol: {tipo: sombrero, nombre: "<gold>Farol del Minero", bloque: LANTERN, juego: "Premio de eventos de la comunidad"}
+    hongo: {tipo: sombrero, nombre: "<red>Sombrero de Hongo", bloque: RED_MUSHROOM, juego: "Premio de eventos de la comunidad"}
+    corazones: {tipo: estela, nombre: "<red>Estela de Corazones", icono: POPPY, particula: HEART, juego: "Premio de eventos de la comunidad"}
+    notas: {tipo: estela, nombre: "<aqua>Estela Musical", icono: NOTE_BLOCK, particula: NOTE, juego: "Premio de eventos de la comunidad"}
+    cerezo: {tipo: estela, nombre: "<light_purple>Pétalos de Cerezo", icono: CHERRY_LEAVES, particula: CHERRY_LEAVES, juego: "Premio de eventos de la comunidad"}
+    pico-cobre: {tipo: aspecto, nombre: "<gold>Aspecto: Pico de Cobre", icono: COPPER_INGOT, modelo: "minecraft:copper_pickaxe", para: _PICKAXE, juego: "Premio de eventos de la comunidad"}
+    hacha-cobre: {tipo: aspecto, nombre: "<gold>Aspecto: Hacha de Cobre", icono: COPPER_INGOT, modelo: "minecraft:copper_axe", para: _AXE, juego: "Premio de eventos de la comunidad"}
+
+# T6.1/T6.3: tienda propia (/apoyar), sin Tebex. El plugin crea el cobro en Stripe o Clip y le da al jugador el enlace
+# de pago; cada 30 s revisa los pagos pendientes y entrega cada compra una sola vez (no hay que abrir puertos).
+# Para prenderla: activado: true, la URL de tu página en "pagina" (ahí vuelve el comprador al pagar) y las claves:
+#   stripe.clave-secreta: la "Secret key" (sk_live_... o sk_test_... para probar) de dashboard.stripe.com > Developers.
+#     OXXO y otros métodos se prenden en el panel de Stripe (Settings > Payment methods).
+#   clip.clave-api y clip.clave-secreta: las del portal de desarrolladores de Clip.
+# Las claves son secretas: solo en el config.yml de la PC, nunca en git ni en Discord. Sin claves de uno, ese no sale.
+# aviso-gasto-mensual: al llegar a esa cantidad en el mes (en "moneda") se avisa de gasto responsable (0 = sin aviso).
+# Paquetes: precio en pesos. booster (XP_HABILIDADES o ESENCIA, con "minutos"), cosmetico (id de cosmeticos.lista) y
+# comandos de consola (<player>, <uuid>; p. ej. "lp user <player> parent addtemp brote 30d" si usas LuckPerms).
+# Regla de Mojang: nada que dé ventaja sobre quien no paga, ni capas. Revísala antes de agregar paquetes.
+tienda:
+  activado: false
+  pagina: ""
+  volver-a: ""
+  moneda: MXN
+  minutos-para-pagar: 60
+  dias-maximos-pendiente: 4
+  aviso-gasto-mensual: 1800
+  stripe:
+    activado: true
+    clave-secreta: ""
+    texto: "Tarjeta u OXXO"
+  clip:
+    activado: true
+    clave-api: ""
+    clave-secreta: ""
+    texto: "Tarjeta de débito o crédito"
+  paquetes:
+    booster-xp:
+      nombre: "<green>Booster de XP (1 h)"
+      precio: 49
+      icono: EXPERIENCE_BOTTLE
+      booster: XP_HABILIDADES
+      minutos: 60
+      descripcion: ["XP de habilidades ×1.5 para TODOS los conectados", "Se pone en la cola si ya hay uno"]
+    booster-esencia:
+      nombre: "<light_purple>Booster de Esencias (1 h)"
+      precio: 49
+      icono: AMETHYST_SHARD
+      booster: ESENCIA
+      minutos: 60
+      descripcion: ["Más esencias para TODOS los conectados", "Respeta el tope de multiplicadores"]
+    sombrero-girasol:
+      nombre: "<yellow>Sombrero de Girasol"
+      precio: 39
+      icono: SUNFLOWER
+      cosmetico: girasol
+      descripcion: ["Cosmético: solo apariencia"]
+    estela-cerezo:
+      nombre: "<light_purple>Pétalos de Cerezo"
+      precio: 39
+      icono: CHERRY_LEAVES
+      cosmetico: cerezo
+      descripcion: ["Estela al caminar: solo apariencia"]
+
+# Gaceta Botánica (/gaceta). Cada lunes a la hora del calendario se arma la de la semana anterior: récords de
+# Pesadilla, ciudad destacada, KOTH, encargos de Gremio, Guerras de Asedio y proyectos de la Aldea. Sale en el chat,
+# como libro (Java) o texto (Bedrock), y en Discord si pones la URL de un webhook (vacío = sin Discord).
+# bluemap: marcadores de ciudades y Grietas activas en el mapa web, solo si el plugin BlueMap está instalado.
+gaceta:
+  activado: true
+  discord-webhook: ""
+  bluemap: true
 
 # Cajas (/cajas). Las llaves se guardan con el jugador (no son objetos). Se ganan con la racha de 7 días de
 # /diario, haciendo todas las misiones del día (misiones.llave-bonus) o con /ns llave. peso = probabilidad
@@ -313,7 +1457,8 @@ cajas:
 
 subastas:
   # /subasta vender <precio> pone a la venta lo que tienes en la mano. El vendedor cobra al momento (menos la
-  # comisión, en %) aunque no esté conectado. Lo que no se vende en estas horas vuelve a "por recoger".
+  # comisión, en %) aunque no esté conectado. Lo que no se vende en estas horas va al buzón (/buzon).
+  # Se guardan en MariaDB (tabla auctions); sin MariaDB las subastas cierran.
   maximo-por-jugador: 5
   comision: 5
   horas: 48
@@ -371,38 +1516,57 @@ shop:
 # Botanic Menus: botones de /menu (en orden; hasta 21). comando sin /; se ejecuta como si lo escribiera el jugador.
 menu:
   botones:
-    - {nombre: "<green>Mercado", icono: emerald, comando: tienda, descripcion: "Compra y vende"}
-    - {nombre: "<green>Herramientas", icono: iron_pickaxe, comando: herramientas, descripcion: "Martillo, hacha, azada, varita"}
-    - {nombre: "<light_purple>Mejorar herramienta", icono: smithing_table, comando: mejorar, descripcion: "Con la herramienta en la mano"}
-    - {nombre: "<light_purple>Accesorios", icono: echo_shard, comando: accesorios, descripcion: "Amuletos con efectos"}
-    - {nombre: "<gold>Banco", icono: gold_ingot, comando: banco, descripcion: "Guarda tu dinero con interés"}
-    - {nombre: "<green>Subastas", icono: oak_sign, comando: subasta, descripcion: "Compra y vende a otros jugadores"}
-    - {nombre: "<green>Cajas", icono: chest, comando: cajas, descripcion: "Abre tus llaves"}
-    - {nombre: "<green>Recompensa diaria", icono: clock, comando: diario, descripcion: "Cobra cada día"}
-    - {nombre: "<green>Misiones", icono: writable_book, comando: misiones, descripcion: "Tres misiones al día"}
-    - {nombre: "<green>Habilidades", icono: experience_bottle, comando: habilidades, descripcion: "Tus niveles y tu profesión"}
-    - {nombre: "<green>Logros", icono: golden_apple, comando: logros, descripcion: "Lo que has conseguido"}
-    - {nombre: "<green>Temporada", icono: sunflower, comando: temporada, descripcion: "Ranking y premios"}
-    - {nombre: "<green>Mazmorras", icono: iron_sword, comando: mazmorra, descripcion: "Oleadas y un jefe en grupo"}
-    - {nombre: "<green>Mundo de recursos", icono: grass_block, comando: recursos, descripcion: "Para minar y talar"}
-    - {nombre: "<green>Mina pública", icono: iron_ore, comando: "mina ir", descripcion: "Al lado del pueblo"}
-    - {nombre: "<green>Mi ciudad", icono: bell, comando: "ciudad info", descripcion: "Ciudades y naciones"}
-    - {nombre: "<green>Mi clan", icono: white_banner, comando: clan, descripcion: "Tu clan y su chat"}
-    - {nombre: "<green>Rankings", icono: gold_block, comando: top, descripcion: "Los mejores del servidor"}
-    - {nombre: "<green>Spawn", icono: compass, comando: spawn, descripcion: "Vuelve al pueblo"}
-    - {nombre: "<gray>Ayuda", icono: book, comando: survival, descripcion: "Todos los comandos"}
+    - {nombre: "<green><bold>Mercado", icono: emerald, comando: tienda, descripcion: "Compra y vende minerales, cultivos,|pescado y botín de monstruos.|Atiende: el Comerciante del Mercado."}
+    - {nombre: "<green><bold>Herramientas", icono: iron_pickaxe, comando: herramientas, descripcion: "Martillo 3x3, pala, hacha de leñador,|azada y varita de venta.|Atiende: el Herrero, junto a la Herrería."}
+    - {nombre: "<light_purple><bold>Mejorar herramienta", icono: smithing_table, comando: mejorar, descripcion: "Sube tu herramienta a diamante y|netherita con encantamientos.|Atiende: el Maestro forjador."}
+    - {nombre: "<light_purple><bold>Accesorios", icono: echo_shard, comando: accesorios, descripcion: "Tus 3 ranuras de amuletos.|Se fabrican con el Joyero,|junto a la Biblioteca."}
+    - {nombre: "<gold><bold>Banco", icono: gold_ingot, comando: banco, descripcion: "Guarda tu dinero: gana interés|y no lo pierdes al morir.|Atiende: el Banquero, en el Ayuntamiento."}
+    - {nombre: "<aqua><bold>Subastas", icono: oak_sign, comando: subasta, descripcion: "Compra lo que venden otros jugadores|o vende lo tuyo.|Atiende: el Subastador del Mercado."}
+    - {nombre: "<light_purple><bold>Cajas", icono: chest, comando: cajas, descripcion: "Abre tus llaves y gana premios.|Atiende: el Guardián de cajas."}
+    - {nombre: "<green><bold>Recompensa diaria", icono: clock, comando: diario, descripcion: "Cóbrala cada día: cuantos más días|seguidos, mejor el premio."}
+    - {nombre: "<yellow><bold>Misiones", icono: writable_book, comando: misiones, descripcion: "3 misiones nuevas cada día|que pagan dinero."}
+    - {nombre: "<green><bold>Habilidades", icono: experience_bottle, comando: habilidades, descripcion: "Minería, tala, cultivo, pesca, combate…|Subirlas da esencias y premios."}
+    - {nombre: "<gold><bold>Logros", icono: golden_apple, comando: logros, descripcion: "Lo que has conseguido|y lo que te falta."}
+    - {nombre: "<aqua><bold>Temporada", icono: sunflower, comando: temporada, descripcion: "Tus puntos, el ranking|y los premios del final."}
+    - {nombre: "<red><bold>Mazmorras", icono: iron_sword, comando: mazmorra, descripcion: "Oleadas de monstruos y un jefe, en grupo.|Atiende: el Capitán, en la salida norte."}
+    - {nombre: "<green><bold>Mundo de recursos", icono: grass_block, comando: recursos, descripcion: "Para minar y talar sin límites.|Se reinicia cada semana."}
+    - {nombre: "<aqua><bold>Mina pública", icono: iron_ore, comando: "mina ir", descripcion: "Pozo de minerales junto al pueblo|que se rellena solo."}
+    - {nombre: "<yellow><bold>Mi ciudad", icono: bell, comando: "ciudad info", descripcion: "Tu ciudad, tu nación|y sus miembros."}
+    - {nombre: "<white><bold>Mi clan", icono: white_banner, comando: clan, descripcion: "Tu clan y su chat privado."}
+    - {nombre: "<gold><bold>Rankings", icono: gold_block, comando: top, descripcion: "Los mejores del servidor en misiones,|racha, minerales y monstruos."}
+    - {nombre: "<green><bold>Spawn", icono: compass, comando: spawn, descripcion: "Vuelve a la plaza del pueblo."}
+    - {nombre: "<gray><bold>Ayuda", icono: book, comando: survival, descripcion: "Todos los comandos del Survival."}
 
 # Botanic Items: esencias. Salen al azar al subir una habilidad (solo bloques naturales y monstruos que no son de
 # generador). probabilidad: 0.03 = 3 %. El accesorio Trébol de la suerte la duplica. Las estrellas salen de jefes y mazmorras.
 esencias:
+  # Con MariaDB las esencias son virtuales (/esencias); las que aún son objetos se convierten solas.
   activado: true
+  estrellas-por-semana: 4        # tope de Fragmentos de estrella de premios (jefes, mazmorras, fuente) por semana
+  polvo-por-estrella: 10         # /esencias convertir: este polvo = 1 estrella (no cuenta para el tope)
+  multiplicador-maximo: 2.0      # Trébol ×2 y eventos se multiplican, pero nunca más que esto
   tipos:
-    piedra: {nombre: "<gray>Esencia de piedra", descripcion: ["Sale al picar minerales y excavar."]}
-    bosque: {nombre: "<green>Esencia de bosque", descripcion: ["Sale al talar árboles."]}
-    cosecha: {nombre: "<yellow>Esencia de cosecha", descripcion: ["Sale al cosechar."]}
-    mar: {nombre: "<aqua>Esencia de mar", descripcion: ["Sale al pescar."]}
-    sombra: {nombre: "<dark_purple>Esencia de sombra", descripcion: ["Sale al cazar monstruos."]}
-    estrella: {nombre: "<light_purple><bold>Fragmento de estrella", descripcion: ["Premio de jefes y mazmorras."]}
+    piedra:
+      nombre: "<gray>Esencia de piedra"
+      descripcion: ["<dark_gray><i>El latido de las montañas.", "", "<yellow>▸ <gray>Sale al picar minerales y excavar.", "<yellow>▸ <gray>Mejora el martillo y la pala.", "<yellow>▸ <gray>Fabrica el Amuleto del minero."]
+    bosque:
+      nombre: "<green>Esencia de bosque"
+      descripcion: ["<dark_gray><i>Huele a musgo y a lluvia.", "", "<yellow>▸ <gray>Sale al talar árboles.", "<yellow>▸ <gray>Mejora el hacha.", "<yellow>▸ <gray>Fabrica la Pluma del viento."]
+    cosecha:
+      nombre: "<yellow>Esencia de cosecha"
+      descripcion: ["<dark_gray><i>Tibia como el sol de la tarde.", "", "<yellow>▸ <gray>Sale al cosechar cultivos maduros.", "<yellow>▸ <gray>Mejora la azada.", "<yellow>▸ <gray>Fabrica el Corazón de raíz."]
+    mar:
+      nombre: "<aqua>Esencia de mar"
+      descripcion: ["<dark_gray><i>Suena a olas si la acercas al oído.", "", "<yellow>▸ <gray>Sale al pescar.", "<yellow>▸ <gray>Recarga la Varita de venta.", "<yellow>▸ <gray>Fabrica la Concha del mar."]
+    sombra:
+      nombre: "<dark_purple>Esencia de sombra"
+      descripcion: ["<dark_gray><i>Fría al tacto. Mejor no mirarla mucho.", "", "<yellow>▸ <gray>Sale al cazar monstruos y jefes.", "<yellow>▸ <gray>Fabrica el Ojo de la noche."]
+    polvo:
+      nombre: "<light_purple>Polvo Estelar"
+      descripcion: ["<dark_gray><i>Brilla un poco aunque no haya luz.", "", "<yellow>▸ <gray>Sale de mazmorras, jefes y la fuente.", "<yellow>▸ <gray>Junta 10 y conviértelo en un", "  <gray>Fragmento de estrella: <white>/esencias convertir"]
+    estrella:
+      nombre: "<light_purple><bold>Fragmento de estrella"
+      descripcion: ["<dark_gray><i>Cayó del cielo una noche sin luna.", "", "<yellow>▸ <gray>Sale de jefes, mazmorras y (muy rara vez)", "  <gray>de la fuente de los deseos.", "<yellow>▸ <gray>Necesario para el nivel III y los", "  <gray>mejores accesorios."]
   por-habilidad:
     mineria: {esencia: piedra, probabilidad: 0.03}
     excavacion: {esencia: piedra, probabilidad: 0.005}
@@ -411,24 +1575,32 @@ esencias:
     pesca: {esencia: mar, probabilidad: 0.08}
     combate: {esencia: sombra, probabilidad: 0.04}
 
+# /reparar (Forjador): las herramientas Botanic no llevan Reparación (Mending). Costo = base del nivel +
+# costo-por-1000-desgaste × desgaste / 1000, con tope.
+reparacion:
+  costo-base: {nivel-1: 200, nivel-2: 500, nivel-3: 1000}
+  costo-por-1000-desgaste: 400
+  costo-maximo: 3000
+
 # /mejorar: con una herramienta Botanic en la mano. Nivel II = diamante, nivel III = netherita.
 # encantamientos: "id nivel" (ids de Minecraft). La varita no sube de nivel: se recarga.
 mejoras:
   martillo:
     nivel-2: {dinero: 3000, esencias: {piedra: 16}, encantamientos: ["efficiency 3", "unbreaking 2"]}
-    nivel-3: {dinero: 8000, esencias: {piedra: 48, estrella: 1}, encantamientos: ["efficiency 5", "unbreaking 3", "fortune 2", "mending 1"]}
+    nivel-3: {dinero: 8000, esencias: {piedra: 48, estrella: 1}, encantamientos: ["efficiency 5", "unbreaking 3", "fortune 2"]}
   pala:
     nivel-2: {dinero: 2000, esencias: {piedra: 12}, encantamientos: ["efficiency 3", "unbreaking 2"]}
-    nivel-3: {dinero: 6000, esencias: {piedra: 32, estrella: 1}, encantamientos: ["efficiency 5", "unbreaking 3", "mending 1"]}
+    nivel-3: {dinero: 6000, esencias: {piedra: 32, estrella: 1}, encantamientos: ["efficiency 5", "unbreaking 3"]}
   hacha:
     nivel-2: {dinero: 2500, esencias: {bosque: 16}, encantamientos: ["efficiency 3", "unbreaking 2"]}
-    nivel-3: {dinero: 7000, esencias: {bosque: 48, estrella: 1}, encantamientos: ["efficiency 5", "unbreaking 3", "mending 1"]}
+    nivel-3: {dinero: 7000, esencias: {bosque: 48, estrella: 1}, encantamientos: ["efficiency 5", "unbreaking 3"]}
   azada:
     nivel-2: {dinero: 2000, esencias: {cosecha: 16}, encantamientos: ["fortune 2", "unbreaking 2"]}
-    nivel-3: {dinero: 6000, esencias: {cosecha: 48, estrella: 1}, encantamientos: ["fortune 3", "unbreaking 3", "mending 1"]}
+    nivel-3: {dinero: 6000, esencias: {cosecha: 48, estrella: 1}, encantamientos: ["fortune 3", "unbreaking 3"]}
   varita: {dinero: 1500, esencias: {mar: 8}, usos: 50}
 
-# /accesorios: se fabrican con esencias y dinero y funcionan desde el inventario (mano izquierda primero).
+# /accesorios: se fabrican con esencias y dinero (/accesorios fabricar, en el spawn) y se ponen en ranuras
+# (maximo-activos, hasta 6). Sin MariaDB funcionan desde el inventario (mano izquierda primero).
 # efectos: prisa, velocidad, vision-nocturna, respiracion, delfin, salto, resistencia-fuego ("efecto nivel", 0 = I),
 # vida (+vida-extra puntos de vida; 2 = un corazón) y suerte (mejor pesca y el doble de esencias).
 accesorios:
@@ -437,37 +1609,37 @@ accesorios:
   lista:
     amuleto-minero:
       nombre: "<gray><bold>Amuleto del minero"
-      descripcion: ["Prisa I: picas más rápido."]
+      descripcion: ["<dark_gray><i>Tallado en la roca más profunda.", "", "<yellow>▸ <gray>Efecto: <white>Prisa I</white> (picas más rápido)."]
       efectos: ["prisa 0"]
       dinero: 5000
       esencias: {piedra: 32}
     pluma-viento:
       nombre: "<green><bold>Pluma del viento"
-      descripcion: ["Velocidad I."]
+      descripcion: ["<dark_gray><i>Ligera como una brisa de verano.", "", "<yellow>▸ <gray>Efecto: <white>Velocidad I</white>."]
       efectos: ["velocidad 0"]
       dinero: 5000
       esencias: {bosque: 32}
     ojo-noche:
       nombre: "<dark_purple><bold>Ojo de la noche"
-      descripcion: ["Visión nocturna."]
+      descripcion: ["<dark_gray><i>Ve lo que la oscuridad esconde.", "", "<yellow>▸ <gray>Efecto: <white>Visión nocturna</white>."]
       efectos: ["vision-nocturna 0"]
       dinero: 3000
       esencias: {sombra: 24}
     concha-mar:
       nombre: "<aqua><bold>Concha del mar"
-      descripcion: ["Respiras bajo el agua y nadas rápido."]
+      descripcion: ["<dark_gray><i>Aún guarda el canto del océano.", "", "<yellow>▸ <gray>Efecto: <white>respiras bajo el agua</white>", "  <gray>y <white>nadas como delfín</white>."]
       efectos: ["respiracion 0", "delfin 0"]
       dinero: 5000
       esencias: {mar: 32}
     corazon-raiz:
       nombre: "<red><bold>Corazón de raíz"
-      descripcion: ["Dos corazones más de vida."]
+      descripcion: ["<dark_gray><i>Late despacio, como un árbol viejo.", "", "<yellow>▸ <gray>Efecto: <white>+2 corazones</white> de vida máxima."]
       efectos: ["vida"]
       dinero: 10000
       esencias: {cosecha: 48, sombra: 16, estrella: 1}
     trebol:
       nombre: "<green><bold>Trébol de la suerte"
-      descripcion: ["Mejor pesca y el doble de esencias."]
+      descripcion: ["<dark_gray><i>Cuatro hojas. Encontrarlo ya fue suerte.", "", "<yellow>▸ <gray>Efecto: <white>Suerte</white> (mejor pesca).", "<yellow>▸ <gray>El <white>doble</white> de probabilidad de esencias."]
       efectos: ["suerte"]
       dinero: 15000
       esencias: {piedra: 16, bosque: 16, cosecha: 16, mar: 16, sombra: 16, estrella: 2}
@@ -475,34 +1647,47 @@ accesorios:
 # Botanic Economy: herramientas especiales (/herramientas). En el pueblo, la mina pública y las mazmorras funcionan
 # como herramientas normales. Cada bloque extra pasa por las protecciones y gasta la herramienta.
 herramientas:
+  # El área nunca rompe estos bloques (además, cada bloque pasa por las protecciones como si lo picaras a mano).
+  bloques-prohibidos-area: [BEDROCK, SPAWNER, TRIAL_SPAWNER, LODESTONE, END_PORTAL_FRAME, REINFORCED_DEEPSLATE, CHEST, TRAPPED_CHEST, BARREL, SHULKER_BOX]
   martillo:
     nombre: "<green><bold>Martillo de minero"
     precio: 2500
-    descripcion: ["Pica 3x3 de piedra y minerales.", "No rompe construcciones (solo piedra natural)."]
+    descripcion: ["<dark_gray><i>Pesado, ruidoso y muy eficaz.", "", "<yellow>▸ <gray>Pica un área de <white>3x3</white> de piedra y minerales.", "<yellow>▸ <gray>Solo rompe piedra natural: tus", "  <gray>construcciones están a salvo.", "<yellow>▸ <gray>Agáchate para picar de uno en uno."]
   pala:
     nombre: "<green><bold>Pala excavadora"
     precio: 1200
-    descripcion: ["Excava 3x3 de tierra, arena y grava."]
+    descripcion: ["<dark_gray><i>Ideal para terraformar sin cansarse.", "", "<yellow>▸ <gray>Excava <white>3x3</white> de tierra, arena, grava", "  <gray>y nieve.", "<yellow>▸ <gray>Agáchate para cavar de uno en uno."]
   hacha:
     nombre: "<green><bold>Hacha de leñador"
     precio: 1500
     max-troncos: 64
-    descripcion: ["Tala el árbol entero de un golpe.", "Solo árboles con hojas naturales."]
+    descripcion: ["<dark_gray><i>Los árboles tiemblan cuando la ves.", "", "<yellow>▸ <gray>Tala el <white>árbol entero</white> de un golpe", "  <gray>(hasta 64 troncos).", "<yellow>▸ <gray>Solo árboles naturales: no rompe", "  <gray>casas de madera.", "<yellow>▸ <gray>Agáchate para cortar un solo tronco."]
   azada:
     nombre: "<green><bold>Azada de jardinero"
     precio: 1000
-    descripcion: ["Clic derecho a un cultivo maduro:", "cosecha 3x3 y vuelve a plantar."]
+    descripcion: ["<dark_gray><i>La favorita de los granjeros del pueblo.", "", "<yellow>▸ <gray>Clic derecho a un cultivo maduro:", "  <gray>cosecha <white>3x3</white> y vuelve a plantar solo.", "<yellow>▸ <gray>Trigo, zanahoria, papa, betabel", "  <gray>y verrugas del Nether."]
   varita:
     nombre: "<gold><bold>Varita de venta"
     precio: 2000
     usos: 50
-    descripcion: ["Clic derecho a un cofre o barril:", "vende al Mercado lo que se pueda vender."]
+    descripcion: ["<dark_gray><i>El Comerciante te debe una.", "", "<yellow>▸ <gray>Clic derecho a un cofre o barril:", "  <gray>vende al Mercado todo lo que se pueda.", "<yellow>▸ <gray>Lo que no se vende se queda en el cofre.", "<yellow>▸ <gray>Recárgala con el Maestro forjador."]
 
 mob-rewards:
-  # Dinero por matar monstruos (no los de generadores). Máximo por jugador y por hora.
+  # Dinero por matar monstruos. Paga solo si el jugador hizo al menos dano-jugador-minimo de la vida del
+  # monstruo; no pagan los de generadores, las mazmorras ni quien está AFK. Anti-granja: si en una celda de
+  # tamano-celda bloques mueren más de muertes-antes-de-penalizar en ventana-minutos, se paga × multiplicador.
   enabled: true
   default: 2
-  max-per-hour: 300
+  tope-por-hora: 200
+  tope-diario: 1500
+  dano-jugador-minimo: 0.50
+  excluir-generadores: true
+  excluir-mazmorras: true
+  anti-granja:
+    tamano-celda: 32
+    ventana-minutos: 10
+    muertes-antes-de-penalizar: 40
+    multiplicador: 0.10
   mobs:
     creeper: 4
     enderman: 6
@@ -532,6 +1717,14 @@ messages:
   upgrade-info: "<light_purple>Mejorar <white><tool></white>:</light_purple> <gray><what></gray>\n<gray>Cuesta: <cost>\n<gray>Escribe <green>/mejorar confirmar</green> para hacerlo."
   upgrade-done: "<light_purple>✦ <white><tool></white> mejorada:</light_purple> <white><level></white>."
   accessory-made: "<light_purple>✦ Fabricaste <white><accessory></white>.</light_purple> <gray>Llévalo en el inventario (mejor en la mano izquierda)."
+  accessory-made-slots: "<light_purple>✦ Fabricaste <white><accessory></white>.</light_purple> <gray>Ponlo en una ranura con <white>/accesorios</white> para usarlo."
+  accessory-equipped: "<green>✦ Pusiste <white><accessory></white> en la ranura <white><slot></white>.</green>"
+  accessory-unequipped: "<yellow>Quitaste <white><accessory></white>; volvió a tu inventario.</yellow>"
+  accessory-to-mailbox: "<yellow>No cabía en tu inventario: está en tu <white>/buzon</white>.</yellow>"
+  accessory-slot-cannot: "<red>No se pudo cambiar esa ranura. Inténtalo otra vez.</red>"
+  accessory-none-carried: "<red>No llevas ningún accesorio que puedas poner.</red> <gray>Fabrícalos con el Joyero, en el spawn."
+  accessory-loading: "<gray>Cargando tus accesorios… vuelve a intentarlo en un momento."
+  accessory-slots-hint: "<light_purple>✦ Los accesorios ahora van en ranuras:</light_purple> <gray>abre <white>/accesorios</white> y ponlos para tener sus efectos."
   essences-header: "<light_purple>✦ Tus esencias</light_purple> <gray>(se usan en /mejorar y /accesorios)"
   essences-line: "<gray>• <white><essence></white>: <green><amount>"
   menu-hint: "<gray>Abre el menú del servidor con <green>/menu</green>."
@@ -539,6 +1732,10 @@ messages:
   wand-sold: "<green>Vendiste <white><amount></white> objetos por <gold><price></gold>.</green> <gray>Usos que quedan: <white><uses>"
   wand-nothing: "<gray>Ese cofre no tiene nada que compre el Mercado."
   wand-broken: "<red>Tu varita de venta se gastó."
+  dungeon-cooldown: "<red>Acabas de jugar esta mazmorra.</red> <gray>Podrás volver en <white><minutes> min</white>."
+  dungeon-puzzle: "<gold>⚙ Puzle:</gold> <gray>toquen los bloques de colores en el orden de abajo. Un error y vuelve a empezar."
+  dungeon-puzzle-wrong: "<red>¡Orden equivocado! Vuelve a empezar."
+  dungeon-puzzle-done: "<green>★ ¡Puzle resuelto!</green> <gray>Prepárense para el jefe…"
   dungeon-closed: "<red>Las mazmorras están cerradas ahora."
   dungeon-header: "<dark_green>⚔ Mazmorras</dark_green>"
   dungeon-line: "<gray>• <white><name></white> (<id>) · entrada <gold><cost></gold> · hasta <max> jugadores · <state>"
@@ -563,14 +1760,112 @@ messages:
   dungeon-timeout: "<red>Se acabó el tiempo."
   dungeon-dead: "<gray>Caíste en la mazmorra; no pierdes tus cosas, pero quedas fuera de esta partida."
   dungeon-no-entry: "<red>Solo se entra a las mazmorras con /mazmorra."
+  calendar-today: "<gold>📅 Hoy:</gold> <white><text>"
+  calendar-locked: "<gray>📅 Hoy tocaba <white><event></white>, pero falta construir su Proyecto de la Aldea (/proyectos)."
+  fishing-none: "<gray>🎣 Terminó el torneo de pesca: nadie pescó."
+  fishing-place: "<aqua>🎣 Torneo de pesca:</aqua> <white><pos>.</white> <white><player></white> <gray>con <fish> peces · <gold><money></gold>"
+  treasure-hint: "<gold>💰 Carrera del tesoro:</gold> <gray>hay un cofre en el mundo de recursos cerca de <white>X <x>, Z <z></white> (± <range> bloques). ¡El primero que lo abra gana! /recursos"
+  treasure-found: "<gold>💰 <player> encontró el tesoro</gold> <gray>y se llevó <gold><money></gold> y más."
+  guild-off: "<gray>Los gremios no están abiertos ahora."
+  guild-done: "<gold>⚒ ¡El gremio de <guild> cumplió su Encargo!</gold> <gray>(<task>). Quien aportó recibe su premio."
+  guild-reward: "<green>⚒ Encargo de Gremio cumplido:</green> <gray>recibiste <white><dust> polvo estelar</white>."
+  guild-month: "<gold>⚒ <guild> fue el mejor gremio del mes.</gold> <gray><player> elige el evento extra con /gremio."
+  guild-not-chooser: "<red>Solo quien más aportó al gremio ganador del mes puede elegir, y una sola vez."
+  guild-choose-list: "<gray>Eventos: <white><events></white>. Usa /gremio elegir <evento>."
+  guild-chosen: "<gold>⚒ <player> eligió el evento extra: <white><event></white>."
+  project-off: "<gray>No hay Proyectos de la Aldea abiertos ahora."
+  project-nothing: "<red>No tienes <item> para donar</red> <gray>(solo cuentan los normales, sin nombre ni encantos)."
+  project-no-money: "<red>Necesitas <money> para donar."
+  project-complete-req: "<green>Ese requisito ya está completo. ¡Gracias!"
+  project-thanks: "<green>❤ Donaste <white><what></white> a <white><project></white>. ¡Gracias!"
+  project-returned: "<gray>Una parte no hacía falta y te la devolvimos (o está en tu buzón)."
+  project-phase: "<green>🏗 <project></green> <gray>avanzó a la fase <white><phase>/<phases></white>. ¡Gracias a todos los que donaron!"
+  project-done: "<gold><bold>🏗 ¡<project> está construido!</bold></gold> <gray>Ya llega <white><function></white>."
+  project-donors: "<gold>Mayores donantes de <project>:"
+  project-donors-empty: "<gray>Nadie ha donado todavía. ¡Sé el primero!"
+  project-donor-line: "<gray><pos>. <white><player>"
+  koth-start: "<gold><bold>⚑ ¡KOTH!</bold></gold> <gray>Zona en el mundo de recursos en <white><x> <y> <z></white>. Quédate <white><seconds> s</white> solo (o con tu ciudad) en el círculo de fuego. Dura <minutes> min. /koth"
+  koth-won: "<gold>⚑ <player></gold> <gray>capturó el KOTH para <white><side></white>."
+  koth-end-none: "<gray>⚑ El KOTH terminó sin ganador."
+  koth-reward: "<green>Premio del KOTH:</green> <gold><money></gold> <gray>y lo demás a tu inventario o buzón."
+  koth-city: "<green>Tu ciudad recibió <gold><money></gold> en la tesorería por tu captura."
+  koth-side-star: "<yellow>Tu bando ganó el KOTH: ¡te tocó una estrella!"
+  koth-enter: "<red>⚑ Zona de KOTH:</red> <gray>aquí no funcionan los accesorios de movimiento ni las élitras. Si mueres pierdes lo que llevas."
+  koth-bar-free: "<gold>KOTH · zona libre"
+  koth-bar-contested: "<red>KOTH · ¡disputada!"
+  koth-bar-held: "<gold>KOTH · <white><side></white> · faltan <seconds> s"
+  koth-none: "<gray>No hay KOTH ahora. El próximo en unos <white><minutes> min</white> (si hay gente conectada)."
+  koth-off: "<gray>El KOTH está apagado."
+  koth-status: "<gold>⚑ KOTH</gold> <gray>en <white><x> <y> <z></white> (mundo de recursos) · la lleva <white><side></white> · quedan <minutes> min."
+  nightmare-off: "<red>Esta mazmorra no tiene Pesadilla ahora."
+  nightmare-level: "<red>Nivel de Pesadilla del 1 al <max>.</red> <gray>Ejemplo: /mazmorra entrar raices 2"
+  nightmare-skill: "<red>Para Pesadilla necesitas Combate <level></red> <gray>(tienes <have>)."
+  nightmare-normal-first: "<red>Primero gana esta mazmorra en Normal sin morir."
+  nightmare-lobby: "<dark_red>☠ Pesadilla <level></dark_red> <gray>· entrada <gold><cost></gold> · afijos: <white><affixes></white>. Si mueres pierdes parte de tu dinero."
+  nightmare-death: "<dark_red>☠ La Pesadilla te quitó <money>."
+  nightmare-cap: "<yellow>Ganaste, pero ya cobraste <max> Pesadillas esta semana; esta va sin premio (cuenta para el ranking)."
+  nightmare-week: "<dark_red>☠ Pesadilla</dark_red> <gray>/mazmorra entrar <id> <1-5> · afijos de la semana: I–II <white><low></white> · III–IV <white><mid></white> · V <white><high></white> · /mazmorra ranking"
+  nightmare-ranking-header: "<dark_red>☠ Ranking de Pesadilla</dark_red> <gray>(<week>) · afijos: <affixes>"
+  nightmare-ranking-empty: "<gray>Nadie ha ganado una Pesadilla esta semana. ¡Sé el primero!"
+  nightmare-ranking-line: "<gray><pos>. <white><player></white> · Pesadilla <level> · <time>"
+  nightmare-champion: "<gold>★ <player> fue el mejor en Pesadilla la semana pasada y gana el título <white><title></white>."
   boss-reward: "<green>Hiciste el <white><percent> %</white> del daño al jefe:</green> <gold>+<money>"
   boss-defeated: "<gold>⚔ <boss> fue derrotado.</gold> <gray>Más daño: <white><player>"
+  pack-on: "<green>Pack de modelos activado. Te lo ofrecemos ahora."
+  pack-on-none: "<green>Pack de modelos activado.</green> <gray>Ahora mismo no hay pack que descargar."
+  pack-off: "<gray>Pack de modelos desactivado: verás los monstruos normales. Vuelve con <white>/pack si"
+  pack-failed: "<red>No se pudo descargar el Pack Marchitez.</red> <gray>Se juega igual sin él. Para no verlo más: <white>/pack no"
+  boss-world-soon: "<red>⚔ <white><boss></white> llegará al mundo de recursos en <white><minutes> min</white>.</red> <gray>Prepárate: /recursos"
+  boss-world-reward: "<gold>⚔ <tier>:</gold> <green>hiciste el <white><percent> %</white> del daño.</green> <gold>+<money>"
+  boss-world-too-little: "<gray>Hiciste menos del <percent> % del daño al jefe: esta vez no hay premio."
+  boss-tell: "<red><bold>⚠"
+  boss-tell-invocar: "<yellow>¡Llama a sus esbirros!"
+  boss-tell-salto: "<yellow>¡Va a saltar! Aléjate"
+  boss-tell-veneno: "<green>¡Nube de veneno! Aléjate"
+  boss-tell-fuego: "<gold>¡Llamas alrededor! Aléjate"
+  boss-tell-embestida: "<red>¡Embestida! Apártate"
+  boss-tell-muro-espinas: "<dark_green>¡Muro de espinas! No cruces el anillo"
+  boss-tell-zanganos: "<yellow>¡Llama a sus zánganos!"
+  boss-tell-charcos-miel: "<gold>¡Charcos de miel! Muévete de donde estás"
+  boss-tell-golpe-sismico: "<green>¡Golpe sísmico! Salta cuando llegue el anillo"
+  boss-tell-rocas: "<gray>¡Rocas! Sal de la marca"
+  boss-tell-lluvia-tridentes: "<aqua>¡Lluvia de tridentes! Sal de la marca"
+  boss-tell-marea: "<dark_aqua>¡La marea sube! Te arrastra hacia el jefe"
+  boss-phase: "<red><bold>Fase <phase>/<phases>"
+  boss-phase-guardian-espinas-2: "<gray>Las espinas brotan alrededor"
+  boss-phase-guardian-espinas-3: "<gray>Las raíces atrapan la arena"
+  boss-phase-reina-colmena-2: "<gray>La colmena se enfurece"
+  boss-phase-reina-colmena-3: "<gray>¡Todo se llena de miel!"
+  boss-phase-titan-musgo-2: "<gray>Caen rocas del cielo"
+  boss-phase-titan-musgo-3: "<gray>El suelo tiembla sin parar"
+  boss-phase-ahogado-abisal-2: "<gray>La marea empieza a subir"
+  boss-phase-ahogado-abisal-3: "<gray>¡El abismo despierta!"
+  boss-tell-raices: "<dark_green>¡Raíces! Muévete de donde estás"
+  boss-tell-pulso-sculk: "<dark_aqua>¡Pulso de sculk! Aléjate 8 bloques"
+  boss-head-down: "<dark_purple>☠ Cayó una cabeza (<white><down>/<heads></white>). <gray>¡Cuidado con las raíces!"
+  remix-off: "<gray>Los jefes de evento están apagados."
+  remix-header: "<dark_purple><bold>☠ Jefes de evento</bold></dark_purple> <gray>(versiones remezcladas, solo en su fecha)"
+  remix-line: "<gray>• <white><name></white>: <state>"
+  remix-wither-soon: "<dark_purple><bold>☠ Wither de Raíces</bold></dark_purple> <gray>en <white><minutes> min</white>. Entra a la arena con <white>/desafio unirse</white> (no se pierde el inventario)."
+  remix-wither-start: "<dark_purple><bold>☠ ¡El Wither de Raíces despertó!</bold></dark_purple> <gray>Tienen <white><minutes> min</white>. Cada cabeza cae por separado. /desafio unirse"
+  remix-wither-few: "<gray>☠ El Wither de Raíces se canceló: hacían falta <white><min></white> personas en la arena."
+  remix-wither-lost: "<gray>☠ El Wither de Raíces se fue sin ser derrotado."
+  remix-joined: "<dark_purple>Entraste a la arena del Wither de Raíces.</dark_purple> <gray>Sal con /desafio salir."
+  remix-left: "<gray>Saliste de la arena."
+  remix-not-in: "<gray>No estás en la arena."
+  remix-not-open: "<gray>La arena no está abierta. Próximo Wither de Raíces: <white><when></white>."
+  remix-closed: "<gray><name> solo se abre en su evento. Próximo: <white><when></white>."
+  remix-normal-only: "<gray>Este desafío no tiene Pesadilla: entra sin nivel."
+  remix-guardian-open: "<dark_aqua><bold>Ciudad Antigua abierta</bold></dark_aqua> <gray>(<until>): reta al Guardián Profundo con <white>/mazmorra entrar ciudad-antigua</white>."
   boss-world: "<red><bold>⚔ ¡<boss> apareció en el mundo de recursos!</bold></red> <gray>Cerca de <white>x <x>, z <z></white>. Ve con /recursos."
   skill-level-up: "<green>⬆ <skill> nivel <white><level></white>.</green> <gray>Ahora: <white><perk></white>."
   profession-info: "<dark_green>Profesión:</dark_green> <white><profession></white> <gray>· Elige con <white>/profesion elegir <nombre></white>: <list>"
   profession-unknown: "<red>Esa profesión no existe.</red> <gray>Opciones: <list>"
   profession-wait: "<red>Puedes cambiar de profesión en <days> día(s)."
   profession-chosen: "<green>Ahora eres <white><profession></white>: +50 % de experiencia en <skill>."
+  profession-chosen-v2: "<green>Ahora eres <white><profession></white>.</green> <gray><perk>. Podrás cambiarla en <days> días."
+  profession-same: "<gray>Ya tienes esa vocación."
+  vocation-explorer-chest: "<gold>⛏ Explorador:</gold> <gray>encontraste un cofre antiguo, <gold>+<money></gold>."
   achievement-unlocked: "<gold>★ Logro: <white><name></white></gold> <gray>· premio <gold><money></gold>"
   season-none: "<gray>No hay temporada activa."
   season-info: "<dark_green><bold><season></bold></dark_green> <gray>(<state>, termina el <white><end></white>) · tus puntos: <white><points>"
@@ -578,6 +1873,125 @@ messages:
   city-closed: "<red>Ciudades y clanes no están disponibles ahora (sin base de datos)."
   city-bad-name: "<red>Nombre no válido: 3 a 20 letras, números o _."
   city-already-member: "<red>Ya eres de una ciudad. Sal primero con /ciudad salir."
+  found-need-clan: "<red>Para fundar una ciudad necesitas un clan.</red> <gray>Crea uno con /clan crear <nombre> <etiqueta>."
+  found-old-city: "<red>Estás en una ciudad del sistema viejo.</red> <gray>Pronto se pasan al sistema nuevo; mientras, no puedes fundar otra."
+  found-status: "<gold>Contrato de Fundación de <white><clan></white></gold><newline><gray>Dinero: <white><money></white>/<money_need> · Estrellas: <white><stars></white>/<stars_need> · Esencia de piedra: <white><piedra></white>/<piedra_need> · Esencia de bosque: <white><bosque></white>/<bosque_need><newline><gray>Aportan <white><people></white> personas · vence en <white><left></white> · hacen falta <white><members></white> miembros<newline><gray>/ciudad fundar aportar <dinero|estrellas|piedra|bosque> <cantidad> · el líder: /ciudad fundar comprar <Nombre> · /ciudad fundar cancelar"
+  found-bad-amount: "<red>Cantidad no válida."
+  found-no-essence: "<red>No tienes <amount> de <essence>.</red> <gray>Mira /esencias."
+  found-error: "<red>No se pudo guardar. No se te cobró nada (o se te devolvió). Inténtalo otra vez."
+  found-contributed: "<green><player> aportó <white><amount></white> (<what>) al Contrato de Fundación."
+  found-only-leader: "<red>Solo el líder del clan puede hacer esto."
+  found-few-members: "<red>El clan necesita al menos <min> miembros."
+  found-not-covered: "<red>El Contrato de Fundación aún no cubre el precio de la piedra."
+  found-bought: "<gold>★ <leader> compró la Piedra de Fundación de <white><city></white>.</gold> <gray>Agáchate y haz clic derecho con ella para ver el borde; colócala para fundar."
+  found-cancelled: "<gray>Contrato de Fundación cancelado: se devolvió lo aportado a <white><people></white> personas."
+  found-no-token: "<red>Tu clan no tiene ninguna piedra sin usar."
+  found-recovered: "<green>Te repusimos la Piedra de Fundación.</green> <gray>Si aparece la vieja, solo una de las dos podrá fundar."
+  found-clan-has-city: "<red>Tu clan ya tiene una ciudad."
+  found-founded: "<gold><bold>★ ¡Nace la ciudad de <city>!</bold></gold> <gray>Fundada por <white><player></white>."
+  found-core-protected: "<red>La Piedra de Fundación no se puede romper."
+  found-preview-ok: "<green>Aquí se puede fundar.</green> <gray>Verde: el territorio. Fuego: la zona reservada."
+  found-problem-not_a_stone: "<red>Esto no es una Piedra de Fundación válida."
+  found-problem-wrong_material: "<red>Esto no es una Piedra de Fundación válida."
+  found-problem-token_used: "<red>Esta Piedra de Fundación ya se usó."
+  found-problem-few_members: "<red>El clan necesita al menos <min> miembros."
+  found-problem-few_hours: "<red>Faltan miembros conectados con <hours> h de juego."
+  found-problem-same_people: "<red>Los miembros conectados deben ser personas distintas."
+  found-problem-few_online: "<red>Tienen que estar conectados al menos <online> miembros del clan."
+  found-problem-near_spawn: "<red>Muy cerca del spawn: aléjate al menos <min> bloques."
+  found-problem-near_city: "<red>Muy cerca de otra ciudad: deja <distance> bloques desde su borde."
+  found-problem-wrong_world: "<red>Las ciudades se fundan en el mundo <world>."
+  city2-help: "<dark_green>Ciudades</dark_green><newline><gray>/ciudad · /ciudad info [ciudad] · /ciudad invitar <jugador> · /ciudad unirse · /ciudad salir · /ciudad expulsar <jugador><newline><gray>/ciudad rol <jugador> <ciudadano|constructor|asistente|alcalde> · /ciudad permiso <jugador> <permiso> <si|no> · /ciudad registro<newline><gray>/ciudad parcela · /ciudad ir · /ciudad donar <dinero> · /ciudad mejorar · /ciudad edificio · /ciudad perfil · /ciudades (registro) · /ciudad fundar (Piedra de Fundación)"
+  city2-none: "<gray>No eres de ninguna ciudad.</gray> <gray>Únete cuando te inviten (/ciudad unirse) o funda una con tu clan: <white>/ciudad fundar</white>."
+  city2-not-member: "<red>No eres de ninguna ciudad."
+  city2-unknown: "<red>Esa ciudad no existe."
+  city2-no-perm: "<red>No tienes permiso para eso</red> <gray>(<perm>)."
+  city2-info: "<dark_green><bold><city></bold></dark_green> <gray>· nivel <white><level></white> (<level_name>) · <white><count></white> miembros · <state><newline><gray>Alcalde: <white><mayor></white> · Asistentes: <white><assistants></white> · Constructores: <white><builders></white><newline><gray>Piedra en x <white><x></white>, z <white><z></white>"
+  city2-treasury: "<gray>Tesorería: <gold><money></gold>"
+  city2-target-has-city: "<red><player> ya es de una ciudad."
+  city2-invited: "<green>Invitaste a <white><player></white>. Tiene 5 minutos para aceptar."
+  city2-invite: "<green><player> te invita a la ciudad <white><city></white>.</green> <gray>Acepta con <white>/ciudad unirse</white> (5 min)."
+  city2-no-invite: "<red>No tienes ninguna invitación vigente."
+  city2-joined: "<green>★ <white><player></white> es ahora ciudadano."
+  city2-mayor-cant-leave: "<red>El Alcalde no puede salir.</red> <gray>Cede el cargo antes: /ciudad rol <jugador> alcalde."
+  city2-left: "<gray>Saliste de <white><city></white>."
+  city2-member-left: "<gray><player> salió de la ciudad."
+  city2-leave-confirm: "<gray>Para salir escribe <white>/ciudad salir</white>."
+  city2-not-in-city: "<red><player> no es de tu ciudad."
+  city2-kicked: "<gray><player> fue expulsado por <by>."
+  city2-you-were-kicked: "<red>Te expulsaron de <city>."
+  city2-bad-role: "<red>Rol no válido: ciudadano, constructor, asistente o alcalde."
+  city2-role: "<green><white><player></white> ahora es <white><role></white>."
+  city2-perm-usage: "<gray>Uso: /ciudad permiso <jugador> <permiso> <si|no><newline><gray>Permisos: <white><list>"
+  city2-bad-perm: "<red>Ese permiso no existe.</red> <gray>Mira la lista con /ciudad permiso."
+  city2-perm-given: "<green>Diste <white><perm></white> a <white><player></white>."
+  city2-perm-taken: "<gray>Quitaste <white><perm></white> a <white><player></white>."
+  city2-log-header: "<dark_green>Registro público de <city></dark_green> <gray>(lo último)"
+  city2-log-line: "<gray><when> · <white><who></white> <action> <white><target></white> <dark_gray><detail>"
+  city2-new-mayor: "<gold>★ <player> es el nuevo Alcalde</gold> <gray>(el anterior llevaba más de <days> días sin entrar)."
+  plot-help: "<dark_green>Parcelas</dark_green> <gray>(párate dentro de una para ver la información)<newline><gray>/ciudad parcela comprar · pagar · vender <precio> · dejar · confiar <jugador> <acceso|contenedores|construir|nada> · lista<newline><gray>Gobierno: /ciudad parcela esquina (dos veces) · crear <residencial|comercial|agricola> <venta|alquiler> <precio> · precio <precio> · quitar · /ciudad impuesto <dinero>"
+  plot-tax-range: "<red>El impuesto diario debe estar entre <min> y <max>."
+  plot-tax-set: "<green>Impuesto diario de la ciudad: <white><money></white> (cada parcela lo multiplica por su tipo)."
+  plot-corner-1: "<green>Esquina 1 en x <x>, z <z>.</green> <gray>Ve a la esquina opuesta y repite /ciudad parcela esquina."
+  plot-corner-2: "<green>Esquina 2 en x <x>, z <z>.</green> <gray>Ahora: /ciudad parcela crear <tipo> <venta|alquiler> <precio>."
+  plot-price-min: "<red>El precio mínimo es <min>."
+  plot-need-corners: "<red>Marca dos esquinas con /ciudad parcela esquina."
+  plot-bad-area: "<red>La parcela debe quedar dentro de tu ciudad y sin pisar otra."
+  plot-in-central: "<red>La zona central (alrededor de la piedra) es pública: no puede ser parcela."
+  plot-max: "<red>La ciudad ya tiene el máximo de parcelas de su nivel (<max>)."
+  plot-created: "<green>Parcela <white>#<id></white> creada: <kind>, <mode>, <white><money></white>."
+  plot-not-here: "<red>No estás dentro de una parcela."
+  plot-info: "<dark_green>Parcela #<id></dark_green> <gray>· <kind> · <size> · dueño <white><owner></white> · <state> · impuestos debidos <white><debt>"
+  plot-for-venta: "<gold>En venta por <money>.</gold> <gray>/ciudad parcela comprar"
+  plot-for-alquiler: "<gold>En alquiler: <money> por semana.</gold> <gray>/ciudad parcela alquilar"
+  plot-for-resale: "<gold>Su dueño la revende por <money>.</gold> <gray>/ciudad parcela comprar"
+  plot-not-for-sale: "<gray>No está en venta."
+  plot-owned: "<gray>Tiene dueño."
+  plot-only-citizens: "<red>Solo los ciudadanos de esta ciudad pueden comprar o alquilar sus parcelas."
+  plot-embassy: "<red>Las embajadas son para naciones aliadas."
+  plot-bought: "<green>★ ¡La parcela <white>#<id></white> es tuya!</green> <gray>Pagaste <money> (se destruyó <burned>)."
+  plot-rented: "<green>★ Alquilaste la parcela <white>#<id></white> por una semana.</green> <gray>Renueva con /ciudad parcela pagar."
+  plot-not-yours: "<red>Esa parcela no es tuya."
+  plot-nothing-to-pay: "<gray>No debes nada en esta parcela."
+  plot-paid: "<green>Pagaste <white><money></white>. La parcela está al día."
+  plot-no-resale: "<red>La reventa entre ciudadanos está apagada."
+  plot-resale-on: "<green>Tu parcela queda en venta por <white><money></white>."
+  plot-resale-off: "<gray>Tu parcela ya no está en venta."
+  plot-price-set: "<green>Precio puesto: <white><money></white>."
+  plot-taken: "<red>Esa parcela tiene dueño."
+  plot-pay-first: "<red>Paga primero lo que debes: /ciudad parcela pagar."
+  plot-abandoned: "<gray>Dejaste la parcela. Ya no es tuya."
+  plot-trusted: "<green><player>: <level> en tu parcela."
+  plot-deleted: "<gray>Parcela quitada."
+  plot-list-header: "<dark_green>Parcelas de <city></dark_green> <gray>(<count>)"
+  plot-list-line: "<gray>#<id> · <kind> · <mode> <white><money></white> · dueño <white><owner></white> · <state> · x z <at>"
+  plot-evicted: "<red>Te desalojaron de la parcela #<id> por no pagar.</red> <gray>Lo que había en sus cofres está en tu /buzon."
+  city3-in-debt: "<red>Tu ciudad debe el mantenimiento:</red> <gray>no se puede viajar a ella ni mejorarla hasta pagar (donen con /ciudad donar)."
+  city3-donated: "<green><player> donó <white><money></white> a la tesorería."
+  city3-upgrade-no-room: "<red>No hay espacio para crecer: otra ciudad queda demasiado cerca."
+  city3-upgrade-max_level: "<gray>Tu ciudad ya está en el nivel máximo."
+  city3-upgrade-not_active: "<red>Primero hay que pagar el mantenimiento."
+  city3-upgrade-money: "<red>La tesorería necesita <white><money></white>."
+  city3-upgrade-stars: "<red>Necesitas <white><stars></white> Fragmentos de estrella."
+  city3-upgrade-citizens: "<red>Para el nivel <level> hacen falta <white><citizens></white> ciudadanos."
+  city3-upgraded: "<gold>★ <white><city></white> sube a nivel <level>: <name>.</gold>"
+  city3-buildings-header: "<dark_green>Edificios de <city></dark_green> <gray>(/ciudad edificio construir <id>)"
+  city3-building-line: "<gray>• <white><id></white> · <gold><money></gold> · <effect>"
+  city3-building-unknown: "<red>Ese edificio no existe.</red> <gray>Mira la lista con /ciudad edificio."
+  city3-building-has: "<gray>Ya tienen ese edificio."
+  city3-building-level: "<red>Hace falta nivel <level> y estar al día con el mantenimiento."
+  city3-built: "<green>★ ¡Edificio construido: <white><building></white>!"
+  city3-upkeep-paid: "<green><city> pagó el mantenimiento semanal (<money>)."
+  city3-upkeep-activa: "<green><city> está al día."
+  city3-upkeep-deuda: "<red><city> no pudo pagar el mantenimiento.</red> <gray>Sin /ciudad ir ni mejoras hasta pagar. Donen con /ciudad donar."
+  city3-upkeep-suspendida: "<red><city> lleva 2 semanas sin pagar:</red> <gray>se apagaron los beneficios de nivel."
+  city3-upkeep-embargada: "<red><city> lleva 3 semanas sin pagar:</red> <gray>lo público quedó sin protección. Las parcelas pagadas siguen protegidas."
+  city3-upkeep-disuelta: "<dark_red><city> se disolvió por no pagar.</dark_red> <gray>Tus parcelas pagadas siguen siendo tuyas."
+  city4-registry-empty: "<gray>Aún no hay ciudades. ¡Funda la primera con tu clan! /ciudad fundar"
+  city4-registry-line: "<gray>• <white><city></white> · nivel <level> · <count> ciudadanos · prestigio <prestige>"
+  city4-card: "<dark_green><bold><city></bold></dark_green> <gray>· nivel <level> (<level_name>) · <count> ciudadanos · alcalde <white><mayor></white><newline><white><description><newline><gray>Estilo: <white><style></white> · Idioma: <white><language></white> · Acepta novatos: <white><newbies></white> · Parcelas libres: <white><free></white><newline><gray>Prestigio: <white><prestige></white> esta semana, <white><season></white> en la temporada · piedra en x <x>, z <z>"
+  city4-too-long: "<red>Muy largo: máximo <max> letras."
+  city4-profile-set: "<green>Ficha actualizada (<field>). Se ve en /ciudades."
   city-name-taken: "<red>Ese nombre ya existe."
   city-need-own-claim: "<red>Tienes que estar dentro de un terreno tuyo.</red> <gray>Crea uno con una pala de oro."
   city-claim-taken: "<red>Ese terreno ya es de una ciudad."
@@ -612,6 +2026,72 @@ messages:
   city-chat: "<dark_green>[<city>]</dark_green> <white><player></white><gray>: <message>"
   city-disband-confirm: "<gold>Esto disuelve <white><city></white>, quita permisos a todos y te da el dinero de su banco. Escribe <white>/ciudad disolver confirmar</white>."
   city-disbanded: "<gray>La ciudad <white><city></white> se disolvió."
+  pass-off: "<gray>El Pase de temporada no está activo."
+  pass-nothing: "<gray>No tienes niveles nuevos que reclamar. ¡Sigue jugando!"
+  pass-claimed: "<gold>★ Pase:</gold> <gray>reclamaste <white><levels></white> niveles: <white><dust></white> polvo, <white><keys></white> llaves y los títulos que tocaban."
+  pass-podium: "<gold><bold>🏆 Podio de <season>: #<pos> <player>"
+  booster-off: "<gray>Los boosters no están activos."
+  booster-started: "<gold>⚡ <player></gold> <gray>activó un booster de <white><booster> ×<mult></white> para todos durante <white><minutes> min</white>. ¡Dale las gracias con <white>/booster gracias</white>!"
+  booster-queued: "<green>Tu booster de <white><booster></white> (<minutes> min) está en la cola.</green> <gray>Empieza cuando termine el que esté corriendo."
+  booster-nothing-to-thank: "<gray>No hay boosters de otros jugadores activos ahora."
+  booster-already-thanked: "<gray>Ya agradeciste los boosters activos."
+  booster-thanked: "<green>¡Gracias enviadas a <white><count></white> booster(s)!</green> <gray>Ganaste XP del Pase."
+  booster-got-thanks: "<gold>♥ <player></gold> <gray>agradeció tu booster: +<white><points></white> Punto(s) de Gratitud (/booster canjear)."
+  booster-no-titles: "<gray>No hay títulos para canjear."
+  booster-title-owned: "<gray>Ya tienes ese título."
+  booster-not-enough: "<red>Te faltan Puntos de Gratitud</red> <gray>(cuesta <white><cost></white>)."
+  cosmetic-off: "<gray>Los cosméticos no están activos."
+  cosmetic-loading: "<gray>Cargando tus cosméticos, vuelve a intentarlo en un segundo."
+  cosmetic-new: "<light_purple>✦ Nuevo cosmético:</light_purple> <white><name></white> <gray>(/cosmeticos)"
+  cosmetic-equipped: "<green>Te pusiste <white><name></white>."
+  cosmetic-removed: "<gray>Listo, quitado."
+  cosmetic-not-owned: "<red>No tienes ese cosmético."
+  cosmetic-hat-helmet: "<yellow>Sombrero listo:</yellow> <gray>se verá cuando te quites el casco (la armadura siempre gana)."
+  cosmetic-skin-wrong: "<red>Ten en la mano una herramienta de ese tipo</red> <gray>(<kind>)."
+  cosmetic-skin-applied: "<green>Aspecto aplicado:</green> <white><name></white> <gray>(la herramienta no cambia, solo se ve distinta)."
+  cosmetic-skin-none: "<gray>La herramienta en tu mano no tiene aspecto."
+  store-off: "<gray>La tienda todavía no está abierta. <page>"
+  store-error: "<red>No se pudo crear el pago ahora.</red> <gray>Intenta en un rato; no se te cobró nada."
+  store-creating: "<gray>Preparando tu enlace de pago..."
+  store-link: "<gold>Tu pago de <white><package></white> está listo:</gold>"
+  store-link-bedrock: "<gray>Si no puedes abrirlo, escribe este enlace en tu navegador: <white><url>"
+  store-delivered: "<gold>★ ¡Gracias por apoyar al servidor!</gold> <gray>Recibiste <white><package></white>."
+  store-spending-warning: "<yellow>Aviso de gasto responsable:</yellow> <gray>este mes llevas <white>$<spent> <currency></white> (el aviso sale desde $<limit>). Nada de la tienda da ventaja: puedes jugar igual sin pagar."
+  gazette-new: "<green>📰 Salió la Gaceta Botánica de la semana <white><week></white>. Léela con <white>/gaceta</white>."
+  gazette-none: "<gray>Todavía no hay Gaceta. Sale cada lunes por la noche."
+  siege-off: "<gray>Las Guerras de Asedio no están abiertas."
+  siege-none: "<gray>No hay guerras programadas. La capital declara con /nacion guerra declarar <nación>."
+  siege-line: "<gold>⚔ <attacker></gold> <gray>contra</gray> <gold><defender></gold> <gray>· <when> · <state>"
+  siege-cannot-capital: "<red>Solo el Alcalde de la capital declara la guerra."
+  siege-cannot-objetivo: "<red>Esa nación no existe (o es la tuya)."
+  siege-cannot-pendiente: "<red>Ya hay una guerra pendiente entre esas naciones."
+  siege-cannot-tesoreria: "<red>La tesorería de la nación necesita <money> para declarar."
+  siege-declared: "<gold><bold>⚔ <attacker> declaró la guerra a <defender>.</bold></gold> <gray>Asedio el <white><when></white> en la arena (ningún bloque del mundo cambia)."
+  siege-soon: "<gold>⚔ En 10 minutos: asedio de <attacker> contra <defender>.</gold> <gray>Sus ciudadanos entran con /nacion guerra unirse."
+  siege-start: "<gold><bold>⚔ ¡Empieza el asedio!</bold></gold> <gray><attacker> contra <defender> durante <minutes> min. Entra con /nacion guerra unirse."
+  siege-end: "<gold>⚔ <winner> ganó el asedio contra <loser>.</gold> <gray>+10 % de esencias en el mundo de recursos durante 7 días."
+  siege-no-war: "<red>Tu nación no tiene un asedio en curso."
+  siege-not-in: "<red>No estás en un asedio."
+  siege-joined-attacker: "<gold>⚔ Atacas:</gold> <gray>mantén el núcleo (centro) <white><seconds> s</white> sin defensores. Morir no cuesta nada. /nacion guerra salir"
+  siege-joined-defender: "<gold>⚔ Defiendes:</gold> <gray>no dejes que los atacantes se queden en el núcleo; si aguantas hasta el final, ganas. /nacion guerra salir"
+  nation2-not-capital: "<red>Eso solo lo hace el Alcalde de la capital de la nación."
+  nation2-cannot-nivel: "<red>Para fundar una nación tu ciudad debe ser nivel <level>."
+  nation2-cannot-tesoreria: "<red>La tesorería de la ciudad necesita <money> para fundar la nación."
+  nation2-cannot-estrellas: "<red>Necesitas <stars> estrellas para fundar la nación."
+  nation2-cannot-ya-en-nacion: "<red>Tu ciudad ya es de una nación."
+  nation2-name-taken: "<red>Ya hay una nación con ese nombre."
+  nation2-founded-help: "<gray>Invita ciudades con <white>/nacion invitar <ciudad></white>; la nación funciona desde <min> ciudades."
+  nation2-cannot-invite: "<red>La ciudad <city> no existe, ya es de una nación o no llega a nivel <level>."
+  nation2-invite: "<green>La nación <white><nation></white> invita a tu ciudad.</green> <gray>Acepta con /nacion unirse."
+  nation2-no-invite: "<red>Tu ciudad no tiene invitación (y solo el Alcalde la acepta)."
+  nation2-joined: "<dark_green>⚑ <city> se unió a la nación <nation>."
+  nation2-left: "<gray>⚑ <city> dejó la nación <nation>."
+  nation2-capital-stays: "<red>La capital no puede dejar su nación."
+  nation2-rate: "<green>Tributo de la nación: <white><rate>%</white> del mantenimiento de cada ciudad."
+  nation2-no-warp: "<red>Tu nación aún no tiene el Árbol del Mundo."
+  nation2-none: "<red>Tu ciudad no es de ninguna nación."
+  nation2-cannot-donate: "<red>No se puede donar: la Maravilla ya está o la nación aún no tiene suficientes ciudades."
+  nation2-wonder: "<gold><bold>⚑ ¡La nación <nation> terminó <wonder>!</bold></gold> <gray><effect>"
   nation-already: "<red>Tu ciudad ya es de una nación."
   nation-founded: "<dark_green>⚑ Nueva nación:</dark_green> <white><nation></white> <gray>con capital en <white><city></white>."
   nation-city-unavailable: "<red>La ciudad <city> no existe o no está disponible."
@@ -661,6 +2141,16 @@ messages:
   announce-first: "<gray><green><player></green> entró al Survival por primera vez. ¡Denle la bienvenida!"
   welcome-back: "<gray>¡Hola de nuevo, <green><player></green>!"
   spawn-wait: "<gray>Yendo al spawn en <yellow><seconds></yellow> s. No te muevas."
+  trip-cost: "<gray>El viaje cuesta <gold><cost></gold>; se cobra al llegar."
+  trip-no-money: "<red>El viaje cuesta <cost> y tienes <balance>."
+  build-on: "<green>Modo construcción del pueblo <bold>activado</bold>.</green> <gray>Vuelve a escribir <yellow>/buildaldea</yellow> para quitarlo."
+  build-off: "<gray>Modo construcción del pueblo <red>desactivado</red>."
+  village-protected-staff: "<red>El pueblo está protegido.</red> <gray>Para construir usa <yellow>/buildaldea</yellow>."
+  tavern-list: "<gray>Bebidas: <yellow><list></yellow>. Usa <yellow>/taberna <bebida></yellow> o habla con el Tabernero."
+  tavern-drink: "<green>Bebiste <white><drink></white>: <white><minutes></white> min de efecto. <gray>(<price>)"
+  wish-wait: "<gray>La fuente ya te concedió un deseo. Vuelve en <yellow><time></yellow>."
+  wish-title: "<gold><bold>✦ Deseo concedido ✦"
+  spawn-only: "<red>Eso solo se puede en el spawn.</red> <gray>Habla con los aldeanos de la plaza. Ve con <yellow>/spawn</yellow>."
   trip-wait: "<gray>Viajando en <yellow><seconds></yellow> s. No te muevas."
   spawn-cancelled: "<red>Te moviste: se canceló el viaje al spawn."
   spawn-done: "<green>Estás en el spawn."
@@ -682,6 +2172,163 @@ messages:
   shop-price-set: "<green>Precio de <white><item></white>: compra <gold><buy></gold>, venta <green><sell></green>."
   shop-removed: "<green>Se quitó <white><item></white> de la tienda."
   reloaded: "<green>Configuración recargada."
+  money-balance: "<gray>Tu dinero: <gold><dinero></gold>"
+  money-balance-other: "<gray>Dinero de <white><jugador></white>: <gold><dinero></gold>"
+  money-unavailable: "<red>La economía no está disponible ahora mismo."
+  money-top-header: "<gold><bold>Los más ricos</bold>"
+  money-top-line: "<gray><puesto>. <white><jugador></white> <dark_gray>— <gold><dinero></gold>"
+  money-admin-usage: "<red>Uso: /ns dinero <dar|quitar|poner> <jugador> <cantidad>"
+  money-admin-failed: "<red>No se pudo: <motivo>."
+  pay-usage: "<red>Uso: /pagar <jugador> <cantidad>"
+  pay-unknown: "<red>No conozco a <white><jugador></white>."
+  pay-self: "<red>No puedes pagarte a ti mismo."
+  pay-invalid: "<red>Cantidad inválida (mínimo <minimo>, hasta 2 decimales)."
+  pay-insufficient: "<red>No te alcanza. Tienes <gold><dinero></gold>."
+  pay-new-account: "<red>Podrás usar /pagar cuando lleves <horas> h de juego activo (llevas <llevas> h)."
+  faucet-alt: "<red>Esta recompensa solo la cobran <n> cuentas por conexión, y esta no es una de ellas."
+  faucet-active: "<red>Para esta recompensa necesitas <min> min de juego activo en las últimas 24 h (llevas <llevas> min)."
+  wish-too-new: "<red>La fuente solo concede deseos a quien lleva <horas> h de juego activo."
+  weekly-progress: "<gray>Misión semanal: <white><dias>/<total></white> días con todas las misiones. Premio: <gold><reward></gold>."
+  weekly-done: "<gold><bold>¡Misión semanal completada!</bold> <gray>+<reward>"
+  lottery-info: "<gold>Lotería del domingo</gold> <gray>· bote <gold><bote></gold> · boletos <white><boletos></white> · tus boletos <white><tuyos></white>/<max> · sorteo <white><cuando></white>"
+  lottery-bought: "<green>Compraste <white><n></white> boleto(s) por <gold><precio></gold>. Tienes <white><tuyos></white>."
+  lottery-max: "<red>Solo puedes tener <max> boletos por semana."
+  lottery-no-money: "<red>Los boletos cuestan <precio> y tienes <dinero>."
+  lottery-too-new: "<red>La lotería es para quien lleva <horas> h de juego activo."
+  lottery-closed: "<red>La lotería no está disponible ahora."
+  lottery-winner: "<gold><bold>¡Lotería!</bold> <white><jugador></white> <gray>ganó <gold><premio></gold> <gray>con <white><boletos></white> boleto(s).</gray>"
+  lottery-empty: "<gray>Lotería: nadie compró boletos esta semana."
+  lottery-usage: "<red>Uso: /loteria [comprar <cantidad>]"
+  vote-thanks: "<green>¡Gracias por votar en <white><sitio></white>! <gold>+<dinero></gold>"
+  vote-streak: "<gold><bold>Racha de <dias> días votando</bold> <gray>+<dinero>"
+  vote-repeated: "<gray>Voto de <jugador> en <sitio> ignorado: ya cobró hoy desde esa conexión."
+  combat-tagged: "<red>¡En combate!</red> <gray>No te desconectes ni intentes huir durante <white><segundos> s</white>."
+  combat-untagged: "<green>Ya no estás en combate."
+  combat-blocked: "<red>No puedes usar ese comando en combate. <gray>Faltan <white><segundos> s</white>."
+  combat-blocked-instance: "<red>No puedes usar ese comando dentro de una mazmorra."
+  combat-logged: "<gray><jugador> salió del juego en combate y perdió sus cosas."
+  talent-off: "<red>Los talentos no están disponibles ahora."
+  title-earned: "<gold>★ Nuevo título:</gold> <white><title></white> <gray>(míralo en /logros)"
+  bestiary-rank: "<dark_red>☠ Bestiario:</dark_red> <white><mob></white> <gray>sube a rango <white><rank>/5</white> · +<bonus> % de daño contra él."
+  bestiary-off: "<red>El bestiario no está disponible ahora."
+  journal-saved: "<gold>✎ Guardaste «<page>» en tu bitácora.</gold> <gray>(<found> páginas)"
+  journal-already: "<gray>Ya tienes «<page>» en tu bitácora. Puedes regalar esta copia."
+  journal-cannot: "<red>No se pudo guardar la página ahora. Inténtalo otra vez."
+  journal-off: "<red>La bitácora no está disponible ahora."
+  tutorial-start: "<green>🌱 Tutorial Brote:</green> <gray>10 pasos para conocer el pueblo. Cada uno paga y al final te llevas tu primera herramienta. Míralo con <white>/brote</white>."
+  tutorial-step: "<green>🌱 Paso <n>/<total>:</green> <white><text>"
+  tutorial-step-done: "<green>✔ Paso <n>/<total> hecho.</green> <gold><money>"
+  tutorial-finished: "<green><bold>¡Tutorial Brote completado!</bold></green> <gray>Premio: <gold><money></gold> y tu herramienta (<white><tool></white>). ¡Bienvenido a Botanic!"
+  tutorial-skipped: "<gray>Saltaste el tutorial. Puedes ver los aldeanos en <white>/pueblo</white>."
+  tutorial-off: "<red>El tutorial no está disponible ahora."
+  city-land-protected: "<red>Esto es de la ciudad <white><city></white>: no tienes permiso aquí."
+  contract-off: "<red>El tablón de contratos no está disponible ahora."
+  contract-usage: "<gray>Uso: <white>/contrato crear <material> <cantidad> <pago></white> · <white>/contrato cancelar <id></white> · <white>/contrato</white> abre el tablón."
+  contract-invalid: "<red>Contrato no válido.</red> <gray>Material normal de Minecraft, de 1 a <max> unidades y pago desde <min>."
+  contract-too-many: "<red>Ya tienes <max> contratos abiertos.</red> <gray>Cancela o espera a que se cumpla alguno."
+  contract-error: "<red>No se pudo publicar; se te devolvió el dinero."
+  contract-created: "<gold>✎ Contrato #<id> publicado:</gold> <gray><amount> × <white><item></white> por <gold><price></gold> (en garantía)."
+  contract-own: "<red>No puedes cumplir tu propio contrato."
+  contract-missing: "<red>Te faltan objetos:</red> <gray>pide <amount> × <white><item></white> normales y llevas <have>."
+  contract-gone: "<red>Ese contrato ya no está abierto.</red> <gray>Te devolvimos lo que entregaste."
+  contract-delivered: "<green>✔ Contrato #<id> cumplido:</green> <gold>+<price></gold> <dark_gray>(comisión <fee>)"
+  contract-filled: "<green>Tu contrato #<id> lo cumplió <white><player></white>.</green> <gray>Recoge los objetos en <white>/buzon</white>."
+  contract-cancelled: "<yellow>Cancelaste el contrato #<id>;</yellow> <gray>se te devolvieron <gold><price></gold>."
+  contract-expired: "<yellow>Tu contrato #<id> venció;</yellow> <gray>se te devolvieron <gold><price></gold>."
+  social-off: "<red>Esto no está disponible ahora (sin base de datos)."
+  thanks-info: "<gold>♥ Tu reputación: <white><rep></white>.</gold> <gray>Da las gracias con <white>/gracias <jugador></white> (una vez al día por persona)."
+  thanks-self: "<red>No puedes darte las gracias a ti mismo (ni a otra cuenta tuya)."
+  thanks-new: "<red>Necesitas <horas> h de juego activo para dar las gracias."
+  thanks-already: "<gray>Ya le diste las gracias a <white><player></white> hoy."
+  thanks-sent: "<gold>♥ Le diste las gracias a <white><player></white>."
+  thanks-received: "<gold>♥ <white><player></white> te dio las gracias.</gold> <gray>Reputación: <white><rep></white>."
+  mentor-usage: "<gray>Uso: <white>/mentor apadrinar <jugador></white> · <white>/mentor aceptar</white>"
+  mentor-not-veteran: "<red>Para ser mentor necesitas <horas> h de juego activo."
+  mentor-not-newbie: "<red>Solo puedes apadrinar a jugadores nuevos (menos de <horas> h) que no sean otra cuenta tuya."
+  mentor-invited: "<green>Invitaste a <white><player></white> a ser tu ahijado.</green> <gray>Tiene 5 minutos para <white>/mentor aceptar</white>."
+  mentor-invite: "<green><white><player></white> quiere ser tu mentor.</green> <gray>Te ayudará a empezar. Acepta con <white>/mentor aceptar</white>."
+  mentor-no-invite: "<red>No tienes ninguna invitación de mentor (o ya pasaron 5 minutos)."
+  mentor-already: "<red>Ya tienes un mentor."
+  mentor-full: "<red>Ese mentor ya tiene <max> ahijados."
+  mentor-accepted: "<green>Ahora <white><player></white> es tu mentor.</green> <gray>Hitos: herramienta nivel II, primera mazmorra y unirte a una ciudad."
+  mentor-accepted-mentor: "<green><white><player></white> aceptó: ahora es tu ahijado.</green>"
+  mentor-milestone: "<green>Tu ahijado <white><player></white> logró: <white><milestone></white>.</green> <gold>+<money>"
+  mentee-milestone: "<green>Hito de mentoría: <white><milestone></white>.</green> <gray>Tu mentor también gana."
+  rift-opened: "<dark_purple>☠ Se abrió una Grieta de la Marchitez</dark_purple> <gray>cerca de <white><where></white>. Míralas con <white>/grietas</white>."
+  rift-cleared: "<light_purple>✦ Grieta nivel <level> limpiada:</light_purple> <gray>+<amount> esencia de <white><essence></white> y +<dust> Polvo Estelar."
+  rift-where: "<dark_purple>Grieta nivel <level>:</dark_purple> <gray><world>, cerca de <white><x>, <z></white>."
+  rift-bad-spot: "<red>Aquí no puede salir una grieta:</red> <gray><reason>"
+  rift-admin-opened: "<green>Grieta abierta (o buscando sitio)."
+  rift-admin-closed: "<yellow>Grietas cerradas."
+  rift-count: "<gray>Grietas abiertas: <white><n>"
+  city-land-no-claim: "<red>No puedes reclamar terreno aquí:</red> <gray>está en la ciudad <white><city></white> o a menos de <distance> bloques de su borde."
+  talent-pending: "<gold>Tienes talentos por elegir: <yellow>/talentos</yellow>"
+  talent-unlocked: "<gold><bold>¡Nuevo talento!</bold></gold> <gray><habilidad> nivel <nivel>: elige uno en <yellow>/talentos</yellow>."
+  talent-cannot: "<red>No puedes elegir ese talento ahora."
+  talent-chosen: "<green>Elegiste <white><talento></white> en <habilidad>."
+  talent-reset: "<yellow>Reiniciaste tus talentos (<costo>). Vuelve a elegir en <white>/talentos</white>."
+  talent-engineer-gift: "<green>Ingeniero: recibiste una <white>Pala excavadora II</white>."
+  stars-weekly-cap: "<gray>Llegaste al tope de <white><max></white> Fragmentos de estrella de premios esta semana. <dark_gray>(El Polvo Estelar sí se puede convertir.)"
+  essences-converted: "<light_purple>✦ Tus esencias ahora se guardan solas: <white><lista></white>. <gray>Míralas con /esencias."
+  essences-dust-converted: "<light_purple>✦ Convertiste <white><polvo></white> de Polvo Estelar en <white><estrellas></white> Fragmento(s) de estrella."
+  essences-dust-short: "<red>Necesitas <white><necesita></white> de Polvo Estelar para un Fragmento de estrella (tienes <white><tienes></white>)."
+  repair-hold-tool: "<red>Ten en la mano la herramienta Botanic que quieres reparar."
+  repair-not-needed: "<gray>Esa herramienta está como nueva."
+  repair-done: "<green>El Forjador dejó tu herramienta como nueva por <gold><precio></gold>."
+  index-empty: "<gray>El Índice Botánico aún no tiene datos: se calcula cada hora (el primero, al minuto de encender)."
+  index-header: "<dark_green><bold>Índice Botánico</bold></dark_green>"
+  index-line: "<gray> · <nombre>: <white><valor>"
+  index-items: "<dark_gray>   <lista>"
+  auction-closed: "<red>Las subastas no están disponibles ahora. Inténtalo en un momento."
+  auction-busy: "<gray>Espera un segundo: tu operación anterior aún se está guardando."
+  mail-new: "<gold>Llegó a tu buzón: <white><item></white>. <yellow>/buzon</yellow>"
+  mail-waiting: "<gold>Tienes <white><count></white> objeto(s) en tu buzón: <yellow>/buzon</yellow>"
+  mail-closed: "<red>El buzón no está disponible ahora. Inténtalo en un momento."
+  duel-usage: "<gray>Uso: <yellow>/duelo <jugador> <apuesta></yellow> (de <min> a <max>) · <yellow>/duelo aceptar</yellow> · <yellow>/duelo rechazar</yellow> · <yellow>/duelo clasificatorio <jugador></yellow> · <yellow>/duelo ranking [bedrock]</yellow>"
+  duel-ranked-off: "<red>Los duelos clasificatorios están apagados."
+  duel-ranked-locked: "<red>Los duelos clasificatorios se abren cuando la Aldea termine el <gold>Coliseo</gold>. Mira <yellow>/proyectos</yellow>."
+  duel-ranked-coliseum: "<red>Los duelos clasificatorios se pelean en el Coliseo (<white><x>, <z></white>). Vayan los dos ahí."
+  duel-sent-ranked: "<gold>Retaste a <white><jugador></white> a un duelo clasificatorio. Tiene <segundos> segundos para aceptar."
+  duel-received-ranked: "<gold><white><jugador></white> te reta a un duelo clasificatorio (sin apuesta, se juegan puntos). <yellow>/duelo aceptar</yellow> o <yellow>/duelo rechazar</yellow> (<segundos> s)."
+  duel-start-ranked: "<gold><bold>¡Pelea!</bold> <gray>Duelo clasificatorio. Máximo <minutos> minutos."
+  duel-draw-ranked: "<gray>Se acabó el tiempo: empate. Nadie gana ni pierde puntos."
+  duel-won-ranked: "<gold><bold>¡Ganaste el duelo clasificatorio</bold> contra <white><jugador></white>! <green><cambio></green> <gray>→ <white><puntos></white> puntos."
+  duel-lost-ranked: "<gray>Perdiste el duelo clasificatorio contra <white><jugador></white>. <red><cambio></red> <gray>→ <white><puntos></white> puntos."
+  duel-ranking-header: "<gold><bold>Ranking del Coliseo</bold> <gray>· Liga <liga> · <temporada>"
+  duel-ranking-empty: "<gray>Nadie ha jugado un clasificatorio esta temporada."
+  duel-ranking-line: "<yellow>#<pos></yellow> <white><jugador></white> <gold><puntos></gold> <gray>(<victorias>V / <derrotas>D)"
+  duel-ranking-you: "<gray>Tus puntos: <white><puntos></white>"
+  duel-off: "<red>Los duelos no están disponibles ahora."
+  duel-self: "<red>No puedes retarte a ti mismo."
+  duel-offline: "<red><jugador> no está conectado."
+  duel-busy: "<red>Uno de los dos ya está en un duelo."
+  duel-world: "<red>Los dos tienen que estar en el mismo mundo (no en mazmorras)."
+  duel-far: "<red>Tienen que estar a menos de <bloques> bloques."
+  duel-same-ip: "<red>No se puede retar a una cuenta de la misma conexión."
+  duel-stake: "<red>La apuesta tiene que ser de <min> a <max>."
+  duel-no-money: "<red>La apuesta es <apuesta> y tienes <dinero>."
+  duel-pair-limit: "<red>Ustedes dos ya hicieron <max> duelos hoy."
+  duel-sent: "<gray>Retaste a <white><jugador></white> por <gold><apuesta></gold>. Tiene <segundos> s para aceptar."
+  duel-received: "<gold><jugador></gold> <gray>te reta a un duelo por <gold><apuesta></gold>. <green>/duelo aceptar</green> <gray>o</gray> <red>/duelo rechazar</red> <gray>(<segundos> s)"
+  duel-none: "<gray>No tienes ningún reto pendiente."
+  duel-declined: "<gray><jugador> rechazó el duelo."
+  duel-declined-you: "<gray>Rechazaste el duelo."
+  duel-expired: "<gray><jugador> no aceptó el duelo a tiempo."
+  duel-cancelled: "<red>El duelo se canceló: a alguien le faltó dinero. Nadie perdió nada."
+  duel-countdown: "<yellow>El duelo empieza en <white><n></white>..."
+  duel-start: "<red><bold>¡A pelear!</bold></red> <gray>El ganador se lleva <gold><premio></gold>. Máximo <minutos> min."
+  duel-won: "<gold><bold>¡Ganaste el duelo</bold> contra <white><jugador></white>! <green>+<premio>"
+  duel-lost: "<gray>Perdiste el duelo contra <white><jugador></white>. No perdiste tus cosas."
+  duel-draw: "<gray>Se acabó el tiempo: empate. Se devolvieron las apuestas."
+  pay-sent: "<green>Le pagaste <gold><dinero></gold> a <white><jugador></white>."
+  pay-received: "<green><white><jugador></white> te pagó <gold><dinero></gold>."
+  travel-paid: "<gray>Viaje pagado: <gold><cost></gold>."
+  menu-test-opened: "<gray>Menú de prueba abierto como <white><tipo></white>."
+  menu-test-hello: "<green>¡Hola, <white><jugador></white>! El botón funciona."
+  menu-test-money: "<gray>Tu dinero: <gold><dinero></gold>"
+  reloaded-module: "<green>Módulo <white><modulo></white> recargado."
+  reload-failed: "<red>No se pudo recargar: <white><modulos></white>. Revisa la consola del servidor."
+  reload-unknown: "<red>No existe el módulo <white><modulo></white>. Módulos: <gray><lista></gray> (o <white>all</white>)."
   village-start: "<gray>Construyendo el pueblo inicial... (no apagues el servidor)"
   village-progress: "<gray>Pueblo: <yellow><percent>%</yellow>"
   village-done: "<green>¡Pueblo inicial listo! El spawn quedó en la plaza."
@@ -690,6 +2337,8 @@ messages:
   village-building-join: "<gray>Estamos terminando de construir el pueblo. En un momento te llevamos a la plaza."
   village-protected: "<red>El pueblo está protegido."
   village-not-ripe: "<yellow>Todavía no está maduro."
+  farm-status: "<yellow>❀ Granja comunal: <white><ripe></white>/<white><total></white> cultivos listos <gray>· clic derecho para cosechar"
+  farm-not-ripe: "<yellow>Todavía no está maduro <gray>(<percent> %). Vuelve en un rato."
   village-no-pvp: "<red>El pueblo es zona segura: sin PvP."
   village-searching: "<gray>Buscando un buen sitio para el pueblo (pradera o bosque plano)..."
   village-backup: "<gray>Guardando una copia del terreno original (para poder deshacer)..."
@@ -748,7 +2397,100 @@ messages:
   shop-sold: "<green>Vendiste <white><amount> <item></white> por <gold><price></gold>."
   shop-sold-all: "<green>Vendiste todo por <gold><price></gold>. Ahora tienes <gold><balance></gold>."
   shop-none: "<red>No tienes <item> para vender."
+  shop-daily-cap: "<red>El Comerciante ya no te compra más hoy (tope de <tope>). Vuelve mañana."
+  shop-sold-partial: "<yellow>Te quedaron <amount> <item>: llegaste al tope de hoy."
+  shop-market-status: "<gray>Hoy llevas <gold><ganado></gold> de <gold><tope></gold> vendiendo (pago al <white><tramo></white>)."
   shop-nothing: "<red>No tienes nada que el Mercado compre."
   shop-hand-no: "<red>La tienda no compra lo que tienes en la mano."
   sell-usage: "<gray>Uso: <yellow>/vender todo</yellow>, <yellow>/vender mano</yellow> o <yellow>/vender diamond 10</yellow>. Precios: <yellow>/tienda precios</yellow>"
   village-no-claim: "<red>No puedes proteger terreno dentro del pueblo ni pegado a él (8 bloques). Aléjate un poco."
+
+# Capa de datos nueva (HikariCP + migraciones). Host, usuario y contraseña salen de database.json
+# (lo escribe scripts\setup.bat), igual que el resto del Survival.
+base_datos:
+  pool:
+    tamano_maximo: 10            # (núcleos * 2) + 1 es buen punto de partida
+    minimo_inactivo: 4
+    timeout_conexion_ms: 5000
+    max_lifetime_ms: 1500000     # menor que wait_timeout de MariaDB
+    leak_detection_ms: 8000
+  propiedades:
+    cachePrepStmts: true
+    prepStmtCacheSize: 250
+    prepStmtCacheSqlLimit: 2048
+    useServerPrepStmts: true
+    rewriteBatchedStatements: true
+
+rendimiento:
+  hilos_db: 4                    # hilos para consultas; jamás consultas en el main thread
+  lote_ledger_max: 500           # movimientos de dinero por escritura en MariaDB
+
+# Lotería del domingo (T1.5). Boletos con /loteria; el sorteo es el domingo a hora-sorteo (hora del servidor).
+# El ganador se lleva porcentaje-ganador del bote; el resto se destruye (sale de la economía).
+inflacion:
+  # Cada hora se guarda una foto de la economía. Si el dinero en circulación crece más que el objetivo semanal, los
+  # pagos del servidor (recompensas y ventas al Comerciante) bajan; si crece menos, suben un poco:
+  # factor = 1 - sensibilidad × (crecimiento - objetivo), entre el mínimo y el máximo. /indice lo muestra a todos.
+  activo: true
+  crecimiento-semanal-objetivo: 0.03
+  sensibilidad: 2.0
+  factor-minimo: 0.70
+  factor-maximo: 1.10
+  activar-despues-de-dias: 14     # las primeras 2 semanas de fotos el factor es 1.0
+  indice-items: [coal, iron_ingot, gold_ingot, redstone, lapis_lazuli, diamond, emerald, wheat, string, ender_pearl]
+
+combate:
+  # Un golpe entre jugadores marca a los dos estos segundos. Marcado (o dentro de una mazmorra) no se pueden usar estos
+  # comandos. Salir del juego marcado = morir y soltar las cosas (en un duelo, salir ya es perder sin soltar nada).
+  activo: true
+  segundos: 15
+  comandos-bloqueados: [home, homes, tpa, tpahere, tpaccept, tpyes, back, pay, pagar, warp, spawn, recursos, mina, ciudad]
+  bloquear-en-mazmorras: true
+  desconexion-muerte: true
+
+duelos:
+  # /duelo <jugador> <apuesta>: las dos apuestas se retienen antes de empezar. El golpe que mataría termina el
+  # duelo (nadie pierde sus cosas). Desconectarse = perder. Si se acaba el tiempo, empate y se devuelve todo.
+  activo: true
+  apuesta-minima: 100
+  apuesta-maxima: 50000
+  comision-destruida: 0.05        # del total de las dos apuestas; se destruye
+  max-por-pareja-dia: 3           # contra lavado de dinero entre cuentas
+  distancia-maxima: 30            # bloques entre los dos al retar y al aceptar
+  segundos-para-aceptar: 60
+  cuenta-atras: 3
+  minutos-maximos: 5
+  # T7.3: /duelo clasificatorio <jugador> cuando el Coliseo (proyecto de la Aldea) está terminado. Sin apuesta: se
+  # juegan puntos ELO de la temporada (temporada.nombre). Liga Mixta siempre; si los dos juegan en Bedrock, también la
+  # liga Bedrock. Si el Coliseo tiene "construccion", los dos tienen que estar a menos de radio-coliseo bloques de ahí.
+  # El límite por pareja al día también cuenta para estos. Títulos al llegar a cierta puntuación.
+  clasificatorio:
+    activo: true
+    puntos-iniciales: 1000
+    puntos-minimos: 100
+    factor-k: 32
+    radio-coliseo: 60
+    ranking-tamano: 10
+    titulos:
+      gladiador: {nombre: "<gray>Gladiador", puntos: 1100}
+      campeon: {nombre: "<gold>Campeón del Coliseo", puntos: 1300}
+      leyenda: {nombre: "<light_purple>Leyenda de la Arena", puntos: 1500}
+
+loteria:
+  activa: true
+  precio-boleto: 250
+  max-boletos-por-jugador: 10
+  porcentaje-ganador: 0.75
+  tiempo-activo-minimo-horas: 2
+  hora-sorteo: 20
+
+# Votos (T1.5). Un plugin de votos (p. ej. VotingPlugin con NuVotifier) ejecuta en la consola:
+#   ns voto <jugador> <sitio>
+# Un premio por sitio, por conexión y por día. Racha: votar días seguidos da extra al llegar a cada número.
+votos:
+  activo: true
+  dinero: 250
+  llave: ""                 # caja de crates.yml que se da al votar (vacío = ninguna)
+  racha:
+    7: 1000
+    30: 3000

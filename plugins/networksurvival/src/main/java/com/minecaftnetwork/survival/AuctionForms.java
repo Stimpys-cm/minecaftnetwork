@@ -56,7 +56,7 @@ final class AuctionForms {
 
     static void mine(NetworkSurvival plugin, Auctions a, Player p) {
         List<Auctions.Listing> own = a.of(p.getUniqueId());
-        int n = a.claims(p.getUniqueId()).size();
+        int n = a.claimCount(p.getUniqueId());
         SimpleForm.Builder f = SimpleForm.builder().title(legacy("<dark_green>Mis subastas"))
                 .content(legacy("<gray>Toca una venta para quitarla."));
         f.button(legacy(n > 0 ? "<dark_green>Recoger " + n + " objeto(s)" : "<dark_gray>Nada por recoger"));

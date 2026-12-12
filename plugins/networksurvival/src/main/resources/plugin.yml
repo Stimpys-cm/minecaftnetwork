@@ -4,7 +4,9 @@ main: com.minecaftnetwork.survival.NetworkSurvival
 api-version: '1.21'
 description: Survival de Botanic Network (pueblo inicial protegido, mina pública, tienda de minerales, recompensa diaria, misiones, rankings, spawn, kit de inicio y borde)
 authors: [Botanic Network]
-softdepend: [Essentials, GriefPrevention, Vault, floodgate]
+softdepend: [Essentials, GriefPrevention, Vault, floodgate, BetterModel, BlueMap]
+# Botanic Economy se registra en Vault al encender: estos plugins deben encontrarla al buscar la economía.
+loadbefore: [QuickShop-Hikari]
 commands:
   survival:
     description: Ayuda con los comandos del Survival
@@ -78,7 +80,7 @@ commands:
     aliases: [skills, habilidad, nivel]
     permission: networksurvival.fun
   profesion:
-    description: Profesión (/profesion elegir <minero|lenador|granjero|pescador|cazador|explorador>)
+    description: Vocaciones (menú; /profesion elegir <minero|lenador|granjero|pescador|cazador|explorador|artesano>)
     aliases: [profesiones, job, trabajo]
     permission: networksurvival.fun
   logros:
@@ -88,6 +90,41 @@ commands:
   temporada:
     description: Temporada actual y ranking
     aliases: [season, temporadas]
+    permission: networksurvival.fun
+  pase:
+    description: Pase de temporada
+    permission: networksurvival.fun
+  gaceta:
+    description: Gaceta Botánica de la semana
+    permission: networksurvival.fun
+  apoyar:
+    description: Tienda del servidor (Stripe y Clip)
+    aliases: [donar]
+    permission: networksurvival.fun
+  cosmeticos:
+    description: Tus cosméticos (sombreros, estelas y aspectos)
+    aliases: [cosméticos]
+    permission: networksurvival.fun
+  booster:
+    description: Boosters globales, gracias y títulos de Gratitud
+    permission: networksurvival.fun
+  desafio:
+    description: Jefes de evento (Wither de Raíces y Guardián Profundo)
+    aliases: [desafío]
+    permission: networksurvival.fun
+  calendario:
+    description: Calendario semanal de eventos
+    permission: networksurvival.fun
+  gremio:
+    description: Gremios de oficio y Encargo semanal
+    aliases: [gremios]
+    permission: networksurvival.fun
+  proyectos:
+    description: Proyectos de la Aldea (donar entre todos)
+    aliases: [proyecto]
+    permission: networksurvival.fun
+  koth:
+    description: "KOTH: dónde está la zona y quién la lleva"
     permission: networksurvival.fun
   mazmorra:
     description: Mazmorras con oleadas y jefe
@@ -102,17 +139,97 @@ commands:
     aliases: [upgrade, herrero]
     permission: networksurvival.fun
   accesorios:
-    description: Fabrica accesorios con esencias
+    description: Tus ranuras de accesorios (/accesorios fabricar, en el spawn)
     aliases: [accesorio, amuletos]
     permission: networksurvival.fun
   esencias:
-    description: Cuántas esencias tienes
+    description: Cuántas esencias tienes (/esencias convertir pasa Polvo Estelar a estrellas)
     aliases: [essences]
     permission: networksurvival.fun
   herramientas:
     description: Herramientas especiales (martillo, pala, hacha, azada, varita de venta)
     aliases: [tools, herramienta]
     permission: networksurvival.fun
+  taberna:
+    description: Bebidas de la taberna del pueblo (efectos por unos minutos)
+    aliases: [bebidas]
+    permission: networksurvival.fun
+  pueblo:
+    description: Guía del pueblo (dónde está cada cosa)
+    aliases: [guia, guía]
+    permission: networksurvival.fun
+  buildaldea:
+    description: Activa o quita el modo construcción del pueblo (también para el staff)
+    aliases: [construiraldea]
+    permission: networksurvival.build
+  dinero:
+    description: Tu dinero (/dinero) o el de otro jugador (staff)
+    aliases: [bal, balance, money, saldo]
+    permission: networksurvival.dinero
+  pagar:
+    description: Paga a otro jugador (/pagar <jugador> <cantidad>)
+    aliases: [pay]
+    permission: networksurvival.dinero
+  topdinero:
+    description: Los jugadores con más dinero
+    aliases: [baltop, balancetop]
+    permission: networksurvival.dinero
+  loteria:
+    description: Lotería del domingo (/loteria, /loteria comprar <cantidad>)
+    aliases: [lottery]
+    permission: networksurvival.dinero
+  buzon:
+    description: Tu buzón (/buzon, /buzon recoger)
+    aliases: [mailbox, correo]
+    permission: networksurvival.buzon
+  duelo:
+    description: Duelo con apuesta o clasificatorio (/duelo <jugador> <apuesta>, /duelo aceptar|rechazar, /duelo clasificatorio <jugador>, /duelo ranking [bedrock])
+    aliases: [duel]
+    permission: networksurvival.duelo
+  indice:
+    description: Índice Botánico (dinero en circulación, precios y comercio)
+    aliases: [indicebotanico]
+    permission: networksurvival.help
+  reparar:
+    description: El Forjador repara la herramienta Botanic de tu mano
+    aliases: [forjador, repair]
+    permission: networksurvival.fun
+  grietas:
+    description: "Grietas de la Marchitez abiertas ahora (admins: /grietas abrir | cerrar)"
+    aliases: [grieta, rifts]
+    permission: networksurvival.fun
+  pack:
+    description: Elegir si quieres el pack de modelos de la Marchitez (/pack si | no)
+    aliases: [texturas, recursos-pack]
+    permission: networksurvival.fun
+  contrato:
+    description: Tablón de contratos entre jugadores (/contrato crear <material> <cantidad> <pago>)
+    aliases: [contratos, tablon, encargos]
+    permission: networksurvival.fun
+  gracias:
+    description: Da las gracias a un jugador (+1 de reputación, una vez al día)
+    aliases: [thanks, reputacion]
+    permission: networksurvival.fun
+  mentor:
+    description: Mentoría (/mentor apadrinar <jugador> · /mentor aceptar)
+    aliases: [mentoria, padrino]
+    permission: networksurvival.fun
+  brote:
+    description: Tutorial Brote (10 pasos por el pueblo con el Guía de viajes)
+    aliases: [tutorial, brotes]
+    permission: networksurvival.help
+  bestiario:
+    description: Bestiario (rangos por mob, +1 % de daño por rango, títulos de familia)
+    aliases: [bestiary, monstruos]
+    permission: networksurvival.help
+  bitacora:
+    description: Bitácora del Explorador (páginas de lore de los cofres de estructuras)
+    aliases: [paginas, cronica, journal]
+    permission: networksurvival.help
+  talentos:
+    description: Árbol de talentos de tus habilidades
+    aliases: [talents, talento]
+    permission: networksurvival.help
   setspawn:
     description: Fija el spawn del Survival donde estás parado
     permission: networksurvival.admin
@@ -122,6 +239,21 @@ commands:
     permission: networksurvival.admin
 permissions:
   networksurvival.help:
+    default: true
+  networksurvival.dinero:
+    description: /dinero, /pagar y /topdinero
+    default: true
+  networksurvival.buzon:
+    description: /buzon
+    default: true
+  networksurvival.ciudades.saltar:
+    description: Construye en cualquier ciudad y crea terrenos de GriefPrevention en su zona reservada
+    default: op
+  networksurvival.combate.saltar:
+    description: El combat tag no bloquea comandos ni mata al salir
+    default: op
+  networksurvival.duelo:
+    description: /duelo
     default: true
   networksurvival.spawn:
     default: true

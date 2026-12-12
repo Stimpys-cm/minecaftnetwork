@@ -199,14 +199,23 @@ final class Tools implements Listener, TabExecutor {
         for (String line : description(id)) {
             l.add(Botanic.MM.deserialize("<gray>" + line).decoration(TextDecoration.ITALIC, false));
         }
+        l.add(Component.empty());
         if (uses > 0) {
-            l.add(Botanic.MM.deserialize("<gray>Usos: <white>" + uses).decoration(TextDecoration.ITALIC, false));
+            l.add(Botanic.MM.deserialize("<gray>Usos restantes: <white>" + uses).decoration(TextDecoration.ITALIC, false));
         }
         if (!id.equals("varita")) {
-            l.add(Botanic.MM.deserialize("<gray>Nivel <white>" + roman(level) + "</white>"
-                    + (level < MAX_LEVEL ? " <dark_gray>· /mejorar" : " <dark_gray>· máximo")).decoration(TextDecoration.ITALIC, false));
+            String tier = switch (level) {
+                case 1 -> "<white>Hierro";
+                case 2 -> "<aqua>Diamante";
+                default -> "<dark_purple>Netherita";
+            };
+            l.add(Botanic.MM.deserialize("<gray>Nivel <white>" + roman(level) + "</white> <dark_gray>·</dark_gray> " + tier)
+                    .decoration(TextDecoration.ITALIC, false));
+            l.add(Botanic.MM.deserialize(level < MAX_LEVEL
+                    ? "<dark_gray>Súbela con el Maestro forjador (/mejorar)"
+                    : "<gold>★ Nivel máximo").decoration(TextDecoration.ITALIC, false));
         }
-        l.add(Botanic.MM.deserialize("<dark_green>Botanic Network").decoration(TextDecoration.ITALIC, false));
+        l.add(Botanic.MM.deserialize("<dark_green>❀ Botanic Network").decoration(TextDecoration.ITALIC, false));
         return l;
     }
 
@@ -226,6 +235,7 @@ final class Tools implements Listener, TabExecutor {
                 meta.addEnchant(ench, lvl, true);
             }
         }
+        meta.removeEnchant(org.bukkit.enchantments.Enchantment.MENDING);   // T2.5: sin Reparación; se arregla con /reparar
         meta.getPersistentDataContainer().set(levelKey, PersistentDataType.INTEGER, level);
         decorate(meta, id, level, 0);
         it.setItemMeta(meta);
@@ -258,6 +268,19 @@ final class Tools implements Listener, TabExecutor {
 
     // ---------------------------------------------------------------- romper en área / árbol
 
+    private static final List<String> DEFAULT_BLACKLIST = List.of("BEDROCK", "SPAWNER", "TRIAL_SPAWNER", "LODESTONE",
+            "END_PORTAL_FRAME", "REINFORCED_DEEPSLATE", "CHEST", "TRAPPED_CHEST", "BARREL", "SHULKER_BOX");
+
+    private java.util.Set<String> areaBlacklist() {
+        String path = "herramientas.bloques-prohibidos-area";
+        return ToolRules.blacklist(plugin.getConfig().isList(path) ? plugin.getConfig().getStringList(path) : DEFAULT_BLACKLIST);
+    }
+
+    /** ¿Está rompiendo los bloques extra de un golpe de área? (T2.4: una sola tirada de esencia por golpe). */
+    boolean areaBreaking(java.util.UUID id) {
+        return busy.contains(id);
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent e) {
         Player p = e.getPlayer();
@@ -265,8 +288,8 @@ final class Tools implements Listener, TabExecutor {
             return;
         }
         String id = idOf(p.getInventory().getItemInMainHand());
-        if (id == null || !enabled(id) || blockedHere(e.getBlock().getLocation())) {
-            return;
+        if (id == null || !enabled(id) || p.isSneaking() || blockedHere(e.getBlock().getLocation())) {
+            return;   // agachado: rompe un solo bloque, como una herramienta normal
         }
         Block b = e.getBlock();
         List<Block> extra = switch (id) {
@@ -292,8 +315,8 @@ final class Tools implements Listener, TabExecutor {
                 if (!holds(p, id)) {
                     break;   // se rompió o cambió de herramienta
                 }
-                if (x.getType().isAir() || blockedHere(x.getLocation())) {
-                    continue;
+                if (x.getType().isAir() || blockedHere(x.getLocation()) || !ToolRules.areaMayBreak(x.getType().name(), areaBlacklist())) {
+                    continue;   // T2.5: la lista negra nunca se rompe en área (y cada bloque pasa por las protecciones)
                 }
                 p.breakBlock(x);
             }
@@ -520,8 +543,9 @@ final class Tools implements Listener, TabExecutor {
         ItemStack info = new ItemStack(Material.GOLD_INGOT);
         ItemMeta im = info.getItemMeta();
         im.displayName(Botanic.MM.deserialize("<gold>Tu dinero: " + plugin.shop().money(plugin.shop().balance(p))).decoration(TextDecoration.ITALIC, false));
-        im.lore(List.of(Botanic.MM.deserialize("<gray>En el pueblo y la mina pública funcionan").decoration(TextDecoration.ITALIC, false),
-                Botanic.MM.deserialize("<gray>como herramientas normales.").decoration(TextDecoration.ITALIC, false)));
+        im.lore(List.of(Botanic.MM.deserialize("<gray>En el pueblo, la mina pública y las").decoration(TextDecoration.ITALIC, false),
+                Botanic.MM.deserialize("<gray>mazmorras rompen de uno en uno.").decoration(TextDecoration.ITALIC, false),
+                Botanic.MM.deserialize("<dark_gray>Agáchate para romper un solo bloque.").decoration(TextDecoration.ITALIC, false)));
         info.setItemMeta(im);
         menu.inv.setItem(22, info);
         p.openInventory(menu.inv);
