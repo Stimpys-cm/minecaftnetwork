@@ -84,7 +84,7 @@ Comandos del entorno de desarrollo (los crea T0.2; la red corre en Windows, en l
 plugins/                          # proyecto Gradle (gradlew aquí): networkcore-velocity, networkcore-paper, networklobby, networksurvival
   networksurvival/build.gradle.kts  # shadowJar → NetworkSurvival.jar; MariaDB JDBC, HikariCP y Flyway reubicados; tests JUnit (src/test, 69 clases)
   networksurvival/src/main/java/com/minecaftnetwork/survival/   # *Rules = lógica pura con test; *Store = SQL async con test de BD
-    NetworkSurvival.java  Module  ModuleRegistry   # bootstrap, módulos con reload propio, migraciones de config (version-economia, hoy 39)
+    NetworkSurvival.java  Module  ModuleRegistry   # bootstrap, módulos con reload propio, migraciones de config (version-economia, hoy 40)
     Commands  Botanic  CommandCosts  Accounts       # /ns y comandos base; utilidades; costo de /home y /tpa
     DataLayer  AsyncDb  BotanicDb  PlayerStore  Ledger  Monitor  Jobs   # MariaDB: DataLayer (HikariCP + Flyway) y AsyncDb; BotanicDb (tablas botanic_* viejas), datos de jugador, ledger, tareas únicas
     Menu  ChestMenu  FloodgateForm  FloodgateLink  MenuRouter   # menú dual: cofre en Java, formulario en Bedrock

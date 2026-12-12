@@ -33,7 +33,7 @@ class WishTableTest {
         }
         assertEquals(6, probs.size());
         assertTrue(WishTable.sumsToOne(probs), "suma = " + probs.stream().mapToDouble(Double::doubleValue).sum());
-        assertEquals(135.0, WishTable.expectedMoney(probs, money), 1e-9);   // EV de dinero del diseño
+        assertEquals(67.5, WishTable.expectedMoney(probs, money), 1e-9);   // EV de dinero del diseño (economía v40)
     }
 
     @Test

@@ -444,7 +444,7 @@ final class Shop implements Listener {
         }
     }
 
-    /** "Hoy llevas $X de $12,000 vendiendo (tramo al 50 %)." */
+    /** "Hoy llevas $X de $6,000 vendiendo (tramo al 50 %)." */
     void marketStatus(Player p) {
         Market m = plugin.market();
         long earned = m.earnedToday(p.getUniqueId());

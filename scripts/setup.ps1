@@ -631,12 +631,12 @@ try {
             # EssentialsX: sus mensajes en español (los del propio jar) con los colores y el prefijo de la marca. <primary> y
             # <secondary> ya toman los colores de message-colors (plantilla v6); aquí se cambian los colores fijos que traen
             # algunos mensajes y se pone "[❀ Botanic]" delante de los mensajes de respuesta (no de listas ni de formatos de chat).
-            # Versión 3 del estilo: se regenera el archivo si lo generamos nosotros (marcador .mcn-estilo-1, copia .bak-estilo3);
+            # Versión 4 del estilo: se regenera el archivo si lo generamos nosotros (marcador .mcn-estilo-1, copia .bak-estilo4);
             # si hay un messages_es.properties propio, no se toca.
             $esJar = Get-ChildItem $pluginDir -Filter '*essentialsx*.jar' -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch 'spawn|chat|protect|antibuild|geoip|discord|xmpp' } | Select-Object -First 1
             $esOver = Join-Path $pluginDir 'Essentials\messages\messages_es.properties'
             $esMark1 = "$esOver.mcn-estilo-1"
-            $esMark2 = "$esOver.mcn-estilo-3"
+            $esMark2 = "$esOver.mcn-estilo-4"
             if ($esJar -and -not (Test-Path $esMark2)) {
                 if ((Test-Path $esOver) -and -not (Test-Path $esMark1)) {
                     Write-Warn2 'EssentialsX: ya hay un messages_es.properties propio; no se cambia.'
@@ -663,13 +663,15 @@ try {
                                         $ln = "$key=$pre$val"
                                     }
                                 }
+                                # El error ("Error: <mensaje>") ya trae el prefijo en el mensaje de dentro: solo se deja el mensaje.
+                                if ($ln -match '^errorWithMessage=') { $ln = 'errorWithMessage=<dark_red>{0}' }
                                 $ln
                             }
                             New-Item -ItemType Directory -Force -Path (Split-Path $esOver) | Out-Null
-                            if (Test-Path $esOver) { Copy-Item -Force $esOver "$esOver.bak-estilo3" }
+                            if (Test-Path $esOver) { Copy-Item -Force $esOver "$esOver.bak-estilo4" }
                             [IO.File]::WriteAllText($esOver, (($outLines -join "`n") + "`n"), (New-Object Text.UTF8Encoding($false)))
                             [IO.File]::WriteAllText($esMark1, '1')
-                            [IO.File]::WriteAllText($esMark2, '3')
+                            [IO.File]::WriteAllText($esMark2, '4')
                             Write-Ok 'EssentialsX: mensajes con los colores y el prefijo de la marca (reiniciar el Survival)'
                         } else { Write-Warn2 'EssentialsX: el jar no trae messages_es.properties.' }
                     } finally { $zip.Dispose() }

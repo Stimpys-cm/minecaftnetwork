@@ -5,7 +5,7 @@ import java.util.List;
 /**
  * Cuánto paga el Comerciante (T1.2), sin Bukkit para poder probarlo.
  * <ul>
- *   <li>Tramos por dinero ganado HOY vendiendo: p. ej. hasta $4,000 al 100 %, hasta $8,000 al 50 %, hasta $12,000 al 20 %.</li>
+ *   <li>Tramos por dinero ganado HOY vendiendo: p. ej. hasta $2,000 al 100 %, hasta $4,000 al 50 %, hasta $6,000 al 20 %.</li>
  *   <li>Tope duro diario: después el Comerciante no compra más.</li>
  *   <li>Precio dinámico por ítem: {@code max(min, 1 - pendiente * volumen / cuota)}, con el volumen vendido por todos
  *       que decae a la mitad cada {@code vidaMedia} horas.</li>

@@ -424,6 +424,15 @@ Lo que falle se anota como tarea nueva en la fase que toque.
   están en `plugins/NetworkCore/config.yml` (`command-shield`). Sin resolver: el prefijo "CoreProtect - " es fijo del plugin
   y los mensajes de GriefPrevention no llevan prefijo (GP no admite los colores de la marca).
 
+- [x] **T8.4 Economía v40: el dinero cuesta trabajo** (Moises, 2026-12-12)
+  Hecho: esquema en `docs/survival/economia.md`. Menos dinero regalado (diario, misiones ×0.6, logros, tutorial, votos,
+  fuente, cajas, interés y saldo inicial a la mitad; tope del Comerciante $6,000/día) y precios más altos (Mercado a 5 ×
+  lo que paga, viajes ×2, herramientas ×3, mejoras y accesorios ×2.5, reparación, taberna, mazmorras y lotería ×2,
+  fundar clan y ciudad ×3, comisiones de subasta 8 % y contrato 3 %). `version-economia` 40 copia esos valores (lista
+  `ECONOMIA_V40`) con copia `config.yml.bak-economia-v40`. Banco: depositar y retirar se anotan como `TRANSFER`, no como
+  grifo y sumidero. Essentials: "Error:" ya no se antepone (el mensaje de dentro trae el prefijo).
+  Supuesto: monstruos, jefes y premios de temporada no se tocan (son trabajo o retos de grupo). Falta: probarlo en vivo.
+
 > Las pruebas en vivo de todas las fases siguen pendientes (ver "Estado y cómo retomar" arriba).
 
 ---

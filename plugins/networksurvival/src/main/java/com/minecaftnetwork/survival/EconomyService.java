@@ -240,11 +240,16 @@ final class EconomyService implements Listener, TabExecutor {
     }
 
     Accounts.Result withdraw(UUID id, long cents, String reason, String ref) {
-        return accounts.withdraw(id, cents, Accounts.Flow.SUMIDERO, reason, ref);
+        return accounts.withdraw(id, cents, isBankMove(reason) ? Accounts.Flow.TRANSFER : Accounts.Flow.SUMIDERO, reason, ref);
     }
 
     Accounts.Result deposit(UUID id, long cents, String reason, String ref) {
-        return accounts.deposit(id, cents, Accounts.Flow.GRIFO, reason, ref);
+        return accounts.deposit(id, cents, isBankMove(reason) ? Accounts.Flow.TRANSFER : Accounts.Flow.GRIFO, reason, ref);
+    }
+
+    /** Depositar o retirar del banco no crea ni destruye dinero: solo lo mueve de la cartera al banco y al revés. */
+    static boolean isBankMove(String reason) {
+        return reason != null && reason.startsWith("BANCO_");
     }
 
     // ------------------------------------------------------------------ /dinero /pagar /topdinero

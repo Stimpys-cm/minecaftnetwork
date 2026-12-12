@@ -1189,9 +1189,72 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      * Economía v2 (mina sin diamantes, precios ordenados). Un config.yml anterior conserva la mina y los precios
      * viejos, así que una sola vez se cambian esas secciones por las de fábrica, con copia config.yml.bak-economia-v2.
      */
+    /**
+     * Economía v40 (Moises, 2026-12-12): el dinero cuesta trabajo. Menos dinero regalado (diario, misiones, logros,
+     * tutorial, votos, fuente, cajas, interés) y precios más altos (Mercado a 5 veces lo que paga, viajes, herramientas,
+     * mejoras, accesorios, reparación, taberna, mazmorras, lotería, fundar clan o ciudad). Se copian los valores de
+     * fábrica de estas claves (antes se guarda config.yml.bak-economia-v40). Esquema en docs/survival/economia.md.
+     */
+    private static final java.util.List<String> ECONOMIA_V40 = java.util.List.of(
+            "banco.interes-maximo-dia", "ciudades.coste-fundar", "clanes.coste-fundar", "talentos.costo-reinicio",
+            "profesiones.explorador.pago-cofre-estructura", "logros.primer-mineral.dinero",
+            "logros.minero-experto.dinero", "logros.cazador.dinero", "logros.cazador-experto.dinero",
+            "logros.misionero.dinero", "logros.constante.dinero", "logros.aprendiz.dinero", "logros.maestro.dinero",
+            "logros.granjero.dinero", "logros.vecino.dinero", "logros.hermandad.dinero", "logros.suerte.dinero",
+            "logros.rastreador.dinero", "logros.cazador-de-leyendas.dinero", "logros.primera-pagina.dinero",
+            "logros.cronista.dinero", "logros.con-titulo.dinero", "contratos.comision", "mentoria.pago-por-hito",
+            "tutorial.pasos", "tutorial.premio-final.dinero", "aldeanos-plaza.lista.capitan.opciones",
+            "aldeanos-plaza.lista.tabernero.opciones", "aldeanos-plaza.lista.guia.opciones", "menu-comerciante.texto",
+            "taberna.bebidas.cafe.precio", "taberna.bebidas.jugo.precio", "taberna.bebidas.te.precio",
+            "taberna.bebidas.sidra.precio", "taberna.bebidas.hidromiel.precio", "taberna.bebidas.licor.precio",
+            "fuente.premios", "mercado.tramos", "mercado.tope-diario", "costos-viaje.spawn", "costos-viaje.mina",
+            "costos-viaje.recursos", "costos-viaje.ciudad", "costos-viaje.home", "costos-viaje.tpa",
+            "costos-viaje.warp", "mazmorras.lista.raices.coste", "mazmorras.lista.pantano.coste",
+            "mazmorras.lista.fortaleza.coste", "mazmorras.lista.ciudad-antigua.coste", "economia.saldo-inicial",
+            "diario.recompensas.1.dinero", "diario.recompensas.2.dinero", "diario.recompensas.3.dinero",
+            "diario.recompensas.4.dinero", "diario.recompensas.5.dinero", "diario.recompensas.6.dinero",
+            "diario.recompensas.7.dinero", "misiones.bonus-todas", "misiones.semanal.recompensa",
+            "misiones.lista.picar-carbon.recompensa", "misiones.lista.picar-hierro.recompensa",
+            "misiones.lista.picar-oro.recompensa", "misiones.lista.picar-redstone.recompensa",
+            "misiones.lista.picar-diamante.recompensa", "misiones.lista.picar-piedra.recompensa",
+            "misiones.lista.talar.recompensa", "misiones.lista.cazar-zombis.recompensa",
+            "misiones.lista.cazar-esqueletos.recompensa", "misiones.lista.cazar-creepers.recompensa",
+            "misiones.lista.cazar-aranas.recompensa", "misiones.lista.cazar-monstruos.recompensa",
+            "misiones.lista.cosechar-trigo.recompensa", "misiones.lista.cosechar-zanahorias.recompensa",
+            "misiones.lista.cosechar-papas.recompensa", "misiones.lista.pescar.recompensa",
+            "misiones.lista.vender.recompensa", "misiones.vocacion.minero.hierro.recompensa",
+            "misiones.vocacion.minero.cobre.recompensa", "misiones.vocacion.minero.lapis.recompensa",
+            "misiones.vocacion.lenador.roble.recompensa", "misiones.vocacion.lenador.oscuro.recompensa",
+            "misiones.vocacion.lenador.cerezo.recompensa", "misiones.vocacion.granjero.trigo.recompensa",
+            "misiones.vocacion.granjero.betabel.recompensa", "misiones.vocacion.granjero.verrugas.recompensa",
+            "misiones.vocacion.pescador.pescar.recompensa", "misiones.vocacion.pescador.salmon.recompensa",
+            "misiones.vocacion.pescador.bacalao.recompensa", "misiones.vocacion.cazador.monstruos.recompensa",
+            "misiones.vocacion.cazador.enderman.recompensa", "misiones.vocacion.cazador.brujas.recompensa",
+            "misiones.vocacion.explorador.grava.recompensa", "misiones.vocacion.explorador.arcilla.recompensa",
+            "misiones.vocacion.explorador.lodo.recompensa", "misiones.vocacion.artesano.vender.recompensa",
+            "misiones.vocacion.artesano.piedra.recompensa", "cajas.comun.premios", "cajas.rara.premios",
+            "subastas.comision", "shop.items.coal.buy", "shop.items.raw_copper.buy", "shop.items.copper_ingot.buy",
+            "shop.items.raw_iron.buy", "shop.items.iron_ingot.buy", "shop.items.raw_gold.buy",
+            "shop.items.gold_ingot.buy", "shop.items.redstone.buy", "shop.items.lapis_lazuli.buy",
+            "shop.items.quartz.buy", "shop.items.amethyst_shard.buy", "shop.items.diamond.buy",
+            "shop.items.emerald.buy", "shop.items.netherite_scrap.buy", "shop.items.wheat.buy",
+            "shop.items.carrot.buy", "shop.items.potato.buy", "shop.items.pumpkin.buy", "shop.items.melon_slice.buy",
+            "shop.items.sugar_cane.buy", "shop.items.cod.buy", "shop.items.salmon.buy", "shop.items.bone.buy",
+            "shop.items.string.buy", "shop.items.gunpowder.buy", "shop.items.ender_pearl.buy",
+            "shop.items.obsidian.buy", "shop.items.torch.buy", "reparacion.costo-base.nivel-1",
+            "reparacion.costo-base.nivel-2", "reparacion.costo-base.nivel-3", "reparacion.costo-por-1000-desgaste",
+            "reparacion.costo-maximo", "mejoras.martillo.nivel-2.dinero", "mejoras.martillo.nivel-3.dinero",
+            "mejoras.pala.nivel-2.dinero", "mejoras.pala.nivel-3.dinero", "mejoras.hacha.nivel-2.dinero",
+            "mejoras.hacha.nivel-3.dinero", "mejoras.azada.nivel-2.dinero", "mejoras.azada.nivel-3.dinero",
+            "mejoras.varita.dinero", "accesorios.lista.amuleto-minero.dinero", "accesorios.lista.pluma-viento.dinero",
+            "accesorios.lista.ojo-noche.dinero", "accesorios.lista.concha-mar.dinero",
+            "accesorios.lista.corazon-raiz.dinero", "accesorios.lista.trebol.dinero", "herramientas.martillo.precio",
+            "herramientas.pala.precio", "herramientas.hacha.precio", "herramientas.azada.precio",
+            "herramientas.varita.precio", "loteria.precio-boleto", "votos.dinero", "votos.racha.7", "votos.racha.30");
+
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 39;
+        int target = 40;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -1540,6 +1603,16 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                 c.set("entrada", plain(d.get("entrada")));
                 paths.add("entrada");
             }
+        }
+        if (current < 40) {   // economía v40: el dinero cuesta trabajo
+            int n = 0;
+            for (String k : ECONOMIA_V40) {
+                if (d.get(k) != null) {
+                    c.set(k, plain(d.get(k)));
+                    n++;
+                }
+            }
+            paths.add("economía v40 (" + n + " valores: precios más altos y menos dinero regalado)");
         }
         c.set("version-economia", target);
         saveConfig();
