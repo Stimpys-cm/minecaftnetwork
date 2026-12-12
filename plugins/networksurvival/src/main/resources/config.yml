@@ -917,6 +917,25 @@ jefes:
     habilidades: [invocar, veneno, salto]
     esbirro: drowned
     premio: {dinero: 3000, llaves: {rara: 1}, esencias: {mar: 8}}
+  # T5.8: jefes vanilla remezclados (solo en eventos, ver jefes-remezclados). cabezas: cada tramo de vida es una
+  # cabeza que cae por separado (el jefe queda protegido 5 s y brotan raíces). titulo: botín cosmético.
+  wither-raices:
+    nombre: "<dark_purple><bold>Wither de Raíces"
+    titulo: "Podador del Wither"
+    tipo: wither
+    vida: 900
+    cabezas: 3
+    habilidades: [raices, invocar, raices]
+    esbirro: wither_skeleton
+    premio: {dinero: 5000, llaves: {rara: 2}, esencias: {sombra: 10, estrella: 2}}
+  guardian-profundo:
+    nombre: "<dark_aqua><bold>Guardián Profundo"
+    titulo: "Eco de lo Profundo"
+    tipo: warden
+    vida: 800
+    dano: 18
+    habilidades: [pulso-sculk, raices]
+    premio: {dinero: 2500, llaves: {rara: 1}, esencias: {sombra: 6}}
 
 # Jefe del mundo: aparece en el mundo de recursos cada tantas horas si hay suficientes jugadores conectados.
 # Si nadie lo derrota en minutos-para-irse, se va. cada-horas: 0 lo apaga.
@@ -1024,6 +1043,19 @@ mazmorras:
       jefe: rey-esqueleto
       tiempo-minutos: 25
       premio: {dinero: 4000, llaves: {rara: 1}, esencias: {estrella: 1, sombra: 8}}
+    # T5.8: Ciudad Antigua (Guardián Profundo). Solo se abre en la ventana de jefes-remezclados.guardian-profundo y solo
+    # en Normal. Sin oleadas: directo al jefe. Si existe esquemas/ciudad-antigua.schem, la sala es ese esquema.
+    ciudad-antigua:
+      nombre: "<dark_aqua>Ciudad Antigua"
+      solo-evento: guardian-profundo
+      espera-minutos: 120
+      coste: 3000
+      max-jugadores: 4
+      oleadas: 0
+      puzle: false
+      jefe: guardian-profundo
+      tiempo-minutos: 20
+      premio: {dinero: 1500, llaves: {rara: 1}, esencias: {sombra: 6}, titulo: "jefe:guardian-profundo"}
 
 # T5.1: Proyectos de la Aldea. Hasta 3 por temporada (activos). /proyectos dona desde el inventario (solo objetos
 # normales, sin nombre ni encantos), el monedero de esencias o el dinero (donacion-dinero por toque); lo donado se
@@ -1256,6 +1288,27 @@ calendario:
     viernes: {aviso: "Noche de eventos de la comunidad: organiza el tuyo.", evento: ""}
     sabado: {aviso: "KOTH especial en el mundo de recursos (/koth).", evento: "", koth: true}
     domingo: {aviso: "Lotería, cierre del ranking semanal y cobro de ciudades.", evento: ""}
+
+# T5.8: jefes vanilla remezclados, solo en eventos programados (/desafio). ventana: día y horas como las de asedio;
+# semana: 0 = todas, 1–4 = esa vez del mes que sale el día, -1 = la última (hora de calendario.zona-horaria).
+# Wither de Raíces: se avisa anuncio-previo-minutos antes y desde ahí se entra a la arena (mundo vacío aparte, sin
+# perder el inventario) con /desafio unirse; si al empezar hay menos de minimo-jugadores personas, se cancela. Vida +
+# vida-por-jugador por cada persona más. Quien le hizo daño gana el título. Guardián Profundo: la mazmorra de "mazmorra"
+# solo se abre en su ventana. Para probar: /ns desafio wither|guardian.
+jefes-remezclados:
+  activado: true
+  mundo: jefes-evento
+  anuncio-previo-minutos: 30
+  wither-raices:
+    ventana: "SABADO 21:00-21:45"
+    semana: 1
+    minimo-jugadores: 3
+    duracion-minutos: 30
+    vida-por-jugador: 0.15
+  guardian-profundo:
+    ventana: "DOMINGO 17:00-20:00"
+    semana: 0
+    mazmorra: ciudad-antigua
 
 # Gaceta Botánica (/gaceta). Cada lunes a la hora del calendario se arma la de la semana anterior: récords de
 # Pesadilla, ciudad destacada, KOTH, encargos de Gremio, Guerras de Asedio y proyectos de la Aldea. Sale en el chat,
@@ -1662,6 +1715,23 @@ messages:
   boss-tell-veneno: "<green>¡Nube de veneno! Aléjate"
   boss-tell-fuego: "<gold>¡Llamas alrededor! Aléjate"
   boss-tell-embestida: "<red>¡Embestida! Apártate"
+  boss-tell-raices: "<dark_green>¡Raíces! Muévete de donde estás"
+  boss-tell-pulso-sculk: "<dark_aqua>¡Pulso de sculk! Aléjate 8 bloques"
+  boss-head-down: "<dark_purple>☠ Cayó una cabeza (<white><down>/<heads></white>). <gray>¡Cuidado con las raíces!"
+  remix-off: "<gray>Los jefes de evento están apagados."
+  remix-header: "<dark_purple><bold>☠ Jefes de evento</bold></dark_purple> <gray>(versiones remezcladas, solo en su fecha)"
+  remix-line: "<gray>• <white><name></white>: <state>"
+  remix-wither-soon: "<dark_purple><bold>☠ Wither de Raíces</bold></dark_purple> <gray>en <white><minutes> min</white>. Entra a la arena con <white>/desafio unirse</white> (no se pierde el inventario)."
+  remix-wither-start: "<dark_purple><bold>☠ ¡El Wither de Raíces despertó!</bold></dark_purple> <gray>Tienen <white><minutes> min</white>. Cada cabeza cae por separado. /desafio unirse"
+  remix-wither-few: "<gray>☠ El Wither de Raíces se canceló: hacían falta <white><min></white> personas en la arena."
+  remix-wither-lost: "<gray>☠ El Wither de Raíces se fue sin ser derrotado."
+  remix-joined: "<dark_purple>Entraste a la arena del Wither de Raíces.</dark_purple> <gray>Sal con /desafio salir."
+  remix-left: "<gray>Saliste de la arena."
+  remix-not-in: "<gray>No estás en la arena."
+  remix-not-open: "<gray>La arena no está abierta. Próximo Wither de Raíces: <white><when></white>."
+  remix-closed: "<gray><name> solo se abre en su evento. Próximo: <white><when></white>."
+  remix-normal-only: "<gray>Este desafío no tiene Pesadilla: entra sin nivel."
+  remix-guardian-open: "<dark_aqua><bold>Ciudad Antigua abierta</bold></dark_aqua> <gray>(<until>): reta al Guardián Profundo con <white>/mazmorra entrar ciudad-antigua</white>."
   boss-world: "<red><bold>⚔ ¡<boss> apareció en el mundo de recursos!</bold></red> <gray>Cerca de <white>x <x>, z <z></white>. Ve con /recursos."
   skill-level-up: "<green>⬆ <skill> nivel <white><level></white>.</green> <gray>Ahora: <white><perk></white>."
   profession-info: "<dark_green>Profesión:</dark_green> <white><profession></white> <gray>· Elige con <white>/profesion elegir <nombre></white>: <list>"

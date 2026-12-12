@@ -54,6 +54,7 @@ final class Titles implements Listener {
             case "pesadilla" -> "mazmorras.pesadilla.ranking.titulo";
             case "pase" -> null;
             case "podio" -> null;
+            case "jefe" -> "jefes." + id + ".titulo";   // T5.8: jefes remezclados
             default -> null;
         };
         if (kind.equals("pase")) {

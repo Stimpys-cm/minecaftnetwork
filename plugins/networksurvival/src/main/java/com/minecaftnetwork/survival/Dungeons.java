@@ -385,6 +385,12 @@ final class Dungeons implements Listener, TabExecutor {
         return tag == null ? null : runs.get(tag);
     }
 
+    /** T5.8: id del evento que abre esta mazmorra ("" = siempre abierta). */
+    private String eventOnly(String id) {
+        ConfigurationSection c = cfg(id);
+        return c == null ? "" : c.getString("solo-evento", "");
+    }
+
     private double cost(String id, int level) {
         return plugin.nightmare().cost(cfg(id).getDouble("coste", 0), level);
     }
@@ -395,6 +401,10 @@ final class Dungeons implements Listener, TabExecutor {
             ConfigurationSection c = cfg(id);
             long busy = runs.values().stream().filter(x -> x.id.equals(id)).count();
             String state = busy == 0 ? "libre" : busy >= instances() ? "llena" : (instances() - busy) + " salas libres";
+            String event = eventOnly(id);
+            if (!event.isEmpty() && plugin.remix() != null && !plugin.remix().open(event)) {
+                state = "solo en evento: " + plugin.remix().nextText(event);   // T5.8
+            }
             plugin.send(p, "dungeon-line", "id", id, "name", Botanic.MM.stripTags(name(id)),
                     "cost", plugin.shop().money(c.getDouble("coste", 0)),
                     "max", String.valueOf(c.getInt("max-jugadores", 4)), "state", state);
@@ -423,6 +433,18 @@ final class Dungeons implements Listener, TabExecutor {
         if (level < 0) {
             plugin.send(p, "nightmare-level", "max", String.valueOf(plugin.nightmare().maxLevel()));
             return;
+        }
+        String event = eventOnly(id);
+        if (!event.isEmpty()) {   // T5.8: Ciudad Antigua (Guardián Profundo) solo en su evento y en Normal
+            if (plugin.remix() == null || !plugin.remix().open(event)) {
+                plugin.send(p, "remix-closed", "name", Botanic.MM.stripTags(name(id)),
+                        "when", plugin.remix() == null ? "?" : plugin.remix().nextText(event));
+                return;
+            }
+            if (level > 0) {
+                plugin.send(p, "remix-normal-only");
+                return;
+            }
         }
         if (level > 0) {
             if (!byPlayer.containsKey(p.getUniqueId()) && cooldownLeft(p, id) <= 0) {
@@ -767,6 +789,10 @@ final class Dungeons implements Listener, TabExecutor {
             for (String k : ess.getKeys(false)) {
                 plugin.items().giveEssence(p, k, ess.getInt(k));
             }
+        }
+        String title = c.getString("premio.titulo", "");
+        if (!title.isEmpty() && plugin.titles() != null) {
+            plugin.titles().award(p, title, plugin.titles().name(title));   // T5.8: botín cosmético (título)
         }
         plugin.send(p, "dungeon-won", "name", Botanic.MM.stripTags(name(r.id)), "money", plugin.shop().money(money));
     }

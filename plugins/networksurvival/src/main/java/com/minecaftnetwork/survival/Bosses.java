@@ -4,6 +4,7 @@ import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Registry;
@@ -63,6 +64,9 @@ final class Bosses implements Listener {
         Consumer<Boolean> onEnd;   // true = derrotado
         boolean world;             // jefe del mundo: premio por escalones
         boolean casting;           // avisando una habilidad
+        int heads;                 // T5.8: cabezas (Wither de Raíces); cada una cae por separado
+        int down;                  // cabezas ya derrotadas
+        boolean shielded;          // protegido unos segundos tras perder una cabeza
 
         Active(String id, LivingEntity entity, BossBar bar) {
             this.id = id;
@@ -152,9 +156,13 @@ final class Bosses implements Listener {
         if (e instanceof org.bukkit.entity.Ageable ag) {
             ag.setAdult();
         }
+        if (e instanceof org.bukkit.entity.Boss vanilla && vanilla.getBossBar() != null) {
+            vanilla.getBossBar().setVisible(false);   // T5.8: Wither con la barra del plugin, no la vanilla
+        }
         BossBar bar = BossBar.bossBar(Botanic.MM.deserialize(name), 1f, BossBar.Color.GREEN, BossBar.Overlay.NOTCHED_10);
         Active a = new Active(id, e, bar);
         a.onEnd = onEnd;
+        a.heads = Math.max(1, c.getInt("cabezas", 1));
         active.put(e.getUniqueId(), a);
         at.getWorld().playSound(at, Sound.ENTITY_WITHER_SPAWN, 1f, 0.8f);
         return a;
@@ -188,6 +196,14 @@ final class Bosses implements Listener {
             }
             if (!near.isEmpty() && e instanceof Mob m && (m.getTarget() == null || !m.getTarget().isValid())) {
                 m.setTarget(near.get(ThreadLocalRandom.current().nextInt(near.size())));
+            }
+            if (!near.isEmpty() && e instanceof org.bukkit.entity.Warden wd) {
+                // T5.8: el Warden busca por enojo; sin él se mete bajo tierra y desaparece
+                Player t = e instanceof Mob m && m.getTarget() instanceof Player tp && near.contains(tp) ? tp
+                        : near.get(ThreadLocalRandom.current().nextInt(near.size()));
+                if (wd.getAnger(t) < 80) {
+                    wd.setAnger(t, 100);
+                }
             }
             if (!near.isEmpty() && !a.casting && ThreadLocalRandom.current().nextInt(3) == 0) {
                 telegraph(a);
@@ -312,8 +328,46 @@ final class Bosses implements Listener {
                 }
                 w.playSound(l, Sound.ENTITY_RAVAGER_ROAR, 1f, 1f);
             }
+            case "raices" -> roots(e, near);   // T5.8
+            case "pulso-sculk" -> {   // T5.8: Guardián Profundo
+                w.spawnParticle(Particle.SCULK_SOUL, l.clone().add(0, 1, 0), 80, 4, 0.4, 4, 0.03);
+                w.playSound(l, Sound.ENTITY_WARDEN_SONIC_BOOM, 1.5f, 0.8f);
+                for (Player p : near) {
+                    if (p.getLocation().distanceSquared(l) < 64) {
+                        p.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS, 120, 0));
+                        p.damage(6, e);
+                        p.setVelocity(p.getLocation().toVector().subtract(l.toVector()).normalize().multiply(1.2).setY(0.5));
+                    }
+                }
+            }
             default -> { }
         }
+    }
+
+    /**
+     * T5.8: raíces que atrapan. Marca el suelo bajo cada jugador; 1.5 s después, quien siga en su marca queda casi
+     * inmóvil 3 s y recibe un poco de daño. Se esquiva moviéndose.
+     */
+    void roots(LivingEntity e, List<Player> near) {
+        List<Location> marks = new ArrayList<>();
+        for (Player p : near) {
+            Location m = p.getLocation();
+            marks.add(m);
+            m.getWorld().spawnParticle(Particle.BLOCK, m.clone().add(0, 0.1, 0), 40, 0.8, 0.05, 0.8, Material.ROOTED_DIRT.createBlockData());
+        }
+        e.getWorld().playSound(e.getLocation(), Sound.BLOCK_ROOTED_DIRT_BREAK, 1.5f, 0.6f);
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            for (Player p : near) {
+                for (Location m : marks) {
+                    if (p.isValid() && p.getWorld() == m.getWorld() && p.getLocation().distanceSquared(m) < 2.25) {
+                        p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60, 6));
+                        p.damage(4, e.isValid() ? e : null);
+                        m.getWorld().spawnParticle(Particle.BLOCK, m.clone().add(0, 0.5, 0), 30, 0.4, 0.5, 0.4, Material.MANGROVE_ROOTS.createBlockData());
+                        break;
+                    }
+                }
+            }
+        }, 30L);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -326,6 +380,69 @@ final class Bosses implements Listener {
         Player p = d instanceof Player pl ? pl : d instanceof Projectile pr && pr.getShooter() instanceof Player p2 ? p2 : null;
         if (p != null) {
             a.damage.merge(p.getUniqueId(), e.getFinalDamage(), Double::sum);
+        }
+    }
+
+    /**
+     * T5.8: jefe con varias cabezas (Wither de Raíces). Cada cabeza es una parte de la vida: al bajar de ese tramo cae
+     * esa cabeza, el jefe queda protegido 5 s y brotan raíces. El daño que la tumbó cuenta para el premio.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onHeadDamage(org.bukkit.event.entity.EntityDamageEvent e) {
+        Active a = active.get(e.getEntity().getUniqueId());
+        if (a == null || a.heads <= 1 || a.down >= a.heads - 1) {
+            return;
+        }
+        if (a.shielded) {
+            e.setCancelled(true);
+            return;
+        }
+        AttributeInstance max = a.entity.getAttribute(Attribute.MAX_HEALTH);
+        double floor = RemixRules.headThreshold(max == null ? a.entity.getHealth() : max.getValue(), a.heads, a.down);
+        double hp = a.entity.getHealth();
+        if (hp - e.getFinalDamage() > floor) {
+            return;
+        }
+        e.setCancelled(true);
+        if (e instanceof EntityDamageByEntityEvent by) {
+            Entity d = by.getDamager();
+            Player p = d instanceof Player pl ? pl : d instanceof Projectile pr && pr.getShooter() instanceof Player p2 ? p2 : null;
+            if (p != null) {
+                a.damage.merge(p.getUniqueId(), Math.max(0, hp - floor), Double::sum);
+            }
+        }
+        a.entity.setHealth(Math.max(1, floor));
+        a.down++;
+        a.shielded = true;
+        Location l = a.entity.getLocation();
+        l.getWorld().playSound(l, Sound.ENTITY_WITHER_HURT, 2f, 0.5f);
+        l.getWorld().spawnParticle(Particle.EXPLOSION_EMITTER, l.clone().add(0, 1, 0), 1);
+        List<Player> near = new ArrayList<>();
+        for (Player p : l.getWorld().getPlayers()) {
+            if (p.getLocation().distanceSquared(l) < 48 * 48) {
+                near.add(p);
+                plugin.send(p, "boss-head-down", "down", String.valueOf(a.down), "heads", String.valueOf(a.heads));
+            }
+        }
+        if (!near.isEmpty()) {
+            roots(a.entity, near);
+        }
+        Bukkit.getScheduler().runTaskLater(plugin, () -> a.shielded = false, 100L);
+    }
+
+    /** T5.8: los jefes (y las calaveras del Wither) no rompen bloques. */
+    @EventHandler(ignoreCancelled = true)
+    public void onExplode(org.bukkit.event.entity.EntityExplodeEvent e) {
+        Entity en = e.getEntity();
+        if (isBoss(en) || (en instanceof Projectile pr && pr.getShooter() instanceof Entity s && isBoss(s))) {
+            e.blockList().clear();
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onChangeBlock(org.bukkit.event.entity.EntityChangeBlockEvent e) {
+        if (isBoss(e.getEntity())) {
+            e.setCancelled(true);
         }
     }
 
@@ -531,11 +648,15 @@ final class Bosses implements Listener {
 
     /** T4.5: vida = base × (1 + vida-por-jugador × (personas − 1)). */
     private void scaleHealth(Active a, int people) {
+        scaleHealth(a, people, plugin.getConfig().getDouble("jefe-mundo.vida-por-jugador", 0.12));
+    }
+
+    void scaleHealth(Active a, int people, double perPlayer) {
         AttributeInstance max = a.entity.getAttribute(Attribute.MAX_HEALTH);
         if (max == null) {
             return;
         }
-        double hp = BossRules.health(max.getBaseValue(), people, plugin.getConfig().getDouble("jefe-mundo.vida-por-jugador", 0.12));
+        double hp = BossRules.health(max.getBaseValue(), people, perPlayer);
         max.setBaseValue(hp);
         a.entity.setHealth(Math.min(hp, max.getValue()));
     }

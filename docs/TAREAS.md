@@ -205,8 +205,11 @@ Formato de cada tarea:
   Hecho: `GazetteRules` + `GazetteRulesTest` (secciones a páginas de libro sin pasar el límite, texto para Discord con tope de caracteres). `GazetteStore` + `GazetteStoreTest` (BD: arma la semana con récords de Pesadilla, ciudad destacada por prestigio, capturas de KOTH, encargos de Gremio y Guerras de Asedio; guarda y lee la última) y `V13__gaceta.sql`. `Gazette`: cada lunes después de `calendario.hora` arma la de la semana anterior una sola vez (`server_jobs`), añade los proyectos de la Aldea, avisa en el chat y la manda a Discord si `gaceta.discord-webhook` tiene URL; `/gaceta` la abre como libro (Java) o texto (Bedrock); `/ns gaceta` la rehace a mano. `BlueMapBridge`: si BlueMap está instalado, marcadores de ciudades nuevas y Grietas activas cada 5 min, por reflexión con la API de su wiki; si la API no cuadra, avisa una vez y se apaga.
   Supuesto: la Gaceta cubre la semana anterior al lunes (lunes a domingo). Los marcadores de BlueMap no se probaron (BlueMap no está instalado aquí).
   Falta: probarlo en vivo (con `/ns gaceta`) y, si se instala BlueMap, ver los marcadores.
-- [ ] **T5.8 Jefes vanilla remezclados (eventos) y raid de temporada**
+- [x] **T5.8 Jefes vanilla remezclados (eventos) y raid de temporada**
   Dep: T4.5. GDD "Jefes vanilla remezclados". Wither de Raíces (mensual) y Guardián Profundo (instancia), con avisos telegrafiados; el Dragón Marchito queda para el reinicio del End. Solo en eventos programados. Hecho cuando: hay test de la programación del evento. Aplicar: reiniciar Survival.
+  Hecho: `RemixRules` + `RemixRulesTest` (2 tests: próxima fecha y ventana en curso con "primer sábado", "último sábado" y "todos los domingos", aviso previo, vida a la que cae cada cabeza). `RemixBosses` (`/desafio [unirse|salir]`): Wither de Raíces el primer sábado del mes, aviso 30 min antes (una sola vez por fecha con `server_jobs`), arena redonda con cúpula de barrera en el mundo vacío `jefes-evento` (no se pierde el inventario), mínimo de personas distintas, vida según jugadores, 30 min para vencerlo, título "Podador del Wither" a quien le hizo daño. `Bosses`: jefes con `cabezas` (cada tramo de vida es una cabeza; al caer, 5 s protegido y raíces), habilidades nuevas avisadas `raices` (marca el suelo; quien no se mueva queda atrapado) y `pulso-sculk`, el Warden no se entierra, los jefes y sus calaveras no rompen bloques, el Wither usa la barra del plugin. Guardián Profundo: mazmorra `ciudad-antigua` (Warden, sin oleadas) que solo abre los domingos 17:00–20:00 y solo en Normal; `premio.titulo` nuevo en mazmorras ("Eco de lo Profundo"). `/ns desafio wither|guardian` para probar. Config v27.
+  Supuesto: "cada cabeza se derrota por separado" = la vida va en 3 tramos, uno por cabeza (el Wither vanilla es una sola entidad). El botín cosmético por ahora es un título; los cosméticos llegan con T6.2. La raid de temporada (Corazón de la Marchitez, 10–20 jugadores, 4 partes rompibles) no entra aquí: la tarea solo pide los dos jefes; queda en Ideas.
+  Falta: probarlo en vivo (`/ns desafio wither` y `/ns desafio guardian`).
 - [ ] **T5.9 PRUEBA-EN-VIVO comunidad** `PARAR`
 
 ## Fase 6 · Tienda
@@ -250,6 +253,7 @@ Formato de cada tarea:
 - Supuesto: Java se compila con `release 25` (lo que ya usa el proyecto), no 21.
 
 ## Ideas
+- Raid de temporada "Corazón de la Marchitez" (GDD › Jefes): árbol con 4 partes rompibles, 4 fases, 10–20 jugadores, en la semana 10. Pide su propia tarea (y modelos 3D).
 
 (Refactors o mejoras fuera de alcance; no se implementan sin tarea propia.)
 - Martillo 2×3 y Fortuna solo en el bloque central (diseño de `docs/config.yml`); hoy es 3×3 con Fortuna en toda el área.

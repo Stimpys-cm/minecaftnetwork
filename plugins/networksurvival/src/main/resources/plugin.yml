@@ -97,6 +97,10 @@ commands:
   gaceta:
     description: Gaceta Botánica de la semana
     permission: networksurvival.fun
+  desafio:
+    description: Jefes de evento (Wither de Raíces y Guardián Profundo)
+    aliases: [desafío]
+    permission: networksurvival.fun
   calendario:
     description: Calendario semanal de eventos
     permission: networksurvival.fun

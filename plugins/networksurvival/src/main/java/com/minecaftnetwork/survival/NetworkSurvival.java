@@ -68,6 +68,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private BattlePass pass;
     private Gazette gazette;
     private BlueMapBridge blueMap;
+    private RemixBosses remix;
     private Tools tools;
     private MainMenu menu;
     private Items items;
@@ -332,6 +333,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         bind(gazette, "gaceta");
         blueMap = new BlueMapBridge(this);   // T5.7: marcadores en BlueMap, solo si está instalado
         Bukkit.getScheduler().runTask(this, blueMap::start);
+        remix = new RemixBosses(this);   // T5.8: Wither de Raíces y Guardián Profundo (solo en eventos)
+        getServer().getPluginManager().registerEvents(remix, this);
+        bind(remix, "desafio");
+        remix.start();
         pack = new MarchitezPack(this);   // T4.7: Pack Marchitez (Java) y copia del pack Bedrock a Geyser
         getServer().getPluginManager().registerEvents(pack, this);
         bind(pack, "pack");
@@ -563,6 +568,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         if (blueMap != null) {
             blueMap.stop();
         }
+        if (remix != null) {
+            remix.stop();
+        }
         if (items != null) {
             items.stop();
         }
@@ -758,6 +766,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     Gazette gazette() {
         return gazette;
+    }
+
+    RemixBosses remix() {
+        return remix;
     }
 
     /** Clanes. */
@@ -1064,7 +1076,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 26;
+        int target = 27;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -1280,6 +1292,14 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             c.set("temporada.pase", plain(d.get("temporada.pase")));   // T5.6: Pase de temporada
             paths.add("temporada.pase");
         }
+        if (current < 27) {   // T5.8: jefes remezclados y la Ciudad Antigua
+            for (String k : List.of("jefes.wither-raices", "jefes.guardian-profundo", "mazmorras.lista.ciudad-antigua")) {
+                if (!c.isSet(k) && d.get(k) != null) {
+                    c.set(k, plain(d.get(k)));
+                    paths.add(k);
+                }
+            }
+        }
         c.set("version-economia", target);
         saveConfig();
         reloadConfig();
@@ -1386,6 +1406,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             gazette.start();
             blueMap.start();
         }));
+        modules.register(Module.of("desafio", remix::start));   // T5.8
         modules.register(Module.of("esquemas", dungeons::reloadSchematics));   // T4.3: esquemas de mazmorras   // T3.1: relee el índice
     }
 
