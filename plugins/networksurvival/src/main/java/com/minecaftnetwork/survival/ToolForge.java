@@ -155,7 +155,9 @@ final class ToolForge implements Listener, TabExecutor {
         int damage = hand.getItemMeta() instanceof Damageable d ? d.getDamage() : 0;
         int max = hand.getType().getMaxDurability();
         int tier = plugin.tools().levelOf(hand);
-        double price = cost(tier, damage);
+        double base = cost(tier, damage);
+        // T3.5: el Taller de la ciudad abarata la reparación a sus ciudadanos
+        double price = plugin.cityUpkeep() == null ? base : Math.round(base * plugin.cityUpkeep().repairFactor(p) * 100) / 100.0;
         if (damage <= 0) {
             plugin.send(p, "repair-not-needed");
             return;

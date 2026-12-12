@@ -84,6 +84,8 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private CityFoundation cityFoundation;
     private CityGov cityGov;
     private CityPlots cityPlots;
+    private CityUpkeep cityUpkeep;
+    private CityPrestige cityPrestige;
     private Contracts contracts;
     private Social social;
     private Models models;
@@ -261,6 +263,8 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                         cityFoundation.start();
                         cityGov.start();
                         cityPlots.start();
+                        cityUpkeep.start();
+                        cityPrestige.start();
                     });
                 }
             });
@@ -270,6 +274,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(cityFoundation, this);
         cityGov = new CityGov(this);   // T3.3: roles, permisos y registro de las ciudades nuevas
         cityPlots = new CityPlots(this);   // T3.4: parcelas, impuestos y morosidad
+        cityUpkeep = new CityUpkeep(this);   // T3.5: niveles, mantenimiento, edificios y beneficios
+        getServer().getPluginManager().registerEvents(cityUpkeep, this);
+        cityPrestige = new CityPrestige(this);   // T3.6: prestigio semanal y /ciudades
         contracts = new Contracts(this);   // T3.7: tablón de contratos, reputación y mentoría
         contracts.start();
         bind(contracts, "contrato");
@@ -536,6 +543,12 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
         if (cityPlots != null) {
             cityPlots.stop();
+        }
+        if (cityUpkeep != null) {
+            cityUpkeep.stop();
+        }
+        if (cityPrestige != null) {
+            cityPrestige.stop();
         }
         if (rifts != null) {
             rifts.stop();
@@ -949,7 +962,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 18;
+        int target = 20;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -1093,6 +1106,30 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                 }
             }
         }
+        if (current < 19) {
+            // T3.5: niveles (costo, estrellas, ciudadanos, mantenimiento, beneficios), mantenimiento y edificios
+            java.util.List<String> keys = new java.util.ArrayList<>(java.util.List.of("ciudades.mantenimiento", "ciudades.edificios"));
+            for (int n = 1; n <= 4; n++) {
+                for (String sub : java.util.List.of("costo", "estrellas", "ciudadanos-minimos", "mantenimiento", "beneficios")) {
+                    keys.add("ciudades.niveles." + n + "." + sub);
+                }
+            }
+            for (String k : keys) {
+                if (!c.isSet(k) && d.get(k) != null) {
+                    c.set(k, plain(d.get(k)));
+                    paths.add(k);
+                }
+            }
+        }
+        if (current < 20) {
+            // T3.6: prestigio semanal
+            for (String k : java.util.List.of("ciudades.prestigio")) {
+                if (!c.isSet(k) && d.get(k) != null) {
+                    c.set(k, plain(d.get(k)));
+                    paths.add(k);
+                }
+            }
+        }
         c.set("version-economia", target);
         saveConfig();
         reloadConfig();
@@ -1216,6 +1253,14 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     Social social() {
         return social;
+    }
+
+    CityPrestige cityPrestige() {
+        return cityPrestige;
+    }
+
+    CityUpkeep cityUpkeep() {
+        return cityUpkeep;
     }
 
     CityPlots cityPlots() {

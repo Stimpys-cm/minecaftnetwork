@@ -80,6 +80,11 @@ final class CityGov {
             case "registro" -> log(p, mine);
             case "parcela", "parcelas" -> plugin.cityPlots().command(p, mine, args);   // T3.4
             case "impuesto" -> plugin.cityPlots().tax(p, mine, args);
+            case "ir", "spawn" -> plugin.cityUpkeep().teleport(p, mine);   // T3.5
+            case "donar", "depositar" -> plugin.cityUpkeep().donate(p, mine, args);
+            case "mejorar" -> plugin.cityUpkeep().upgrade(p, mine);
+            case "edificio", "edificios" -> plugin.cityUpkeep().buildings(p, mine, args);
+            case "perfil" -> plugin.cityPrestige().profile(p, mine, args);   // T3.6
             case "ayuda", "help" -> plugin.send(p, "city2-help");
             default -> {
                 return false;

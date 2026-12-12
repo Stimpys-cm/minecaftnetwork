@@ -5,6 +5,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -57,7 +58,15 @@ final class CityLands implements Listener {
     static final String BYPASS = "networksurvival.ciudades.saltar";
 
     record CityInfo(int id, String name, Map<UUID, String> members, Map<UUID, Integer> perms, String world, int coreX,
-                    int coreY, int coreZ, int level, String state, UUID mayor, long treasury) {
+                    int coreY, int coreZ, int level, String state, UUID mayor, long treasury, Set<String> buildings) {
+
+        boolean dissolved() {
+            return "DISUELTA".equals(state);
+        }
+
+        boolean has(String building) {
+            return buildings.contains(building);
+        }
 
         CityPerms.Role role(UUID id) {
             return CityPerms.Role.parse(members.get(id));
@@ -108,7 +117,8 @@ final class CityLands implements Listener {
 
     private record PlotRow(int id, int city, String world, int[] box, UUID owner, String state) {}
 
-    private record Snapshot(List<CityRow> cities, Map<Integer, Map<UUID, String>> members, Map<Integer, Map<UUID, Integer>> perms, List<PlotRow> plots,
+    private record Snapshot(List<CityRow> cities, Map<Integer, Map<UUID, String>> members, Map<Integer, Map<UUID, Integer>> perms,
+                            Map<Integer, Set<String>> buildings, List<PlotRow> plots,
                             Map<Integer, Map<UUID, String>> trust) {}
 
     /** Relee todo desde MariaDB (al encender y cuando cambie algo). */
@@ -120,7 +130,7 @@ final class CityLands implements Listener {
         db.onMain(db.query(c -> {
             List<CityRow> cs = new ArrayList<>();
             try (PreparedStatement ps = c.prepareStatement("SELECT id, name, world, core_x, core_y, core_z, level, state, mayor, treasury "
-                    + "FROM cities WHERE state <> 'DISUELTA'");
+                    + "FROM cities");   // T3.5: las disueltas también, para que sus parcelas pagadas sigan protegidas
                  ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     cs.add(new CityRow(rs.getInt(1), rs.getString(2), rs.getString(3), rs.getInt(4), rs.getInt(5), rs.getInt(6),
@@ -141,7 +151,7 @@ final class CityLands implements Listener {
             }
             List<PlotRow> ps2 = new ArrayList<>();
             try (PreparedStatement ps = c.prepareStatement("SELECT p.id, p.city_id, c.world, p.min_x, p.min_y, p.min_z, p.max_x, p.max_y, p.max_z, "
-                    + "p.owner, p.state FROM plots p JOIN cities c ON c.id = p.city_id WHERE c.state <> 'DISUELTA'");
+                    + "p.owner, p.state FROM plots p JOIN cities c ON c.id = p.city_id");
                  ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     byte[] owner = rs.getBytes(10);
@@ -157,7 +167,14 @@ final class CityLands implements Listener {
                     trust.computeIfAbsent(rs.getInt(1), k -> new HashMap<>()).put(EconomyStore.uuid(rs.getBytes(2)), rs.getString(3));
                 }
             }
-            return new Snapshot(cs, members, perms, ps2, trust);
+            Map<Integer, Set<String>> buildings = new HashMap<>();
+            try (PreparedStatement ps = c.prepareStatement("SELECT city_id, building FROM city_buildings");
+                 ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    buildings.computeIfAbsent(rs.getInt(1), k -> new HashSet<>()).add(rs.getString(2));
+                }
+            }
+            return new Snapshot(cs, members, perms, buildings, ps2, trust);
         }), this::apply, "índice de ciudades");
     }
 
@@ -167,7 +184,8 @@ final class CityLands implements Listener {
         for (CityRow r : s.cities()) {
             idx.putCity(new CityIndex.Area(r.id(), r.world(), r.x(), r.z(), radius(r.level())));
             cs.put(r.id(), new CityInfo(r.id(), r.name(), s.members().getOrDefault(r.id(), Map.of()),
-                    s.perms().getOrDefault(r.id(), Map.of()), r.world(), r.x(), r.y(), r.z(), r.level(), r.state(), r.mayor(), r.treasury()));
+                    s.perms().getOrDefault(r.id(), Map.of()), r.world(), r.x(), r.y(), r.z(), r.level(), r.state(), r.mayor(), r.treasury(),
+                    s.buildings().getOrDefault(r.id(), Set.of())));
         }
         Map<Integer, PlotInfo> ps = new HashMap<>();
         int skipped = 0;
@@ -250,7 +268,7 @@ final class CityLands implements Listener {
 
     /** T3.5: una ciudad embargada pierde la protección de lo público (las parcelas pagadas siguen protegidas). */
     private static boolean publicOpen(CityInfo c) {
-        return "EMBARGADA".equals(c.state());
+        return "EMBARGADA".equals(c.state()) || c.dissolved();
     }
 
     private boolean deny(Player p, Block b, Need need, Cancellable e) {
@@ -452,8 +470,9 @@ final class CityLands implements Listener {
             if (lo == null || hi == null || lo.getWorld() == null) {
                 return;
             }
-            Set<Integer> hit = index.reservedTouching(lo.getWorld().getName(), Math.min(lo.getBlockX(), hi.getBlockX()),
-                    Math.min(lo.getBlockZ(), hi.getBlockZ()), Math.max(lo.getBlockX(), hi.getBlockX()), Math.max(lo.getBlockZ(), hi.getBlockZ()));
+            Set<Integer> hit = new HashSet<>(index.reservedTouching(lo.getWorld().getName(), Math.min(lo.getBlockX(), hi.getBlockX()),
+                    Math.min(lo.getBlockZ(), hi.getBlockZ()), Math.max(lo.getBlockX(), hi.getBlockX()), Math.max(lo.getBlockZ(), hi.getBlockZ())));
+            hit.removeIf(id -> cities.get(id) == null || cities.get(id).dissolved());   // una ciudad disuelta ya no reserva
             if (hit.isEmpty()) {
                 return;
             }
@@ -487,7 +506,7 @@ final class CityLands implements Listener {
     /** Ciudad nueva de la que es miembro, o null. */
     CityInfo cityOf(UUID id) {
         for (CityInfo c : cities.values()) {
-            if (c.members().containsKey(id)) {
+            if (!c.dissolved() && c.members().containsKey(id)) {
                 return c;
             }
         }
@@ -513,12 +532,7 @@ final class CityLands implements Listener {
 
     /** ¿Es miembro de alguna ciudad nueva? */
     boolean isMember(UUID id) {
-        for (CityInfo c : cities.values()) {
-            if (c.members().containsKey(id)) {
-                return true;
-            }
-        }
-        return false;
+        return cityOf(id) != null;
     }
 
     /** Para /ns: resumen del índice. */

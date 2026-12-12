@@ -58,10 +58,43 @@ ciudades:
   # según el nivel. Nadie puede crear terrenos de GriefPrevention dentro ni a esta distancia del borde.
   zona-reservada: 150
   niveles:
-    1: {nombre: "Asentamiento", radio: 50, max-parcelas: 10}
-    2: {nombre: "Villa", radio: 80, max-parcelas: 25}
-    3: {nombre: "Metrópoli", radio: 110, max-parcelas: 50}
-    4: {nombre: "Capital", radio: 150, max-parcelas: 100}
+    1: {nombre: "Asentamiento", radio: 50, max-parcelas: 10, mantenimiento: 6000, costo: 0, estrellas: 0, ciudadanos-minimos: 0, beneficios: []}
+    2: {nombre: "Villa", radio: 80, max-parcelas: 25, mantenimiento: 15000, costo: 250000, estrellas: 5, ciudadanos-minimos: 5, beneficios: [SIN_DANO_CAIDA, TABLON, YUNQUE_IRROMPIBLE]}
+    3: {nombre: "Metrópoli", radio: 110, max-parcelas: 50, mantenimiento: 30000, costo: 500000, estrellas: 10, ciudadanos-minimos: 10, beneficios: [VELOCIDAD_I, BANQUERO]}
+    4: {nombre: "Capital", radio: 150, max-parcelas: 100, mantenimiento: 60000, costo: 1000000, estrellas: 20, ciudadanos-minimos: 15, beneficios: [NACION, COMERCIANTE_PROPIO]}
+  # T3.5: cada semana (dia y hora) se cobra de la tesorería: mantenimiento del nivel + por parcela ocupada + por
+  # ciudadano. Si no alcanza: 1 semana DEUDA (sin /ciudad ir ni mejoras), 2 SUSPENDIDA (sin beneficios), 3 EMBARGADA
+  # (lo público queda sin protección; las parcelas pagadas siguen protegidas), 4 DISUELTA. /ciudad mejorar sube de nivel
+  # (costo de la tesorería, estrellas del Alcalde). Beneficios que funcionan ya: SIN_DANO_CAIDA, YUNQUE_IRROMPIBLE,
+  # VELOCIDAD_I (dentro de tu ciudad).
+  mantenimiento:
+    dia: SUNDAY
+    hora: "20:00"
+    por-parcela-ocupada: 300
+    por-ciudadano: 100
+  # T3.6: prestigio semanal (se calcula al cobrar el mantenimiento). Ciudadano activo = con estas horas activas (no AFK)
+  # en la semana. /ciudades muestra el registro: primero las que tienen Faro y luego por prestigio.
+  prestigio:
+    horas-ciudadano-activo: 3
+    semanal:
+      ciudadano-activo: 10
+      parcela-ocupada: 5
+      mantenimiento-pagado-a-tiempo: 100
+      monumento: 50
+      encargo-municipal-completado: 15
+      koth-capturado: 50
+      evento-organizado: 30
+      objetivo-comunitario-contribucion: 20
+  # /ciudad edificio construir <id> (de la tesorería). Con efecto ya: taller (descuento en /reparar), faro y monumento
+  # (en /ciudades y el prestigio).
+  edificios:
+    granero: {nivel-ciudad: 1, costo: 20000, efecto: "Almacén compartido de 54 espacios (próximamente)"}
+    tablon: {nivel-ciudad: 1, costo: 15000, efecto: "Encargos municipales (próximamente)"}
+    faro: {nivel-ciudad: 2, costo: 60000, efecto: "La ciudad sale destacada en /ciudades"}
+    taller: {nivel-ciudad: 2, costo: 80000, efecto: "Reparación de herramientas más barata para ciudadanos", descuento-reparacion: 0.15}
+    mercado_municipal: {nivel-ciudad: 3, costo: 150000, efecto: "Órdenes de compra de la ciudad (próximamente)"}
+    monumento: {nivel-ciudad: 3, costo: 200000, efecto: "Más prestigio cada semana"}
+    embajada: {nivel-ciudad: 4, costo: 100000, efecto: "Parcelas de embajada para naciones (próximamente)"}
   # T3.4: parcelas (/ciudad parcela). Al vender se destruye impuesto-venta-servidor y al alquilar
   # impuesto-alquiler-servidor; el resto va a la tesorería (o al vendedor en una reventa). El Alcalde fija el impuesto
   # diario con /ciudad impuesto <dinero> dentro del rango; cada tipo lo multiplica. Morosidad: gracia-dias (morosa),
@@ -1375,7 +1408,7 @@ messages:
   found-problem-near_spawn: "<red>Muy cerca del spawn: aléjate al menos <min> bloques."
   found-problem-near_city: "<red>Muy cerca de otra ciudad: deja <distance> bloques desde su borde."
   found-problem-wrong_world: "<red>Las ciudades se fundan en el mundo <world>."
-  city2-help: "<dark_green>Ciudades</dark_green><newline><gray>/ciudad · /ciudad info [ciudad] · /ciudad invitar <jugador> · /ciudad unirse · /ciudad salir · /ciudad expulsar <jugador><newline><gray>/ciudad rol <jugador> <ciudadano|constructor|asistente|alcalde> · /ciudad permiso <jugador> <permiso> <si|no> · /ciudad registro<newline><gray>/ciudad parcela · /ciudad fundar (Piedra de Fundación)"
+  city2-help: "<dark_green>Ciudades</dark_green><newline><gray>/ciudad · /ciudad info [ciudad] · /ciudad invitar <jugador> · /ciudad unirse · /ciudad salir · /ciudad expulsar <jugador><newline><gray>/ciudad rol <jugador> <ciudadano|constructor|asistente|alcalde> · /ciudad permiso <jugador> <permiso> <si|no> · /ciudad registro<newline><gray>/ciudad parcela · /ciudad ir · /ciudad donar <dinero> · /ciudad mejorar · /ciudad edificio · /ciudad perfil · /ciudades (registro) · /ciudad fundar (Piedra de Fundación)"
   city2-none: "<gray>No eres de ninguna ciudad.</gray> <gray>Únete cuando te inviten (/ciudad unirse) o funda una con tu clan: <white>/ciudad fundar</white>."
   city2-not-member: "<red>No eres de ninguna ciudad."
   city2-unknown: "<red>Esa ciudad no existe."
@@ -1440,6 +1473,32 @@ messages:
   plot-list-header: "<dark_green>Parcelas de <city></dark_green> <gray>(<count>)"
   plot-list-line: "<gray>#<id> · <kind> · <mode> <white><money></white> · dueño <white><owner></white> · <state> · x z <at>"
   plot-evicted: "<red>Te desalojaron de la parcela #<id> por no pagar.</red> <gray>Lo que había en sus cofres está en tu /buzon."
+  city3-in-debt: "<red>Tu ciudad debe el mantenimiento:</red> <gray>no se puede viajar a ella ni mejorarla hasta pagar (donen con /ciudad donar)."
+  city3-donated: "<green><player> donó <white><money></white> a la tesorería."
+  city3-upgrade-no-room: "<red>No hay espacio para crecer: otra ciudad queda demasiado cerca."
+  city3-upgrade-max_level: "<gray>Tu ciudad ya está en el nivel máximo."
+  city3-upgrade-not_active: "<red>Primero hay que pagar el mantenimiento."
+  city3-upgrade-money: "<red>La tesorería necesita <white><money></white>."
+  city3-upgrade-stars: "<red>Necesitas <white><stars></white> Fragmentos de estrella."
+  city3-upgrade-citizens: "<red>Para el nivel <level> hacen falta <white><citizens></white> ciudadanos."
+  city3-upgraded: "<gold>★ <white><city></white> sube a nivel <level>: <name>.</gold>"
+  city3-buildings-header: "<dark_green>Edificios de <city></dark_green> <gray>(/ciudad edificio construir <id>)"
+  city3-building-line: "<gray>• <white><id></white> · <gold><money></gold> · <effect>"
+  city3-building-unknown: "<red>Ese edificio no existe.</red> <gray>Mira la lista con /ciudad edificio."
+  city3-building-has: "<gray>Ya tienen ese edificio."
+  city3-building-level: "<red>Hace falta nivel <level> y estar al día con el mantenimiento."
+  city3-built: "<green>★ ¡Edificio construido: <white><building></white>!"
+  city3-upkeep-paid: "<green><city> pagó el mantenimiento semanal (<money>)."
+  city3-upkeep-activa: "<green><city> está al día."
+  city3-upkeep-deuda: "<red><city> no pudo pagar el mantenimiento.</red> <gray>Sin /ciudad ir ni mejoras hasta pagar. Donen con /ciudad donar."
+  city3-upkeep-suspendida: "<red><city> lleva 2 semanas sin pagar:</red> <gray>se apagaron los beneficios de nivel."
+  city3-upkeep-embargada: "<red><city> lleva 3 semanas sin pagar:</red> <gray>lo público quedó sin protección. Las parcelas pagadas siguen protegidas."
+  city3-upkeep-disuelta: "<dark_red><city> se disolvió por no pagar.</dark_red> <gray>Tus parcelas pagadas siguen siendo tuyas."
+  city4-registry-empty: "<gray>Aún no hay ciudades. ¡Funda la primera con tu clan! /ciudad fundar"
+  city4-registry-line: "<gray>• <white><city></white> · nivel <level> · <count> ciudadanos · prestigio <prestige>"
+  city4-card: "<dark_green><bold><city></bold></dark_green> <gray>· nivel <level> (<level_name>) · <count> ciudadanos · alcalde <white><mayor></white><newline><white><description><newline><gray>Estilo: <white><style></white> · Idioma: <white><language></white> · Acepta novatos: <white><newbies></white> · Parcelas libres: <white><free></white><newline><gray>Prestigio: <white><prestige></white> esta semana, <white><season></white> en la temporada · piedra en x <x>, z <z>"
+  city4-too-long: "<red>Muy largo: máximo <max> letras."
+  city4-profile-set: "<green>Ficha actualizada (<field>). Se ve en /ciudades."
   city-name-taken: "<red>Ese nombre ya existe."
   city-need-own-claim: "<red>Tienes que estar dentro de un terreno tuyo.</red> <gray>Crea uno con una pala de oro."
   city-claim-taken: "<red>Ese terreno ya es de una ciudad."

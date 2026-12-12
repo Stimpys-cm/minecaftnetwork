@@ -387,6 +387,10 @@ final class Cities implements CommandExecutor, TabCompleter {
             plugin.send(s, "only-players");
             return true;
         }
+        if (label.equalsIgnoreCase("ciudades") && args.length == 0 && plugin.cityPrestige() != null) {
+            plugin.cityPrestige().registry(p);   // T3.6: registro público
+            return true;
+        }
         if (!open(p)) {
             return true;
         }
