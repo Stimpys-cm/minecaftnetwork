@@ -71,6 +71,9 @@ public final class Movement implements Listener {
 
     @EventHandler
     public void onToggleFlight(PlayerToggleFlightEvent e) {
+        if (AuthGate.locked(e.getPlayer())) {
+            return;
+        }
         Player p = e.getPlayer();
         if (!doubleJumpAllowed(p)) {
             if (plugin.parkour().isRunning(p) && e.isFlying()) {
@@ -100,6 +103,9 @@ public final class Movement implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onMove(PlayerMoveEvent e) {
+        if (AuthGate.locked(e.getPlayer())) {
+            return;
+        }
         Player p = e.getPlayer();
         if (e.getTo().getY() < plugin.getConfig().getInt("void-y", 40)) {
             plugin.rescue(p);
@@ -117,6 +123,9 @@ public final class Movement implements Listener {
 
     @EventHandler
     public void onPad(PlayerInteractEvent e) {
+        if (AuthGate.locked(e.getPlayer())) {
+            return;
+        }
         if (e.getAction() != Action.PHYSICAL || e.getClickedBlock() == null) {
             return;
         }

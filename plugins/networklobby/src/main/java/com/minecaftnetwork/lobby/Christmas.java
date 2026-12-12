@@ -408,6 +408,9 @@ public final class Christmas implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onClick(PlayerInteractEvent e) {
+        if (AuthGate.locked(e.getPlayer())) {
+            return;
+        }
         Block b = e.getClickedBlock();
         if (!decorated || b == null || e.getHand() != EquipmentSlot.HAND
                 || (e.getAction() != Action.RIGHT_CLICK_BLOCK && e.getAction() != Action.LEFT_CLICK_BLOCK)
@@ -526,7 +529,7 @@ public final class Christmas implements Listener {
         }
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (p.isOnline() && decorated) {
-                Msg.send(p, foundAll(p) ? "christmas-join-done" : "christmas-join",
+                plugin.joinDigest().add(p, foundAll(p) ? "christmas-join-done" : "christmas-join",
                         "found", String.valueOf(found(p)), "total", String.valueOf(total()));
             }
         }, 140L);

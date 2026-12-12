@@ -265,6 +265,10 @@ final class Bank implements Listener {
         }
         Player p = e.getPlayer();
         double cap = plugin.getConfig().getDouble("banco.interes-maximo-dia", 200);
+        // T1.5: solo con una misión en las últimas 24 h y tiempo activo; si no, el día se pierde
+        AntiAlt alt = plugin.antiAlt();
+        boolean eligible = alt == null || !alt.known(p) || BankInterest.eligible(alt.missionRecently(p), alt.active24h(p),
+                plugin.getConfig().getLong("banco.tiempo-activo-minimo-minutos", 30) * 60);
         long day = today();
         String acc = account(p.getUniqueId());
         plugin.db().run(c -> BotanicDb.transaction(c, conn -> {
@@ -281,7 +285,7 @@ final class Bank implements Listener {
                 }
             }
             long days = last <= 0 ? 0 : Math.min(7, day - last);
-            double interest = days <= 0 ? 0 : cents(Math.min(bal * rate, cap) * days);
+            double interest = days <= 0 || !eligible ? 0 : cents(Math.min(bal * rate, cap) * days);
             if (last != day) {
                 try (PreparedStatement ps = conn.prepareStatement("UPDATE botanic_bank SET balance = balance + ?, interest_day = ? WHERE account = ?")) {
                     ps.setDouble(1, interest);

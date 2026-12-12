@@ -143,6 +143,9 @@ public final class Parkour implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onMove(PlayerMoveEvent e) {
+        if (AuthGate.locked(e.getPlayer())) {
+            return;
+        }
         if (!configured()) {
             return;
         }

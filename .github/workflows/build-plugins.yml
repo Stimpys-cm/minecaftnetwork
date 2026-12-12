@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "plugins/**"
+      - "tools/ci/**"
       - ".github/workflows/build-plugins.yml"
   pull_request:
     paths:
@@ -13,8 +14,24 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # MariaDB para las pruebas que tocan la base de datos (p. ej. la compra concurrente de subastas).
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: prueba
+          MARIADB_DATABASE: mcn_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
       - uses: actions/checkout@v4
+      - name: Revisar YAML de los plugins
+        run: |
+          python3 -c "import yaml" 2>/dev/null || pip install --quiet pyyaml
+          python3 tools/ci/check_yaml.py plugins/*/src/main/resources/*.yml
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -22,6 +39,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Compilar
         working-directory: plugins
+        env:
+          MCN_TEST_DB_URL: jdbc:mariadb://127.0.0.1:3306/mcn_test
+          MCN_TEST_DB_USER: root
+          MCN_TEST_DB_PASS: prueba
         run: ./gradlew build --no-daemon --continue
       - uses: actions/upload-artifact@v4
         with:

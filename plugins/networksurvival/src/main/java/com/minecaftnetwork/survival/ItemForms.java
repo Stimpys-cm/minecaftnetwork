@@ -34,7 +34,7 @@ final class ItemForms {
 
     static void accessories(NetworkSurvival plugin, Items items, Player p) {
         List<String> ids = items.accessoryIds();
-        StringBuilder content = new StringBuilder("<gray>Se fabrican con esencias y dinero. Funcionan en tu inventario.\n<gray>Tus esencias: ");
+        StringBuilder content = new StringBuilder("<gray>Se fabrican con esencias y dinero. Se usan puestos en las ranuras de /accesorios.\n<gray>Tus esencias: ");
         for (String e : Items.ESSENCES) {
             content.append("\n<white>").append(Botanic.MM.stripTags(items.essenceName(e))).append(": ").append(items.count(p, e));
         }

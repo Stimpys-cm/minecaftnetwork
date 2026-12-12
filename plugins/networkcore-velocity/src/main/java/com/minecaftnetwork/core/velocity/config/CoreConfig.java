@@ -25,6 +25,7 @@ public final class CoreConfig {
     public ResourcePack resourcePack = new ResourcePack();
     public Badges badges = new Badges();
     public Reports reports = new Reports();
+    public Auth auth = new Auth();
     public List<InfoCommand> infoCommands = InfoCommand.defaults();
     /**
      * Comandos de información que se dejan pasar al servidor donde está el jugador, porque ese servidor tiene su propio
@@ -33,6 +34,8 @@ public final class CoreConfig {
     public Map<String, List<String>> backendCommands = new LinkedHashMap<>(Map.of(
             "survival", new ArrayList<>(List.of("tienda", "shop"))));
     public Map<String, String> messages = new LinkedHashMap<>();
+    /** Versión del estilo de los textos (ver ConfigManager.migrateStyle): 1 = sin banner al entrar y prefijo único; 2 = el aviso "llegó al jardín" se queda. */
+    public int styleVersion = 0;
 
     public static final class Network {
         public String name = "BOTANIC NETWORK";
@@ -79,22 +82,18 @@ public final class CoreConfig {
     }
 
     public static final class JoinQuit {
+        /** Anunciar a todos quién entra y quién sale ("llegó al jardín"). */
         public boolean enabled = true;
         public String join = "<dark_gray>[<color:#4A8B5C>❀</color>]</dark_gray> <prefix><name> <gray>llegó al jardín";
         public String quit = "<dark_gray>[<color:#7B5EA7>❀</color>]</dark_gray> <prefix><name> <gray>se fue de vez en cuando";
-        public List<String> welcome = new ArrayList<>(List.of(
-                "",
-                "<bold><color:#7EB8D4>  BOTANIC</color></bold> <color:#F5F0E6>NETWORK</color>",
-                "<color:#F5F0E6>  Bienvenido al jardín, <color:#F4C430><name></color>.",
-                "<gray><italic>  Botanic Network — donde la infancia nunca se fue del todo.</italic>",
-                "<gray>  Discord: <color:#7B5EA7><discord></color>  <dark_gray>|</dark_gray>  Web: <color:#7EB8D4><website></color>",
-                ""));
+        /** Líneas al entrar a la network. Vacío: el título del lobby ya da la bienvenida (el banner de 4 líneas se quitó). */
+        public List<String> welcome = new ArrayList<>();
     }
 
     public static final class Announcements {
         public boolean enabled = true;
-        public int intervalSeconds = 300;
-        public String prefix = "<dark_gray>[<color:#F4C430>☀</color>]</dark_gray> ";
+        public int intervalSeconds = 900;
+        public String prefix = "<dark_gray>[<color:#4A8B5C>❀</color> <color:#7EB8D4>Botanic</color>]</dark_gray> ";
         public List<String> messages = new ArrayList<>(List.of(
                 "<color:#F5F0E6><italic>Crece, cae, vuelve a subir.</italic> <gray>Prueba el parkour del lobby.",
                 "<gray>De vez en cuando aparece alguien que se queda. Únete al Discord: <color:#7B5EA7><discord></color>",
@@ -238,6 +237,45 @@ public final class CoreConfig {
         public int partyInviteSeconds = 60;
         /** Cuando el líder entra a un modo (que no sea un lobby), la party lo sigue. */
         public boolean partyFollowLeader = true;
+    }
+
+    /**
+     * Cuentas de la network: /register, /login y /premium. El proxy va en online-mode = false; los premium que
+     * usan /premium (y los que ya jugaban cuando la network era solo premium) entran verificados por Mojang sin
+     * contraseña. Bedrock (Floodgate) nunca pide contraseña. Si se apaga, hay que volver a poner
+     * online-mode = true en velocity.toml.
+     */
+    public static final class Auth {
+        public boolean enabled = true;
+        /** Servidores donde puede estar alguien que todavía no inició sesión (queda quieto y a ciegas). */
+        public List<String> authServers = new ArrayList<>(List.of("lobby"));
+        /** Segundos para iniciar sesión o registrarse antes de que lo saque. */
+        public int loginTimeoutSeconds = 90;
+        /** Contraseñas incorrectas seguidas antes de sacarlo. */
+        public int maxAttempts = 5;
+        /** Contraseñas incorrectas desde una misma IP (cualquier cuenta) antes de bloquear esa IP un rato. */
+        public int ipMaxFailures = 10;
+        public int ipBlockMinutes = 15;
+        /** Cuentas que se pueden registrar desde una misma IP (0 = sin límite). Las IP de tu casa no cuentan. */
+        public int maxAccountsPerIp = 3;
+        public boolean exemptLocalAddresses = true;
+        public int minPasswordLength = 8;
+        public int maxPasswordLength = 64;
+        /** Coste del hash PBKDF2-SHA256. Subirlo re-hashea solo al iniciar sesión. */
+        public int hashIterations = 600_000;
+        /**
+         * Minutos que se recuerda la sesión: si vuelve a entrar desde la misma IP dentro de ese tiempo, no se le
+         * pide la contraseña. 0 = siempre la pide (lo más seguro).
+         */
+        public int sessionMinutes = 0;
+        /**
+         * Si un nombre nuevo es de una cuenta original que ya tenía cuenta premium aquí con otro nombre (cambió de
+         * nombre en Mojang), se reconoce y conserva sus datos. Consulta la API de Mojang al entrar con un nombre nuevo.
+         */
+        public boolean detectPremiumRenames = true;
+        /** Comandos que se pueden usar sin haber iniciado sesión. */
+        public List<String> allowedCommands = new ArrayList<>(List.of(
+                "login", "log", "iniciar", "register", "reg", "registrar", "registrarse"));
     }
 
     /** /reportar para jugadores y /reportes para el staff (networkcore.staff). */

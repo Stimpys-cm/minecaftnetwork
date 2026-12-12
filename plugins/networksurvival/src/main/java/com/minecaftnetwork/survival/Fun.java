@@ -22,7 +22,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
-import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
@@ -78,13 +77,14 @@ final class Fun implements Listener {
     private final NetworkSurvival plugin;
     private final PlayerStore store;
     private final Map<String, Mission> pool = new LinkedHashMap<>();
+    /** Misiones propias de cada vocación (misiones.vocacion.<vocación>): una al día, aparte de las normales. */
+    private final Map<String, List<Mission>> vocationPool = new HashMap<>();
     private final List<Top> tops = List.of(
             new Top("misiones", "Misiones completadas", d -> d.missionsDone),
             new Top("racha", "Mejor racha diaria", d -> d.bestStreak),
             new Top("minerales", "Minerales picados", d -> d.ores),
             new Top("monstruos", "Monstruos cazados", d -> d.kills));
     /** Bloques puestos por jugadores (para que poner y picar el mismo mineral no cuente). */
-    private final Set<String> placed = new LinkedHashSet<>();
     /** Cultivos maduros que un jugador empezó a romper en este tick (antes de que la granja los replante). */
     private final Map<UUID, String> ripe = new HashMap<>();
     private BukkitTask saver;
@@ -103,37 +103,61 @@ final class Fun implements Listener {
         ConfigurationSection s = plugin.getConfig().getConfigurationSection("misiones.lista");
         if (s != null) {
             for (String id : s.getKeys(false)) {
-                ConfigurationSection m = s.getConfigurationSection(id);
-                if (m == null) {
+                Mission m = parse(id, s.getConfigurationSection(id), "misiones.lista." + id);
+                if (m != null) {
+                    pool.put(id, m);
+                }
+            }
+        }
+        vocationPool.clear();
+        ConfigurationSection v = plugin.getConfig().getConfigurationSection("misiones.vocacion");
+        if (v != null) {
+            for (String voc : v.getKeys(false)) {
+                ConfigurationSection list = v.getConfigurationSection(voc);
+                if (list == null) {
                     continue;
                 }
-                Kind kind = switch (m.getString("tipo", "").toLowerCase(Locale.ROOT)) {
-                    case "minar", "picar", "talar" -> Kind.MINE;
-                    case "matar", "cazar" -> Kind.KILL;
-                    case "cosechar" -> Kind.HARVEST;
-                    case "pescar" -> Kind.FISH;
-                    case "vender" -> Kind.SELL;
-                    default -> null;
-                };
-                if (kind == null) {
-                    plugin.getLogger().warning("misiones.lista." + id + ": tipo no válido (minar, matar, cosechar, pescar, vender)");
-                    continue;
+                List<Mission> ms = new ArrayList<>();
+                for (String id : list.getKeys(false)) {
+                    Mission m = parse(voc + ":" + id, list.getConfigurationSection(id), "misiones.vocacion." + voc + "." + id);
+                    if (m != null) {
+                        ms.add(m);
+                    }
                 }
-                Set<String> targets = new LinkedHashSet<>();
-                for (String t : m.getStringList("objetivo")) {
-                    targets.addAll(expand(t.toLowerCase(Locale.ROOT).trim()));
-                }
-                if (targets.isEmpty()) {
-                    targets.add("*");
-                }
-                Material icon = Material.matchMaterial(m.getString("icono", "paper"));
-                pool.put(id, new Mission(id, m.getString("nombre", id), kind, targets, Math.max(1, m.getInt("cantidad", 1)),
-                        Math.max(0, m.getDouble("recompensa", 0)), icon == null ? Material.PAPER : icon));
+                vocationPool.put(voc.toLowerCase(Locale.ROOT), ms);
             }
         }
         if (pool.isEmpty()) {
             plugin.getLogger().warning("No hay misiones en misiones.lista: /misiones no tendrá nada.");
         }
+    }
+
+    private Mission parse(String id, ConfigurationSection m, String path) {
+        if (m == null) {
+            return null;
+        }
+        Kind kind = switch (m.getString("tipo", "").toLowerCase(Locale.ROOT)) {
+            case "minar", "picar", "talar", "excavar" -> Kind.MINE;
+            case "matar", "cazar" -> Kind.KILL;
+            case "cosechar" -> Kind.HARVEST;
+            case "pescar" -> Kind.FISH;
+            case "vender" -> Kind.SELL;
+            default -> null;
+        };
+        if (kind == null) {
+            plugin.getLogger().warning(path + ": tipo no válido (minar, matar, cosechar, pescar, vender)");
+            return null;
+        }
+        Set<String> targets = new LinkedHashSet<>();
+        for (String t : m.getStringList("objetivo")) {
+            targets.addAll(expand(t.toLowerCase(Locale.ROOT).trim()));
+        }
+        if (targets.isEmpty()) {
+            targets.add("*");
+        }
+        Material icon = Material.matchMaterial(m.getString("icono", "paper"));
+        return new Mission(id, m.getString("nombre", id), kind, targets, Math.max(1, m.getInt("cantidad", 1)),
+                Math.max(0, m.getDouble("recompensa", 0)), icon == null ? Material.PAPER : icon);
     }
 
     /** "#logs" = todos los troncos (etiqueta de Minecraft); "zombie", "iron_ore", "*"... tal cual. */
@@ -246,11 +270,48 @@ final class Fun implements Listener {
         return String.join(" + ", parts);
     }
 
+    /**
+     * T1.5: misión semanal. Cada día con todas las misiones diarias cuenta; al llegar a misiones.semanal.dias
+     * en la misma semana (lunes a domingo) se paga misiones.semanal.recompensa una vez. Se guarda en el jugador.
+     */
+    private void weekly(Player p) {
+        if (!plugin.getConfig().getBoolean("misiones.semanal.activa", true)) {
+            return;
+        }
+        var pdc = p.getPersistentDataContainer();
+        org.bukkit.NamespacedKey weekKey = new org.bukkit.NamespacedKey(plugin, "semana");
+        org.bukkit.NamespacedKey daysKey = new org.bukkit.NamespacedKey(plugin, "semana-dias");
+        org.bukkit.NamespacedKey paidKey = new org.bukkit.NamespacedKey(plugin, "semana-pagada");
+        long week = java.time.LocalDate.now().with(java.time.DayOfWeek.MONDAY).toEpochDay();
+        Long saved = pdc.get(weekKey, org.bukkit.persistence.PersistentDataType.LONG);
+        int days = saved != null && saved == week ? pdc.getOrDefault(daysKey, org.bukkit.persistence.PersistentDataType.INTEGER, 0) : 0;
+        boolean paid = saved != null && saved == week && pdc.getOrDefault(paidKey, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 0) == 1;
+        days++;
+        pdc.set(weekKey, org.bukkit.persistence.PersistentDataType.LONG, week);
+        pdc.set(daysKey, org.bukkit.persistence.PersistentDataType.INTEGER, days);
+        int need = plugin.getConfig().getInt("misiones.semanal.dias", 5);
+        double reward = plugin.getConfig().getDouble("misiones.semanal.recompensa", 2500);
+        if (paid || days < need) {
+            plugin.send(p, "weekly-progress", "dias", String.valueOf(Math.min(days, need)), "total", String.valueOf(need),
+                    "reward", plugin.shop().money(reward));
+            return;
+        }
+        if (!plugin.antiAlt().faucet(p, true)) {
+            return;
+        }
+        pdc.set(paidKey, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
+        double got = plugin.shop().pay(p, reward, "mision-semanal", "semana " + week);
+        plugin.send(p, "weekly-done", "reward", plugin.shop().money(got));
+    }
+
     void claimDaily(Player p) {
         PlayerStore.Data d = store.get(p.getUniqueId());
         if (d.dailyDay == today()) {
             plugin.send(p, "daily-already", "streak", String.valueOf(d.streak));
             return;
+        }
+        if (!plugin.antiAlt().faucet(p, false)) {
+            return;   // T1.3: solo 2 cuentas por conexión cobran el diario
         }
         int day = nextStreak(d);
         ConfigurationSection r = rewardFor(day);
@@ -344,13 +405,76 @@ final class Fun implements Listener {
         store.saveSoon();
     }
 
+    // ------------------------------------------------------------------ misión de vocación
+
+    private NamespacedKey vocationKey() {
+        return new NamespacedKey(plugin, "vocation-mission");
+    }
+
+    /** La misión de vocación de hoy (null si no tiene vocación o no hay misiones para ella). */
+    Mission vocationMission(Player p) {
+        if (!plugin.getConfig().getBoolean("misiones.vocacion-activado", true)) {
+            return null;
+        }
+        String voc = plugin.progress() == null ? "" : plugin.progress().vocation(p);
+        List<Mission> list = voc == null ? null : vocationPool.get(voc.toLowerCase(Locale.ROOT));
+        if (list == null || list.isEmpty()) {
+            return null;
+        }
+        return list.get(VocationRules.dailyPick(p.getUniqueId().getMostSignificantBits(), today(), list.size()));
+    }
+
+    /** {progreso, hecha (1/0)} de la misión de vocación de hoy. */
+    int[] vocationState(Player p, Mission m) {
+        int[] st = VocationRules.state(p.getPersistentDataContainer().get(vocationKey(), org.bukkit.persistence.PersistentDataType.STRING), today(), m.id());
+        return st == null ? new int[] {0, 0} : st;
+    }
+
+    private void vocationProgress(Player p, Kind kind, String key, int amount) {
+        Mission m = vocationMission(p);
+        if (m == null || m.kind() != kind || !m.matches(key)) {
+            return;
+        }
+        int[] st = vocationState(p, m);
+        if (st[1] == 1) {
+            return;
+        }
+        int now = Math.min(m.amount(), st[0] + amount);
+        boolean done = now >= m.amount();
+        p.getPersistentDataContainer().set(vocationKey(), org.bukkit.persistence.PersistentDataType.STRING, VocationRules.state(today(), m.id(), now, done));
+        if (!done) {
+            if (now * 4 / m.amount() != st[0] * 4 / m.amount()) {
+                p.sendActionBar(MM.deserialize("<gold>" + m.name() + ": <yellow>" + now + "/" + m.amount()));
+            }
+            return;
+        }
+        plugin.progress().seasonPoints(p, 10);
+        if (plugin.pass() != null) {
+            plugin.pass().xp(p, "mision-vocacion");
+        }
+        double paid = m.reward();
+        if (plugin.antiAlt().faucet(p, true)) {
+            paid = plugin.shop().pay(p, m.reward(), "mision-vocacion", Botanic.MM.stripTags(m.name()));
+        }
+        int dust = plugin.getConfig().getInt("misiones.vocacion-polvo", 2);
+        if (dust > 0 && plugin.items() != null) {
+            plugin.items().giveEssence(p, "polvo", dust);
+        }
+        p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.7f, 1.3f);
+        plugin.send(p, "vocation-mission-done", "mission", m.name(), "reward", plugin.shop().money(paid), "dust", String.valueOf(dust));
+    }
+
     /** Suma progreso a las misiones de ese tipo que coincidan. */
     void progress(Player p, Kind kind, String key, int amount) {
-        if (amount <= 0 || pool.isEmpty()) {
+        if (amount <= 0) {
             return;
         }
         if (kind != Kind.SELL) {
             amount = (int) Math.round(amount * plugin.events().multiplier("misiones"));
+        }
+        vocationProgress(p, kind, key, amount);
+        if (pool.isEmpty()) {
+            return;
         }
         List<Mission> ms = missions(p);
         PlayerStore.Data d = store.get(p.getUniqueId());
@@ -365,23 +489,34 @@ final class Fun implements Listener {
             if (now >= m.amount()) {
                 store.saveSoon();
                 plugin.progress().seasonPoints(p, 10);
+                if (plugin.pass() != null) {
+                    plugin.pass().xp(p, "mision-diaria");   // T5.6
+                }
                 d.done.set(i, true);
                 d.missionsDone++;
-                plugin.shop().pay(p, m.reward(), "mision", Botanic.MM.stripTags(m.name()));
+                plugin.antiAlt().missionDone(p);   // T1.5: cuenta para el interés del banco
+                double paid = m.reward();
+                if (plugin.antiAlt().faucet(p, true)) {   // T1.3: tiempo activo y límite por conexión
+                    paid = plugin.shop().pay(p, m.reward(), "mision", Botanic.MM.stripTags(m.name()));
+                }
                 p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.7f, 1.1f);
-                plugin.send(p, "mission-done", "mission", m.name(), "reward", plugin.shop().money(m.reward()));
+                plugin.send(p, "mission-done", "mission", m.name(), "reward", plugin.shop().money(paid));
                 if (!d.bonusPaid && d.done.stream().allMatch(b -> b)) {
                     d.bonusPaid = true;
                     double bonus = plugin.getConfig().getDouble("misiones.bonus-todas", 0);
                     if (bonus > 0) {
-                        plugin.shop().pay(p, bonus, "mision-bonus", "todas las misiones");
+                        bonus = plugin.shop().pay(p, bonus, "mision-bonus", "todas las misiones");
                         plugin.progress().seasonPoints(p, 20);
+                    }
+                    if (plugin.pass() != null) {
+                        plugin.pass().xp(p, "todas-las-misiones");   // T5.6
                     }
                     plugin.send(p, "mission-all-done", "reward", plugin.shop().money(bonus));
                     String crate = plugin.getConfig().getString("misiones.llave-bonus", "");
                     if (crate != null && !crate.isBlank()) {
                         plugin.crates().giveKeys(p.getUniqueId(), crate, 1);
                     }
+                    weekly(p);
                 }
             } else if (now * 4 / m.amount() != (now - amount) * 4 / m.amount()) {
                 // aviso en la barra cada 25 %
@@ -394,16 +529,6 @@ final class Fun implements Listener {
 
     private static String key(Block b) {
         return b.getWorld().getName() + ":" + b.getX() + ":" + b.getY() + ":" + b.getZ();
-    }
-
-    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
-    public void onPlace(BlockPlaceEvent e) {
-        placed.add(key(e.getBlock()));
-        if (placed.size() > 50_000) {
-            var it = placed.iterator();
-            it.next();
-            it.remove();
-        }
     }
 
     @EventHandler(priority = EventPriority.LOW)
@@ -424,6 +549,8 @@ final class Fun implements Listener {
         Player p = e.getPlayer();
         Block b = e.getBlock();
         String k = key(b);
+        // T2.1: marca persistente en el chunk; se borra al romper (también las cosechas plantadas)
+        boolean wasPlaced = !e.isCancelled() && plugin.placedBlocks().consume(b);
         String crop = ripe.remove(p.getUniqueId());
         if (crop != null && crop.startsWith(k + "|")) {
             // la granja del pueblo cancela la rotura y replanta: también cuenta como cosecha
@@ -438,7 +565,7 @@ final class Fun implements Listener {
         if (e.isCancelled()) {
             return;
         }
-        if (placed.remove(k)) {
+        if (wasPlaced) {
             return;   // lo puso un jugador
         }
         String id = b.getType().getKey().getKey();
@@ -481,6 +608,9 @@ final class Fun implements Listener {
     /** Lo llama la tienda al vender: cuenta el dinero ganado (redondeado). */
     void sold(Player p, double money) {
         progress(p, Kind.SELL, "*", (int) Math.round(money));
+        if (plugin.tutorial() != null && money > 0) {
+            plugin.tutorial().event(p, "accion:vender");
+        }
     }
 
     @EventHandler
@@ -489,7 +619,7 @@ final class Fun implements Listener {
         store.get(p.getUniqueId()).name = p.getName();
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (p.isOnline() && canClaimDaily(p)) {
-                plugin.send(p, "daily-reminder", "day", String.valueOf(nextStreak(store.get(p.getUniqueId()))));
+                plugin.joinDigest().add(p, plugin.text("daily-reminder", "day", String.valueOf(nextStreak(store.get(p.getUniqueId())))));
             }
         }, 60L);
     }
@@ -576,6 +706,7 @@ final class Fun implements Listener {
     }
 
     private static final int DAILY_SLOT = 22;
+    private static final int VOCATION_SLOT = 20;
 
     void open(Player p) {
         if (plugin.isBedrock(p)) {
@@ -600,6 +731,18 @@ final class Fun implements Listener {
             lore.add("<gray>Recompensa: <gold>" + plugin.shop().money(m.reward()));
             lore.add(done ? "<green><bold>¡Completada!" : "<dark_gray>Se cobra sola al completarla");
             menu.inv.setItem(slots[i], item(done ? Material.LIME_DYE : m.icon(), (done ? "<green>✔ " : "<yellow>") + m.name(), lore));
+        }
+        Mission vm = vocationMission(p);
+        if (vm != null) {
+            int[] st = vocationState(p, vm);
+            boolean vdone = st[1] == 1;
+            menu.inv.setItem(VOCATION_SLOT, item(vdone ? Material.LIME_DYE : vm.icon(), (vdone ? "<green>✔ " : "<gold>") + "Vocación: " + vm.name(),
+                    List.of(bar(st[0], vm.amount()) + " <white>" + st[0] + "/" + vm.amount(),
+                            "<gray>Recompensa: <gold>" + plugin.shop().money(vm.reward()) + "</gold> + polvo estelar",
+                            vdone ? "<green><bold>¡Completada!" : "<dark_gray>Una al día, según tu vocación")));
+        } else if (plugin.progress() != null && plugin.progress().vocation(p).isEmpty()) {
+            menu.inv.setItem(VOCATION_SLOT, item(Material.BOOK, "<gray>Misión de vocación",
+                    List.of("<gray>Elige una vocación con <yellow>/profesion</yellow>", "<gray>para tener una misión extra cada día.")));
         }
         menu.inv.setItem(4, item(Material.CLOCK, "<gold>Misiones de hoy",
                 List.of("<gray>Cambian cada día a medianoche.",

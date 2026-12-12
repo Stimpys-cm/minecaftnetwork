@@ -91,6 +91,52 @@ El segundo te da OWNER. **No uses OP**: los servidores arrancan con `ops.json` v
   solo OWNER puede dar ADMIN u OWNER.
 - Para cambiar prefijos o permisos, edita `ranks.txt` y vuelve a ejecutar `networkcore setupranks`.
 
+## Cuentas: /register, /login y /premium (NetworkCore)
+
+La network acepta cuentas **no premium**. El proxy va con `online-mode = false` y NetworkCore pide contraseña a
+quien no tiene cuenta original. Los premium pueden saltarse la contraseña con `/premium`.
+
+| Quién | Qué pasa al entrar |
+|---|---|
+| Java no premium, primera vez | Aparece en el lobby quieto y a ciegas. `/register <contraseña> <contraseña>` crea la cuenta y entra. |
+| Java no premium, ya registrado | `/login <contraseña>`. 90 segundos para hacerlo; 5 contraseñas malas y lo saca. |
+| Java con `/premium` activado | Mojang lo verifica (launcher oficial) y entra sin contraseña. |
+| Quien ya jugaba cuando la network era solo premium | Se reconoce solo (su UUID original está en `mcn_players` o en LuckPerms): entra verificado por Mojang, sin registrarse, con su UUID de siempre. |
+| Bedrock (Geyser/Floodgate) | Nunca pide contraseña: la cuenta de Xbox ya lo identifica. |
+
+| Comando | Quién | Qué hace |
+|---|---|---|
+| `/register <contraseña> <contraseña>` (`/reg`, `/registrar`) | Sin cuenta | Crea la cuenta. Mínimo 8 caracteres, sin su nombre y sin contraseñas típicas. |
+| `/login <contraseña>` (`/log`, `/iniciar`) | Con cuenta | Inicia sesión. |
+| `/premium` → `/premium confirmar` | Java con sesión iniciada | La cuenta pasa a premium: la próxima vez entra con el launcher oficial y sin contraseña. Si la cuenta no es original, a los 2 intentos se cancela sola y vuelve a `/login`. |
+| `/nopremium` → `/nopremium confirmar` (`/cracked`) | Cuenta premium con contraseña | Vuelve a entrar con `/login`. |
+| `/cambiarclave <actual> <nueva>` (`/changepassword`) | Con sesión iniciada | Cambia la contraseña. Una cuenta premium sin contraseña usa `/cambiarclave <nueva> <nueva>`. |
+| `/cuentas info\|clave\|premium\|borrar <jugador>` (`/authadmin`) | `networkcore.auth.admin` (OWNER; dáselo a ADMIN con `lpv group admin permission set networkcore.auth.admin true`) | Ver una cuenta (tipo, fechas, IPs), ponerle contraseña nueva a quien la olvidó, activar o quitar premium, o borrar la cuenta (al volver a entrar se registra de nuevo; sus datos siguen porque el UUID sale del nombre). |
+
+**Datos y UUID:** cada cuenta guarda su UUID en la tabla `mcn_auth` y **nunca cambia**: `/premium` y `/nopremium`
+conservan rango, Survival, amigos y sanciones. Los premium que ya jugaban siguen con su UUID de Mojang. Si un
+premium cambia de nombre en Mojang, se reconoce por su UUID original y conserva su cuenta.
+
+**Seguridad:**
+- Contraseñas con PBKDF2-HMAC-SHA256 (600 000 iteraciones, sal aleatoria). Nunca se guardan ni se registran en texto.
+- 5 contraseñas malas seguidas lo sacan; 10 fallos desde una IP la bloquean 15 minutos. Máximo 3 cuentas
+  registradas por IP (las de tu casa no cuentan).
+- Sin sesión iniciada solo puede estar en el lobby: no se mueve, no ve, no habla, no usa comandos (salvo `/login` y
+  `/register`), no abre menús ni pasa a otra modalidad.
+- Un nombre premium registrado no lo puede usar nadie más: Mojang lo verifica, y si el nombre pasa a otra cuenta
+  original, no entra a la cuenta vieja.
+- Los servidores Paper siguen escuchando solo en `127.0.0.1` con reenvío *modern* y secreto: nadie puede entrar a
+  ellos sin pasar por Velocity.
+- Si MariaDB no está abierta, solo entran cuentas originales (verificadas por Mojang) y Bedrock: nunca entra
+  nadie sin verificar.
+- **No quites el prefijo `.` de Floodgate** (`username-prefix`): es lo que separa los nombres de Bedrock de los de Java.
+
+Todo se ajusta en `auth` del `config.json` de NetworkCore (`loginTimeoutSeconds`, `maxAttempts`, `ipMaxFailures`,
+`maxAccountsPerIp`, `minPasswordLength`, `sessionMinutes` para no pedir la contraseña si vuelve desde la misma IP en
+poco tiempo, etc.). Los textos están en `messages` (claves `auth-`, `premium-`, `nopremium-`, `changepass-`,
+`authadmin-`). Si pones `auth.enabled` en `false`, vuelve a poner `online-mode = true` en `velocity.toml`.
+El proxy de pruebas del bot (solo `127.0.0.1`) tiene las cuentas apagadas.
+
 ## Moderación (NetworkCore + MariaDB)
 
 Sintaxis: `/<comando> <jugador> [-s] [tiempo|perm] [motivo]`. `-s` = silencioso (solo lo ve el staff, ADMIN+).
@@ -115,6 +161,8 @@ Cómo protege:
 - `/alts` muestra las cuentas que entraron desde la misma IP y si están baneadas.
 - Todo comando del staff queda en `runtime/proxy/plugins/networkcore/logs/staff-actions.log`.
 - Límite de conexiones por IP y de cuentas por IP contra bots (las IP de tu casa no cuentan).
+- En el Survival, el staff tiene además `/staff` (modo staff: invisible, inspeccionar, congelar, ir a jugadores y
+  registro), CoreProtect (`/co i`) y los avisos de Grim. Ver [docs/survival/comandos.md](docs/survival/comandos.md).
 - Las sanciones se guardan en MariaDB (tablas `mcn_punishments`, `mcn_players`, `mcn_player_ips`).
   `setup.bat` escribe las credenciales en `runtime/proxy/plugins/networkcore/database.json`.
   Si MariaDB no está abierta al iniciar el proxy, los comandos responden que la moderación está desactivada.
@@ -223,6 +271,7 @@ seguridad si ya había uno) y ajusta GriefPrevention.
 ### Comandos del Survival
 
 Todos tienen autocompletado con Tab, mensajes de uso y permisos. `/survival` muestra la ayuda en el juego.
+La lista completa (ciudades, mazmorras, raid, reliquias, anfitrión y el resto) está en [docs/survival/comandos.md](docs/survival/comandos.md).
 
 | Jugadores | Qué hace |
 |---|---|

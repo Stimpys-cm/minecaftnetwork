@@ -1,0 +1,472 @@
+# Mensajes de GriefPrevention en español (Botanic Network). Generado por tools/estilo/gp_mensajes.py.
+# Los $ son códigos de color; GriefPrevention pone el color de cada tipo de mensaje (error, aviso, éxito).
+
+Messages:
+  RespectingClaims:
+    Text: Ahora se respetan los terrenos.
+  IgnoringClaims:
+    Text: Ahora se ignoran los terrenos.
+  SuccessfulAbandon:
+    Text: Terrenos abandonados. Te quedan {0} bloques de terreno.
+  RestoreNatureActivate:
+    Text: ¡Listo para restaurar la naturaleza! Clic derecho para restaurar y /basicclaims para parar.
+  RestoreNatureAggressiveActivate:
+    Text: Modo agresivo activado. ¡NO lo uses debajo de nada que quieras conservar! Clic derecho para restaurar y /basicclaims para parar.
+  FillModeActive:
+    Text: Modo relleno activado con radio {0}. Clic derecho en una zona para rellenar.
+  TransferClaimPermission:
+    Text: Ese comando necesita el permiso de terrenos administrativos.
+  TransferClaimMissing:
+    Text: No hay terreno aquí. Párate dentro del terreno administrativo que quieres transferir.
+  TransferClaimAdminOnly:
+    Text: Solo se pueden transferir terrenos administrativos a un jugador.
+  PlayerNotFound2:
+    Text: Ningún jugador con ese nombre ha entrado hace poco.
+  TransferTopLevel:
+    Text: Solo se transfieren terrenos principales (no subdivisiones). Sal de la subdivisión e inténtalo otra vez.
+  TransferSuccess:
+    Text: Terreno transferido.
+  TrustListNoClaim:
+    Text: Párate dentro del terreno que quieres consultar.
+  ClearPermsOwnerOnly:
+    Text: Solo el dueño del terreno puede quitar todos los permisos.
+  UntrustIndividualAllClaims:
+    Text: Se quitó el acceso de {0} a TODOS tus terrenos. Para un solo terreno, párate dentro de él.
+  UntrustEveryoneAllClaims:
+    Text: Se quitaron los permisos de TODOS tus terrenos. Para un solo terreno, párate dentro de él.
+  NoPermissionTrust:
+    Text: No tienes el permiso de {0} para dar permisos aquí.
+  ClearPermissionsOneClaim:
+    Text: Se quitaron los permisos de este terreno. Para TODOS tus terrenos, párate fuera de ellos.
+  UntrustIndividualSingleClaim:
+    Text: Se quitó el acceso de {0} a este terreno. Para TODOS tus terrenos, párate fuera de ellos.
+  OnlySellBlocks:
+    Text: Los bloques de terreno solo se pueden vender, no comprar.
+  BlockPurchaseCost:
+    Text: Cada bloque de terreno cuesta {0}. Tu saldo es {1}.
+  ClaimBlockLimit:
+    Text: Llegaste al límite de bloques de terreno. No puedes comprar más.
+  InsufficientFunds:
+    Text: No tienes dinero suficiente. Necesitas {0} y tienes {1}.
+  MaxBonusReached:
+    Text: No puedes comprar {0} bloques más. El servidor permite {1} bloques extra.
+  PurchaseConfirmation:
+    Text: Se descontaron {0} de tu cuenta. Ahora tienes {1} bloques de terreno.
+  OnlyPurchaseBlocks:
+    Text: Los bloques de terreno solo se pueden comprar, no vender.
+  BlockSaleValue:
+    Text: Cada bloque de terreno vale {0}. Tienes {1} para vender.
+  NotEnoughBlocksForSale:
+    Text: No tienes tantos bloques de terreno para vender.
+  BlockSaleConfirmation:
+    Text: Se depositaron {0} en tu cuenta. Ahora tienes {1} bloques de terreno.
+  AdminClaimsMode:
+    Text: Modo de terrenos administrativos activo. Los terrenos que crees serán gratis y otros administradores podrán editarlos.
+  BasicClaimsMode:
+    Text: Volviste al modo normal de terrenos.
+  SubdivisionMode:
+    Text: Modo subdivisión. Usa la pala para crear subdivisiones dentro de tus terrenos y /basicclaims para salir.
+  SubdivisionVideo2:
+    Text: 'Clic para ver la ayuda de subdivisiones: {0}'
+  DeleteClaimMissing:
+    Text: No hay terreno aquí.
+  DeletionSubdivisionWarning:
+    Text: Este terreno tiene subdivisiones. Si de verdad quieres borrarlo, usa /deleteclaim otra vez.
+  DeleteSuccess:
+    Text: Terreno borrado.
+  CantDeleteAdminClaim:
+    Text: No tienes permiso para borrar terrenos administrativos.
+  DeleteAllSuccess:
+    Text: Se borraron todos los terrenos de {0}.
+  NoDeletePermission:
+    Text: No tienes permiso para borrar terrenos.
+  AllAdminDeleted:
+    Text: Se borraron todos los terrenos administrativos.
+  AdjustBlocksSuccess:
+    Text: 'Se ajustaron los bloques extra de {0} en {1}. Total de bloques extra: {2}.'
+  NotTrappedHere:
+    Text: Aquí puedes construir. Sálvate tú.
+  RescuePending:
+    Text: Si te quedas quieto 10 segundos, te sacamos de aquí. Espera.
+  NonSiegeWorld:
+    Text: El asedio está desactivado aquí.
+  AlreadySieging:
+    Text: Ya estás en un asedio.
+  NotSiegableThere:
+    Text: '{0} no está protegido ahí.'
+  SiegeTooFarAway:
+    Text: Estás muy lejos para asediar.
+  NoSiegeYourself:
+    Text: No puedes asediarte a ti mismo.
+  NoSiegeDefenseless:
+    Text: Ese jugador está indefenso. Busca a alguien más.
+  AlreadyUnderSiegePlayer:
+    Text: '{0} ya está bajo asedio. ¡Únete!'
+  AlreadyUnderSiegeArea:
+    Text: Esa zona ya está bajo asedio. ¡Únete!
+  NoSiegeAdminClaim:
+    Text: El asedio está desactivado en esta zona.
+  SiegeOnCooldown:
+    Text: Todavía estás en espera de asedio para este defensor o terreno. Busca otro.
+  SiegeAlert:
+    Text: ¡Estás bajo asedio! Si sales ahora, mueres. Debes vencer a {0}, esperar a que se rinda o escapar.
+  SiegeConfirmed:
+    Text: ¡El asedio empezó! Si sales ahora, mueres. Debes vencer a {0}, ahuyentarlo o rendirte y alejarte.
+  AbandonClaimMissing:
+    Text: Párate en el terreno que quieres borrar, o usa /abandonallclaims.
+  NotYourClaim:
+    Text: Este terreno no es tuyo.
+  DeleteTopLevelClaim:
+    Text: Para borrar una subdivisión, párate dentro de ella. Si no, usa /abandontoplevelclaim para borrar este terreno y sus subdivisiones.
+  AbandonSuccess:
+    Text: Terreno abandonado. Te quedan {0} bloques de terreno.
+  ConfirmAbandonAllClaims:
+    Text: ¿Seguro que quieres abandonar TODOS tus terrenos? Confirma con /abandonallclaims confirm
+  CantGrantThatPermission:
+    Text: No puedes dar un permiso que tú no tienes.
+  GrantPermissionNoClaim:
+    Text: Párate dentro del terreno donde quieres dar el permiso.
+  GrantPermissionConfirmation:
+    Text: Le diste a {0} permiso de {1} {2}.
+  ManageUniversalPermissionsInstruction:
+    Text: Para dar permisos en TODOS tus terrenos, párate fuera de ellos.
+  ManageOneClaimPermissionsInstruction:
+    Text: Para dar permisos en un terreno, párate dentro de él.
+  CollectivePublic:
+    Text: todos
+  BuildPermission:
+    Text: construir
+  ContainersPermission:
+    Text: usar cofres y animales
+  AccessPermission:
+    Text: usar botones y palancas
+  PermissionsPermission:
+    Text: dar permisos
+  LocationCurrentClaim:
+    Text: en este terreno
+  LocationAllClaims:
+    Text: en todos tus terrenos
+  PvPImmunityStart:
+    Text: Estás protegido de otros jugadores mientras tu inventario esté vacío.
+  SiegeNoDrop:
+    Text: No puedes regalar objetos durante un asedio.
+  DonateItemsInstruction:
+    Text: Para regalar los objetos de tu mano, haz clic izquierdo al cofre otra vez.
+  ChestFull:
+    Text: Este cofre está lleno.
+  DonationSuccess:
+    Text: ¡Objetos guardados en el cofre!
+  PlayerTooCloseForFire2:
+    Text: No puedes prender fuego tan cerca de otro jugador.
+  TooDeepToClaim:
+    Text: Este cofre no se puede proteger porque está muy profundo. Cámbialo de lugar.
+  ChestClaimConfirmation:
+    Text: Este cofre está protegido.
+  AutomaticClaimNotification:
+    Text: Este cofre y los bloques cercanos están protegidos contra destrozos y robos.
+  AutomaticClaimOtherClaimTooClose:
+    Text: 'No se puede proteger tu cofre: hay otro terreno muy cerca.'
+  UnprotectedChestWarning:
+    Text: Este cofre NO está protegido. Usa una pala de oro para ampliar un terreno o crear uno nuevo.
+  ThatPlayerPvPImmune:
+    Text: No puedes herir a jugadores indefensos.
+  CantFightWhileImmune:
+    Text: No puedes pelear mientras estás protegido del PvP.
+  NoDamageClaimedEntity:
+    Text: Eso es de {0}.
+  ShovelBasicClaimMode:
+    Text: La pala volvió al modo normal de terrenos.
+  RemainingBlocks:
+    Text: Puedes proteger {0} bloques más.
+  CreativeBasicsVideo2:
+    Text: 'Clic para ver la ayuda de terrenos: {0}'
+  SurvivalBasicsVideo2:
+    Text: 'Clic para ver la ayuda de terrenos: {0}'
+  TrappedChatKeyword:
+    Text: atrapado;atascado;trapped;stuck
+  TrappedInstructions:
+    Text: ¿Estás atrapado en el terreno de alguien? Prueba el comando /trapped.
+  PvPNoDrop:
+    Text: No puedes tirar objetos en combate contra jugadores.
+  SiegeNoTeleport:
+    Text: No puedes teletransportarte fuera de una zona asediada.
+  BesiegedNoTeleport:
+    Text: No puedes teletransportarte a una zona asediada.
+  SiegeNoContainers:
+    Text: No puedes abrir cofres durante un asedio.
+  PvPNoContainers:
+    Text: No puedes abrir cofres en combate contra jugadores.
+  PvPImmunityEnd:
+    Text: Ahora ya puedes pelear con otros jugadores.
+  NoBedPermission:
+    Text: '{0} no te dio permiso para dormir aquí.'
+  NoWildernessBuckets:
+    Text: Solo puedes vaciar cubetas dentro de tus terrenos o bajo tierra.
+  NoLavaNearOtherPlayer:
+    Text: No puedes poner lava tan cerca de {0}.
+  TooFarAway:
+    Text: Está muy lejos.
+  BlockNotClaimed:
+    Text: Nadie ha protegido este bloque.
+  BlockClaimed:
+    Text: Ese bloque está protegido por {0}.
+  SiegeNoShovel:
+    Text: No puedes usar la pala de terrenos durante un asedio.
+  RestoreNaturePlayerInChunk:
+    Text: 'No se puede restaurar: {0} está en ese chunk.'
+  NoCreateClaimPermission:
+    Text: No tienes permiso para proteger terreno.
+  ResizeNeedMoreBlocks:
+    Text: No tienes bloques para este tamaño. Te faltan {0}.
+  NoCreativeUnClaim:
+    Text: No puedes soltar este terreno. Solo puedes agrandarlo o crear otros.
+  ClaimResizeSuccess:
+    Text: Terreno cambiado de tamaño. Te quedan {0} bloques de terreno.
+  ResizeFailOverlap:
+    Text: 'No se puede cambiar el tamaño: se encimaría con otro terreno cercano.'
+  ResizeStart:
+    Text: Cambiando el tamaño. Usa la pala otra vez en el nuevo lugar de esta esquina.
+  ResizeFailOverlapSubdivision:
+    Text: No puedes crear una subdivisión aquí porque se encimaría con otra. Usa /abandonclaim para borrarla o la pala en una esquina para cambiarla de tamaño.
+  SubdivisionStart:
+    Text: ¡Esquina de subdivisión marcada! Usa la pala en la esquina opuesta de la nueva subdivisión.
+  CreateSubdivisionOverlap:
+    Text: La zona elegida se encima con otra subdivisión.
+  SubdivisionSuccess:
+    Text: ¡Subdivisión creada! Usa /trust para compartirla con tus amigos.
+  CreateClaimFailOverlap:
+    Text: No puedes crear un terreno aquí porque se encimaría con otro tuyo. Usa /abandonclaim para borrarlo o la pala en una esquina para cambiarlo de tamaño.
+  CreateClaimFailOverlapOtherPlayer:
+    Text: No puedes crear un terreno aquí porque se encimaría con el de {0}.
+  ClaimsDisabledWorld:
+    Text: Los terrenos están desactivados en este mundo.
+  ClaimStart:
+    Text: ¡Esquina marcada! Usa la pala en la esquina opuesta para proteger un rectángulo. Para cancelar, guarda la pala.
+  NewClaimTooNarrow:
+    Text: Este terreno sería muy chico. Debe medir al menos {0} bloques de ancho.
+  CreateClaimInsufficientBlocks:
+    Text: No tienes bloques para proteger toda esa zona. Te faltan {0}.
+  AbandonClaimAdvertisement:
+    Text: Para borrar otro terreno y recuperar bloques, usa /abandonclaim.
+  CreateClaimFailOverlapShort:
+    Text: La zona elegida se encima con un terreno que ya existe.
+  CreateClaimSuccess:
+    Text: ¡Terreno creado! Usa /trust para compartirlo con tus amigos.
+  SiegeWinDoorsOpen:
+    Text: ¡Felicidades! Botones y palancas quedan abiertos por un rato.
+  RescueAbortedMoved:
+    Text: ¡Te moviste! Rescate cancelado.
+  SiegeDoorsLockedEjection:
+    Text: Se acabó el tiempo de saqueo. Te sacaron del terreno.
+  NoModifyDuringSiege:
+    Text: No se pueden cambiar los terrenos durante un asedio.
+  OnlyOwnersModifyClaims:
+    Text: Solo {0} puede cambiar este terreno.
+  NoBuildUnderSiege:
+    Text: Este terreno está bajo asedio de {0}. Nadie puede construir aquí.
+  NoBuildPvP:
+    Text: No puedes construir en terrenos durante un combate contra jugadores.
+  NoBuildPermission:
+    Text: No tienes el permiso de {0} para construir aquí.
+  NonSiegeMaterial:
+    Text: Ese material es muy duro para romperlo.
+  NoOwnerBuildUnderSiege:
+    Text: No puedes hacer cambios durante un asedio.
+  NoAccessPermission:
+    Text: No tienes el permiso de {0} para usar eso.
+  NoContainersSiege:
+    Text: Este terreno está bajo asedio de {0}. Nadie puede abrir cofres ahora.
+  NoContainersPermission:
+    Text: No tienes el permiso de {0} para usar eso.
+  OwnerNameForAdminClaims:
+    Text: un administrador
+  UnknownPlayerName:
+    Text: alguien
+  ClaimTooSmallForEntities:
+    Text: Este terreno no es lo bastante grande para eso. Agrándalo.
+  TooManyEntitiesInClaim:
+    Text: Este terreno ya tiene demasiadas criaturas. Agrándalo o quita animales, monstruos, cuadros o vagonetas.
+  YouHaveNoClaims:
+    Text: No tienes terrenos.
+  ConfirmFluidRemoval:
+    Text: Al abandonar este terreno se quita la lava de adentro. Si estás seguro, usa /abandonclaim otra vez.
+  AutoBanNotify:
+    Text: Baneo automático a {0} ({1}). Revisa el registro.
+  AdjustGroupBlocksSuccess:
+    Text: 'Se ajustaron los bloques extra de quienes tienen el permiso {0} en {1}. Nuevo total: {2}.'
+  InvalidPermissionID:
+    Text: Escribe el nombre de un jugador o un permiso entre [corchetes].
+  NoBuildOutsideClaims:
+    Text: No puedes construir aquí si antes no proteges el terreno.
+  PlayerOfflineTime:
+    Text: '  Última vez: hace {0} días.'
+  BuildingOutsideClaims:
+    Text: Otros jugadores también pueden construir aquí. ¡Protege tu terreno para cuidar tu trabajo!
+  TrappedWontWorkHere:
+    Text: No encontramos un lugar seguro para llevarte. Habla con un administrador.
+  CommandBannedInPvP:
+    Text: No puedes usar ese comando en combate contra jugadores.
+  UnclaimCleanupWarning:
+    Text: El terreno que soltaste puede ser cambiado por otros jugadores o limpiado por el staff. Si construiste algo que quieres conservar, vuelve a protegerlo.
+  BuySellNotConfigured:
+    Text: La compra y venta de bloques de terreno está desactivada.
+  NoTeleportPvPCombat:
+    Text: No puedes teletransportarte peleando con otro jugador.
+  NoTNTDamageAboveSeaLevel:
+    Text: 'Aviso: la TNT no destruye bloques por encima del nivel del mar.'
+  NoTNTDamageClaims:
+    Text: 'Aviso: la TNT no destruye bloques protegidos.'
+  IgnoreClaimsAdvertisement:
+    Text: Para saltártelo, usa /ignoreclaims.
+  NoPermissionForCommand:
+    Text: No tienes permiso para hacer eso.
+  ClaimsListNoPermission:
+    Text: No tienes permiso para ver los terrenos de otro jugador.
+  ExplosivesDisabled:
+    Text: Este terreno ahora está protegido de explosiones. Usa /claimexplosions otra vez para desactivarlo.
+  ExplosivesEnabled:
+    Text: Este terreno ahora es vulnerable a explosiones. Usa /claimexplosions otra vez para protegerlo.
+  ClaimExplosivesAdvertisement:
+    Text: Para que los explosivos destruyan bloques en este terreno, usa /claimexplosions.
+  PlayerInPvPSafeZone:
+    Text: Ese jugador está en una zona sin PvP.
+  NoPistonsOutsideClaims:
+    Text: 'Aviso: los pistones no mueven bloques fuera de terrenos protegidos.'
+  SoftMuted:
+    Text: '{0} silenciado (suave).'
+  UnSoftMuted:
+    Text: '{0} ya no está silenciado (suave).'
+  DropUnlockAdvertisement:
+    Text: Otros jugadores no pueden recoger lo que sueltes si antes no usas /unlockdrops.
+  PickupBlockedExplanation:
+    Text: No puedes recoger esto a menos que {0} use /unlockdrops.
+  DropUnlockConfirmation:
+    Text: Tus objetos quedaron libres. Otros jugadores pueden recogerlos (hasta que mueras otra vez).
+  DropUnlockOthersConfirmation:
+    Text: Se liberaron los objetos de {0}.
+  AdvertiseACandACB:
+    Text: Puedes usar /acb para darte más bloques de terreno o /adminclaims para crear un terreno administrativo gratis.
+  AdvertiseAdminClaims:
+    Text: Puedes crear un terreno administrativo con /adminclaims, compartido con otros administradores.
+  AdvertiseACB:
+    Text: Puedes usar /acb para darte más bloques de terreno.
+  NotYourPet:
+    Text: Eso es de {0} hasta que se lo regale con /givepet.
+  PetGiveawayConfirmation:
+    Text: Mascota transferida.
+  PetTransferCancellation:
+    Text: Regalo de mascota cancelado.
+  ReadyToTransferPet:
+    Text: ¡Listo! Haz clic derecho a la mascota que quieres regalar, o cancela con /givepet cancel.
+  AvoidGriefClaimLand:
+    Text: ¡Evita destrozos! Si proteges tu terreno, nadie podrá tocarlo.
+  BecomeMayor:
+    Text: ¡Subdivide tu terreno y conviértete en alcalde!
+  ClaimCreationFailedOverClaimCountLimit:
+    Text: Llegaste al límite de terrenos. Usa /abandonclaim para quitar uno antes de crear otro.
+  CreateClaimFailOverlapRegion:
+    Text: No puedes proteger todo esto porque no tienes permiso para construir aquí.
+  ResizeFailOverlapRegion:
+    Text: No tienes permiso para construir ahí, así que no puedes proteger esa zona.
+  ShowNearbyClaims:
+    Text: Se encontraron {0} terrenos.
+  NoChatUntilMove:
+    Text: Muévete un poco más antes de escribir en el chat. Tenemos muchos bots de spam.
+  SiegeImmune:
+    Text: Ese jugador es inmune a /siege.
+  SetClaimBlocksSuccess:
+    Text: Bloques de terreno acumulados actualizados.
+  IgnoreConfirmation:
+    Text: Ahora ignoras los mensajes de ese jugador.
+  NotIgnoringPlayer:
+    Text: No estás ignorando a ese jugador.
+  UnIgnoreConfirmation:
+    Text: Ya no ignoras los mensajes de ese jugador.
+  SeparateConfirmation:
+    Text: Esos jugadores ahora se ignoran entre sí en el chat.
+  UnSeparateConfirmation:
+    Text: Esos jugadores ya no se ignoran entre sí en el chat.
+  NotIgnoringAnyone:
+    Text: No estás ignorando a nadie.
+  TrustListHeader:
+    Text: 'Permisos aquí:'
+  Manage:
+    Text: Administrar
+  Build:
+    Text: Construir
+  Containers:
+    Text: Cofres
+  Access:
+    Text: Acceso
+  HasSubclaimRestriction:
+    Text: Esta subdivisión no hereda los permisos del terreno principal
+  StartBlockMath:
+    Text: '{0} bloques por jugar + {1} extra = {2} en total.'
+  ClaimsListHeader:
+    Text: 'Terrenos:'
+  ContinueBlockMath:
+    Text: ' (-{0} bloques)'
+  EndBlockMath:
+    Text: ' = {0} bloques por usar'
+  NoClaimDuringPvP:
+    Text: No puedes proteger terreno durante un combate contra jugadores.
+  UntrustAllOwnerOnly:
+    Text: Solo el dueño del terreno puede quitar todos sus permisos.
+  ManagersDontUntrustManagers:
+    Text: Solo el dueño del terreno puede quitarle el permiso a un administrador.
+  BookAuthor:
+    Text: Botanic
+  BookTitle:
+    Text: Cómo proteger tu terreno
+  BookIntro:
+    Text: ¡Protege tu terreno para cuidar tus cosas! Haz clic en el enlace de arriba y aprende en 3 minutos.
+  BookDisabledChestClaims:
+    Text: '  En este servidor, poner un cofre NO protege el terreno.'
+  BookUsefulCommands:
+    Text: 'Comandos útiles:'
+  BookLink:
+    Text: 'Clic: {0}'
+  BookTools:
+    Text: Nuestras herramientas son {0} y {1}.
+  ResizeClaimTooNarrow:
+    Text: El nuevo tamaño sería muy chico. Los terrenos deben medir al menos {0} bloques de ancho.
+  ResizeClaimInsufficientArea:
+    Text: Este terreno sería muy chico. Debe usar al menos {0} bloques de terreno en total.
+  NoProfanity:
+    Text: Cuida tu lenguaje, por favor.
+  PlayerNotIgnorable:
+    Text: No puedes ignorar a ese jugador.
+  NoEnoughBlocksForChestClaim:
+    Text: Como no tienes bloques de terreno, no se creó un terreno automático. Usa /claimslist para ver cuántos tienes.
+  IsIgnoringYou:
+    Text: Ese jugador te está ignorando.
+  MustHoldModificationToolForThat:
+    Text: Debes tener en la mano una pala de oro para hacer eso.
+  StandInClaimToResize:
+    Text: Párate dentro del terreno al que quieres cambiar el tamaño.
+  ClaimsExtendToSky:
+    Text: Los terrenos siempre llegan hasta la altura máxima.
+  ClaimsAutoExtendDownward:
+    Text: Los terrenos bajan solos cuando pones bloques debajo.
+  MinimumRadius:
+    Text: El radio mínimo es {0}.
+  ClaimTooSmallForActiveBlocks:
+    Text: Este terreno no es lo bastante grande para bloques activos (tolvas, spawners, balizas...). Agrándalo primero.
+  TooManyActiveBlocksInClaim:
+    Text: Este terreno llegó a su límite de bloques activos (tolvas, spawners, balizas...). Agrándalo o quita otros.
+  ConsoleOnlyCommand:
+    Text: Ese comando solo se puede usar desde la consola del servidor.
+  WorldNotFound:
+    Text: Mundo no encontrado.
+  AdjustBlocksAllSuccess:
+    Text: Se ajustaron los bloques extra de todos los jugadores conectados en {0}.
+  TooMuchIpOverlap:
+    Text: Hay demasiados jugadores conectados con tu misma IP.
+  StandInSubclaim:
+    Text: Debes estar dentro de una subdivisión para restringirla
+  SubclaimRestricted:
+    Text: Los permisos de esta subdivisión ya no se heredan del terreno principal
+  SubclaimUnrestricted:
+    Text: Los permisos de esta subdivisión ahora se heredan del terreno principal
+  NetherPortalTrapDetectionMessage:
+    Text: Parece que estás atrapado en un portal del Nether. Si es así, te rescatamos en unos segundos.

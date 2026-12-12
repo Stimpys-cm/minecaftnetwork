@@ -396,6 +396,8 @@ messages:
   mission-done: "<color:#F4C430><bold>¡Misión cumplida!</bold> <white><mission></white> <gray>· <color:#F4B6C8>+<petals> pétalos"
   missions-all-done: "<color:#B57EDC><bold>¡Hiciste todas las misiones de hoy!</bold> <gray>Premio: <white><boxes></white>. Vuelve mañana."
   missions-reminder: "<gray>Tienes <white><pending></white> hoy. <click:run_command:'/misiones'><yellow><u>Ver misiones</u></yellow></click>"
+  digest-header: "<dark_gray>[<color:#4A8B5C>❀</color> <color:#7EB8D4>Botanic</color>]</dark_gray> <gray>Para hoy:"
+  digest-bullet: "<dark_gray>  • </dark_gray>"
   achievement-unlocked: "<color:#F4C430><bold>¡Logro!</bold> <white><achievement></white> <dark_gray>(<description>)</dark_gray> <color:#F4B6C8>+<petals> pétalos<boxes>"
   # --- Navidad
   christmas-join: "<gradient:#E04848:#4A8B5C><bold>¡Llegó la Navidad!</bold></gradient> <gray>Hay regalos escondidos por el lobby: llevas <white><found>/<total></white>. Tócalos para abrirlos."

@@ -51,7 +51,8 @@ import java.util.UUID;
  * Botanic Economy: herramientas especiales que se compran con /herramientas.
  *
  * <ul>
- *   <li>martillo (pico de hierro): pica 3x3 de piedra y minerales naturales;</li>
+ *   <li>martillo (pico de hierro): pica 3 de ancho y 2 de alto de piedra y minerales naturales (herramientas.martillo.ancho
+ *   y alto); la Fortuna solo cuenta en el bloque que picas (fortuna-en-area);</li>
  *   <li>pala (pala de hierro): excava 3x3 de tierra, arena y grava;</li>
  *   <li>hacha (hacha de hierro): tala el árbol entero (solo árboles con hojas naturales);</li>
  *   <li>azada (azada de hierro): clic derecho a un cultivo maduro cosecha 3x3 y vuelve a plantar;</li>
@@ -84,6 +85,8 @@ final class Tools implements Listener, TabExecutor {
     private final NamespacedKey usesKey;
     private final NamespacedKey levelKey;
     private final Set<UUID> busy = new HashSet<>();
+    /** Lo que debe soltar cada bloque del área del martillo sin Fortuna (se aplica en BlockDropItemEvent). */
+    private final Map<Location, java.util.Collection<ItemStack>> plainDrops = new HashMap<>();
 
     Tools(NetworkSurvival plugin) {
         this.plugin = plugin;
@@ -199,14 +202,23 @@ final class Tools implements Listener, TabExecutor {
         for (String line : description(id)) {
             l.add(Botanic.MM.deserialize("<gray>" + line).decoration(TextDecoration.ITALIC, false));
         }
+        l.add(Component.empty());
         if (uses > 0) {
-            l.add(Botanic.MM.deserialize("<gray>Usos: <white>" + uses).decoration(TextDecoration.ITALIC, false));
+            l.add(Botanic.MM.deserialize("<gray>Usos restantes: <white>" + uses).decoration(TextDecoration.ITALIC, false));
         }
         if (!id.equals("varita")) {
-            l.add(Botanic.MM.deserialize("<gray>Nivel <white>" + roman(level) + "</white>"
-                    + (level < MAX_LEVEL ? " <dark_gray>· /mejorar" : " <dark_gray>· máximo")).decoration(TextDecoration.ITALIC, false));
+            String tier = switch (level) {
+                case 1 -> "<white>Hierro";
+                case 2 -> "<aqua>Diamante";
+                default -> "<dark_purple>Netherita";
+            };
+            l.add(Botanic.MM.deserialize("<gray>Nivel <white>" + roman(level) + "</white> <dark_gray>·</dark_gray> " + tier)
+                    .decoration(TextDecoration.ITALIC, false));
+            l.add(Botanic.MM.deserialize(level < MAX_LEVEL
+                    ? "<dark_gray>Súbela con el Maestro forjador (/mejorar)"
+                    : "<gold>★ Nivel máximo").decoration(TextDecoration.ITALIC, false));
         }
-        l.add(Botanic.MM.deserialize("<dark_green>Botanic Network").decoration(TextDecoration.ITALIC, false));
+        l.add(Botanic.MM.deserialize("<dark_green>❀ Botanic Network").decoration(TextDecoration.ITALIC, false));
         return l;
     }
 
@@ -226,6 +238,7 @@ final class Tools implements Listener, TabExecutor {
                 meta.addEnchant(ench, lvl, true);
             }
         }
+        meta.removeEnchant(org.bukkit.enchantments.Enchantment.MENDING);   // T2.5: sin Reparación; se arregla con /reparar
         meta.getPersistentDataContainer().set(levelKey, PersistentDataType.INTEGER, level);
         decorate(meta, id, level, 0);
         it.setItemMeta(meta);
@@ -258,6 +271,19 @@ final class Tools implements Listener, TabExecutor {
 
     // ---------------------------------------------------------------- romper en área / árbol
 
+    private static final List<String> DEFAULT_BLACKLIST = List.of("BEDROCK", "SPAWNER", "TRIAL_SPAWNER", "LODESTONE",
+            "END_PORTAL_FRAME", "REINFORCED_DEEPSLATE", "CHEST", "TRAPPED_CHEST", "BARREL", "SHULKER_BOX");
+
+    private java.util.Set<String> areaBlacklist() {
+        String path = "herramientas.bloques-prohibidos-area";
+        return ToolRules.blacklist(plugin.getConfig().isList(path) ? plugin.getConfig().getStringList(path) : DEFAULT_BLACKLIST);
+    }
+
+    /** ¿Está rompiendo los bloques extra de un golpe de área? (T2.4: una sola tirada de esencia por golpe). */
+    boolean areaBreaking(java.util.UUID id) {
+        return busy.contains(id);
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent e) {
         Player p = e.getPlayer();
@@ -265,13 +291,14 @@ final class Tools implements Listener, TabExecutor {
             return;
         }
         String id = idOf(p.getInventory().getItemInMainHand());
-        if (id == null || !enabled(id) || blockedHere(e.getBlock().getLocation())) {
-            return;
+        if (id == null || !enabled(id) || p.isSneaking() || blockedHere(e.getBlock().getLocation())) {
+            return;   // agachado: rompe un solo bloque, como una herramienta normal
         }
         Block b = e.getBlock();
         List<Block> extra = switch (id) {
-            case "martillo" -> STONE.contains(b.getType()) ? area(p, b, STONE) : List.of();
-            case "pala" -> SOIL.contains(b.getType()) ? area(p, b, SOIL) : List.of();
+            case "martillo" -> STONE.contains(b.getType()) ? area(p, b, STONE, plugin.getConfig().getInt("herramientas.martillo.ancho", 3),
+                    plugin.getConfig().getInt("herramientas.martillo.alto", 2)) : List.of();
+            case "pala" -> SOIL.contains(b.getType()) ? area(p, b, SOIL, 3, 3) : List.of();
             case "hacha" -> tree(b);
             default -> List.of();
         };
@@ -292,36 +319,81 @@ final class Tools implements Listener, TabExecutor {
                 if (!holds(p, id)) {
                     break;   // se rompió o cambió de herramienta
                 }
-                if (x.getType().isAir() || blockedHere(x.getLocation())) {
-                    continue;
+                if (x.getType().isAir() || blockedHere(x.getLocation()) || !ToolRules.areaMayBreak(x.getType().name(), areaBlacklist())) {
+                    continue;   // T2.5: la lista negra nunca se rompe en área (y cada bloque pasa por las protecciones)
+                }
+                ItemStack plain = "martillo".equals(id) ? withoutFortune(p.getInventory().getItemInMainHand()) : null;
+                if (plain != null) {
+                    plainDrops.put(x.getLocation(), x.getDrops(plain, p));
                 }
                 p.breakBlock(x);
+                plainDrops.remove(x.getLocation());
             }
         } finally {
             busy.remove(p.getUniqueId());
+            plainDrops.clear();
         }
     }
 
-    private List<Block> area(Player p, Block center, Set<Material> allowed) {
+    /** Copia del martillo sin Fortuna, o null si no la tiene o si la config deja la Fortuna en toda el área. */
+    private ItemStack withoutFortune(ItemStack tool) {
+        if (plugin.getConfig().getBoolean("herramientas.martillo.fortuna-en-area", false) || tool == null
+                || !tool.containsEnchantment(org.bukkit.enchantments.Enchantment.FORTUNE)) {
+            return null;
+        }
+        ItemStack copy = tool.clone();
+        copy.removeEnchantment(org.bukkit.enchantments.Enchantment.FORTUNE);
+        return copy;
+    }
+
+    /** Los bloques del área del martillo sueltan lo mismo que sin Fortuna (el bloque picado sí la usa). */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onAreaDrop(org.bukkit.event.block.BlockDropItemEvent e) {
+        if (plainDrops.isEmpty()) {
+            return;
+        }
+        java.util.Collection<ItemStack> want = plainDrops.remove(e.getBlock().getLocation());
+        if (want == null) {
+            return;
+        }
+        java.util.Iterator<ItemStack> it = want.iterator();
+        for (java.util.ListIterator<org.bukkit.entity.Item> li = e.getItems().listIterator(); li.hasNext(); ) {
+            org.bukkit.entity.Item item = li.next();
+            if (it.hasNext()) {
+                item.setItemStack(it.next());
+            } else {
+                li.remove();
+            }
+        }
+        while (it.hasNext()) {
+            e.getBlock().getWorld().dropItemNaturally(e.getBlock().getLocation().add(0.5, 0.5, 0.5), it.next());
+        }
+    }
+
+    /**
+     * Área de width × height alrededor del bloque picado. En una pared: columnas de lado a lado y filas hacia arriba.
+     * En el suelo o el techo: columnas de lado a lado y filas hacia donde mira el jugador.
+     */
+    private List<Block> area(Player p, Block center, Set<Material> allowed, int width, int height) {
         BlockFace face = p.getTargetBlockFace(6);
         if (face == null) {
             float pitch = p.getLocation().getPitch();
             face = Math.abs(pitch) > 50 ? BlockFace.UP : p.getFacing();
         }
+        BlockFace look = p.getFacing();
+        int fx = look.getModX();
+        int fz = look.getModZ();
         List<Block> out = new ArrayList<>();
-        for (int a = -1; a <= 1; a++) {
-            for (int c = -1; c <= 1; c++) {
-                if (a == 0 && c == 0) {
-                    continue;
-                }
-                Block x = switch (face) {
-                    case UP, DOWN -> center.getRelative(a, 0, c);
-                    case NORTH, SOUTH -> center.getRelative(a, c, 0);
-                    default -> center.getRelative(0, c, a);
-                };
-                if (allowed.contains(x.getType())) {
-                    out.add(x);
-                }
+        for (int[] o : ToolRules.areaOffsets(width, height)) {
+            int a = o[0];
+            int c = o[1];
+            Block x = switch (face) {
+                case UP, DOWN -> center.getRelative(-fz * a + fx * c, 0, fx * a + fz * c);
+                case NORTH, SOUTH -> center.getRelative(a, c, 0);
+                default -> center.getRelative(0, c, a);
+            };
+            if (allowed.contains(x.getType())) {
+                out.add(x);
             }
         }
         return out;
@@ -520,8 +592,9 @@ final class Tools implements Listener, TabExecutor {
         ItemStack info = new ItemStack(Material.GOLD_INGOT);
         ItemMeta im = info.getItemMeta();
         im.displayName(Botanic.MM.deserialize("<gold>Tu dinero: " + plugin.shop().money(plugin.shop().balance(p))).decoration(TextDecoration.ITALIC, false));
-        im.lore(List.of(Botanic.MM.deserialize("<gray>En el pueblo y la mina pública funcionan").decoration(TextDecoration.ITALIC, false),
-                Botanic.MM.deserialize("<gray>como herramientas normales.").decoration(TextDecoration.ITALIC, false)));
+        im.lore(List.of(Botanic.MM.deserialize("<gray>En el pueblo, la mina pública y las").decoration(TextDecoration.ITALIC, false),
+                Botanic.MM.deserialize("<gray>mazmorras rompen de uno en uno.").decoration(TextDecoration.ITALIC, false),
+                Botanic.MM.deserialize("<dark_gray>Agáchate para romper un solo bloque.").decoration(TextDecoration.ITALIC, false)));
         info.setItemMeta(im);
         menu.inv.setItem(22, info);
         p.openInventory(menu.inv);
