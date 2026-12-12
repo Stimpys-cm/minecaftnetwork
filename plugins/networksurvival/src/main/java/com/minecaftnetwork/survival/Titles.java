@@ -51,6 +51,7 @@ final class Titles implements Listener {
             case "familia" -> "bestiario.familias." + id + ".titulo";
             case "capitulo" -> "bitacora.capitulos." + id + ".titulo";
             case "mentor" -> "mentoria.titulo";
+            case "pesadilla" -> "mazmorras.pesadilla.ranking.titulo";
             default -> null;
         };
         return path == null ? id : plugin.getConfig().getString(path, id);

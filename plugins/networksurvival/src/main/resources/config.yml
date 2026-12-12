@@ -415,6 +415,7 @@ bitacora:
   capitulos:
     raices:
       nombre: "Capítulo I · Raíces"
+      registro: CUEVA_RAICES
       titulo: "Guardián de raíces"
       paginas:
         raices-1: {titulo: "El último jardín", texto: "Cuando llegamos, Botanic era solo un claro con un pozo. Plantamos el primer roble junto al agua y prometimos cuidarlo."}
@@ -888,6 +889,41 @@ mazmorras:
   puzle:
     activado: true
     piezas: 4
+  # T4.4: Pesadilla I–V. /mazmorra entrar <id> <1-5>. Requisito: haber ganado Normal de esa mazmorra sin morir y Combate
+  # 15. Entrada = coste × multiplicador × (1 + incremento × (nivel − 1)). Enemigos: vida y daño +80 % en I y +20 % por
+  # nivel. Al morir se destruye un % del dinero con tope. Afijos: rotan cada semana (iguales para todos). Solo las
+  # mazmorras con "registro" tienen Pesadilla y ranking. /mazmorra ranking: mejores de la semana; el primero de la
+  # semana pasada recibe el título.
+  pesadilla:
+    activado: true
+    niveles: 5
+    multiplicador-entrada: 2.0
+    incremento-entrada-por-nivel: 0.25
+    vida-dano-nivel1: 0.80
+    vida-dano-por-nivel: 0.20
+    combate-minimo: 15
+    muerte:
+      porcentaje: 0.25
+      tope: 5000
+    max-corridas-con-premio: 12
+    premio-por-nivel: 0.5          # premio de dinero × (1 + 0.5 × nivel)
+    afijos: [VAMPIRICO, EXPLOSIVO, ENJAMBRE, RAICES_ATRAPANTES, NIEBLA, FURIOSO, REFLEJO]
+    afijos-por-nivel: {1-2: 1, 3-4: 2, 5: 3}
+    nombres-afijos:
+      VAMPIRICO: "Vampírico (se curan al golpear)"
+      EXPLOSIVO: "Explosivo (estallan al morir)"
+      ENJAMBRE: "Enjambre (+50 % monstruos)"
+      RAICES_ATRAPANTES: "Raíces (sus golpes te frenan)"
+      NIEBLA: "Niebla (oscuridad)"
+      FURIOSO: "Furioso (más rápidos y fuertes)"
+      REFLEJO: "Reflejo (devuelven 10 % del daño)"
+    vampirico-curacion: 0.3
+    enjambre-extra: 1.5
+    explosivo-potencia: 1.5
+    reflejo-porcentaje: 0.10
+    ranking:
+      activado: true
+      titulo: "Cazador de Pesadillas"
   lista:
     raices:
       nombre: "<green>Cueva de las Raíces"
@@ -902,6 +938,7 @@ mazmorras:
       premio: {dinero: 1000, llaves: {comun: 1}, esencias: {piedra: 4, sombra: 4}}
     pantano:
       nombre: "<dark_green>Pantano Sombrío"
+      registro: PANTANO_SOMBRIO
       espera-minutos: 45
       coste: 1000
       max-jugadores: 4
@@ -913,6 +950,7 @@ mazmorras:
       premio: {dinero: 2000, llaves: {comun: 2}, esencias: {mar: 6, cosecha: 6}}
     fortaleza:
       nombre: "<gold>Fortaleza de Hueso"
+      registro: FORTALEZA_HUESO
       espera-minutos: 60
       coste: 2500
       max-jugadores: 5
@@ -1364,6 +1402,18 @@ messages:
   dungeon-timeout: "<red>Se acabó el tiempo."
   dungeon-dead: "<gray>Caíste en la mazmorra; no pierdes tus cosas, pero quedas fuera de esta partida."
   dungeon-no-entry: "<red>Solo se entra a las mazmorras con /mazmorra."
+  nightmare-off: "<red>Esta mazmorra no tiene Pesadilla ahora."
+  nightmare-level: "<red>Nivel de Pesadilla del 1 al <max>.</red> <gray>Ejemplo: /mazmorra entrar raices 2"
+  nightmare-skill: "<red>Para Pesadilla necesitas Combate <level></red> <gray>(tienes <have>)."
+  nightmare-normal-first: "<red>Primero gana esta mazmorra en Normal sin morir."
+  nightmare-lobby: "<dark_red>☠ Pesadilla <level></dark_red> <gray>· entrada <gold><cost></gold> · afijos: <white><affixes></white>. Si mueres pierdes parte de tu dinero."
+  nightmare-death: "<dark_red>☠ La Pesadilla te quitó <money>."
+  nightmare-cap: "<yellow>Ganaste, pero ya cobraste <max> Pesadillas esta semana; esta va sin premio (cuenta para el ranking)."
+  nightmare-week: "<dark_red>☠ Pesadilla</dark_red> <gray>/mazmorra entrar <id> <1-5> · afijos de la semana: I–II <white><low></white> · III–IV <white><mid></white> · V <white><high></white> · /mazmorra ranking"
+  nightmare-ranking-header: "<dark_red>☠ Ranking de Pesadilla</dark_red> <gray>(<week>) · afijos: <affixes>"
+  nightmare-ranking-empty: "<gray>Nadie ha ganado una Pesadilla esta semana. ¡Sé el primero!"
+  nightmare-ranking-line: "<gray><pos>. <white><player></white> · Pesadilla <level> · <time>"
+  nightmare-champion: "<gold>★ <player> fue el mejor en Pesadilla la semana pasada y gana el título <white><title></white>."
   boss-reward: "<green>Hiciste el <white><percent> %</white> del daño al jefe:</green> <gold>+<money>"
   boss-defeated: "<gold>⚔ <boss> fue derrotado.</gold> <gray>Más daño: <white><player>"
   pack-on: "<green>Pack de modelos activado. Te lo ofrecemos ahora."

@@ -58,6 +58,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private NpcMenu npcMenu;
     private Bosses bosses;
     private Dungeons dungeons;
+    private Nightmare nightmare;
     private Tools tools;
     private MainMenu menu;
     private Items items;
@@ -226,6 +227,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         bosses = new Bosses(this);
         getServer().getPluginManager().registerEvents(bosses, this);
         bosses.start();
+        nightmare = new Nightmare(this);   // T4.4: Pesadilla I–V
+        getServer().getPluginManager().registerEvents(nightmare, this);
+        nightmare.start();
         dungeons = new Dungeons(this);
         getServer().getPluginManager().registerEvents(dungeons, this);
         dungeons.start();
@@ -493,6 +497,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         if (dungeons != null) {
             dungeons.stop();
         }
+        if (nightmare != null) {
+            nightmare.stop();
+        }
         if (items != null) {
             items.stop();
         }
@@ -656,6 +663,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     /** Botanic Events: mazmorras. */
     Dungeons dungeons() {
         return dungeons;
+    }
+
+    Nightmare nightmare() {
+        return nightmare;
     }
 
     /** Clanes. */
@@ -962,7 +973,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 21;
+        int target = 22;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -1135,6 +1146,19 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             java.util.List<String> keys = new java.util.ArrayList<>(java.util.List.of("mazmorras.instancias", "mazmorras.puzle"));
             for (String id : java.util.List.of("raices", "pantano", "fortaleza")) {
                 keys.add("mazmorras.lista." + id + ".espera-minutos");
+            }
+            for (String k : keys) {
+                if (!c.isSet(k) && d.get(k) != null && (!k.startsWith("mazmorras.lista.") || c.isSet(k.substring(0, k.lastIndexOf('.'))))) {
+                    c.set(k, plain(d.get(k)));
+                    paths.add(k);
+                }
+            }
+        }
+        if (current < 22) {
+            // T4.4: Pesadilla I–V (la sección entera es nueva) y el registro de cada mazmorra de fábrica
+            java.util.List<String> keys = new java.util.ArrayList<>(java.util.List.of("mazmorras.pesadilla"));
+            for (String id : java.util.List.of("raices", "pantano", "fortaleza")) {
+                keys.add("mazmorras.lista." + id + ".registro");
             }
             for (String k : keys) {
                 if (!c.isSet(k) && d.get(k) != null && (!k.startsWith("mazmorras.lista.") || c.isSet(k.substring(0, k.lastIndexOf('.'))))) {
