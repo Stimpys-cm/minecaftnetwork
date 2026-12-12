@@ -64,13 +64,13 @@ public final class ConfigManager {
     }
 
     /**
-     * Estilo único y menos ruido al entrar (styleVersion 1). Un config.json que ya existe guarda los textos de fábrica
+     * Estilo único y menos ruido al entrar (styleVersion 1; la 3 cambia "Botánica" por "Botanic" en los mensajes). Un config.json que ya existe guarda los textos de fábrica
      * de cuando se creó, así que cambiar los valores por defecto del código no le llega. Una sola vez: si el aviso de
      * bienvenida de 4 líneas sigue siendo la de fábrica, se quita; el aviso de entrada y salida se queda encendido; el prefijo de los avisos pasa al de la
      * marca y salen cada 15 min. Lo que se haya editado a mano no se toca. Antes se guarda config.json.bak-estilo.
      */
     private void migrateStyle(CoreConfig c, Path file) {
-        if (c.styleVersion >= 2) {
+        if (c.styleVersion >= 3) {
             return;
         }
         CoreConfig fresh = new CoreConfig();
@@ -95,7 +95,11 @@ public final class ConfigManager {
                     c.announcements.intervalSeconds = fresh.announcements.intervalSeconds;
                 }
             }
-            c.styleVersion = 2;
+            // styleVersion 3: el prefijo de los mensajes decía "Botánica" (con tilde) en algunos config.json viejos.
+            if (c.messages != null) {
+                c.messages.replaceAll((k, v) -> v == null ? null : v.replace("Botánica", "Botanic"));
+            }
+            c.styleVersion = 3;
             Files.writeString(file, GSON.toJson(c), StandardCharsets.UTF_8);
             logger.info("config.json: menos ruido al entrar y prefijo único aplicados (copia en {}).", backup.getFileName());
         } catch (IOException e) {

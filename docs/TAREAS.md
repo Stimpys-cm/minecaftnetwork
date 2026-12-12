@@ -414,6 +414,15 @@ Lo que falle se anota como tarea nueva en la fase que toque.
   Supuesto: el override de QuickShop usa las mismas claves que su archivo del jar (lo dice su documentación: se puede copiar
   entero); `/quickshop reload` o reiniciar el Survival para verlo.
   Falta: probarlo en vivo con el bot (qué sale al entrar y en una tienda).
+  (8) Segunda pasada tras probar con el bot: EssentialsX pone `[❀ Botanic]` delante de sus mensajes de respuesta
+  (`setup.ps1` regenera `messages_es.properties` con el prefijo; no toca listas, formatos ni descripciones); `/list` muestra
+  "Jugadores" y no "DEFAULT" (plantilla de Essentials v6); QuickShop en `es_es` para todos (`game-language` y
+  `enabled-languages` en su config.yml); el proxy cambia "Botánica" por "Botanic" en sus mensajes (styleVersion 3).
+  **Escudo de comandos** (NetworkCore-Paper, `CommandShield`): los jugadores no ven ni usan `/?`, `/help`, `/plugins`, `/version`,
+  `/lp`, `/we`, `/papi`... ni ningún comando con espacio de nombres (`/minecraft:help`); ni al escribirlos ni en las sugerencias.
+  El staff (`networksurvival.staff`), el permiso `networkcore.commandshield.bypass` y los OP los conservan; la lista y el aviso
+  están en `plugins/NetworkCore/config.yml` (`command-shield`). Sin resolver: el prefijo "CoreProtect - " es fijo del plugin
+  y los mensajes de GriefPrevention no llevan prefijo (GP no admite los colores de la marca).
 
 > Las pruebas en vivo de todas las fases siguen pendientes (ver "Estado y cómo retomar" arriba).
 

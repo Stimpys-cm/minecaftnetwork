@@ -22,6 +22,7 @@ import java.io.IOException;
  * - Envía cada mensaje de chat al proxy (canal mcn:chat) y cancela el chat local, así no hay duplicados. Detrás va el
  *   título elegido con /titulo (vacío si no hay); un proxy viejo lo ignora.
  * - Quita los mensajes de entrada/salida del servidor.
+ * - Oculta a los jugadores los comandos que enseñan mucha información (/?, /help, /plugins, /version...).
  * - Registra placeholders %mcn_...% para la scoreboard (si PlaceholderAPI está instalado).
  */
 public final class NetworkCorePaper extends JavaPlugin implements Listener {
@@ -35,6 +36,7 @@ public final class NetworkCorePaper extends JavaPlugin implements Listener {
         saveDefaultConfig();
         getServer().getMessenger().registerOutgoingPluginChannel(this, CHAT_CHANNEL);
         getServer().getPluginManager().registerEvents(this, this);
+        getServer().getPluginManager().registerEvents(new CommandShield(this), this);
 
         if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
             new NetworkPlaceholders(this).register();

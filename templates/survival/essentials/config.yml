@@ -1,4 +1,4 @@
-# Plantilla de Botanic Network, mcn-template-version: 5 (el instalador la usa para saber si actualizar).
+# Plantilla de Botanic Network, mcn-template-version: 6 (el instalador la usa para saber si actualizar).
 # Basada en el config.yml de EssentialsX 2.22.0. Cambios de Botanic marcados con  # MCN
 
 ############################################################
@@ -459,6 +459,8 @@ list:
     # To merge groups under one name in /list, list each group on one line, separated by spaces.
     #Staff: owner admin moderator
     Admins: owner admin
+    # MCN: el grupo por defecto se muestra como "Jugadores" y no como "DEFAULT".
+    Jugadores: default
     # To truncate group lists, set a max player limit.
     #builder: 20
     # To hide groups, set the group as hidden.
