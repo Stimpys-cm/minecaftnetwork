@@ -62,6 +62,10 @@ ciudades:
     2: {nombre: "Villa", radio: 80}
     3: {nombre: "Metrópoli", radio: 110}
     4: {nombre: "Capital", radio: 150}
+  # T3.3: zona central alrededor de la piedra (hace falta construir-zona-central) y días sin entrar tras los que el
+  # Asistente más antiguo pasa a ser Alcalde.
+  radio-zona-central: 15
+  alcalde-inactivo-dias: 21
   # T3.2: Piedra de Fundación (única forma de fundar una ciudad nueva; "/ciudad crear" ya no funda sobre terrenos).
   # 1) El clan junta el Contrato de Fundación con /ciudad fundar aportar <dinero|estrellas|piedra|bosque> <cantidad>.
   #    Si en plazo-dias no se compra, se devuelve todo (dinero a la cuenta, esencias al buzón si no está conectado).
@@ -1351,6 +1355,34 @@ messages:
   found-problem-near_spawn: "<red>Muy cerca del spawn: aléjate al menos <min> bloques."
   found-problem-near_city: "<red>Muy cerca de otra ciudad: deja <distance> bloques desde su borde."
   found-problem-wrong_world: "<red>Las ciudades se fundan en el mundo <world>."
+  city2-help: "<dark_green>Ciudades</dark_green><newline><gray>/ciudad · /ciudad info [ciudad] · /ciudad invitar <jugador> · /ciudad unirse · /ciudad salir · /ciudad expulsar <jugador><newline><gray>/ciudad rol <jugador> <ciudadano|constructor|asistente|alcalde> · /ciudad permiso <jugador> <permiso> <si|no> · /ciudad registro<newline><gray>/ciudad parcela · /ciudad fundar (Piedra de Fundación)"
+  city2-none: "<gray>No eres de ninguna ciudad.</gray> <gray>Únete cuando te inviten (/ciudad unirse) o funda una con tu clan: <white>/ciudad fundar</white>."
+  city2-not-member: "<red>No eres de ninguna ciudad."
+  city2-unknown: "<red>Esa ciudad no existe."
+  city2-no-perm: "<red>No tienes permiso para eso</red> <gray>(<perm>)."
+  city2-info: "<dark_green><bold><city></bold></dark_green> <gray>· nivel <white><level></white> (<level_name>) · <white><count></white> miembros · <state><newline><gray>Alcalde: <white><mayor></white> · Asistentes: <white><assistants></white> · Constructores: <white><builders></white><newline><gray>Piedra en x <white><x></white>, z <white><z></white>"
+  city2-treasury: "<gray>Tesorería: <gold><money></gold>"
+  city2-target-has-city: "<red><player> ya es de una ciudad."
+  city2-invited: "<green>Invitaste a <white><player></white>. Tiene 5 minutos para aceptar."
+  city2-invite: "<green><player> te invita a la ciudad <white><city></white>.</green> <gray>Acepta con <white>/ciudad unirse</white> (5 min)."
+  city2-no-invite: "<red>No tienes ninguna invitación vigente."
+  city2-joined: "<green>★ <white><player></white> es ahora ciudadano."
+  city2-mayor-cant-leave: "<red>El Alcalde no puede salir.</red> <gray>Cede el cargo antes: /ciudad rol <jugador> alcalde."
+  city2-left: "<gray>Saliste de <white><city></white>."
+  city2-member-left: "<gray><player> salió de la ciudad."
+  city2-leave-confirm: "<gray>Para salir escribe <white>/ciudad salir</white>."
+  city2-not-in-city: "<red><player> no es de tu ciudad."
+  city2-kicked: "<gray><player> fue expulsado por <by>."
+  city2-you-were-kicked: "<red>Te expulsaron de <city>."
+  city2-bad-role: "<red>Rol no válido: ciudadano, constructor, asistente o alcalde."
+  city2-role: "<green><white><player></white> ahora es <white><role></white>."
+  city2-perm-usage: "<gray>Uso: /ciudad permiso <jugador> <permiso> <si|no><newline><gray>Permisos: <white><list>"
+  city2-bad-perm: "<red>Ese permiso no existe.</red> <gray>Mira la lista con /ciudad permiso."
+  city2-perm-given: "<green>Diste <white><perm></white> a <white><player></white>."
+  city2-perm-taken: "<gray>Quitaste <white><perm></white> a <white><player></white>."
+  city2-log-header: "<dark_green>Registro público de <city></dark_green> <gray>(lo último)"
+  city2-log-line: "<gray><when> · <white><who></white> <action> <white><target></white> <dark_gray><detail>"
+  city2-new-mayor: "<gold>★ <player> es el nuevo Alcalde</gold> <gray>(el anterior llevaba más de <days> días sin entrar)."
   city-name-taken: "<red>Ese nombre ya existe."
   city-need-own-claim: "<red>Tienes que estar dentro de un terreno tuyo.</red> <gray>Crea uno con una pala de oro."
   city-claim-taken: "<red>Ese terreno ya es de una ciudad."

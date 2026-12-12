@@ -48,15 +48,25 @@ import org.bukkit.plugin.Plugin;
  * <p>Convive con las ciudades viejas ({@link Cities}, sobre terrenos de GriefPrevention): esas siguen igual. Mientras
  * no haya filas en {@code cities} (llegan con la Piedra de Fundación, T3.2) estos listeners no hacen nada.
  *
- * <p>Reglas por ahora (T3.3 las cambia por permisos por rol): en una parcela construye su dueño y quien tenga
- * CONSTRUIR; los cofres, también CONTENEDORES. En lo público construyen Alcalde, Asistente y Constructor, y los cofres
- * los usa cualquier miembro. Los visitantes solo pasan (puertas, botones).
+ * <p>Permisos por rol ({@link CityPerms}, T3.3): en una parcela vendida solo su dueño y quien él autorice (ni el
+ * Alcalde); en la zona central (ciudades.radio-zona-central alrededor de la piedra) hace falta CONSTRUIR_ZONA_CENTRAL;
+ * en el resto de lo público, CONSTRUIR_PUBLICO; los cofres públicos, MESAS_PUBLICAS. Los visitantes solo pasan.
  */
 final class CityLands implements Listener {
 
     static final String BYPASS = "networksurvival.ciudades.saltar";
 
-    record CityInfo(int id, String name, Map<UUID, String> members) {}
+    record CityInfo(int id, String name, Map<UUID, String> members, Map<UUID, Integer> perms, String world, int coreX,
+                    int coreY, int coreZ, int level, String state, UUID mayor, long treasury) {
+
+        CityPerms.Role role(UUID id) {
+            return CityPerms.Role.parse(members.get(id));
+        }
+
+        int extra(UUID id) {
+            return perms.getOrDefault(id, 0);
+        }
+    }
 
     record PlotInfo(UUID owner, String state, Map<UUID, String> trust) {}
 
@@ -94,11 +104,11 @@ final class CityLands implements Listener {
 
     // ------------------------------------------------------------------ cargar
 
-    private record CityRow(int id, String name, String world, int x, int z, int level) {}
+    private record CityRow(int id, String name, String world, int x, int y, int z, int level, String state, UUID mayor, long treasury) {}
 
     private record PlotRow(int id, int city, String world, int[] box, UUID owner, String state) {}
 
-    private record Snapshot(List<CityRow> cities, Map<Integer, Map<UUID, String>> members, List<PlotRow> plots,
+    private record Snapshot(List<CityRow> cities, Map<Integer, Map<UUID, String>> members, Map<Integer, Map<UUID, Integer>> perms, List<PlotRow> plots,
                             Map<Integer, Map<UUID, String>> trust) {}
 
     /** Relee todo desde MariaDB (al encender y cuando cambie algo). */
@@ -109,17 +119,24 @@ final class CityLands implements Listener {
         }
         db.onMain(db.query(c -> {
             List<CityRow> cs = new ArrayList<>();
-            try (PreparedStatement ps = c.prepareStatement("SELECT id, name, world, core_x, core_z, level FROM cities WHERE state <> 'DISUELTA'");
+            try (PreparedStatement ps = c.prepareStatement("SELECT id, name, world, core_x, core_y, core_z, level, state, mayor, treasury "
+                    + "FROM cities WHERE state <> 'DISUELTA'");
                  ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    cs.add(new CityRow(rs.getInt(1), rs.getString(2), rs.getString(3), rs.getInt(4), rs.getInt(5), rs.getInt(6)));
+                    cs.add(new CityRow(rs.getInt(1), rs.getString(2), rs.getString(3), rs.getInt(4), rs.getInt(5), rs.getInt(6),
+                            rs.getInt(7), rs.getString(8), EconomyStore.uuid(rs.getBytes(9)), rs.getLong(10)));
                 }
             }
             Map<Integer, Map<UUID, String>> members = new HashMap<>();
-            try (PreparedStatement ps = c.prepareStatement("SELECT city_id, uuid, role FROM city_members");
+            Map<Integer, Map<UUID, Integer>> perms = new HashMap<>();
+            try (PreparedStatement ps = c.prepareStatement("SELECT city_id, uuid, role, perms FROM city_members");
                  ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    members.computeIfAbsent(rs.getInt(1), k -> new HashMap<>()).put(EconomyStore.uuid(rs.getBytes(2)), rs.getString(3));
+                    UUID u = EconomyStore.uuid(rs.getBytes(2));
+                    members.computeIfAbsent(rs.getInt(1), k -> new HashMap<>()).put(u, rs.getString(3));
+                    if (rs.getInt(4) != 0) {
+                        perms.computeIfAbsent(rs.getInt(1), k -> new HashMap<>()).put(u, rs.getInt(4));
+                    }
                 }
             }
             List<PlotRow> ps2 = new ArrayList<>();
@@ -140,7 +157,7 @@ final class CityLands implements Listener {
                     trust.computeIfAbsent(rs.getInt(1), k -> new HashMap<>()).put(EconomyStore.uuid(rs.getBytes(2)), rs.getString(3));
                 }
             }
-            return new Snapshot(cs, members, ps2, trust);
+            return new Snapshot(cs, members, perms, ps2, trust);
         }), this::apply, "índice de ciudades");
     }
 
@@ -149,7 +166,8 @@ final class CityLands implements Listener {
         Map<Integer, CityInfo> cs = new HashMap<>();
         for (CityRow r : s.cities()) {
             idx.putCity(new CityIndex.Area(r.id(), r.world(), r.x(), r.z(), radius(r.level())));
-            cs.put(r.id(), new CityInfo(r.id(), r.name(), s.members().getOrDefault(r.id(), Map.of())));
+            cs.put(r.id(), new CityInfo(r.id(), r.name(), s.members().getOrDefault(r.id(), Map.of()),
+                    s.perms().getOrDefault(r.id(), Map.of()), r.world(), r.x(), r.y(), r.z(), r.level(), r.state(), r.mayor(), r.treasury()));
         }
         Map<Integer, PlotInfo> ps = new HashMap<>();
         int skipped = 0;
@@ -203,26 +221,36 @@ final class CityLands implements Listener {
             return true;
         }
         CityInfo c = cities.get(city);
-        String role = c == null ? null : c.members().get(p.getUniqueId());
+        if (c == null) {
+            return false;
+        }
+        UUID me = p.getUniqueId();
+        CityPerms.Role role = c.role(me);
+        int extra = c.extra(me);
+        boolean containers = need == Need.CONTAINERS;
         CityIndex.Box box = index.plotAt(w, b.getX(), b.getY(), b.getZ());
         if (box != null) {
             PlotInfo pi = plots.get(box.plotId());
             if (pi == null) {
                 return false;
             }
-            if (pi.owner() == null) {
-                return "ALCALDE".equals(role) || "ASISTENTE".equals(role);   // parcela libre: la prepara el gobierno
-            }
-            if (pi.owner().equals(p.getUniqueId())) {
-                return !"CONGELADA".equals(pi.state()) || need == Need.CONTAINERS;   // congelada: puede sacar sus cosas
-            }
-            String t = pi.trust().get(p.getUniqueId());
-            return "CONSTRUIR".equals(t) || (need == Need.CONTAINERS && "CONTENEDORES".equals(t));
+            String t = pi.trust().get(me);
+            CityPerms.Trust trust = t == null ? CityPerms.Trust.NINGUNA : CityPerms.Trust.valueOf(t);
+            return CityPerms.canEdit(role, extra, CityPerms.Zone.PLOT, containers, me.equals(pi.owner()), pi.owner(), trust,
+                    "CONGELADA".equals(pi.state()));
         }
-        if (need == Need.CONTAINERS) {
-            return role != null;
+        if (publicOpen(c)) {
+            return true;
         }
-        return "ALCALDE".equals(role) || "ASISTENTE".equals(role) || "CONSTRUCTOR".equals(role);
+        int central = Math.max(0, plugin.getConfig().getInt("ciudades.radio-zona-central", 15));
+        boolean inCentral = Math.abs(b.getX() - c.coreX()) <= central && Math.abs(b.getZ() - c.coreZ()) <= central;
+        return CityPerms.canEdit(role, extra, inCentral ? CityPerms.Zone.CENTRAL : CityPerms.Zone.PUBLIC, containers, false, null,
+                CityPerms.Trust.NINGUNA, false);
+    }
+
+    /** T3.5: una ciudad embargada pierde la protección de lo público (las parcelas pagadas siguen protegidas). */
+    private static boolean publicOpen(CityInfo c) {
+        return "EMBARGADA".equals(c.state());
     }
 
     private boolean deny(Player p, Block b, Need need, Cancellable e) {
@@ -454,6 +482,33 @@ final class CityLands implements Listener {
             }
         }
         return null;
+    }
+
+    /** Ciudad nueva de la que es miembro, o null. */
+    CityInfo cityOf(UUID id) {
+        for (CityInfo c : cities.values()) {
+            if (c.members().containsKey(id)) {
+                return c;
+            }
+        }
+        return null;
+    }
+
+    CityInfo city(int id) {
+        return cities.get(id);
+    }
+
+    java.util.Collection<CityInfo> all() {
+        return cities.values();
+    }
+
+    /** Parcela en ese bloque (id y datos), o null. */
+    CityIndex.Box plotBoxAt(Location l) {
+        return index.plotAt(l.getWorld().getName(), l.getBlockX(), l.getBlockY(), l.getBlockZ());
+    }
+
+    PlotInfo plot(int id) {
+        return plots.get(id);
     }
 
     /** ¿Es miembro de alguna ciudad nueva? */

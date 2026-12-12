@@ -392,6 +392,10 @@ final class Cities implements CommandExecutor, TabCompleter {
         }
         String sub = args.length > 0 ? args[0].toLowerCase(Locale.ROOT) : "info";
         City mine = cityOf(p.getUniqueId());
+        // T3.3: quien no está en una ciudad vieja usa el sistema nuevo (Piedra de Fundación)
+        if (mine == null && !sub.equals("crear") && !sub.equals("fundar") && plugin.cityGov() != null && plugin.cityGov().command(p, args)) {
+            return true;
+        }
         switch (sub) {
             case "crear", "fundar" -> plugin.cityFoundation().command(p, args);   // T3.2: solo con Piedra de Fundación
             case "info" -> info(p, args.length > 1 ? byName(args[1]) : mine);
