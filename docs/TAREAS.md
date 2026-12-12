@@ -393,7 +393,7 @@ Lo que falle se anota como tarea nueva en la fase que toque.
   Hecho: (1) Un solo bloque de avisos al entrar: `JoinDigest` en el Survival y en el Lobby; la recompensa diaria, las
   misiones, la Navidad y el estado de la ciudad ya no salen sueltos sino juntos ("❀ Botanic · Para hoy:" y una viñeta
   por aviso, `entrada.espera-segundos`); sin avisos no sale nada. (2) Survival: el saludo trae el botón `/menu` (se quitó el
-  aviso aparte). (3) Proxy: sin banner de 4 líneas ni "llegó al jardín" (`joinQuit.enabled: false`, `welcome` vacío) y
+  aviso aparte). (3) Proxy: sin banner de 4 líneas (`welcome` vacío; el "llegó al jardín" se queda porque a Moises le gusta) y
   los consejos del chat salen cada 15 min con el prefijo de la marca (antes `[☀]` cada 5). Un `config.json` ya creado se
   actualiza una sola vez (`styleVersion: 1`, copia `config.json.bak-estilo`) y solo donde sigue el texto de fábrica.
   (4) EssentialsX (plantilla v5): sin mensaje del día (venía en inglés), sin aviso de vuelo ni de correo al entrar.
@@ -406,7 +406,14 @@ Lo que falle se anota como tarea nueva en la fase que toque.
   Supuesto: GriefPrevention pone el color de cada tipo de mensaje (error, aviso, éxito) y no admite los colores de la
   marca; solo es texto. No se tocaron CoreProtect (solo staff, su color viene fijo del plugin), QuickShop (sus archivos
   de mensajes están vacíos: se pueden llenar cuando se vea qué textos salen), WorldEdit y LuckPerms (solo staff).
-  Falta: probarlo en vivo con el bot (qué sale al entrar); los textos de QuickShop si se ve alguno en inglés.
+  (7) A pedido de Moises, también CoreProtect (language.yml en español, `templates/survival/coreprotect-language.yml`),
+  QuickShop-Hikari y EssentialsX: `setup.ps1` saca de sus propios jars los textos en español (`lang/es-ES/messages.yml` y
+  `messages_es.properties`), cambia los colores fijos por los de la marca y los deja como override
+  (`QuickShop-Hikari\overrides\es_es\messages.yml`, `Essentials\messages\messages_es.properties`), una sola vez y solo si
+  no hay uno tuyo. WorldEdit y LuckPerms ya salen en español según el idioma del cliente y solo los ve el staff: no se tocaron.
+  Supuesto: el override de QuickShop usa las mismas claves que su archivo del jar (lo dice su documentación: se puede copiar
+  entero); `/quickshop reload` o reiniciar el Survival para verlo.
+  Falta: probarlo en vivo con el bot (qué sale al entrar y en una tienda).
 
 > Las pruebas en vivo de todas las fases siguen pendientes (ver "Estado y cómo retomar" arriba).
 

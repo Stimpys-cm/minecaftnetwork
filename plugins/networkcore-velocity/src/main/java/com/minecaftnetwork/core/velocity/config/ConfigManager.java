@@ -66,11 +66,11 @@ public final class ConfigManager {
     /**
      * Estilo único y menos ruido al entrar (styleVersion 1). Un config.json que ya existe guarda los textos de fábrica
      * de cuando se creó, así que cambiar los valores por defecto del código no le llega. Una sola vez: si el aviso de
-     * entrada y salida y la bienvenida siguen siendo los de fábrica, se apagan; el prefijo de los avisos pasa al de la
+     * bienvenida de 4 líneas sigue siendo la de fábrica, se quita; el aviso de entrada y salida se queda encendido; el prefijo de los avisos pasa al de la
      * marca y salen cada 15 min. Lo que se haya editado a mano no se toca. Antes se guarda config.json.bak-estilo.
      */
     private void migrateStyle(CoreConfig c, Path file) {
-        if (c.styleVersion >= 1) {
+        if (c.styleVersion >= 2) {
             return;
         }
         CoreConfig fresh = new CoreConfig();
@@ -84,7 +84,7 @@ public final class ConfigManager {
                 Files.copy(file, backup);
             }
             if (oldJoin) {
-                c.joinQuit.enabled = false;
+                c.joinQuit.enabled = true;   // a Moises le gusta el "llegó al jardín": se queda (o se vuelve a encender)
             }
             if (oldWelcome) {
                 c.joinQuit.welcome = new java.util.ArrayList<>();
@@ -95,7 +95,7 @@ public final class ConfigManager {
                     c.announcements.intervalSeconds = fresh.announcements.intervalSeconds;
                 }
             }
-            c.styleVersion = 1;
+            c.styleVersion = 2;
             Files.writeString(file, GSON.toJson(c), StandardCharsets.UTF_8);
             logger.info("config.json: menos ruido al entrar y prefijo único aplicados (copia en {}).", backup.getFileName());
         } catch (IOException e) {

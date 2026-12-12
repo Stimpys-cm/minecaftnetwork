@@ -33,7 +33,7 @@ public final class CoreConfig {
     public Map<String, List<String>> backendCommands = new LinkedHashMap<>(Map.of(
             "survival", new ArrayList<>(List.of("tienda", "shop"))));
     public Map<String, String> messages = new LinkedHashMap<>();
-    /** Versión del estilo de los textos (ver ConfigManager.migrateStyle): 1 = menos ruido al entrar y prefijo único. */
+    /** Versión del estilo de los textos (ver ConfigManager.migrateStyle): 1 = sin banner al entrar y prefijo único; 2 = el aviso "llegó al jardín" se queda. */
     public int styleVersion = 0;
 
     public static final class Network {
@@ -81,11 +81,11 @@ public final class CoreConfig {
     }
 
     public static final class JoinQuit {
-        /** Anunciar a todos quién entra y quién sale. Apagado: el lobby ya saluda con un título y no hace falta ruido en el chat. */
-        public boolean enabled = false;
+        /** Anunciar a todos quién entra y quién sale ("llegó al jardín"). */
+        public boolean enabled = true;
         public String join = "<dark_gray>[<color:#4A8B5C>❀</color>]</dark_gray> <prefix><name> <gray>llegó al jardín";
         public String quit = "<dark_gray>[<color:#7B5EA7>❀</color>]</dark_gray> <prefix><name> <gray>se fue de vez en cuando";
-        /** Líneas al entrar a la network. Vacío: el título del lobby ya da la bienvenida. */
+        /** Líneas al entrar a la network. Vacío: el título del lobby ya da la bienvenida (el banner de 4 líneas se quitó). */
         public List<String> welcome = new ArrayList<>();
     }
 

@@ -574,6 +574,75 @@ try {
                 [IO.File]::WriteAllText($gpMark, '1')
                 Write-Ok 'GriefPrevention: mensajes en español (reiniciar el Survival para que los lea)'
             }
+            # CoreProtect en español (tools/estilo/cp_mensajes.py). Una sola vez, con copia del archivo anterior.
+            $cpLang = Join-Path $pluginDir 'CoreProtect\language.yml'
+            $cpMark = "$cpLang.mcn-estilo-1"
+            if (-not (Test-Path $cpMark)) {
+                New-Item -ItemType Directory -Force -Path (Split-Path $cpLang) | Out-Null
+                if (Test-Path $cpLang) { Copy-Item $cpLang "$cpLang.bak-estilo" -Force }
+                Copy-Item (Join-Path $Templates 'survival\coreprotect-language.yml') $cpLang -Force
+                [IO.File]::WriteAllText($cpMark, '1')
+                Write-Ok 'CoreProtect: mensajes en español'
+            }
+            # QuickShop-Hikari: sus textos en español (los del propio jar) con los colores de la marca, como override de es_es.
+            # Una sola vez y solo si el override está vacío (si ya lo editaste a mano, no se toca).
+            $qsJar = Get-ChildItem $pluginDir -Filter '*quickshop-hikari*.jar' -ErrorAction SilentlyContinue | Select-Object -First 1
+            $qsOver = Join-Path $pluginDir 'QuickShop-Hikari\overrides\es_es\messages.yml'
+            $qsMark = "$qsOver.mcn-estilo-1"
+            if ($qsJar -and -not (Test-Path $qsMark)) {
+                if ((Test-Path $qsOver) -and (Get-Item $qsOver).Length -gt 0) {
+                    Write-Warn2 'QuickShop: overrides\es_es\messages.yml ya tiene texto; no se cambia.'
+                } else {
+                    Add-Type -AssemblyName System.IO.Compression.FileSystem
+                    $zip = [IO.Compression.ZipFile]::OpenRead($qsJar.FullName)
+                    try {
+                        $entry = $zip.GetEntry('lang/es-ES/messages.yml')
+                        if ($entry) {
+                            $rd = New-Object IO.StreamReader($entry.Open(), (New-Object Text.UTF8Encoding($false)))
+                            $txt = $rd.ReadToEnd(); $rd.Close()
+                            $map = [ordered]@{ 'dark_green' = '#2E5E3A'; 'green' = '#4A8B5C'; 'gray' = '#9CB89A'; 'grey' = '#9CB89A'; 'white' = '#F5F0E6'
+                                'yellow' = '#F4C430'; 'gold' = '#F4C430'; 'dark_aqua' = '#7EB8D4'; 'aqua' = '#7EB8D4'; 'light_purple' = '#7B5EA7'; 'dark_purple' = '#7B5EA7' }
+                            foreach ($k in $map.Keys) {
+                                $txt = $txt.Replace("<$k>", "<color:$($map[$k])>").Replace("</$k>", '</color>')
+                            }
+                            New-Item -ItemType Directory -Force -Path (Split-Path $qsOver) | Out-Null
+                            [IO.File]::WriteAllText($qsOver, $txt, (New-Object Text.UTF8Encoding($false)))
+                            [IO.File]::WriteAllText($qsMark, '1')
+                            Write-Ok 'QuickShop: mensajes con los colores de la marca (/quickshop reload o reiniciar el Survival)'
+                        } else { Write-Warn2 'QuickShop: el jar no trae lang/es-ES/messages.yml.' }
+                    } finally { $zip.Dispose() }
+                }
+            }
+            # EssentialsX: sus mensajes en español (los del propio jar) con los colores de la marca. <primary> y <secondary> ya
+            # toman los colores de message-colors (plantilla v5); aquí se cambian los colores fijos que traen algunos mensajes.
+            # Una sola vez y solo si no hay mensajes propios (si ya hay un messages_es.properties tuyo, no se toca).
+            $esJar = Get-ChildItem $pluginDir -Filter '*essentialsx*.jar' -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch 'spawn|chat|protect|antibuild|geoip|discord|xmpp' } | Select-Object -First 1
+            $esOver = Join-Path $pluginDir 'Essentials\messages\messages_es.properties'
+            $esMark = "$esOver.mcn-estilo-1"
+            if ($esJar -and -not (Test-Path $esMark)) {
+                if (Test-Path $esOver) {
+                    Write-Warn2 'EssentialsX: ya hay un messages_es.properties propio; no se cambia.'
+                } else {
+                    Add-Type -AssemblyName System.IO.Compression.FileSystem
+                    $zip = [IO.Compression.ZipFile]::OpenRead($esJar.FullName)
+                    try {
+                        $entry = $zip.GetEntry('messages_es.properties')
+                        if ($entry) {
+                            $rd = New-Object IO.StreamReader($entry.Open(), (New-Object Text.UTF8Encoding($false)))
+                            $txt = $rd.ReadToEnd(); $rd.Close()
+                            $map = [ordered]@{ 'dark_green' = '#2E5E3A'; 'green' = '#4A8B5C'; 'gray' = '#9CB89A'; 'grey' = '#9CB89A'; 'white' = '#F5F0E6'
+                                'yellow' = '#F4C430'; 'gold' = '#F4C430'; 'dark_aqua' = '#7EB8D4'; 'aqua' = '#7EB8D4'; 'light_purple' = '#7B5EA7'; 'dark_purple' = '#7B5EA7' }
+                            foreach ($k in $map.Keys) {
+                                $txt = $txt.Replace("<$k>", "<color:$($map[$k])>").Replace("</$k>", '</color>')
+                            }
+                            New-Item -ItemType Directory -Force -Path (Split-Path $esOver) | Out-Null
+                            [IO.File]::WriteAllText($esOver, $txt, (New-Object Text.UTF8Encoding($false)))
+                            [IO.File]::WriteAllText($esMark, '1')
+                            Write-Ok 'EssentialsX: mensajes con los colores de la marca (reiniciar el Survival)'
+                        } else { Write-Warn2 'EssentialsX: el jar no trae messages_es.properties.' }
+                    } finally { $zip.Dispose() }
+                }
+            }
             # Misma estética en los avisos del anticheat (solo el prefijo, solo si el archivo ya existe: Grim lo crea al arrancar).
             $grimMsg = Join-Path $pluginDir 'GrimAC\messages.yml'
             if (Test-Path $grimMsg) {
