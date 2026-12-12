@@ -18,7 +18,7 @@ class WishTableTest {
     /** Las probabilidades de fuente.premios en el config.yml que va dentro del plugin suman 1. */
     @Test
     void fountainProbabilitiesInConfigSumToOne() throws Exception {
-        String yml = Files.readString(Path.of("src/main/resources/config.yml"), StandardCharsets.UTF_8);
+        String yml = Files.readString(Path.of("src/main/resources/config.yml"), StandardCharsets.UTF_8).replace("\r\n", "\n");   // en Windows git puede bajarlo con CRLF
         int start = yml.indexOf("\nfuente:");
         assertTrue(start >= 0, "falta la sección fuente");
         int end = yml.indexOf("\n\n", start + 1);
