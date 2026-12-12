@@ -51,7 +51,8 @@ import java.util.UUID;
  * Botanic Economy: herramientas especiales que se compran con /herramientas.
  *
  * <ul>
- *   <li>martillo (pico de hierro): pica 3x3 de piedra y minerales naturales;</li>
+ *   <li>martillo (pico de hierro): pica 3 de ancho y 2 de alto de piedra y minerales naturales (herramientas.martillo.ancho
+ *   y alto); la Fortuna solo cuenta en el bloque que picas (fortuna-en-area);</li>
  *   <li>pala (pala de hierro): excava 3x3 de tierra, arena y grava;</li>
  *   <li>hacha (hacha de hierro): tala el árbol entero (solo árboles con hojas naturales);</li>
  *   <li>azada (azada de hierro): clic derecho a un cultivo maduro cosecha 3x3 y vuelve a plantar;</li>
@@ -84,6 +85,8 @@ final class Tools implements Listener, TabExecutor {
     private final NamespacedKey usesKey;
     private final NamespacedKey levelKey;
     private final Set<UUID> busy = new HashSet<>();
+    /** Lo que debe soltar cada bloque del área del martillo sin Fortuna (se aplica en BlockDropItemEvent). */
+    private final Map<Location, java.util.Collection<ItemStack>> plainDrops = new HashMap<>();
 
     Tools(NetworkSurvival plugin) {
         this.plugin = plugin;
@@ -293,8 +296,9 @@ final class Tools implements Listener, TabExecutor {
         }
         Block b = e.getBlock();
         List<Block> extra = switch (id) {
-            case "martillo" -> STONE.contains(b.getType()) ? area(p, b, STONE) : List.of();
-            case "pala" -> SOIL.contains(b.getType()) ? area(p, b, SOIL) : List.of();
+            case "martillo" -> STONE.contains(b.getType()) ? area(p, b, STONE, plugin.getConfig().getInt("herramientas.martillo.ancho", 3),
+                    plugin.getConfig().getInt("herramientas.martillo.alto", 2)) : List.of();
+            case "pala" -> SOIL.contains(b.getType()) ? area(p, b, SOIL, 3, 3) : List.of();
             case "hacha" -> tree(b);
             default -> List.of();
         };
@@ -318,33 +322,78 @@ final class Tools implements Listener, TabExecutor {
                 if (x.getType().isAir() || blockedHere(x.getLocation()) || !ToolRules.areaMayBreak(x.getType().name(), areaBlacklist())) {
                     continue;   // T2.5: la lista negra nunca se rompe en área (y cada bloque pasa por las protecciones)
                 }
+                ItemStack plain = "martillo".equals(id) ? withoutFortune(p.getInventory().getItemInMainHand()) : null;
+                if (plain != null) {
+                    plainDrops.put(x.getLocation(), x.getDrops(plain, p));
+                }
                 p.breakBlock(x);
+                plainDrops.remove(x.getLocation());
             }
         } finally {
             busy.remove(p.getUniqueId());
+            plainDrops.clear();
         }
     }
 
-    private List<Block> area(Player p, Block center, Set<Material> allowed) {
+    /** Copia del martillo sin Fortuna, o null si no la tiene o si la config deja la Fortuna en toda el área. */
+    private ItemStack withoutFortune(ItemStack tool) {
+        if (plugin.getConfig().getBoolean("herramientas.martillo.fortuna-en-area", false) || tool == null
+                || !tool.containsEnchantment(org.bukkit.enchantments.Enchantment.FORTUNE)) {
+            return null;
+        }
+        ItemStack copy = tool.clone();
+        copy.removeEnchantment(org.bukkit.enchantments.Enchantment.FORTUNE);
+        return copy;
+    }
+
+    /** Los bloques del área del martillo sueltan lo mismo que sin Fortuna (el bloque picado sí la usa). */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onAreaDrop(org.bukkit.event.block.BlockDropItemEvent e) {
+        if (plainDrops.isEmpty()) {
+            return;
+        }
+        java.util.Collection<ItemStack> want = plainDrops.remove(e.getBlock().getLocation());
+        if (want == null) {
+            return;
+        }
+        java.util.Iterator<ItemStack> it = want.iterator();
+        for (java.util.ListIterator<org.bukkit.entity.Item> li = e.getItems().listIterator(); li.hasNext(); ) {
+            org.bukkit.entity.Item item = li.next();
+            if (it.hasNext()) {
+                item.setItemStack(it.next());
+            } else {
+                li.remove();
+            }
+        }
+        while (it.hasNext()) {
+            e.getBlock().getWorld().dropItemNaturally(e.getBlock().getLocation().add(0.5, 0.5, 0.5), it.next());
+        }
+    }
+
+    /**
+     * Área de width × height alrededor del bloque picado. En una pared: columnas de lado a lado y filas hacia arriba.
+     * En el suelo o el techo: columnas de lado a lado y filas hacia donde mira el jugador.
+     */
+    private List<Block> area(Player p, Block center, Set<Material> allowed, int width, int height) {
         BlockFace face = p.getTargetBlockFace(6);
         if (face == null) {
             float pitch = p.getLocation().getPitch();
             face = Math.abs(pitch) > 50 ? BlockFace.UP : p.getFacing();
         }
+        BlockFace look = p.getFacing();
+        int fx = look.getModX();
+        int fz = look.getModZ();
         List<Block> out = new ArrayList<>();
-        for (int a = -1; a <= 1; a++) {
-            for (int c = -1; c <= 1; c++) {
-                if (a == 0 && c == 0) {
-                    continue;
-                }
-                Block x = switch (face) {
-                    case UP, DOWN -> center.getRelative(a, 0, c);
-                    case NORTH, SOUTH -> center.getRelative(a, c, 0);
-                    default -> center.getRelative(0, c, a);
-                };
-                if (allowed.contains(x.getType())) {
-                    out.add(x);
-                }
+        for (int[] o : ToolRules.areaOffsets(width, height)) {
+            int a = o[0];
+            int c = o[1];
+            Block x = switch (face) {
+                case UP, DOWN -> center.getRelative(-fz * a + fx * c, 0, fx * a + fz * c);
+                case NORTH, SOUTH -> center.getRelative(a, c, 0);
+                default -> center.getRelative(0, c, a);
+            };
+            if (allowed.contains(x.getType())) {
+                out.add(x);
             }
         }
         return out;

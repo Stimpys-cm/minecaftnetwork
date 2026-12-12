@@ -1114,13 +1114,32 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
     }
 
+    /** Cambia un pedazo de texto en una lista de textos del config, solo donde sigue el texto viejo. */
+    private static void replaceText(FileConfiguration c, String path, String from, String to, java.util.List<String> paths) {
+        if (!c.isList(path)) {
+            return;
+        }
+        List<String> list = new java.util.ArrayList<>(c.getStringList(path));
+        boolean changed = false;
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i).contains(from)) {
+                list.set(i, list.get(i).replace(from, to));
+                changed = true;
+            }
+        }
+        if (changed) {
+            c.set(path, list);
+            paths.add(path);
+        }
+    }
+
     /**
      * Economía v2 (mina sin diamantes, precios ordenados). Un config.yml anterior conserva la mina y los precios
      * viejos, así que una sola vez se cambian esas secciones por las de fábrica, con copia config.yml.bak-economia-v2.
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 32;
+        int target = 33;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -1394,6 +1413,33 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                     c.set(k, plain(d.get(k)));
                     paths.add(k);
                 }
+            }
+        }
+        if (current < 33) {   // martillo de 3 de ancho y 2 de alto, Fortuna solo en el bloque picado; textos que decían 3x3
+            for (String k : List.of("herramientas.martillo.ancho", "herramientas.martillo.alto", "herramientas.martillo.fortuna-en-area")) {
+                if (!c.isSet(k) && d.get(k) != null) {
+                    c.set(k, d.get(k));
+                    paths.add(k);
+                }
+            }
+            replaceText(c, "herramientas.martillo.descripcion", "<white>3x3</white>", "<white>3 de ancho y 2 de alto</white>", paths);
+            replaceText(c, "aldeanos-plaza.lista.herrero.texto", "Martillo: pica 3x3", "Martillo: pica 3 de ancho y 2 de alto", paths);
+            replaceText(c, "guia-libro.paginas", "martillo 3x3", "martillo de 3x2", paths);
+            List<Map<?, ?>> buttons = c.getMapList("menu.botones");
+            boolean changed = false;
+            List<Map<String, Object>> out = new java.util.ArrayList<>();
+            for (Map<?, ?> m : buttons) {
+                Map<String, Object> copy = new java.util.LinkedHashMap<>();
+                m.forEach((k, v) -> copy.put(String.valueOf(k), v));
+                if (copy.get("descripcion") instanceof String t && t.contains("Martillo 3x3")) {
+                    copy.put("descripcion", t.replace("Martillo 3x3", "Martillo 3x2"));
+                    changed = true;
+                }
+                out.add(copy);
+            }
+            if (changed) {
+                c.set("menu.botones", out);
+                paths.add("menu.botones");
             }
         }
         c.set("version-economia", target);

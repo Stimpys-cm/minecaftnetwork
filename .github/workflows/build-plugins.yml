@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "plugins/**"
+      - "tools/ci/**"
       - ".github/workflows/build-plugins.yml"
   pull_request:
     paths:
@@ -27,6 +28,10 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
       - uses: actions/checkout@v4
+      - name: Revisar YAML de los plugins
+        run: |
+          python3 -c "import yaml" 2>/dev/null || pip install --quiet pyyaml
+          python3 tools/ci/check_yaml.py plugins/*/src/main/resources/*.yml
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

@@ -275,6 +275,17 @@ Formato de cada tarea:
   Supuesto: la estatua en el podio queda pendiente (necesita un esquema o modelo).
   Falta: probarlo en vivo (`/ns raid` con 2 o 3 personas).
 
+- [x] **T7.6 Arreglos chicos: martillo 2x3 y revisión de YAML en el CI** (elegido por Moises, 2026-12-12)
+  Hecho: el martillo pica 3 de ancho y 2 de alto (`herramientas.martillo.ancho`/`alto`; en el suelo, hacia donde mira el
+  jugador) y la Fortuna solo cuenta en el bloque picado: el resto del área suelta lo mismo que sin Fortuna
+  (`fortuna-en-area: false`, se cambia en `BlockDropItemEvent`). La pala sigue 3x3. `ToolRules.areaOffsets` + test.
+  Textos que decían "martillo 3x3" actualizados (config v33, solo si no se habían editado).
+  CI: `tools/ci/check_yaml.py` revisa todos los `config.yml` y `plugin.yml` de los plugins (que se lean, sin claves
+  repetidas, plugin.yml con name/version/main) antes de compilar.
+  Supuesto: "2x3" = 3 de ancho × 2 de alto (un túnel por el que se camina). Los martillos ya hechos conservan su texto
+  viejo en la descripción del objeto.
+  Falta: probarlo en vivo.
+
 > Fases 5 y 6 detalladas al terminar el código de la fase 4 (su prueba en vivo, T4.8, sigue pendiente).
 
 ---
@@ -309,12 +320,10 @@ Formato de cada tarea:
 - Raid de temporada: modelos 3D de las 4 partes del Corazón y la estatua en el podio (T7.5 usa mobs vanilla grandes).
 
 (Refactors o mejoras fuera de alcance; no se implementan sin tarea propia.)
-- Martillo 2×3 y Fortuna solo en el bloque central (diseño de `docs/config.yml`); hoy es 3×3 con Fortuna en toda el área.
 - Publicar el Índice Botánico en el tablón de la Plaza (la Gaceta ya lo trae desde T7.4).
 - Pasar NpcMenu, MainMenu y los menús de tienda/banco/subastas a la capa `Menu` para no tener dos versiones de cada uno. Revisado 2026-12-12: todos ya tienen su formulario de Bedrock (`ShopForms`, `AuctionForms`, `BankForms`, `CrateForms`, `FunForms`, `ItemForms`, `MenuForms`, `NpcForms`, `ToolForms`), así que solo sería ordenar el código; no se hace mientras funcionen (además `Menu` admite 7 botones y la tienda y las subastas usan páginas de 54 huecos).
 - Convertir Shop, Fun, Events, Crates, Mine, etc. en `Module` completos (enable/disable propios) en vez de envolverlos con `Module.of`.
 - Misiones propias de cada vocación (GDD › Vocaciones) y el menú de fabricar accesorios pasado a la capa `Menu`.
 - Las 120 páginas de la Bitácora; páginas también en mazmorras, jefes y eventos.
-- Prueba en CI que lea plugin.yml y config.yml como YAML (un `:` sin comillas en una descripción rompió plugin.yml en T4.2 y el CI no lo vio; arreglado en T4.7).
 - Extensión de Geyser para elegir pack completo/ligero en Bedrock por jugador.
 - Migrar las ciudades viejas (terrenos de GriefPrevention, `botanic_cities`) al sistema nuevo de Piedra de Fundación, o dejarlas convivir. Decisión de Moises.

@@ -524,7 +524,7 @@ aldeanos-plaza:
         - "<white>«El fuego de mi forja nunca se apaga.»"
         - ""
         - "Vendo herramientas que trabajan por ti:"
-        - "<yellow>▸</yellow> Martillo: pica 3x3 de piedra."
+        - "<yellow>▸</yellow> Martillo: pica 3 de ancho y 2 de alto de piedra."
         - "<yellow>▸</yellow> Pala: excava 3x3 de tierra y arena."
         - "<yellow>▸</yellow> Hacha: tala el árbol entero."
         - "<yellow>▸</yellow> Azada: cosecha 3x3 y replanta."
@@ -724,7 +724,7 @@ guia-libro:
     - "<dark_green><bold>❀ Botanic Village</bold></dark_green>\n\nEl pueblo es zona segura: aquí no aparecen monstruos y nadie puede romper nada.\n\nTodo lo importante se hace hablando con los <bold>aldeanos</bold>. Pasa la página para ver quién es quién."
     - "<bold>Al llegar</bold>\n\n<dark_green>Recompensas</dark_green> (junto al spawn): premio diario y misiones.\n\n<dark_aqua>Guía de viajes</dark_aqua> (junto al spawn): te lleva a la mina, al mundo de recursos o a tu ciudad.\n\n<gold>Fuente</gold>: tira un lingote de oro y pide un deseo."
     - "<bold>Mercado</bold> (este)\n\n<dark_green>Comerciante</dark_green>: compra y vende minerales, cultivos, pescado y botín.\n\n<dark_aqua>Subastador</dark_aqua>: compra a otros jugadores.\n\n<dark_purple>Guardián de cajas</dark_purple>: abre tus llaves."
-    - "<bold>Herrería</bold> (noreste)\n\n<gold>Herrero</gold>: martillo 3x3, pala, hacha de leñador, azada y varita de venta.\n\n<gold>Maestro forjador</gold>: sube tu herramienta a diamante y netherita con esencias.\n\nYunques y mesa de herrería gratis."
+    - "<bold>Herrería</bold> (noreste)\n\n<gold>Herrero</gold>: martillo de 3x2, pala, hacha de leñador, azada y varita de venta.\n\n<gold>Maestro forjador</gold>: sube tu herramienta a diamante y netherita con esencias.\n\nYunques y mesa de herrería gratis."
     - "<bold>Biblioteca y Ayuntamiento</bold> (norte)\n\n<dark_purple>Joyero</dark_purple>: accesorios con efectos hechos con esencias.\n\n<gold>Banquero</gold>: guarda tu dinero con interés.\n\nMesa de encantamientos gratis en la Biblioteca."
     - "<bold>Más cosas</bold>\n\n<dark_red>Capitán</dark_red> (salida norte): mazmorras en grupo.\n\n<gold>Tabernero</gold> (oeste): bebidas con efectos.\n\n<dark_green>Granja comunal</dark_green> (sur): cosecha gratis, se replanta sola.\n\n<dark_aqua>Mina pública</dark_aqua> (sureste)."
     - "<bold>Primeros pasos</bold>\n\n1. Cobra el premio diario.\n2. Sal por un camino y busca un lugar para tu casa.\n3. Protégelo con una <gold>pala de oro</gold>.\n4. Guarda tu casa con /sethome.\n5. Farmea, vende en el Mercado y mejora tus herramientas."
@@ -1589,7 +1589,7 @@ shop:
 menu:
   botones:
     - {nombre: "<green><bold>Mercado", icono: emerald, comando: tienda, descripcion: "Compra y vende minerales, cultivos,|pescado y botín de monstruos.|Atiende: el Comerciante del Mercado."}
-    - {nombre: "<green><bold>Herramientas", icono: iron_pickaxe, comando: herramientas, descripcion: "Martillo 3x3, pala, hacha de leñador,|azada y varita de venta.|Atiende: el Herrero, junto a la Herrería."}
+    - {nombre: "<green><bold>Herramientas", icono: iron_pickaxe, comando: herramientas, descripcion: "Martillo 3x2, pala, hacha de leñador,|azada y varita de venta.|Atiende: el Herrero, junto a la Herrería."}
     - {nombre: "<light_purple><bold>Mejorar herramienta", icono: smithing_table, comando: mejorar, descripcion: "Sube tu herramienta a diamante y|netherita con encantamientos.|Atiende: el Maestro forjador."}
     - {nombre: "<light_purple><bold>Accesorios", icono: echo_shard, comando: accesorios, descripcion: "Tus 3 ranuras de amuletos.|Se fabrican con el Joyero,|junto a la Biblioteca."}
     - {nombre: "<gold><bold>Banco", icono: gold_ingot, comando: banco, descripcion: "Guarda tu dinero: gana interés|y no lo pierdes al morir.|Atiende: el Banquero, en el Ayuntamiento."}
@@ -1724,7 +1724,12 @@ herramientas:
   martillo:
     nombre: "<green><bold>Martillo de minero"
     precio: 2500
-    descripcion: ["<dark_gray><i>Pesado, ruidoso y muy eficaz.", "", "<yellow>▸ <gray>Pica un área de <white>3x3</white> de piedra y minerales.", "<yellow>▸ <gray>Solo rompe piedra natural: tus", "  <gray>construcciones están a salvo.", "<yellow>▸ <gray>Agáchate para picar de uno en uno."]
+    # Área: ancho × alto (3 × 2 = un túnel por el que se camina). La Fortuna solo cuenta en el bloque que picas; true =
+    # también en el resto del área (más minerales en circulación).
+    ancho: 3
+    alto: 2
+    fortuna-en-area: false
+    descripcion: ["<dark_gray><i>Pesado, ruidoso y muy eficaz.", "", "<yellow>▸ <gray>Pica un área de <white>3 de ancho y 2 de alto</white> de piedra y minerales.", "<yellow>▸ <gray>Solo rompe piedra natural: tus", "  <gray>construcciones están a salvo.", "<yellow>▸ <gray>Agáchate para picar de uno en uno."]
   pala:
     nombre: "<green><bold>Pala excavadora"
     precio: 1200

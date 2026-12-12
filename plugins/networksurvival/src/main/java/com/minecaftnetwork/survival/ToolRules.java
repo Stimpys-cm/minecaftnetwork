@@ -32,4 +32,25 @@ final class ToolRules {
     static boolean areaMayBreak(String material, Set<String> blacklist) {
         return material != null && !blacklist.contains(material.toUpperCase(Locale.ROOT));
     }
+
+    /**
+     * Huecos del área alrededor del bloque picado (sin el central): {columna, fila}. Columnas centradas en el ancho;
+     * filas centradas si el alto es impar y, si es par, desde el bloque picado hacia arriba (2 de alto = túnel para
+     * caminar). Ancho y alto de 1 a 5.
+     */
+    static java.util.List<int[]> areaOffsets(int width, int height) {
+        int w = Math.max(1, Math.min(5, width));
+        int h = Math.max(1, Math.min(5, height));
+        int a0 = -(w - 1) / 2;
+        int c0 = -(h - 1) / 2;
+        java.util.List<int[]> out = new java.util.ArrayList<>();
+        for (int a = a0; a < a0 + w; a++) {
+            for (int c = c0; c < c0 + h; c++) {
+                if (a != 0 || c != 0) {
+                    out.add(new int[] {a, c});
+                }
+            }
+        }
+        return out;
+    }
 }
