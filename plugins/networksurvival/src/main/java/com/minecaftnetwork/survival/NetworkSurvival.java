@@ -62,6 +62,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Koth koth;
     private VillageProjects villageProjects;
     private Guilds guilds;
+    private WeeklyCalendar calendar;
     private Tools tools;
     private MainMenu menu;
     private Items items;
@@ -310,6 +311,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         guilds = new Guilds(this);   // T5.2: gremios de oficio y Encargos (arranca con la base de datos)
         getServer().getPluginManager().registerEvents(guilds, this);
         bind(guilds, "gremio");
+        calendar = new WeeklyCalendar(this);   // T5.3: calendario semanal fijo
+        calendar.start();
+        bind(calendar, "calendario");
         pack = new MarchitezPack(this);   // T4.7: Pack Marchitez (Java) y copia del pack Bedrock a Geyser
         getServer().getPluginManager().registerEvents(pack, this);
         bind(pack, "pack");
@@ -522,6 +526,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
         if (guilds != null) {
             guilds.stop();
+        }
+        if (calendar != null) {
+            calendar.stop();
         }
         if (items != null) {
             items.stop();
@@ -1008,7 +1015,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 22;
+        int target = 23;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -1202,6 +1209,16 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                 }
             }
         }
+        if (current < 23) {
+            // T5.3: eventos nuevos (invasión, tesoro, Grietas, pesca, mercado) y sus ajustes; no toca los que ya había
+            for (String k : java.util.List.of("eventos.lista.mercado-nocturno", "eventos.lista.invasion-pantano", "eventos.lista.carrera-del-tesoro",
+                    "eventos.lista.noche-de-grietas", "eventos.lista.torneo-de-pesca", "eventos.torneo-pesca", "eventos.tesoro", "eventos.invasion")) {
+                if (!c.isSet(k) && d.get(k) != null) {
+                    c.set(k, plain(d.get(k)));
+                    paths.add(k);
+                }
+            }
+        }
         c.set("version-economia", target);
         saveConfig();
         reloadConfig();
@@ -1300,6 +1317,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         modules.register(Module.of("koth", () -> { }));   // T4.6: lee koth.* en cada paso; ns reload koth solo relee el config
         modules.register(Module.of("proyectos", villageProjects::start));   // T5.1
         modules.register(Module.of("gremios", guilds::start));   // T5.2
+        modules.register(Module.of("calendario", calendar::start));   // T5.3
         modules.register(Module.of("esquemas", dungeons::reloadSchematics));   // T4.3: esquemas de mazmorras   // T3.1: relee el índice
     }
 

@@ -233,6 +233,7 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
 
     void fish(Player p, Item caught) {
         addXp(p, "pesca", 15);
+        plugin.events().fish(p);   // T5.3: torneo de pesca
         plugin.items().roll(p, "pesca", p.getLocation());
         if (ThreadLocalRandom.current().nextDouble() < perk(level(p, "pesca"))) {
             ItemStack extra = caught.getItemStack().clone();

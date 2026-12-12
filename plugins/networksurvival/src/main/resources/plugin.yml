@@ -91,6 +91,9 @@ commands:
     description: Temporada actual y ranking
     aliases: [season, temporadas]
     permission: networksurvival.fun
+  calendario:
+    description: Calendario semanal de eventos
+    permission: networksurvival.fun
   gremio:
     description: Gremios de oficio y Encargo semanal
     aliases: [gremios]

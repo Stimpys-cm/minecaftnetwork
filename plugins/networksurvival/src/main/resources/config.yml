@@ -1154,6 +1154,44 @@ eventos:
     noche-de-caza: {nombre: "Noche de caza", descripcion: "Los monstruos dan el triple de dinero", tipo: caza, multiplicador: 3}
     misiones-dobles: {nombre: "Misiones dobles", descripcion: "Las misiones avanzan el doble de rápido", tipo: misiones, multiplicador: 2}
     lluvia-de-xp: {nombre: "Lluvia de experiencia", descripcion: "Ganas el doble de experiencia", tipo: experiencia, multiplicador: 2}
+    # T5.3: tipos nuevos. invasion: criaturas del pantano aparecen cerca de los jugadores (lejos del spawn y fuera de las
+    # ciudades) y los monstruos pagan más; tesoro: cofre escondido en el mundo de recursos; grietas: más Grietas a la vez;
+    # pesca: torneo (los 3 que más pescan ganan). solo-calendario: solo lo lanza el calendario. requiere: función de un
+    # Proyecto de la Aldea que debe estar construido. duracion-minutos: propia del evento.
+    mercado-nocturno: {nombre: "Mercado nocturno", descripcion: "La Caravana llegó: el Mercado paga 50 % más", tipo: venta, multiplicador: 1.5, duracion-minutos: 30, solo-calendario: true}
+    invasion-pantano: {nombre: "Invasión del Pantano", descripcion: "Criaturas del pantano atacan; los monstruos pagan el doble", tipo: invasion, multiplicador: 2}
+    carrera-del-tesoro: {nombre: "Carrera del tesoro", descripcion: "Hay un cofre escondido en el mundo de recursos", tipo: tesoro, multiplicador: 1, duracion-minutos: 20}
+    noche-de-grietas: {nombre: "Noche de Grietas", descripcion: "El doble de Grietas de la Marchitez", tipo: grietas, multiplicador: 2, duracion-minutos: 60, solo-calendario: true}
+    torneo-de-pesca: {nombre: "Torneo de pesca", descripcion: "Los 3 que más pesquen ganan", tipo: pesca, multiplicador: 1, duracion-minutos: 30, solo-calendario: true, requiere: torneo-pesca}
+  torneo-pesca:
+    premios: [1500, 1000, 500]
+    polvo: 2
+  tesoro:
+    distancia-maxima: 1200
+    pista-bloques: 50
+    premio: {dinero: 2500, llaves: {rara: 1}, esencias: {estrella: 1}}
+  invasion:
+    criaturas: [witch, bogged, drowned, slime]
+    por-jugador: 2
+    distancia-spawn: 150
+
+# T5.3: calendario semanal fijo. A "hora" (zona-horaria) se anuncia lo del día y se lanza su evento (de eventos.lista)
+# o el KOTH especial (koth: true). Si el servidor arranca tarde, se lanza dentro de ventana-minutos. Los primeros 7 días
+# del mes, a hora-gremio, va el evento que eligió el gremio ganador del mes (/gremio). /calendario muestra la semana.
+calendario:
+  activado: true
+  zona-horaria: "America/Mexico_City"
+  hora: "20:00"
+  hora-gremio: "21:00"
+  ventana-minutos: 30
+  dias:
+    lunes: {aviso: "Nuevos afijos de Pesadilla esta semana (/mazmorra) y la Gaceta Botánica.", evento: ""}
+    martes: {aviso: "Torneo de pesca (cuando el Puerto Pesquero esté construido).", evento: torneo-de-pesca}
+    miercoles: {aviso: "Mercado nocturno: llegó la Caravana.", evento: mercado-nocturno}
+    jueves: {aviso: "Noche de Grietas.", evento: noche-de-grietas}
+    viernes: {aviso: "Noche de eventos de la comunidad: organiza el tuyo.", evento: ""}
+    sabado: {aviso: "KOTH especial en el mundo de recursos (/koth).", evento: "", koth: true}
+    domingo: {aviso: "Lotería, cierre del ranking semanal y cobro de ciudades.", evento: ""}
 
 # Cajas (/cajas). Las llaves se guardan con el jugador (no son objetos). Se ganan con la racha de 7 días de
 # /diario, haciendo todas las misiones del día (misiones.llave-bonus) o con /ns llave. peso = probabilidad
@@ -1487,6 +1525,12 @@ messages:
   dungeon-timeout: "<red>Se acabó el tiempo."
   dungeon-dead: "<gray>Caíste en la mazmorra; no pierdes tus cosas, pero quedas fuera de esta partida."
   dungeon-no-entry: "<red>Solo se entra a las mazmorras con /mazmorra."
+  calendar-today: "<gold>📅 Hoy:</gold> <white><text>"
+  calendar-locked: "<gray>📅 Hoy tocaba <white><event></white>, pero falta construir su Proyecto de la Aldea (/proyectos)."
+  fishing-none: "<gray>🎣 Terminó el torneo de pesca: nadie pescó."
+  fishing-place: "<aqua>🎣 Torneo de pesca:</aqua> <white><pos>.</white> <white><player></white> <gray>con <fish> peces · <gold><money></gold>"
+  treasure-hint: "<gold>💰 Carrera del tesoro:</gold> <gray>hay un cofre en el mundo de recursos cerca de <white>X <x>, Z <z></white> (± <range> bloques). ¡El primero que lo abra gana! /recursos"
+  treasure-found: "<gold>💰 <player> encontró el tesoro</gold> <gray>y se llevó <gold><money></gold> y más."
   guild-off: "<gray>Los gremios no están abiertos ahora."
   guild-done: "<gold>⚒ ¡El gremio de <guild> cumplió su Encargo!</gold> <gray>(<task>). Quien aportó recibe su premio."
   guild-reward: "<green>⚒ Encargo de Gremio cumplido:</green> <gray>recibiste <white><dust> polvo estelar</white>."

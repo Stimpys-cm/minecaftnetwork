@@ -159,7 +159,8 @@ final class Rifts implements Listener, TabExecutor {
 
     /** Cada pocos minutos: si hay menos de las que tocan, busca un sitio (carga el chunk sin frenar el servidor). */
     private void trySpawn() {
-        if (!enabled() || searching || rifts.size() >= cfg().getInt("maximo-activas", 3) || Bukkit.getOnlinePlayers().isEmpty()) {
+        int max = (int) Math.round(cfg().getInt("maximo-activas", 3) * plugin.events().multiplier("grietas"));   // T5.3: Noche de Grietas
+        if (!enabled() || searching || rifts.size() >= max || Bukkit.getOnlinePlayers().isEmpty()) {
             return;
         }
         List<String> ws = worlds();
@@ -180,6 +181,11 @@ final class Rifts implements Listener, TabExecutor {
                 place(w, x, z, false, null);
             }
         }));
+    }
+
+    /** T5.3: un intento extra (Noche de Grietas). */
+    void tryExtra() {
+        trySpawn();
     }
 
     /** Valida y crea. force: un admin la pide (igual se valida). */
