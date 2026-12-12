@@ -1310,6 +1310,26 @@ jefes-remezclados:
     semana: 0
     mazmorra: ciudad-antigua
 
+# T6.2/T6.3: boosters globales (/booster). Ayudan a todos los conectados, no solo a quien lo compró. Se encolan, no se
+# apilan: corren concurrentes-por-tipo a la vez y el resto espera turno. La esencia respeta esencias.multiplicador-maximo
+# y no pasa de max-horas-esencia-por-dia (el que no cabe espera al día siguiente). /booster gracias: una vez por
+# booster; quien agradece gana XP del Pase (temporada.pase.fuentes-xp.gracias) y el comprador puntos-comprador Puntos de
+# Gratitud, que se canjean por estos títulos (solo títulos, nunca dinero). Se ponen en la cola con la tienda o con
+# /ns booster <jugador> <tipo> [minutos].
+boosters:
+  activado: true
+  concurrentes-por-tipo: 1
+  max-horas-esencia-por-dia: 6
+  tipos:
+    XP_HABILIDADES: {nombre: "XP de habilidades", multiplicador: 1.5, minutos: 60}
+    ESENCIA: {nombre: "Esencias", multiplicador: 1.5, minutos: 60}
+  gracias:
+    puntos-comprador: 1
+    titulos:
+      semillero: {nombre: "Semillero", puntos: 5}
+      jardinero-generoso: {nombre: "Jardinero Generoso", puntos: 15}
+      raiz-de-la-comunidad: {nombre: "Raíz de la Comunidad", puntos: 40}
+
 # Gaceta Botánica (/gaceta). Cada lunes a la hora del calendario se arma la de la semana anterior: récords de
 # Pesadilla, ciudad destacada, KOTH, encargos de Gremio, Guerras de Asedio y proyectos de la Aldea. Sale en el chat,
 # como libro (Java) o texto (Bedrock), y en Discord si pones la URL de un webhook (vacío = sin Discord).
@@ -1905,6 +1925,16 @@ messages:
   pass-nothing: "<gray>No tienes niveles nuevos que reclamar. ¡Sigue jugando!"
   pass-claimed: "<gold>★ Pase:</gold> <gray>reclamaste <white><levels></white> niveles: <white><dust></white> polvo, <white><keys></white> llaves y los títulos que tocaban."
   pass-podium: "<gold><bold>🏆 Podio de <season>: #<pos> <player>"
+  booster-off: "<gray>Los boosters no están activos."
+  booster-started: "<gold>⚡ <player></gold> <gray>activó un booster de <white><booster> ×<mult></white> para todos durante <white><minutes> min</white>. ¡Dale las gracias con <white>/booster gracias</white>!"
+  booster-queued: "<green>Tu booster de <white><booster></white> (<minutes> min) está en la cola.</green> <gray>Empieza cuando termine el que esté corriendo."
+  booster-nothing-to-thank: "<gray>No hay boosters de otros jugadores activos ahora."
+  booster-already-thanked: "<gray>Ya agradeciste los boosters activos."
+  booster-thanked: "<green>¡Gracias enviadas a <white><count></white> booster(s)!</green> <gray>Ganaste XP del Pase."
+  booster-got-thanks: "<gold>♥ <player></gold> <gray>agradeció tu booster: +<white><points></white> Punto(s) de Gratitud (/booster canjear)."
+  booster-no-titles: "<gray>No hay títulos para canjear."
+  booster-title-owned: "<gray>Ya tienes ese título."
+  booster-not-enough: "<red>Te faltan Puntos de Gratitud</red> <gray>(cuesta <white><cost></white>)."
   gazette-new: "<green>📰 Salió la Gaceta Botánica de la semana <white><week></white>. Léela con <white>/gaceta</white>."
   gazette-none: "<gray>Todavía no hay Gaceta. Sale cada lunes por la noche."
   siege-off: "<gray>Las Guerras de Asedio no están abiertas."

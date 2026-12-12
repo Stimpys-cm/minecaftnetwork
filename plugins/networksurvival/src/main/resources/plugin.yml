@@ -97,6 +97,9 @@ commands:
   gaceta:
     description: Gaceta Botánica de la semana
     permission: networksurvival.fun
+  booster:
+    description: Boosters globales, gracias y títulos de Gratitud
+    permission: networksurvival.fun
   desafio:
     description: Jefes de evento (Wither de Raíces y Guardián Profundo)
     aliases: [desafío]

@@ -147,6 +147,9 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
         if (skill.equals(PROFESSIONS.get(d.profession))) {
             amount = (int) Math.ceil(amount * 1.5);
         }
+        if (plugin.boosters() != null) {
+            amount = (int) Math.ceil(amount * plugin.boosters().multiplier("XP_HABILIDADES"));   // T6.2: booster global
+        }
         if (plugin.tutorial() != null) {
             plugin.tutorial().event(p, "accion:habilidad");
         }

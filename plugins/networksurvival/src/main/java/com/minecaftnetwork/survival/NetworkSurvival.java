@@ -69,6 +69,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Gazette gazette;
     private BlueMapBridge blueMap;
     private RemixBosses remix;
+    private Boosters boosters;
     private Tools tools;
     private MainMenu menu;
     private Items items;
@@ -285,6 +286,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                         sieges.start();
                         pass.start();
                         gazette.start();
+                        boosters.start();
                     });
                 }
             });
@@ -337,6 +339,8 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(remix, this);
         bind(remix, "desafio");
         remix.start();
+        boosters = new Boosters(this);   // T6.2: boosters globales en cola (arranca con la base de datos)
+        bind(boosters, "booster");
         pack = new MarchitezPack(this);   // T4.7: Pack Marchitez (Java) y copia del pack Bedrock a Geyser
         getServer().getPluginManager().registerEvents(pack, this);
         bind(pack, "pack");
@@ -571,6 +575,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         if (remix != null) {
             remix.stop();
         }
+        if (boosters != null) {
+            boosters.stop();
+        }
         if (items != null) {
             items.stop();
         }
@@ -770,6 +777,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     RemixBosses remix() {
         return remix;
+    }
+
+    Boosters boosters() {
+        return boosters;
     }
 
     /** Clanes. */
@@ -1407,6 +1418,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             blueMap.start();
         }));
         modules.register(Module.of("desafio", remix::start));   // T5.8
+        modules.register(Module.of("boosters", boosters::start));   // T6.2
         modules.register(Module.of("esquemas", dungeons::reloadSchematics));   // T4.3: esquemas de mazmorras   // T3.1: relee el índice
     }
 

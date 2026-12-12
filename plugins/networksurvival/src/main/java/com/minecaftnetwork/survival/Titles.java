@@ -55,6 +55,7 @@ final class Titles implements Listener {
             case "pase" -> null;
             case "podio" -> null;
             case "jefe" -> "jefes." + id + ".titulo";   // T5.8: jefes remezclados
+            case "gratitud" -> "boosters.gracias.titulos." + id + ".nombre";   // T6.3: canjeados con Puntos de Gratitud
             default -> null;
         };
         if (kind.equals("pase")) {
