@@ -1254,7 +1254,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 40;
+        int target = 41;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -1613,6 +1613,19 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                 }
             }
             paths.add("economía v40 (" + n + " valores: precios más altos y menos dinero regalado)");
+        }
+        if (current < 41) {   // herramientas más caras (Moises: "las herramientas son muy baratas")
+            int n = 0;
+            for (String t : List.of("martillo", "pala", "hacha", "azada", "varita")) {
+                for (String k : List.of("herramientas." + t + ".precio", "mejoras." + t + ".nivel-2.dinero",
+                        "mejoras." + t + ".nivel-3.dinero", "mejoras." + t + ".dinero")) {
+                    if (c.isSet(k) && d.get(k) != null) {
+                        c.set(k, plain(d.get(k)));
+                        n++;
+                    }
+                }
+            }
+            paths.add("economía v41 (" + n + " precios de herramientas y mejoras)");
         }
         c.set("version-economia", target);
         saveConfig();

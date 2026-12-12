@@ -40,8 +40,8 @@ ahora es menos de la mitad.
 | Mercado (comprar al servidor) | 3 × lo que paga | **5 ×** lo que paga (p. ej. diamante $300 → **$500**, hierro $15 → **$25**) |
 | Viajes: /spawn, /mina, /warp, /home, /ciudad | $50 | **$100** |
 | Viajes: /tpa, /recursos | $100 | **$200** |
-| Herramientas (martillo, pala, hacha, azada, varita) | $1,000–2,500 | **×3**: $3,000–7,500 |
-| Mejoras de herramientas | $1,500–8,000 | **×2.5**: $3,800–20,000 |
+| Herramientas (martillo, pala, hacha, azada, varita) | $1,000–2,500 | **$12,000–25,000** (v41) |
+| Mejoras de herramientas | $1,500–8,000 | **$7,500–50,000** (v41) |
 | Accesorios | $3,000–15,000 | **×2.5**: $7,500–37,500 |
 | Reparación | $200–3,000 | **×2**: $400–6,000 |
 | Taberna | $250–900 | **×2**: $500–1,800 |
@@ -56,8 +56,8 @@ ahora es menos de la mitad.
 
 | Compra | Precio | Horas de minería (a ~$800/h) |
 |---|---|---|
-| Martillo de minero | $7,500 | ~9 h |
-| Mejora del martillo a nivel III | $20,000 + esencias | ~25 h |
+| Martillo de minero | $25,000 | ~30 h |
+| Mejora del martillo a nivel III | $50,000 + esencias | ~60 h |
 | Corazón de raíz (+2 corazones) | $25,000 + esencias | ~30 h |
 | Un diamante al Mercado | $500 | ~40 min |
 | Ir a casa con /home | $100 | ~8 min |
@@ -76,7 +76,7 @@ Depositar o retirar del banco ya no cuenta como dinero creado o destruido (antes
 
 ## 6. Cómo se aplica
 
-- `version-economia` pasa a **40**. Al encender, el Survival copia `config.yml` a `config.yml.bak-economia-v40` y pone
+- `version-economia` pasa a **40** (y a **41**: herramientas y mejoras más caras). Al encender, el Survival copia `config.yml` a `config.yml.bak-economia-v40` y pone
   los valores de fábrica de las claves de la economía (lista `ECONOMIA_V40` en `NetworkSurvival.java`). El resto de la
   config no se toca.
 - Para cambiar un precio después: edítalo en `plugins/NetworkSurvival/config.yml` y `/ns reload`.

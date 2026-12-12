@@ -1802,18 +1802,18 @@ reparacion:
 # encantamientos: "id nivel" (ids de Minecraft). La varita no sube de nivel: se recarga.
 mejoras:
   martillo:
-    nivel-2: {dinero: 7500, esencias: {piedra: 16}, encantamientos: ["efficiency 3", "unbreaking 2"]}
-    nivel-3: {dinero: 20000, esencias: {piedra: 48, estrella: 1}, encantamientos: ["efficiency 5", "unbreaking 3", "fortune 2"]}
+    nivel-2: {dinero: 15000, esencias: {piedra: 16}, encantamientos: ["efficiency 3", "unbreaking 2"]}
+    nivel-3: {dinero: 50000, esencias: {piedra: 48, estrella: 1}, encantamientos: ["efficiency 5", "unbreaking 3", "fortune 2"]}
   pala:
-    nivel-2: {dinero: 5000, esencias: {piedra: 12}, encantamientos: ["efficiency 3", "unbreaking 2"]}
-    nivel-3: {dinero: 15000, esencias: {piedra: 32, estrella: 1}, encantamientos: ["efficiency 5", "unbreaking 3"]}
+    nivel-2: {dinero: 10000, esencias: {piedra: 12}, encantamientos: ["efficiency 3", "unbreaking 2"]}
+    nivel-3: {dinero: 37500, esencias: {piedra: 32, estrella: 1}, encantamientos: ["efficiency 5", "unbreaking 3"]}
   hacha:
-    nivel-2: {dinero: 6200, esencias: {bosque: 16}, encantamientos: ["efficiency 3", "unbreaking 2"]}
-    nivel-3: {dinero: 17500, esencias: {bosque: 48, estrella: 1}, encantamientos: ["efficiency 5", "unbreaking 3"]}
+    nivel-2: {dinero: 12500, esencias: {bosque: 16}, encantamientos: ["efficiency 3", "unbreaking 2"]}
+    nivel-3: {dinero: 44000, esencias: {bosque: 48, estrella: 1}, encantamientos: ["efficiency 5", "unbreaking 3"]}
   azada:
-    nivel-2: {dinero: 5000, esencias: {cosecha: 16}, encantamientos: ["fortune 2", "unbreaking 2"]}
-    nivel-3: {dinero: 15000, esencias: {cosecha: 48, estrella: 1}, encantamientos: ["fortune 3", "unbreaking 3"]}
-  varita: {dinero: 3800, esencias: {mar: 8}, usos: 50}
+    nivel-2: {dinero: 10000, esencias: {cosecha: 16}, encantamientos: ["fortune 2", "unbreaking 2"]}
+    nivel-3: {dinero: 37500, esencias: {cosecha: 48, estrella: 1}, encantamientos: ["fortune 3", "unbreaking 3"]}
+  varita: {dinero: 7500, esencias: {mar: 8}, usos: 50}
 
 # /accesorios: se fabrican con esencias y dinero (/accesorios fabricar, en el spawn) y se ponen en ranuras
 # (maximo-activos, hasta 6). Sin MariaDB funcionan desde el inventario (mano izquierda primero).
@@ -1867,7 +1867,7 @@ herramientas:
   bloques-prohibidos-area: [BEDROCK, SPAWNER, TRIAL_SPAWNER, LODESTONE, END_PORTAL_FRAME, REINFORCED_DEEPSLATE, CHEST, TRAPPED_CHEST, BARREL, SHULKER_BOX]
   martillo:
     nombre: "<green><bold>Martillo de minero"
-    precio: 7500
+    precio: 25000
     # Área: ancho × alto (3 × 2 = un túnel por el que se camina). La Fortuna solo cuenta en el bloque que picas; true =
     # también en el resto del área (más minerales en circulación).
     ancho: 3
@@ -1876,20 +1876,20 @@ herramientas:
     descripcion: ["<dark_gray><i>Pesado, ruidoso y muy eficaz.", "", "<yellow>▸ <gray>Pica un área de <white>3 de ancho y 2 de alto</white> de piedra y minerales.", "<yellow>▸ <gray>Solo rompe piedra natural: tus", "  <gray>construcciones están a salvo.", "<yellow>▸ <gray>Agáchate para picar de uno en uno."]
   pala:
     nombre: "<green><bold>Pala excavadora"
-    precio: 3600
+    precio: 15000
     descripcion: ["<dark_gray><i>Ideal para terraformar sin cansarse.", "", "<yellow>▸ <gray>Excava <white>3x3</white> de tierra, arena, grava", "  <gray>y nieve.", "<yellow>▸ <gray>Agáchate para cavar de uno en uno."]
   hacha:
     nombre: "<green><bold>Hacha de leñador"
-    precio: 4500
+    precio: 18000
     max-troncos: 64
     descripcion: ["<dark_gray><i>Los árboles tiemblan cuando la ves.", "", "<yellow>▸ <gray>Tala el <white>árbol entero</white> de un golpe", "  <gray>(hasta 64 troncos).", "<yellow>▸ <gray>Solo árboles naturales: no rompe", "  <gray>casas de madera.", "<yellow>▸ <gray>Agáchate para cortar un solo tronco."]
   azada:
     nombre: "<green><bold>Azada de jardinero"
-    precio: 3000
+    precio: 12000
     descripcion: ["<dark_gray><i>La favorita de los granjeros del pueblo.", "", "<yellow>▸ <gray>Clic derecho a un cultivo maduro:", "  <gray>cosecha <white>3x3</white> y vuelve a plantar solo.", "<yellow>▸ <gray>Trigo, zanahoria, papa, betabel", "  <gray>y verrugas del Nether."]
   varita:
     nombre: "<gold><bold>Varita de venta"
-    precio: 6000
+    precio: 20000
     usos: 50
     descripcion: ["<dark_gray><i>El Comerciante te debe una.", "", "<yellow>▸ <gray>Clic derecho a un cofre o barril:", "  <gray>vende al Mercado todo lo que se pueda.", "<yellow>▸ <gray>Lo que no se vende se queda en el cofre.", "<yellow>▸ <gray>Recárgala con el Maestro forjador."]
 

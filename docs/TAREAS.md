@@ -431,6 +431,7 @@ Lo que falle se anota como tarea nueva en la fase que toque.
   fundar clan y ciudad ×3, comisiones de subasta 8 % y contrato 3 %). `version-economia` 40 copia esos valores (lista
   `ECONOMIA_V40`) con copia `config.yml.bak-economia-v40`. Banco: depositar y retirar se anotan como `TRANSFER`, no como
   grifo y sumidero. Essentials: "Error:" ya no se antepone (el mensaje de dentro trae el prefijo).
+  v41 (Moises: "las herramientas son muy baratas"): herramientas $12,000–25,000 y mejoras $7,500–50,000.
   Supuesto: monstruos, jefes y premios de temporada no se tocan (son trabajo o retos de grupo). Falta: probarlo en vivo.
 
 > Las pruebas en vivo de todas las fases siguen pendientes (ver "Estado y cómo retomar" arriba).
