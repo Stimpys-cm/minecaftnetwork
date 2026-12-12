@@ -171,23 +171,34 @@ Formato de cada tarea:
 ## Fase 5 · Mundo vivo, naciones y temporada
 
 - [ ] **T5.1 Proyectos de la Aldea (donación colectiva y construcción por fases)**
+  Dep: T4.3 (esquemas). Ref: GDD "La Aldea que crece", `aldea`. 3 proyectos por temporada en config (materiales vanilla, esencias y dinero por proyecto), `/aldea proyectos` dual (cofre/formulario) para donar desde el inventario, barra de progreso, fases que pegan `esquemas/proyectos/<id>-<fase>.schem` si existe, placa con los 10 mayores donantes y función desbloqueada (Puerto = torneo de pesca, Observatorio = lluvia de estrellas, Coliseo = duelos clasificatorios; las funciones llegan en T5.3). Donación = sumidero (los objetos se destruyen) en una transacción con registro. Hecho cuando: hay tests del reparto por fases y del top de donantes. Aplicar: reiniciar Survival.
 - [ ] **T5.2 Gremios de oficio y Encargos de Gremio**
+  Dep: T2.6 (vocaciones). Ref: GDD "Gremios de oficio". 5 gremios (Mineros, Leñadores, Granjeros, Pescadores, Aventureros) según la vocación; Encargo semanal colectivo que cuenta lo que hacen los miembros (bloques, peces, monstruos); al cumplirlo, quien aportó gana polvo estelar (y XP del Pase cuando exista T5.6); el mejor del mes elige el evento extra. `/gremio` dual. Hecho cuando: hay tests del conteo y del reparto. Aplicar: reiniciar Survival.
 - [ ] **T5.3 Eventos horarios y calendario semanal fijo**
+  Dep: T5.1, T5.2. Ref: `eventos_horarios`, GDD "Calendario semanal fijo". Ampliar `Events` (sin quitar los 4 de ahora) con la rotación de la referencia y un calendario de 20:00 por día (Pesadilla y Gaceta el lunes, pesca el martes, Mercado nocturno el miércoles, Grietas ×2 el jueves, KOTH especial el sábado, cierre el domingo). `/calendario` dual. Hecho cuando: hay test de qué toca a cada hora y día. Aplicar: reiniciar Survival.
 - [ ] **T5.4 Naciones, tributo y Maravillas**
+  Dep: T3.6. Ref: `naciones`. Sobre las ciudades nuevas (tablas `nations`, `nation_wonders` de V1): fundar nación con requisitos, tributo semanal (la mitad destruida), Maravillas con donación por requisito y su efecto. El sistema viejo de naciones de `Cities` se mantiene hasta pasar sus datos (como con las ciudades). Hecho cuando: hay tests del tributo y de los requisitos de Maravilla. Aplicar: reiniciar Survival.
 - [ ] **T5.5 Guerras de Asedio en arena instanciada**
+  Dep: T5.4, T4.3. Ref: `naciones.guerra_de_asedio`. Declaración con 48 h de anticipación y costo destruido, ventana del sábado, arena instanciada (ningún bloque del mundo cambia), premio de región en el mundo de recursos (+10 % esencias 7 días). Hecho cuando: hay tests de la ventana y de la declaración. Aplicar: reiniciar Survival.
 - [ ] **T5.6 Temporada, Pase (60 niveles) y podio**
+  Dep: T4.4, T4.6. Ref: `temporada`. Pase con XP desde las fuentes de la referencia (misiones, mazmorras, Pesadilla, jefe, KOTH, voto), pista gratis y premium (solo cosméticos), cierre de temporada que reinicia rankings, Pase y prestigio de temporada sin tocar mundo, ciudades, dinero ni herramientas; podio del top 3. Tablas `seasons` y `season_progress` de V1. Hecho cuando: hay tests de XP por nivel y del cierre. Aplicar: reiniciar Survival.
 - [ ] **T5.7 Gaceta Botánica (libro + Discord) e integración con BlueMap**
+  Dep: T5.6. Gaceta semanal generada de la base de datos (récords, ciudad destacada, Pesadilla, KOTH) como libro en el juego y, si hay webhook configurado, en Discord. Marcadores de ciudades y Grietas en BlueMap solo si el plugin está instalado (por reflexión, sin dependencia nueva). Hecho cuando: hay test del armado de la Gaceta. Aplicar: reiniciar Survival.
 - [ ] **T5.8 Jefes vanilla remezclados (eventos) y raid de temporada**
+  Dep: T4.5. GDD "Jefes vanilla remezclados". Wither de Raíces (mensual) y Guardián Profundo (instancia), con avisos telegrafiados; el Dragón Marchito queda para el reinicio del End. Solo en eventos programados. Hecho cuando: hay test de la programación del evento. Aplicar: reiniciar Survival.
 - [ ] **T5.9 PRUEBA-EN-VIVO comunidad** `PARAR`
 
 ## Fase 6 · Tienda
 
 - [ ] **T6.1 Webhook Tebex idempotente y rangos**
+  Ref: `monetizacion.rangos`. Entrega por id de transacción (una sola vez aunque llegue repetida), rangos BROTE/FLOR/ROBLE con LuckPerms si está (por comandos de consola, sin dependencia nueva). Sin ventajas de dinero ni accesorios. Hecho cuando: hay test de idempotencia. Aplicar: reiniciar Survival. Necesita las claves de Tebex de Moises (no se inventan).
 - [ ] **T6.2 Cosméticos (skins `item_model`, sombreros, mascotas, gestos) y boosters en cola**
+  Dep: T6.1, T4.7. Ref: `monetizacion.boosters`. Tabla `cosmetics_owned` de V1. Boosters en cola (no se apilan), tope diario de esencia. Hecho cuando: hay tests de la cola de boosters. Aplicar: reiniciar Survival.
 - [ ] **T6.3 Puntos de Gratitud y aviso de gasto responsable**
+  Dep: T6.1. Ref: `monetizacion.boosters.gracias`, `limite_gasto_mensual_aviso`. Hecho cuando: hay test del aviso mensual. Aplicar: reiniciar Survival.
 - [ ] **T6.4 PRUEBA-EN-VIVO tienda en modo sandbox** `PARAR`
 
-> Las tareas de las fases 5 y 6 se detallan (dependencias, criterios, aplicar) al terminar la fase 4, con lo aprendido.
+> Fases 5 y 6 detalladas al terminar el código de la fase 4 (su prueba en vivo, T4.8, sigue pendiente).
 
 ---
 
