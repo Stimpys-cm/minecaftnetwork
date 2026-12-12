@@ -1348,6 +1348,62 @@ cosmeticos:
     pico-cobre: {tipo: aspecto, nombre: "<gold>Aspecto: Pico de Cobre", icono: COPPER_INGOT, modelo: "minecraft:copper_pickaxe", para: _PICKAXE, juego: "Premio de eventos de la comunidad"}
     hacha-cobre: {tipo: aspecto, nombre: "<gold>Aspecto: Hacha de Cobre", icono: COPPER_INGOT, modelo: "minecraft:copper_axe", para: _AXE, juego: "Premio de eventos de la comunidad"}
 
+# T6.1/T6.3: tienda propia (/apoyar), sin Tebex. El plugin crea el cobro en Stripe o Clip y le da al jugador el enlace
+# de pago; cada 30 s revisa los pagos pendientes y entrega cada compra una sola vez (no hay que abrir puertos).
+# Para prenderla: activado: true, la URL de tu página en "pagina" (ahí vuelve el comprador al pagar) y las claves:
+#   stripe.clave-secreta: la "Secret key" (sk_live_... o sk_test_... para probar) de dashboard.stripe.com > Developers.
+#     OXXO y otros métodos se prenden en el panel de Stripe (Settings > Payment methods).
+#   clip.clave-api y clip.clave-secreta: las del portal de desarrolladores de Clip.
+# Las claves son secretas: solo en el config.yml de la PC, nunca en git ni en Discord. Sin claves de uno, ese no sale.
+# aviso-gasto-mensual: al llegar a esa cantidad en el mes (en "moneda") se avisa de gasto responsable (0 = sin aviso).
+# Paquetes: precio en pesos. booster (XP_HABILIDADES o ESENCIA, con "minutos"), cosmetico (id de cosmeticos.lista) y
+# comandos de consola (<player>, <uuid>; p. ej. "lp user <player> parent addtemp brote 30d" si usas LuckPerms).
+# Regla de Mojang: nada que dé ventaja sobre quien no paga, ni capas. Revísala antes de agregar paquetes.
+tienda:
+  activado: false
+  pagina: ""
+  volver-a: ""
+  moneda: MXN
+  minutos-para-pagar: 60
+  dias-maximos-pendiente: 4
+  aviso-gasto-mensual: 1800
+  stripe:
+    activado: true
+    clave-secreta: ""
+    texto: "Tarjeta u OXXO"
+  clip:
+    activado: true
+    clave-api: ""
+    clave-secreta: ""
+    texto: "Tarjeta de débito o crédito"
+  paquetes:
+    booster-xp:
+      nombre: "<green>Booster de XP (1 h)"
+      precio: 49
+      icono: EXPERIENCE_BOTTLE
+      booster: XP_HABILIDADES
+      minutos: 60
+      descripcion: ["XP de habilidades ×1.5 para TODOS los conectados", "Se pone en la cola si ya hay uno"]
+    booster-esencia:
+      nombre: "<light_purple>Booster de Esencias (1 h)"
+      precio: 49
+      icono: AMETHYST_SHARD
+      booster: ESENCIA
+      minutos: 60
+      descripcion: ["Más esencias para TODOS los conectados", "Respeta el tope de multiplicadores"]
+    sombrero-girasol:
+      nombre: "<yellow>Sombrero de Girasol"
+      precio: 39
+      icono: SUNFLOWER
+      cosmetico: girasol
+      descripcion: ["Cosmético: solo apariencia"]
+    estela-cerezo:
+      nombre: "<light_purple>Pétalos de Cerezo"
+      precio: 39
+      icono: CHERRY_LEAVES
+      cosmetico: cerezo
+      descripcion: ["Estela al caminar: solo apariencia"]
+
 # Gaceta Botánica (/gaceta). Cada lunes a la hora del calendario se arma la de la semana anterior: récords de
 # Pesadilla, ciudad destacada, KOTH, encargos de Gremio, Guerras de Asedio y proyectos de la Aldea. Sale en el chat,
 # como libro (Java) o texto (Bedrock), y en Discord si pones la URL de un webhook (vacío = sin Discord).
@@ -1963,6 +2019,13 @@ messages:
   cosmetic-skin-wrong: "<red>Ten en la mano una herramienta de ese tipo</red> <gray>(<kind>)."
   cosmetic-skin-applied: "<green>Aspecto aplicado:</green> <white><name></white> <gray>(la herramienta no cambia, solo se ve distinta)."
   cosmetic-skin-none: "<gray>La herramienta en tu mano no tiene aspecto."
+  store-off: "<gray>La tienda todavía no está abierta. <page>"
+  store-error: "<red>No se pudo crear el pago ahora.</red> <gray>Intenta en un rato; no se te cobró nada."
+  store-creating: "<gray>Preparando tu enlace de pago..."
+  store-link: "<gold>Tu pago de <white><package></white> está listo:</gold>"
+  store-link-bedrock: "<gray>Si no puedes abrirlo, escribe este enlace en tu navegador: <white><url>"
+  store-delivered: "<gold>★ ¡Gracias por apoyar al servidor!</gold> <gray>Recibiste <white><package></white>."
+  store-spending-warning: "<yellow>Aviso de gasto responsable:</yellow> <gray>este mes llevas <white>$<spent> <currency></white> (el aviso sale desde $<limit>). Nada de la tienda da ventaja: puedes jugar igual sin pagar."
   gazette-new: "<green>📰 Salió la Gaceta Botánica de la semana <white><week></white>. Léela con <white>/gaceta</white>."
   gazette-none: "<gray>Todavía no hay Gaceta. Sale cada lunes por la noche."
   siege-off: "<gray>Las Guerras de Asedio no están abiertas."

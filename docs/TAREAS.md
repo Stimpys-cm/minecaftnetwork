@@ -214,12 +214,21 @@ Formato de cada tarea:
 
 ## Fase 6 · Tienda
 
-- [ ] **T6.1 Webhook Tebex idempotente y rangos**
-  Ref: `monetizacion.rangos`. Entrega por id de transacción (una sola vez aunque llegue repetida), rangos BROTE/FLOR/ROBLE con LuckPerms si está (por comandos de consola, sin dependencia nueva). Sin ventajas de dinero ni accesorios. Hecho cuando: hay test de idempotencia. Aplicar: reiniciar Survival. Necesita las claves de Tebex de Moises (no se inventan).
-- [ ] **T6.2 Cosméticos (skins `item_model`, sombreros, mascotas, gestos) y boosters en cola**
+- [x] **T6.1 Tienda propia con Stripe y Clip (antes: webhook Tebex) y entrega idempotente**
+  Ref: `monetizacion.rangos`. Entrega por id de transacción (una sola vez aunque llegue repetida), rangos BROTE/FLOR/ROBLE con LuckPerms si está (por comandos de consola, sin dependencia nueva). Sin ventajas de dinero ni accesorios. Hecho cuando: hay test de idempotencia. Aplicar: reiniciar Survival. Necesita las claves de Moises (no se inventan).
+  Cambio (Moises, 2026-12-11): sin Tebex por sus comisiones; tienda propia cobrando con Clip y Stripe.
+  Hecho: `StoreRules` + `StoreRulesTest` (2 tests: estados de Stripe y Clip, OXXO pendiente, monto distinto no se entrega, aviso mensual). `StoreStore` + `StoreStoreTest` (BD: la misma compra se entrega una sola vez, una vencida no se entrega, gasto del mes) y `V14__tienda.sql` (estado EXPIRADO). `Store` (`/apoyar`, alias `/donar`): menú dual de paquetes, elige Stripe o Clip, crea el cobro (Stripe Checkout Session; Clip `POST /v2/checkout`) y da el enlace; cada 30 s pregunta por los pendientes (sin abrir puertos) y entrega en la misma transacción que marca ENTREGADO (booster a la cola, cosmético); los `comandos` de consola van después. Página estática `tools/tienda/index.html` (cómo comprar, paquetes, reglas, preguntas). Viene apagada (`tienda.activado: false`).
+  Supuesto: la API de Clip se tomó de su documentación pública y del plugin oficial de WooCommerce (base `https://api.payclip.com`, Basic con clave:secreto, estado `CHECKOUT_COMPLETED`); no se probó sin claves. Los rangos no vienen como paquete: se agregan con `comandos` cuando existan los grupos en LuckPerms. Desde Bedrock el enlace sale como texto para copiarlo.
+  Falta: poner las claves (de prueba primero) y probar una compra de cada uno (T6.4). La pista premium del Pase espera a que tenga premios.
+- [x] **T6.2 Cosméticos (skins `item_model`, sombreros, mascotas, gestos) y boosters en cola**
   Dep: T6.1, T4.7. Ref: `monetizacion.boosters`. Tabla `cosmetics_owned` de V1. Boosters en cola (no se apilan), tope diario de esencia. Hecho cuando: hay tests de la cola de boosters. Aplicar: reiniciar Survival.
-- [ ] **T6.3 Puntos de Gratitud y aviso de gasto responsable**
+  Hecho: `BoosterRules` + `BoosterRulesTest` (2 tests: uno por tipo a la vez, el siguiente al terminar, posición en la cola, multiplicador solo activo, tope de horas de esencia por día). `BoosterStore` + `BoosterStoreTest` (BD: cola con FOR UPDATE, gracias una vez y nunca al propio, puntos). `Boosters` (`/booster`): globales (XP de habilidades en `Progress.addXp`; esencia dentro del tope de `EssenceRules.stack`), aviso al empezar, `/ns booster <jugador> <tipo> [min]`. `CosmeticStore` + `CosmeticStoreTest` y `Cosmetics` (`/cosmeticos`, menú dual): sombreros (bloque en la cabeza solo con el casco vacío; no se mueve, no cae, no se guarda al salir), estelas (partículas al caminar) y aspectos de herramienta (`item_model`, la herramienta no cambia); `/ns cosmetico <jugador> <id>`.
+  Supuesto: mascotas y gestos necesitan modelos y animaciones (BetterModel) y quedan para cuando existan. Los aspectos de ejemplo usan modelos vanilla de cobre; con el pack Marchitez se cambian por modelos propios. Los cosméticos "de juego" por ahora se dan a mano en eventos.
+  Falta: probarlo en vivo.
+- [x] **T6.3 Puntos de Gratitud y aviso de gasto responsable**
   Dep: T6.1. Ref: `monetizacion.boosters.gracias`, `limite_gasto_mensual_aviso`. Hecho cuando: hay test del aviso mensual. Aplicar: reiniciar Survival.
+  Hecho: `/booster gracias` agradece los boosters activos (una vez cada uno): quien agradece gana XP del Pase (fuente `gracias`) y el comprador Puntos de Gratitud (`gratitude_points`, V14); `/booster canjear` los cambia por títulos (`boosters.gracias.titulos`), puntos y título en la misma transacción. Aviso de gasto responsable al crear un cobro si el mes llega a `tienda.aviso-gasto-mensual` ($1,800 MXN ≈ 100 USD); solo avisa. Test del aviso en `StoreRulesTest`.
+  Supuesto: el polvo estelar para quien agradece está en 0 en la referencia, así que no se da.
 - [ ] **T6.4 PRUEBA-EN-VIVO tienda en modo sandbox** `PARAR`
 
 > Fases 5 y 6 detalladas al terminar el código de la fase 4 (su prueba en vivo, T4.8, sigue pendiente).

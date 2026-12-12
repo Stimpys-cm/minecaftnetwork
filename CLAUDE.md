@@ -100,7 +100,7 @@ plugins/                          # proyecto Gradle (gradlew aquí): networkcore
   networksurvival/src/main/resources/config.yml  plugin.yml  map/village.mcnmap
 scripts/                          # setup.ps1 (instala y actualiza runtime/), start-all.ps1, backup, reset-survival
 templates/                        # configs base de EssentialsX, GriefPrevention, server.properties
-tools/                            # generadores: pueblo (survivalgen), lobby, paquete de recursos, panel web
+tools/                            # generadores: pueblo (survivalgen), lobby, paquete de recursos, panel web, tienda/ (página estática de la tienda)
 resourcepack/                     # botanica-pack.zip que sirve el proxy
 docs/                             # GDD.md, TAREAS.md, config.yml y schema.sql de referencia; docs/survival/ (arquitectura)
 runtime/                          # SOLO en la PC: servidores, mundos y MariaDB (no está en git)

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tienda · Botanic Network</title>
+<meta name="description" content="Apoya a Botanic Network con boosters para todos y cosméticos. Nada da ventaja sobre quien no paga.">
+<style>
+  :root {
+    --sky: #7EB8D4; --grass: #4A8B5C; --yellow: #F4C430; --purple: #7B5EA7; --wood: #5C4033;
+    --bg: #0f1a2b; --card: #16243a; --line: #263a55; --ink: #dbe7f3; --muted: #8aa0b8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+  a { color: var(--sky); }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+  header { background: linear-gradient(160deg, #13304a, #0f1a2b 60%); border-bottom: 1px solid var(--line); }
+  header .wrap { padding-top: 48px; padding-bottom: 40px; }
+  .brand { font-size: 14px; letter-spacing: .12em; text-transform: uppercase; color: var(--grass); font-weight: 700; }
+  h1 { font-size: clamp(28px, 5vw, 44px); margin: 8px 0 12px; line-height: 1.15; }
+  .lead { color: var(--muted); max-width: 640px; font-size: 18px; margin: 0; }
+  .thanks { display: none; margin-top: 24px; padding: 16px 18px; border-radius: 10px; background: #1c3b2a; border: 1px solid var(--grass); }
+  .thanks.on { display: block; }
+  section { padding: 40px 0 8px; }
+  h2 { font-size: 24px; margin: 0 0 16px; }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; counter-reset: s; }
+  .step { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .step::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--grass); color: #fff; font-weight: 700; margin-bottom: 8px; }
+  code { background: #0a1322; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-size: .95em; color: var(--yellow); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+  .pkg { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 6px; }
+  .pkg .tag { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .tag.global { color: var(--sky); } .tag.cosm { color: var(--purple); }
+  .pkg h3 { margin: 0; font-size: 18px; }
+  .pkg p { margin: 0; color: var(--muted); font-size: 15px; flex: 1; }
+  .price { font-size: 22px; font-weight: 800; color: var(--yellow); }
+  .price small { font-size: 13px; color: var(--muted); font-weight: 600; }
+  .rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+  .rule { background: var(--card); border-left: 4px solid var(--grass); border-radius: 8px; padding: 14px 16px; }
+  .rule strong { display: block; margin-bottom: 4px; }
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; margin-bottom: 10px; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { color: var(--muted); margin: 8px 0 0; }
+  footer { margin-top: 48px; border-top: 1px solid var(--line); padding: 24px 0 40px; color: var(--muted); font-size: 14px; }
+  .hide { display: none; }
+</style>
+</head>
+<body>
+<!--
+  Página de la tienda de Botanic Network (T6.1). Es estática: súbela a cualquier hosting (GitHub Pages, Netlify, tu
+  dominio) y pon su URL en tienda.pagina del config.yml del Survival. Los pagos NO se hacen aquí: el jugador escribe
+  /apoyar en el juego y el servidor le da su enlace de pago de Stripe o Clip, así no hace falta poner claves en la web.
+  Si cambias precios o paquetes en tienda.paquetes del config, cámbialos también aquí abajo (sección "Paquetes").
+  Rellena estos datos (vacío = no se muestra):
+-->
+<script>
+  const SERVER_IP = "";      // p. ej. "play.tuservidor.com"
+  const DISCORD_URL = "";    // invitación a tu Discord
+  const CONTACT = "";        // correo de soporte para dudas de pagos
+</script>
+
+<header>
+  <div class="wrap">
+    <div class="brand">Botanic Network</div>
+    <h1>Apoya al servidor</h1>
+    <p class="lead">Con tu compra mantienes el servidor encendido. Solo vendemos boosters que ayudan a todos y cosméticos: nada te da ventaja sobre quien no paga.</p>
+    <div class="thanks" id="thanks"><strong>¡Gracias por tu apoyo!</strong> Tu compra llega al juego en menos de un minuto después de que se confirme el pago. Si pagaste en OXXO, llega cuando la tienda confirme el pago.</div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section>
+    <h2>Cómo comprar</h2>
+    <div class="steps">
+      <div class="step">Entra al servidor<span id="ip"></span>.</div>
+      <div class="step">Escribe <code>/apoyar</code> y elige un paquete.</div>
+      <div class="step">Abre el enlace de pago de <strong>Stripe</strong> (tarjeta u OXXO) o de <strong>Clip</strong> (tarjeta).</div>
+      <div class="step">Al confirmarse el pago, lo recibes en el juego automáticamente.</div>
+    </div>
+    <p style="color:var(--muted);margin-top:14px">Tus datos de pago se escriben solo en la página segura de Stripe o de Clip. El servidor nunca ve tu tarjeta.</p>
+  </section>
+
+  <section>
+    <h2>Paquetes</h2>
+    <div class="grid">
+      <div class="pkg">
+        <span class="tag global">Para todos</span>
+        <h3>Booster de XP</h3>
+        <p>XP de habilidades ×1.5 durante 1 hora para todos los jugadores conectados. Si ya hay uno activo, el tuyo espera su turno.</p>
+        <div class="price">$49 <small>MXN</small></div>
+      </div>
+      <div class="pkg">
+        <span class="tag global">Para todos</span>
+        <h3>Booster de Esencias</h3>
+        <p>Más esencias durante 1 hora para todos. Respeta el tope de multiplicadores y el máximo de horas por día.</p>
+        <div class="price">$49 <small>MXN</small></div>
+      </div>
+      <div class="pkg">
+        <span class="tag cosm">Cosmético</span>
+        <h3>Sombrero de Girasol</h3>
+        <p>Un girasol en la cabeza. Se ve cuando no llevas casco. Solo apariencia.</p>
+        <div class="price">$39 <small>MXN</small></div>
+      </div>
+      <div class="pkg">
+        <span class="tag cosm">Cosmético</span>
+        <h3>Pétalos de Cerezo</h3>
+        <p>Estela de pétalos al caminar. Solo apariencia.</p>
+        <div class="price">$39 <small>MXN</small></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Nuestras reglas</h2>
+    <div class="rules">
+      <div class="rule"><strong>Cero pay-to-win</strong>Nada de la tienda da dinero del juego, armas, armadura ni ventajas sobre quien no paga.</div>
+      <div class="rule"><strong>Boosters para todos</strong>Los boosters ayudan a todos los conectados. Quien lo disfruta puede darte las gracias con <code>/booster gracias</code>.</div>
+      <div class="rule"><strong>Sin cajas al azar de pago</strong>Siempre sabes exactamente qué compras.</div>
+      <div class="rule"><strong>Gasto responsable</strong>Si en un mes pasas de $1,800 MXN, el juego te avisa antes de cada compra.</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Preguntas frecuentes</h2>
+    <details><summary>¿Cuánto tarda en llegar?</summary><p>Con tarjeta, menos de un minuto después de pagar. Con OXXO, cuando la tienda confirma el pago (puede tardar unas horas). Si no estás conectado, lo recibes igual: los boosters entran a la cola y los cosméticos quedan en <code>/cosmeticos</code>.</p></details>
+    <details><summary>¿Puedo comprar desde Bedrock (celular o consola)?</summary><p>Sí. Escribe <code>/apoyar</code>; si el enlace no se abre, el chat te muestra la dirección para copiarla en tu navegador.</p></details>
+    <details><summary>¿Necesito permiso de mis papás?</summary><p>Si eres menor de edad, pide permiso a un adulto antes de comprar.</p></details>
+    <details><summary>¿Los cosméticos se pueden ganar sin pagar?</summary><p>Sí. Damos cosméticos como premio en eventos de la comunidad, y el Pase de temporada tiene recompensas gratis.</p></details>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Botanic Network no está afiliado a Mojang ni a Microsoft. Minecraft es una marca de Mojang AB.</p>
+    <p id="contact" class="hide"></p>
+  </div>
+</footer>
+
+<script>
+  if (location.hash === "#gracias") document.getElementById("thanks").classList.add("on");
+  if (SERVER_IP) document.getElementById("ip").innerHTML = ": <code></code>", document.querySelector("#ip code").textContent = SERVER_IP;
+  const c = document.getElementById("contact");
+  const parts = [];
+  if (DISCORD_URL) parts.push('<a href="" id="dc">Discord</a>');
+  if (CONTACT) parts.push('Dudas de pagos: <span id="mail"></span>');
+  if (parts.length) {
+    c.innerHTML = parts.join(" · ");
+    c.classList.remove("hide");
+    if (DISCORD_URL) document.getElementById("dc").href = DISCORD_URL;
+    if (CONTACT) document.getElementById("mail").textContent = CONTACT;
+  }
+</script>
+</body>
+</html>

@@ -71,6 +71,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private RemixBosses remix;
     private Boosters boosters;
     private Cosmetics cosmetics;
+    private Store store;
     private Tools tools;
     private MainMenu menu;
     private Items items;
@@ -289,6 +290,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                         gazette.start();
                         boosters.start();
                         cosmetics.start();
+                        store.start();
                     });
                 }
             });
@@ -346,6 +348,8 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         cosmetics = new Cosmetics(this);   // T6.2: sombreros, estelas y aspectos (arranca con la base de datos)
         getServer().getPluginManager().registerEvents(cosmetics, this);
         bind(cosmetics, "cosmeticos");
+        store = new Store(this);   // T6.1: tienda propia con Stripe y Clip (apagada hasta poner las claves)
+        bind(store, "apoyar");
         pack = new MarchitezPack(this);   // T4.7: Pack Marchitez (Java) y copia del pack Bedrock a Geyser
         getServer().getPluginManager().registerEvents(pack, this);
         bind(pack, "pack");
@@ -585,6 +589,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
         if (cosmetics != null) {
             cosmetics.stop();
+        }
+        if (store != null) {
+            store.stop();
         }
         if (items != null) {
             items.stop();
@@ -1432,6 +1439,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         modules.register(Module.of("desafio", remix::start));   // T5.8
         modules.register(Module.of("boosters", boosters::start));   // T6.2
         modules.register(Module.of("cosmeticos", cosmetics::start));   // T6.2
+        modules.register(Module.of("tienda", store::start));   // T6.1
         modules.register(Module.of("esquemas", dungeons::reloadSchematics));   // T4.3: esquemas de mazmorras   // T3.1: relee el índice
     }
 
