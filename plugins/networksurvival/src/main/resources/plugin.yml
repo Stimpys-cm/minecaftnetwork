@@ -91,6 +91,10 @@ commands:
     description: Temporada actual y ranking
     aliases: [season, temporadas]
     permission: networksurvival.fun
+  gremio:
+    description: Gremios de oficio y Encargo semanal
+    aliases: [gremios]
+    permission: networksurvival.fun
   proyectos:
     description: Proyectos de la Aldea (donar entre todos)
     aliases: [proyecto]

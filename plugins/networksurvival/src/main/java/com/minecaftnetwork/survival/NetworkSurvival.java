@@ -61,6 +61,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Nightmare nightmare;
     private Koth koth;
     private VillageProjects villageProjects;
+    private Guilds guilds;
     private Tools tools;
     private MainMenu menu;
     private Items items;
@@ -272,6 +273,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                         cityUpkeep.start();
                         cityPrestige.start();
                         villageProjects.start();
+                        guilds.start();
                     });
                 }
             });
@@ -305,6 +307,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         bind(koth, "koth");
         villageProjects = new VillageProjects(this);   // T5.1: Proyectos de la Aldea (arranca con la base de datos)
         bind(villageProjects, "proyectos");
+        guilds = new Guilds(this);   // T5.2: gremios de oficio y Encargos (arranca con la base de datos)
+        getServer().getPluginManager().registerEvents(guilds, this);
+        bind(guilds, "gremio");
         pack = new MarchitezPack(this);   // T4.7: Pack Marchitez (Java) y copia del pack Bedrock a Geyser
         getServer().getPluginManager().registerEvents(pack, this);
         bind(pack, "pack");
@@ -515,6 +520,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         if (villageProjects != null) {
             villageProjects.stop();
         }
+        if (guilds != null) {
+            guilds.stop();
+        }
         if (items != null) {
             items.stop();
         }
@@ -690,6 +698,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     VillageProjects villageProjects() {
         return villageProjects;
+    }
+
+    Guilds guilds() {
+        return guilds;
     }
 
     /** Clanes. */
@@ -1287,6 +1299,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         modules.register(Module.of("pack", pack::load));   // T4.7: ns reload pack
         modules.register(Module.of("koth", () -> { }));   // T4.6: lee koth.* en cada paso; ns reload koth solo relee el config
         modules.register(Module.of("proyectos", villageProjects::start));   // T5.1
+        modules.register(Module.of("gremios", guilds::start));   // T5.2
         modules.register(Module.of("esquemas", dungeons::reloadSchematics));   // T4.3: esquemas de mazmorras   // T3.1: relee el índice
     }
 

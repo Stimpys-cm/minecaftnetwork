@@ -1007,6 +1007,22 @@ aldea-proyectos:
       placa: {mundo: "", x: 0, y: 0, z: 0}
       construccion: {mundo: "", x: 0, y: 0, z: 0}
 
+# T5.2: gremios de oficio. Cada jugador está en el de su vocación (minero → mineros, leñador → leñadores, granjero →
+# granjeros, pescador → pescadores, cazador y explorador → aventureros; el artesano no tiene gremio). Encargo semanal:
+# cada acción de la habilidad del gremio suma 1 (mineral, tronco, cosecha, pez, monstruo o bloque de excavación). Al
+# cumplirlo, quien aportó al menos aporte-minimo gana premio-polvo de polvo estelar. El gremio con mejor mes (más
+# Encargos cumplidos) gana y quien más aportó elige el evento extra de la semana siguiente (/gremio elegir).
+gremios:
+  activado: true
+  aporte-minimo: 50
+  premio-polvo: 3
+  lista:
+    mineros: {nombre: "<gray>Mineros", icono: IRON_PICKAXE, encargo: "Extraer 5,000 minerales", objetivo: 5000}
+    lenadores: {nombre: "<dark_green>Leñadores", icono: IRON_AXE, encargo: "Talar 8,000 troncos", objetivo: 8000}
+    granjeros: {nombre: "<yellow>Granjeros", icono: IRON_HOE, encargo: "Cosechar 10,000 cultivos", objetivo: 10000}
+    pescadores: {nombre: "<aqua>Pescadores", icono: FISHING_ROD, encargo: "Pescar 1,500 peces", objetivo: 1500}
+    aventureros: {nombre: "<red>Aventureros", icono: IRON_SWORD, encargo: "Derrotar 4,000 monstruos o excavar", objetivo: 4000}
+
 # T4.6: KOTH en el mundo de recursos. Cada intervalo (si hay jugadores-minimos conectados) aparece una zona en un punto al
 # azar entre distancia-centro.min y max del centro del mundo. Quien se queda solo (con su ciudad, su clan o solo)
 # segundos-captura dentro del círculo de captura (radio-captura) gana; dos bandos dentro = disputada. En la zona
@@ -1471,6 +1487,13 @@ messages:
   dungeon-timeout: "<red>Se acabó el tiempo."
   dungeon-dead: "<gray>Caíste en la mazmorra; no pierdes tus cosas, pero quedas fuera de esta partida."
   dungeon-no-entry: "<red>Solo se entra a las mazmorras con /mazmorra."
+  guild-off: "<gray>Los gremios no están abiertos ahora."
+  guild-done: "<gold>⚒ ¡El gremio de <guild> cumplió su Encargo!</gold> <gray>(<task>). Quien aportó recibe su premio."
+  guild-reward: "<green>⚒ Encargo de Gremio cumplido:</green> <gray>recibiste <white><dust> polvo estelar</white>."
+  guild-month: "<gold>⚒ <guild> fue el mejor gremio del mes.</gold> <gray><player> elige el evento extra con /gremio."
+  guild-not-chooser: "<red>Solo quien más aportó al gremio ganador del mes puede elegir, y una sola vez."
+  guild-choose-list: "<gray>Eventos: <white><events></white>. Usa /gremio elegir <evento>."
+  guild-chosen: "<gold>⚒ <player> eligió el evento extra: <white><event></white>."
   project-off: "<gray>No hay Proyectos de la Aldea abiertos ahora."
   project-nothing: "<red>No tienes <item> para donar</red> <gray>(solo cuentan los normales, sin nombre ni encantos)."
   project-no-money: "<red>Necesitas <money> para donar."

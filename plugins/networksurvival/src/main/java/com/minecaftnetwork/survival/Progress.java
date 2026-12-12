@@ -105,6 +105,11 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
         return plugin.fun().data(p);
     }
 
+    /** Vocación del jugador ("" si no tiene). */
+    String vocation(Player p) {
+        return data(p).profession;
+    }
+
     // ------------------------------------------------------------------ niveles
 
     /** Curva de XP (T2.2): habilidades.curva-base × nivel^habilidades.curva-exponente. */
@@ -144,6 +149,9 @@ final class Progress implements Listener, CommandExecutor, TabCompleter {
         }
         if (plugin.tutorial() != null) {
             plugin.tutorial().event(p, "accion:habilidad");
+        }
+        if (plugin.guilds() != null) {
+            plugin.guilds().count(p, skill);   // T5.2: Encargo de Gremio
         }
         int before = d.skills.getOrDefault(skill, 0);
         int after = before + amount;
