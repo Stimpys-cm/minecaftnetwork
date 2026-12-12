@@ -77,6 +77,8 @@ final class Fun implements Listener {
     private final NetworkSurvival plugin;
     private final PlayerStore store;
     private final Map<String, Mission> pool = new LinkedHashMap<>();
+    /** Misiones propias de cada vocación (misiones.vocacion.<vocación>): una al día, aparte de las normales. */
+    private final Map<String, List<Mission>> vocationPool = new HashMap<>();
     private final List<Top> tops = List.of(
             new Top("misiones", "Misiones completadas", d -> d.missionsDone),
             new Top("racha", "Mejor racha diaria", d -> d.bestStreak),
@@ -101,37 +103,61 @@ final class Fun implements Listener {
         ConfigurationSection s = plugin.getConfig().getConfigurationSection("misiones.lista");
         if (s != null) {
             for (String id : s.getKeys(false)) {
-                ConfigurationSection m = s.getConfigurationSection(id);
-                if (m == null) {
+                Mission m = parse(id, s.getConfigurationSection(id), "misiones.lista." + id);
+                if (m != null) {
+                    pool.put(id, m);
+                }
+            }
+        }
+        vocationPool.clear();
+        ConfigurationSection v = plugin.getConfig().getConfigurationSection("misiones.vocacion");
+        if (v != null) {
+            for (String voc : v.getKeys(false)) {
+                ConfigurationSection list = v.getConfigurationSection(voc);
+                if (list == null) {
                     continue;
                 }
-                Kind kind = switch (m.getString("tipo", "").toLowerCase(Locale.ROOT)) {
-                    case "minar", "picar", "talar" -> Kind.MINE;
-                    case "matar", "cazar" -> Kind.KILL;
-                    case "cosechar" -> Kind.HARVEST;
-                    case "pescar" -> Kind.FISH;
-                    case "vender" -> Kind.SELL;
-                    default -> null;
-                };
-                if (kind == null) {
-                    plugin.getLogger().warning("misiones.lista." + id + ": tipo no válido (minar, matar, cosechar, pescar, vender)");
-                    continue;
+                List<Mission> ms = new ArrayList<>();
+                for (String id : list.getKeys(false)) {
+                    Mission m = parse(voc + ":" + id, list.getConfigurationSection(id), "misiones.vocacion." + voc + "." + id);
+                    if (m != null) {
+                        ms.add(m);
+                    }
                 }
-                Set<String> targets = new LinkedHashSet<>();
-                for (String t : m.getStringList("objetivo")) {
-                    targets.addAll(expand(t.toLowerCase(Locale.ROOT).trim()));
-                }
-                if (targets.isEmpty()) {
-                    targets.add("*");
-                }
-                Material icon = Material.matchMaterial(m.getString("icono", "paper"));
-                pool.put(id, new Mission(id, m.getString("nombre", id), kind, targets, Math.max(1, m.getInt("cantidad", 1)),
-                        Math.max(0, m.getDouble("recompensa", 0)), icon == null ? Material.PAPER : icon));
+                vocationPool.put(voc.toLowerCase(Locale.ROOT), ms);
             }
         }
         if (pool.isEmpty()) {
             plugin.getLogger().warning("No hay misiones en misiones.lista: /misiones no tendrá nada.");
         }
+    }
+
+    private Mission parse(String id, ConfigurationSection m, String path) {
+        if (m == null) {
+            return null;
+        }
+        Kind kind = switch (m.getString("tipo", "").toLowerCase(Locale.ROOT)) {
+            case "minar", "picar", "talar", "excavar" -> Kind.MINE;
+            case "matar", "cazar" -> Kind.KILL;
+            case "cosechar" -> Kind.HARVEST;
+            case "pescar" -> Kind.FISH;
+            case "vender" -> Kind.SELL;
+            default -> null;
+        };
+        if (kind == null) {
+            plugin.getLogger().warning(path + ": tipo no válido (minar, matar, cosechar, pescar, vender)");
+            return null;
+        }
+        Set<String> targets = new LinkedHashSet<>();
+        for (String t : m.getStringList("objetivo")) {
+            targets.addAll(expand(t.toLowerCase(Locale.ROOT).trim()));
+        }
+        if (targets.isEmpty()) {
+            targets.add("*");
+        }
+        Material icon = Material.matchMaterial(m.getString("icono", "paper"));
+        return new Mission(id, m.getString("nombre", id), kind, targets, Math.max(1, m.getInt("cantidad", 1)),
+                Math.max(0, m.getDouble("recompensa", 0)), icon == null ? Material.PAPER : icon);
     }
 
     /** "#logs" = todos los troncos (etiqueta de Minecraft); "zombie", "iron_ore", "*"... tal cual. */
@@ -379,13 +405,76 @@ final class Fun implements Listener {
         store.saveSoon();
     }
 
+    // ------------------------------------------------------------------ misión de vocación
+
+    private NamespacedKey vocationKey() {
+        return new NamespacedKey(plugin, "vocation-mission");
+    }
+
+    /** La misión de vocación de hoy (null si no tiene vocación o no hay misiones para ella). */
+    Mission vocationMission(Player p) {
+        if (!plugin.getConfig().getBoolean("misiones.vocacion-activado", true)) {
+            return null;
+        }
+        String voc = plugin.progress() == null ? "" : plugin.progress().vocation(p);
+        List<Mission> list = voc == null ? null : vocationPool.get(voc.toLowerCase(Locale.ROOT));
+        if (list == null || list.isEmpty()) {
+            return null;
+        }
+        return list.get(VocationRules.dailyPick(p.getUniqueId().getMostSignificantBits(), today(), list.size()));
+    }
+
+    /** {progreso, hecha (1/0)} de la misión de vocación de hoy. */
+    int[] vocationState(Player p, Mission m) {
+        int[] st = VocationRules.state(p.getPersistentDataContainer().get(vocationKey(), org.bukkit.persistence.PersistentDataType.STRING), today(), m.id());
+        return st == null ? new int[] {0, 0} : st;
+    }
+
+    private void vocationProgress(Player p, Kind kind, String key, int amount) {
+        Mission m = vocationMission(p);
+        if (m == null || m.kind() != kind || !m.matches(key)) {
+            return;
+        }
+        int[] st = vocationState(p, m);
+        if (st[1] == 1) {
+            return;
+        }
+        int now = Math.min(m.amount(), st[0] + amount);
+        boolean done = now >= m.amount();
+        p.getPersistentDataContainer().set(vocationKey(), org.bukkit.persistence.PersistentDataType.STRING, VocationRules.state(today(), m.id(), now, done));
+        if (!done) {
+            if (now * 4 / m.amount() != st[0] * 4 / m.amount()) {
+                p.sendActionBar(MM.deserialize("<gold>" + m.name() + ": <yellow>" + now + "/" + m.amount()));
+            }
+            return;
+        }
+        plugin.progress().seasonPoints(p, 10);
+        if (plugin.pass() != null) {
+            plugin.pass().xp(p, "mision-vocacion");
+        }
+        double paid = m.reward();
+        if (plugin.antiAlt().faucet(p, true)) {
+            paid = plugin.shop().pay(p, m.reward(), "mision-vocacion", Botanic.MM.stripTags(m.name()));
+        }
+        int dust = plugin.getConfig().getInt("misiones.vocacion-polvo", 2);
+        if (dust > 0 && plugin.items() != null) {
+            plugin.items().giveEssence(p, "polvo", dust);
+        }
+        p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.7f, 1.3f);
+        plugin.send(p, "vocation-mission-done", "mission", m.name(), "reward", plugin.shop().money(paid), "dust", String.valueOf(dust));
+    }
+
     /** Suma progreso a las misiones de ese tipo que coincidan. */
     void progress(Player p, Kind kind, String key, int amount) {
-        if (amount <= 0 || pool.isEmpty()) {
+        if (amount <= 0) {
             return;
         }
         if (kind != Kind.SELL) {
             amount = (int) Math.round(amount * plugin.events().multiplier("misiones"));
+        }
+        vocationProgress(p, kind, key, amount);
+        if (pool.isEmpty()) {
+            return;
         }
         List<Mission> ms = missions(p);
         PlayerStore.Data d = store.get(p.getUniqueId());
@@ -617,6 +706,7 @@ final class Fun implements Listener {
     }
 
     private static final int DAILY_SLOT = 22;
+    private static final int VOCATION_SLOT = 20;
 
     void open(Player p) {
         if (plugin.isBedrock(p)) {
@@ -641,6 +731,18 @@ final class Fun implements Listener {
             lore.add("<gray>Recompensa: <gold>" + plugin.shop().money(m.reward()));
             lore.add(done ? "<green><bold>¡Completada!" : "<dark_gray>Se cobra sola al completarla");
             menu.inv.setItem(slots[i], item(done ? Material.LIME_DYE : m.icon(), (done ? "<green>✔ " : "<yellow>") + m.name(), lore));
+        }
+        Mission vm = vocationMission(p);
+        if (vm != null) {
+            int[] st = vocationState(p, vm);
+            boolean vdone = st[1] == 1;
+            menu.inv.setItem(VOCATION_SLOT, item(vdone ? Material.LIME_DYE : vm.icon(), (vdone ? "<green>✔ " : "<gold>") + "Vocación: " + vm.name(),
+                    List.of(bar(st[0], vm.amount()) + " <white>" + st[0] + "/" + vm.amount(),
+                            "<gray>Recompensa: <gold>" + plugin.shop().money(vm.reward()) + "</gold> + polvo estelar",
+                            vdone ? "<green><bold>¡Completada!" : "<dark_gray>Una al día, según tu vocación")));
+        } else if (plugin.progress() != null && plugin.progress().vocation(p).isEmpty()) {
+            menu.inv.setItem(VOCATION_SLOT, item(Material.BOOK, "<gray>Misión de vocación",
+                    List.of("<gray>Elige una vocación con <yellow>/profesion</yellow>", "<gray>para tener una misión extra cada día.")));
         }
         menu.inv.setItem(4, item(Material.CLOCK, "<gold>Misiones de hoy",
                 List.of("<gray>Cambian cada día a medianoche.",

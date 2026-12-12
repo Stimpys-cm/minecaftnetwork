@@ -27,6 +27,13 @@ final class FunForms {
                     .append(Fun.bar(d.progress.get(i), m.amount())).append(" <white>").append(d.progress.get(i)).append("/")
                     .append(m.amount()).append(" <gray>· <gold>").append(plugin.shop().money(m.reward())).append("\n\n");
         }
+        Fun.Mission vm = fun.vocationMission(p);
+        if (vm != null) {
+            int[] st = fun.vocationState(p, vm);
+            text.append(st[1] == 1 ? "<green>✔ " : "<gold>★ ").append("Vocación: ").append(vm.name()).append("\n")
+                    .append(Fun.bar(st[0], vm.amount())).append(" <white>").append(st[0]).append("/").append(vm.amount())
+                    .append(" <gray>· <gold>").append(plugin.shop().money(vm.reward())).append(" <gray>+ polvo\n\n");
+        }
         text.append("<gray>Completadas en total: <white>").append(d.missionsDone);
         boolean can = fun.canClaimDaily(p);
         SimpleForm form = SimpleForm.builder()

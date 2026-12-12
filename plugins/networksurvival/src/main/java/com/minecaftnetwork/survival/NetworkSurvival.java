@@ -1155,7 +1155,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 35;
+        int target = 36;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -1466,6 +1466,15 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
         if (current < 35) {   // bienvenida de regreso y XP del Pase multiplicada al final de la temporada
             for (String k : List.of("regreso", "temporada.pase.xp-final-ultimos-dias", "temporada.pase.xp-final-multiplicador")) {
+                if (!c.isSet(k) && d.get(k) != null) {
+                    c.set(k, plain(d.get(k)));
+                    paths.add(k);
+                }
+            }
+        }
+        if (current < 36) {   // misiones de vocación
+            for (String k : List.of("misiones.vocacion-activado", "misiones.vocacion-polvo", "misiones.vocacion",
+                    "temporada.pase.fuentes-xp.mision-vocacion")) {
                 if (!c.isSet(k) && d.get(k) != null) {
                     c.set(k, plain(d.get(k)));
                     paths.add(k);

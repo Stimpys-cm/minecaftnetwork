@@ -315,6 +315,7 @@ temporada:
       jefe-mundo: 300
       koth: 300
       raid: 1000
+      mision-vocacion: 100
       grieta: 150
       encargo-gremio: 500
       voto: 50
@@ -1282,6 +1283,38 @@ misiones:
     cosechar-papas: {nombre: "Cosecha 32 papas", tipo: cosechar, objetivo: [potatoes], cantidad: 32, recompensa: 120, icono: potato}
     pescar: {nombre: "Pesca 10 veces", tipo: pescar, objetivo: ["*"], cantidad: 10, recompensa: 200, icono: fishing_rod}
     vender: {nombre: "Gana $1000 vendiendo en el Mercado", tipo: vender, objetivo: ["*"], cantidad: 1000, recompensa: 200, icono: emerald}
+  # Misión de vocación: una al día según tu vocación (/profesion), aparte de las normales. Mismo formato que la lista.
+  # Al completarla: su recompensa, vocacion-polvo de Polvo Estelar y XP del Pase (fuentes-xp.mision-vocacion).
+  vocacion-activado: true
+  vocacion-polvo: 2
+  vocacion:
+    minero:
+      hierro: {nombre: "Pica 24 de hierro", tipo: minar, objetivo: [iron_ore, deepslate_iron_ore], cantidad: 24, recompensa: 300, icono: raw_iron}
+      cobre: {nombre: "Pica 32 de cobre", tipo: minar, objetivo: [copper_ore, deepslate_copper_ore], cantidad: 32, recompensa: 250, icono: raw_copper}
+      lapis: {nombre: "Pica 8 de lapislázuli", tipo: minar, objetivo: [lapis_ore, deepslate_lapis_ore], cantidad: 8, recompensa: 300, icono: lapis_lazuli}
+    lenador:
+      roble: {nombre: "Tala 96 troncos", tipo: talar, objetivo: ["#logs"], cantidad: 96, recompensa: 250, icono: oak_log}
+      oscuro: {nombre: "Tala 32 de roble oscuro", tipo: talar, objetivo: [dark_oak_log], cantidad: 32, recompensa: 250, icono: dark_oak_log}
+      cerezo: {nombre: "Tala 32 de cerezo", tipo: talar, objetivo: [cherry_log], cantidad: 32, recompensa: 300, icono: cherry_log}
+    granjero:
+      trigo: {nombre: "Cosecha 64 de trigo", tipo: cosechar, objetivo: [wheat], cantidad: 64, recompensa: 250, icono: wheat}
+      betabel: {nombre: "Cosecha 48 betabeles", tipo: cosechar, objetivo: [beetroots], cantidad: 48, recompensa: 250, icono: beetroot}
+      verrugas: {nombre: "Cosecha 32 verrugas del Nether", tipo: cosechar, objetivo: [nether_wart], cantidad: 32, recompensa: 300, icono: nether_wart}
+    pescador:
+      pescar: {nombre: "Pesca 20 veces", tipo: pescar, objetivo: ["*"], cantidad: 20, recompensa: 300, icono: fishing_rod}
+      salmon: {nombre: "Pesca 8 salmones", tipo: pescar, objetivo: [salmon], cantidad: 8, recompensa: 300, icono: salmon}
+      bacalao: {nombre: "Pesca 12 bacalaos", tipo: pescar, objetivo: [cod], cantidad: 12, recompensa: 250, icono: cod}
+    cazador:
+      monstruos: {nombre: "Caza 60 monstruos", tipo: matar, objetivo: [monstruo], cantidad: 60, recompensa: 350, icono: iron_sword}
+      enderman: {nombre: "Caza 5 endermans", tipo: matar, objetivo: [enderman], cantidad: 5, recompensa: 300, icono: ender_pearl}
+      brujas: {nombre: "Caza 3 brujas", tipo: matar, objetivo: [witch], cantidad: 3, recompensa: 300, icono: glass_bottle}
+    explorador:
+      grava: {nombre: "Excava 128 de grava o arena", tipo: excavar, objetivo: [gravel, sand, red_sand], cantidad: 128, recompensa: 250, icono: gravel}
+      arcilla: {nombre: "Excava 32 de arcilla", tipo: excavar, objetivo: [clay], cantidad: 32, recompensa: 250, icono: clay_ball}
+      lodo: {nombre: "Excava 64 de tierra o lodo", tipo: excavar, objetivo: [dirt, mud, coarse_dirt, rooted_dirt], cantidad: 64, recompensa: 200, icono: dirt}
+    artesano:
+      vender: {nombre: "Gana $2000 vendiendo en el Mercado", tipo: vender, objetivo: ["*"], cantidad: 2000, recompensa: 300, icono: emerald}
+      piedra: {nombre: "Pica 192 de piedra", tipo: minar, objetivo: [stone, deepslate, andesite, diorite, granite, tuff], cantidad: 192, recompensa: 250, icono: stone_bricks}
 
 eventos:
   # Cada cierto tiempo empieza un evento al azar (si hay suficientes jugadores conectados).
@@ -2359,6 +2392,7 @@ messages:
   combat-blocked-instance: "<red>No puedes usar ese comando dentro de una mazmorra."
   combat-logged: "<gray><jugador> salió del juego en combate y perdió sus cosas."
   talent-off: "<red>Los talentos no están disponibles ahora."
+  vocation-mission-done: "<gold>★ Misión de vocación:</gold> <white><mission></white> <green>+<reward></green> <gray>y <dust> de polvo estelar"
   welcome-back-header: "<gold><bold>¡Bienvenido de vuelta, <player>!</bold></gold> <gray>Estuviste fuera <white><days> días</white>. Esto es lo que pasó:"
   welcome-back-city: "<gray>• Tu ciudad <white><city></white> es <green><level></green>."
   welcome-back-city-trouble: "<gray>• Tu ciudad <white><city></white> (<level>) está en estado <red><state></red>: habla con tu alcalde."

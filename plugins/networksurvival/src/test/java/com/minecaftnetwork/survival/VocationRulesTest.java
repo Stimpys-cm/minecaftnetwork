@@ -55,4 +55,21 @@ class VocationRulesTest {
         assertEquals(500_000, VocationRules.artisanPrice(500_000, 0));
         assertEquals(50_000, VocationRules.artisanPrice(500_000, 99));   // tope 90 %
     }
+
+    @org.junit.jupiter.api.Test
+    void misionDeVocacion() {
+        int a = VocationRules.dailyPick(42L, 20_000L, 4);
+        org.junit.jupiter.api.Assertions.assertEquals(a, VocationRules.dailyPick(42L, 20_000L, 4), "el mismo día, la misma");
+        org.junit.jupiter.api.Assertions.assertTrue(a >= 0 && a < 4);
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        for (long d = 0; d < 40; d++) {
+            seen.add(VocationRules.dailyPick(42L, d, 4));
+        }
+        org.junit.jupiter.api.Assertions.assertEquals(4, seen.size(), "van cambiando con los días");
+        org.junit.jupiter.api.Assertions.assertEquals(-1, VocationRules.dailyPick(42L, 1, 0));
+        String saved = VocationRules.state(20_000L, "picar-hierro", 7, false);
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new int[] {7, 0}, VocationRules.state(saved, 20_000L, "picar-hierro"));
+        org.junit.jupiter.api.Assertions.assertNull(VocationRules.state(saved, 20_001L, "picar-hierro"), "otro día empieza de cero");
+        org.junit.jupiter.api.Assertions.assertNull(VocationRules.state(saved, 20_000L, "talar"), "otra misión (cambió de vocación)");
+    }
 }

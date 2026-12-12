@@ -307,6 +307,15 @@ Formato de cada tarea:
   Supuesto: la "Protección del ausente" (60 días) ya la cumplen las parcelas y reclamos actuales; no se tocó.
   Falta: probarlo en vivo.
 
+- [x] **T7.9 Misiones de vocación** (elegido por Moises, 2026-12-12)
+  GDD › Vocaciones ("misiones propias"). Hecho cuando: hay test de la misión del día.
+  Hecho: `VocationRules.dailyPick` y el estado guardado + test. `Fun`: cada vocación tiene su lista en
+  `misiones.vocacion.<vocación>` (mismo formato que las normales; tipo nuevo `excavar` = minar). Una al día, siempre la
+  misma ese día, aparte de las 3 normales; sale en /misiones (cofre en Java, formulario en Bedrock). Al completarla: su
+  dinero, 2 de Polvo Estelar, XP del Pase (`mision-vocacion`) y puntos de temporada. Progreso en el PDC del jugador
+  (cambiar de vocación cambia la misión). Config v36.
+  Falta: probarlo en vivo.
+
 > Fases 5 y 6 detalladas al terminar el código de la fase 4 (su prueba en vivo, T4.8, sigue pendiente).
 
 ---
@@ -344,7 +353,7 @@ Formato de cada tarea:
 - Publicar el Índice Botánico en el tablón de la Plaza (la Gaceta ya lo trae desde T7.4).
 - Pasar NpcMenu, MainMenu y los menús de tienda/banco/subastas a la capa `Menu` para no tener dos versiones de cada uno. Revisado 2026-12-12: todos ya tienen su formulario de Bedrock (`ShopForms`, `AuctionForms`, `BankForms`, `CrateForms`, `FunForms`, `ItemForms`, `MenuForms`, `NpcForms`, `ToolForms`), así que solo sería ordenar el código; no se hace mientras funcionen (además `Menu` admite 7 botones y la tienda y las subastas usan páginas de 54 huecos).
 - Convertir Shop, Fun, Events, Crates, Mine, etc. en `Module` completos (enable/disable propios) en vez de envolverlos con `Module.of`.
-- Misiones propias de cada vocación (GDD › Vocaciones) y el menú de fabricar accesorios pasado a la capa `Menu`.
+- El menú de fabricar accesorios pasado a la capa `Menu` (las misiones de vocación ya están, T7.9).
 - Las 120 páginas de la Bitácora; páginas también en mazmorras, jefes y eventos.
 - Extensión de Geyser para elegir pack completo/ligero en Bedrock por jugador.
 - Migrar las ciudades viejas (terrenos de GriefPrevention, `botanic_cities`) al sistema nuevo de Piedra de Fundación, o dejarlas convivir. Decisión de Moises.

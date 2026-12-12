@@ -59,4 +59,36 @@ final class VocationRules {
         int pct = Math.max(0, Math.min(90, discountPct));
         return cents - (cents * pct) / 100;
     }
+
+    /** Misión de vocación del día: siempre la misma para ese jugador ese día. -1 si no hay. */
+    static int dailyPick(long playerBits, long day, int size) {
+        if (size <= 0) {
+            return -1;
+        }
+        long h = playerBits ^ (day * 0x9E3779B97F4A7C15L);
+        h ^= (h >>> 33);
+        h *= 0xff51afd7ed558ccdL;
+        h ^= (h >>> 33);
+        return (int) Math.floorMod(h, (long) size);
+    }
+
+    /** Estado guardado "día|misión|progreso|hecha"; null si no es de hoy o de otra misión. */
+    static int[] state(String saved, long day, String missionId) {
+        if (saved == null) {
+            return null;
+        }
+        String[] p = saved.split("\\|");
+        if (p.length != 4 || !p[0].equals(String.valueOf(day)) || !p[1].equals(missionId)) {
+            return null;
+        }
+        try {
+            return new int[] {Math.max(0, Integer.parseInt(p[2])), "1".equals(p[3]) ? 1 : 0};
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    static String state(long day, String missionId, int progress, boolean done) {
+        return day + "|" + missionId + "|" + progress + "|" + (done ? 1 : 0);
+    }
 }
