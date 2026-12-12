@@ -97,10 +97,17 @@ final class BattlePass implements TabExecutor {
 
     /** Suma la XP de una fuente (clave de temporada.pase.fuentes-xp). */
     void xp(Player p, String source) {
+        if (p != null && plugin.welcomeBack() != null) {
+            plugin.welcomeBack().count(p, source);   // misiones de regreso: cuentan con las mismas fuentes
+        }
         if (!enabled() || p == null) {
             return;
         }
         int amount = cfg().getInt("fuentes-xp." + source, 0);
+        // Pase sin presión: XP multiplicada en los últimos días de la temporada
+        double mult = WelcomeRules.passMultiplier(LocalDate.now(), date("temporada.fin", "2000-01-01"),
+                cfg().getInt("xp-final-ultimos-dias", 7), cfg().getDouble("xp-final-multiplicador", 2.0));
+        amount = (int) Math.round(amount * mult);
         if (amount > 0) {
             pending.merge(p.getUniqueId(), (long) amount, Long::sum);
         }

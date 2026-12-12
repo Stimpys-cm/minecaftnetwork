@@ -297,6 +297,16 @@ Formato de cada tarea:
   Supuesto: "desactivadas en PvP" = apagadas mientras hay marca de combate, y sus efectos solo saltan contra monstruos.
   Falta: probarlo en vivo.
 
+- [x] **T7.8 Bienvenida de regreso y Pase sin presión** (elegido por Moises, 2026-12-12)
+  GDD › Volver es fácil. Hecho cuando: hay test del regreso, del progreso y de la XP del final.
+  Hecho: `WelcomeRules` + test. `AntiAlt` guarda la última vez que se vio al jugador antes de conectarse. `WelcomeBack`
+  (`/regreso` menú dual): tras 14 días fuera, resumen (ciudad y su nivel o problema, parcelas protegidas o con pagos
+  pendientes, dinero, buzón, temporada y Proyectos de la Aldea) y 3 misiones de regreso por 7 días que cuentan con las
+  fuentes de XP del Pase (diarias, Grieta, mazmorra); al terminar, dinero, llaves y polvo. Progreso en el PDC. El Pase da
+  XP ×2 en los últimos 7 días de la temporada. Config v35.
+  Supuesto: la "Protección del ausente" (60 días) ya la cumplen las parcelas y reclamos actuales; no se tocó.
+  Falta: probarlo en vivo.
+
 > Fases 5 y 6 detalladas al terminar el código de la fase 4 (su prueba en vivo, T4.8, sigue pendiente).
 
 ---

@@ -58,6 +58,7 @@ final class AntiAlt implements Listener {
         List<FaucetPolicy.Account> sameIp = List.of();
         boolean loaded;
         boolean newRow;
+        long previousSeen;   // última vez que se le vio antes de esta conexión (0 = nuevo)
         byte[] ipHash;
         volatile long lastRotation = System.currentTimeMillis();
 
@@ -134,6 +135,12 @@ final class AntiAlt implements Listener {
     }
 
     /** ¿Parecen la misma persona? (mismo hash de IP o la misma persona enlazada). Sin datos: no. */
+    /** Última vez que se le vio antes de esta conexión (milisegundos), 0 si es nuevo o no cargó. Para la bienvenida de regreso. */
+    long previousSeen(UUID id) {
+        Profile pr = profiles.get(id);
+        return pr == null || !pr.loaded ? 0 : pr.previousSeen;
+    }
+
     boolean samePerson(Player a, Player b) {
         Profile pa = profiles.get(a.getUniqueId());
         Profile pb = profiles.get(b.getUniqueId());
@@ -325,6 +332,12 @@ final class AntiAlt implements Listener {
     private void loadProfile(Connection c, Profile pr, String name, String platform, byte[] ip) throws SQLException {
         byte[] id = EconomyStore.bytes(pr.uuid);
         Timestamp now = new Timestamp(System.currentTimeMillis());
+        try (PreparedStatement ps = c.prepareStatement("SELECT last_seen FROM players WHERE uuid = ?")) {
+            ps.setBytes(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                pr.previousSeen = rs.next() && rs.getTimestamp(1) != null ? rs.getTimestamp(1).getTime() : 0;
+            }
+        }
         try (PreparedStatement ps = c.prepareStatement("INSERT INTO players (uuid, name, platform, first_join, last_seen) "
                 + "VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name), last_seen = VALUES(last_seen)")) {
             ps.setBytes(1, id);

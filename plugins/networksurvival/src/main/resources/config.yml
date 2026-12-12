@@ -304,6 +304,9 @@ temporada:
     niveles: 60
     xp-por-nivel: 1000
     gratis: {polvo: 1, llave: comun}
+    # Pase sin presión: en los últimos xp-final-ultimos-dias días antes de temporada.fin la XP se multiplica.
+    xp-final-ultimos-dias: 7
+    xp-final-multiplicador: 2.0
     fuentes-xp:
       mision-diaria: 150
       todas-las-misiones: 300
@@ -1361,6 +1364,22 @@ jefes-remezclados:
     semana: 0
     mazmorra: ciudad-antigua
 
+# Bienvenida de regreso: quien vuelve tras dias-ausente días sin jugar ve un resumen (ciudad, parcelas, dinero, buzón,
+# temporada y Proyectos de la Aldea) y recibe misiones de regreso por dias-para-completar días (/regreso). Cada misión
+# cuenta con las mismas fuentes que la XP del Pase (temporada.pase.fuentes-xp). Al terminar todas: el premio.
+regreso:
+  activado: true
+  dias-ausente: 14
+  dias-para-completar: 7
+  misiones:
+    - {nombre: "Haz 3 misiones diarias", fuentes: [mision-diaria], cantidad: 3}
+    - {nombre: "Cierra una Grieta", fuentes: [grieta], cantidad: 1}
+    - {nombre: "Gana una mazmorra", fuentes: [mazmorra-normal, mazmorra-pesadilla], cantidad: 1}
+  premio:
+    dinero: 3000
+    llaves: {comun: 2}
+    esencias: {polvo: 10}
+
 # Reliquias y Runas (/reliquias). Una reliquia es una pieza vanilla con una runa fija: ayudas, nunca más daño. Cuentan
 # max-activas a la vez (casco, peto, pantalones, botas y lo que tienes en la mano, en ese orden) y se apagan con marca
 # de combate (PvP). Caen al ganar la Pesadilla (probabilidad + por-nivel por cada nivel sobre el I), de los jefes fuera
@@ -2340,6 +2359,19 @@ messages:
   combat-blocked-instance: "<red>No puedes usar ese comando dentro de una mazmorra."
   combat-logged: "<gray><jugador> salió del juego en combate y perdió sus cosas."
   talent-off: "<red>Los talentos no están disponibles ahora."
+  welcome-back-header: "<gold><bold>¡Bienvenido de vuelta, <player>!</bold></gold> <gray>Estuviste fuera <white><days> días</white>. Esto es lo que pasó:"
+  welcome-back-city: "<gray>• Tu ciudad <white><city></white> es <green><level></green>."
+  welcome-back-city-trouble: "<gray>• Tu ciudad <white><city></white> (<level>) está en estado <red><state></red>: habla con tu alcalde."
+  welcome-back-plots: "<gray>• Tus <white><count></white> parcelas siguen protegidas."
+  welcome-back-plots-late: "<gray>• <red><count> parcelas</red> tienen pagos pendientes: revisa <yellow>/ciudad</yellow>."
+  welcome-back-money: "<gray>• Tienes <green><money></green>."
+  welcome-back-mail: "<gray>• Te esperan <white><count></white> cosas en el buzón: <yellow>/buzon</yellow>."
+  welcome-back-season: "<gray>• Estamos en <white><season></white>. Lee la <yellow>/gaceta</yellow> para ponerte al día."
+  welcome-back-project: "<gray>• Proyecto de la Aldea <white><project></white>: <green><percent>%</green>."
+  welcome-back-missions: "<gold>Tienes misiones de regreso por <days> días con premio: <yellow>/regreso</yellow>."
+  welcome-back-step: "<green>✔ Misión de regreso: <white><mission></white>"
+  welcome-back-done: "<gold><bold>¡Misiones de regreso completas!</bold></gold> <green>+<money></green> <gray>y más premios. ¡Qué bueno tenerte de vuelta!"
+  welcome-back-none: "<gray>No tienes misiones de regreso. Salen al volver tras <days> días sin jugar."
   relic-off: "<red>Las reliquias están apagadas."
   relic-found: "<gold><bold>¡Reliquia!</bold></gold> <white><relic></white> <gray>(mira <yellow>/reliquias</yellow>; si no cabía, está en tu buzón)"
   relic-found-all: "<gold><player></gold> <gray>encontró una reliquia en <source>: <white><relic>"

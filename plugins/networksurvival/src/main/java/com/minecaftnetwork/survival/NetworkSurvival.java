@@ -71,6 +71,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private RemixBosses remix;
     private Raid raid;
     private Relics relics;
+    private WelcomeBack welcomeBack;
     private Boosters boosters;
     private Cosmetics cosmetics;
     private Store store;
@@ -354,6 +355,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         relics = new Relics(this);   // Reliquias y Runas
         getServer().getPluginManager().registerEvents(relics, this);
         bind(relics, "reliquias");
+        welcomeBack = new WelcomeBack(this);   // bienvenida de regreso tras días sin jugar
+        getServer().getPluginManager().registerEvents(welcomeBack, this);
+        bind(welcomeBack, "regreso");
         boosters = new Boosters(this);   // T6.2: boosters globales en cola (arranca con la base de datos)
         bind(boosters, "booster");
         cosmetics = new Cosmetics(this);   // T6.2: sombreros, estelas y aspectos (arranca con la base de datos)
@@ -816,6 +820,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         return relics;
     }
 
+    WelcomeBack welcomeBack() {
+        return welcomeBack;
+    }
+
     Boosters boosters() {
         return boosters;
     }
@@ -1147,7 +1155,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 34;
+        int target = 35;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -1454,6 +1462,14 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             if (!c.isSet("reliquias") && d.get("reliquias") != null) {
                 c.set("reliquias", plain(d.get("reliquias")));
                 paths.add("reliquias");
+            }
+        }
+        if (current < 35) {   // bienvenida de regreso y XP del Pase multiplicada al final de la temporada
+            for (String k : List.of("regreso", "temporada.pase.xp-final-ultimos-dias", "temporada.pase.xp-final-multiplicador")) {
+                if (!c.isSet(k) && d.get(k) != null) {
+                    c.set(k, plain(d.get(k)));
+                    paths.add(k);
+                }
             }
         }
         c.set("version-economia", target);
