@@ -57,9 +57,50 @@ public final class ConfigManager {
             merged.putAll(loaded.messages);
         }
         loaded.messages = merged;
+        migrateStyle(loaded, file);
         this.config = loaded;
         syncRanks();
         writeDefaults();
+    }
+
+    /**
+     * Estilo único y menos ruido al entrar (styleVersion 1). Un config.json que ya existe guarda los textos de fábrica
+     * de cuando se creó, así que cambiar los valores por defecto del código no le llega. Una sola vez: si el aviso de
+     * entrada y salida y la bienvenida siguen siendo los de fábrica, se apagan; el prefijo de los avisos pasa al de la
+     * marca y salen cada 15 min. Lo que se haya editado a mano no se toca. Antes se guarda config.json.bak-estilo.
+     */
+    private void migrateStyle(CoreConfig c, Path file) {
+        if (c.styleVersion >= 1) {
+            return;
+        }
+        CoreConfig fresh = new CoreConfig();
+        String oldJoin = "<dark_gray>[<color:#4A8B5C>❀</color>]</dark_gray> <prefix><name> <gray>llegó al jardín";
+        String oldPrefix = "<dark_gray>[<color:#F4C430>☀</color>]</dark_gray> ";
+        boolean oldWelcome = c.joinQuit.welcome != null && c.joinQuit.welcome.size() == 6
+                && c.joinQuit.welcome.get(1).contains("BOTANIC") && c.joinQuit.welcome.get(3).contains("donde la infancia");
+        try {
+            Path backup = dataDir.resolve("config.json.bak-estilo");
+            if (Files.notExists(backup)) {
+                Files.copy(file, backup);
+            }
+            if (oldJoin.equals(c.joinQuit.join)) {
+                c.joinQuit.enabled = false;
+            }
+            if (oldWelcome) {
+                c.joinQuit.welcome = new java.util.ArrayList<>();
+            }
+            if (oldPrefix.equals(c.announcements.prefix)) {
+                c.announcements.prefix = fresh.announcements.prefix;
+                if (c.announcements.intervalSeconds == 300) {
+                    c.announcements.intervalSeconds = fresh.announcements.intervalSeconds;
+                }
+            }
+            c.styleVersion = 1;
+            Files.writeString(file, GSON.toJson(c), StandardCharsets.UTF_8);
+            logger.info("config.json: menos ruido al entrar y prefijo único aplicados (copia en {}).", backup.getFileName());
+        } catch (IOException e) {
+            logger.warn("No se pudo actualizar el estilo de config.json: {}", e.getMessage());
+        }
     }
 
     /**

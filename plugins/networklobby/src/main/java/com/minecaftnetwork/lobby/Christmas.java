@@ -526,7 +526,7 @@ public final class Christmas implements Listener {
         }
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (p.isOnline() && decorated) {
-                Msg.send(p, foundAll(p) ? "christmas-join-done" : "christmas-join",
+                plugin.joinDigest().add(p, foundAll(p) ? "christmas-join-done" : "christmas-join",
                         "found", String.valueOf(found(p)), "total", String.valueOf(total()));
             }
         }, 140L);

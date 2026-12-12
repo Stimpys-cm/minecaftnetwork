@@ -1413,6 +1413,11 @@ regreso:
     llaves: {comun: 2}
     esencias: {polvo: 10}
 
+# Avisos al entrar (recompensa diaria, estado de la ciudad...): salen juntos en un solo bloque, esta cantidad de segundos
+# después de entrar, y si no hay nada pendiente no sale nada.
+entrada:
+  espera-segundos: 7
+
 # Modo staff (/staff, permiso networksurvival.staff; HELPER en adelante con ranks.txt). Guarda tu inventario y te da
 # herramientas: ir a un jugador, inspeccionar, congelar, jugador al azar, invisible y salir. En el modo no rompes, no
 # pones, no recoges, no tiras, no pegas ni recibes daño. Al salir te devuelve tu inventario y (volver-al-salir) te
@@ -1944,6 +1949,8 @@ messages:
   essences-header: "<light_purple>✦ Tus esencias</light_purple> <gray>(se usan en /mejorar y /accesorios)"
   essences-line: "<gray>• <white><essence></white>: <green><amount>"
   menu-hint: "<gray>Abre el menú del servidor con <green>/menu</green>."
+  digest-header: "<dark_gray>[<color:#4A8B5C>❀</color> <color:#7EB8D4>Botanic</color>]</dark_gray> <gray>Para hoy:"
+  digest-bullet: "<dark_gray>  • </dark_gray>"
   tool-bought: "<green>Compraste <white><tool></white> por <gold><price></gold>.</green>"
   wand-sold: "<green>Vendiste <white><amount></white> objetos por <gold><price></gold>.</green> <gray>Usos que quedan: <white><uses>"
   wand-nothing: "<gray>Ese cofre no tiene nada que compre el Mercado."
@@ -2352,10 +2359,10 @@ messages:
   resources-reset-done: "<green>¡Mundo de recursos nuevo!</green> <gray>Usa <white>/recursos</white>. Próximo reinicio en <white><days> días</white>."
   resources-reset-failed: "<red>No se pudo reiniciar el mundo de recursos; mira la consola. Se reintenta en 1 hora."
   resources-no-claim: "<red>En el mundo de recursos no se puede proteger terreno: se reinicia cada semana."
-  prefix: "<dark_gray>[<color:#4A8B5C>❀</color> <color:#7EB8D4>Survival</color>]</dark_gray> "
-  welcome-first: "<gray>¡Bienvenido al Survival, <green><player></green>! Usa <yellow>/sethome</yellow> para guardar tu casa, una <gold>pala de oro</gold> para proteger tu terreno y <yellow>/survival</yellow> para ver todos los comandos."
+  prefix: "<dark_gray>[<color:#4A8B5C>❀</color> <color:#7EB8D4>Botanic</color>]</dark_gray> "
+  welcome-first: "<gray>¡Bienvenido al Survival, <green><player></green>! Usa <yellow>/sethome</yellow> para guardar tu casa, una <gold>pala de oro</gold> para proteger tu terreno y <yellow>/menu</yellow> para ver todo."
   announce-first: "<gray><green><player></green> entró al Survival por primera vez. ¡Denle la bienvenida!"
-  welcome-back: "<gray>¡Hola de nuevo, <green><player></green>!"
+  welcome-back: "<gray>¡Hola de nuevo, <green><player></green>! <dark_gray>·</dark_gray> <click:run_command:/menu><yellow><u>/menu</u></yellow></click> <gray>abre todo."
   spawn-wait: "<gray>Yendo al spawn en <yellow><seconds></yellow> s. No te muevas."
   trip-cost: "<gray>El viaje cuesta <gold><cost></gold>; se cobra al llegar."
   trip-no-money: "<red>El viaje cuesta <cost> y tienes <balance>."

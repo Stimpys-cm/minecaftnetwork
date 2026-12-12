@@ -74,6 +74,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private WelcomeBack welcomeBack;
     private Hosts hosts;
     private StaffMode staffMode;
+    private JoinDigest joinDigest;
     private Boosters boosters;
     private Cosmetics cosmetics;
     private Store store;
@@ -190,6 +191,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(combat, this);
         getServer().getPluginManager().registerEvents(auctions, this);
         progress = new Progress(this);
+        joinDigest = new JoinDigest(this);   // avisos al entrar, juntos en un bloque
         fun = new Fun(this);
         fun.start();
         getServer().getPluginManager().registerEvents(fun, this);
@@ -838,6 +840,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         return welcomeBack;
     }
 
+    JoinDigest joinDigest() {
+        return joinDigest;
+    }
+
     StaffMode staffMode() {
         return staffMode;
     }
@@ -1012,6 +1018,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
         cancelTrip(e.getPlayer().getUniqueId());
+        joinDigest.forget(e.getPlayer().getUniqueId());
         shop.forget(e.getPlayer().getUniqueId());
         ledger.forget(e.getPlayer().getUniqueId());
         resources.forget(e.getPlayer().getUniqueId());
@@ -1035,7 +1042,6 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
         if (p.hasPlayedBefore()) {
             send(p, "welcome-back", "player", p.getName());
-            send(p, "menu-hint");
             return;
         }
         // Un tick después: el jugador ya está en el mundo y Essentials ya creó sus datos.
@@ -1054,7 +1060,6 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                 }
             }
             send(p, "welcome-first", "player", p.getName());
-            send(p, "menu-hint");
             if (getConfig().getBoolean("first-join.announce", true)) {
                 for (Player other : Bukkit.getOnlinePlayers()) {
                     if (!other.equals(p)) {
@@ -1152,6 +1157,15 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
     }
 
+    /** Cambia un texto del config por el nuevo solo si sigue siendo (o contiene) el de fábrica anterior. */
+    private static void replaceString(FileConfiguration c, String path, String from, String to, java.util.List<String> paths) {
+        String now = c.getString(path);
+        if (now != null && now.contains(from)) {
+            c.set(path, now.replace(from, to));
+            paths.add(path);
+        }
+    }
+
     /** Cambia un pedazo de texto en una lista de textos del config, solo donde sigue el texto viejo. */
     private static void replaceText(FileConfiguration c, String path, String from, String to, java.util.List<String> paths) {
         if (!c.isList(path)) {
@@ -1177,7 +1191,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 38;
+        int target = 39;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -1513,6 +1527,18 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             if (!c.isSet("modo-staff") && d.get("modo-staff") != null) {
                 c.set("modo-staff", plain(d.get("modo-staff")));
                 paths.add("modo-staff");
+            }
+        }
+        if (current < 39) {   // misma estética que el resto de la network: prefijo [❀ Botanic] y bienvenida corta
+            replaceString(c, "messages.prefix", "<dark_gray>[<color:#4A8B5C>❀</color> <color:#7EB8D4>Survival</color>]</dark_gray> ",
+                    "<dark_gray>[<color:#4A8B5C>❀</color> <color:#7EB8D4>Botanic</color>]</dark_gray> ", paths);
+            replaceString(c, "messages.welcome-back", "<gray>¡Hola de nuevo, <green><player></green>!",
+                    "<gray>¡Hola de nuevo, <green><player></green>! <dark_gray>·</dark_gray> <click:run_command:/menu><yellow><u>/menu</u></yellow></click> <gray>abre todo.", paths);
+            replaceString(c, "messages.welcome-first", "Usa <yellow>/sethome</yellow> para guardar tu casa, una <gold>pala de oro</gold> para proteger tu terreno y <yellow>/survival</yellow> para ver todos los comandos.",
+                    "Usa <yellow>/sethome</yellow> para guardar tu casa, una <gold>pala de oro</gold> para proteger tu terreno y <yellow>/menu</yellow> para ver todo.", paths);
+            if (!c.isSet("entrada") && d.get("entrada") != null) {
+                c.set("entrada", plain(d.get("entrada")));
+                paths.add("entrada");
             }
         }
         c.set("version-economia", target);

@@ -619,7 +619,7 @@ final class Fun implements Listener {
         store.get(p.getUniqueId()).name = p.getName();
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (p.isOnline() && canClaimDaily(p)) {
-                plugin.send(p, "daily-reminder", "day", String.valueOf(nextStreak(store.get(p.getUniqueId()))));
+                plugin.joinDigest().add(p, plugin.text("daily-reminder", "day", String.valueOf(nextStreak(store.get(p.getUniqueId())))));
             }
         }, 60L);
     }

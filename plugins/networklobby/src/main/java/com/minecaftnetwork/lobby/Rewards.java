@@ -158,7 +158,7 @@ public final class Rewards {
         if (canClaim(p)) {
             Bukkit.getScheduler().runTaskLater(plugin, () -> {
                 if (p.isOnline() && canClaim(p)) {
-                    Msg.send(p, "reward-ready", "streak", String.valueOf(nextStreak(plugin.prefs().get(p.getUniqueId()))));
+                    plugin.joinDigest().add(p, "reward-ready", "streak", String.valueOf(nextStreak(plugin.prefs().get(p.getUniqueId()))));
                 }
             }, 60L);
         }

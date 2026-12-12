@@ -444,7 +444,7 @@ final class CityUpkeep implements Listener {
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             CityLands.CityInfo c = p.isOnline() ? lands().cityOf(p.getUniqueId()) : null;
             if (c != null && !UpkeepRules.good(state(c))) {
-                plugin.send(p, "city3-upkeep-" + c.state().toLowerCase(Locale.ROOT), "money", "-", "city", c.name());
+                plugin.joinDigest().add(p, plugin.text("city3-upkeep-" + c.state().toLowerCase(Locale.ROOT), "money", "-", "city", c.name()));
             }
         }, 100L);
     }

@@ -389,6 +389,20 @@ Lo que falle se anota como tarea nueva en la fase que toque.
   Falta: probarlo en vivo (que un HELPER use `/co i` y vea avisos de Grim) y pregenerar: `/chunky radius 5000` y
   `/chunky start` en el Survival.
 
+- [x] **T8.3 Menos ruido al entrar y una sola estética** (Moises, 2026-12-12)
+  Hecho: (1) Un solo bloque de avisos al entrar: `JoinDigest` en el Survival y en el Lobby; la recompensa diaria, las
+  misiones, la Navidad y el estado de la ciudad ya no salen sueltos sino juntos ("❀ Botanic · Para hoy:" y una viñeta
+  por aviso, `entrada.espera-segundos`); sin avisos no sale nada. (2) Survival: el saludo trae el botón `/menu` (se quitó el
+  aviso aparte). (3) Proxy: sin banner de 4 líneas ni "llegó al jardín" (`joinQuit.enabled: false`, `welcome` vacío) y
+  los consejos del chat salen cada 15 min con el prefijo de la marca (antes `[☀]` cada 5). Un `config.json` ya creado se
+  actualiza una sola vez (`styleVersion: 1`, copia `config.json.bak-estilo`) y solo donde sigue el texto de fábrica.
+  (4) EssentialsX (plantilla v5): sin mensaje del día (venía en inglés), sin aviso de vuelo ni de correo al entrar.
+  (5) Estética: una paleta para todo (verde `#4A8B5C`, cielo `#7EB8D4`, crema `#F5F0E6`, dorado `#F4C430`, salvia
+  `#9CB89A`) aplicada al leer cualquier texto en el Survival (`Botanic`), el Lobby y el proxy (`Palette`), y un solo
+  prefijo `[❀ Botanic]` (el Survival decía `[❀ Survival]`). Config del Survival v39.
+  Falta: mensajes de plugins de terceros (EssentialsX, GriefPrevention, QuickShop, CoreProtect, Grim, WorldEdit), ver abajo,
+  y probarlo en vivo con el bot (qué sale al entrar).
+
 > Las pruebas en vivo de todas las fases siguen pendientes (ver "Estado y cómo retomar" arriba).
 
 ---
