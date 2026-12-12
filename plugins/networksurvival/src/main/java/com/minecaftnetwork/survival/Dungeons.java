@@ -756,6 +756,9 @@ final class Dungeons implements Listener, TabExecutor {
             }
         }
         plugin.progress().seasonPoints(p, 15);
+        if (plugin.pass() != null) {
+            plugin.pass().xp(p, r.level > 0 ? "mazmorra-pesadilla" : "mazmorra-normal");   // T5.6
+        }
         if (plugin.social() != null) {
             plugin.social().milestone(p, "dungeon");   // T3.7: hito de mentoría
         }

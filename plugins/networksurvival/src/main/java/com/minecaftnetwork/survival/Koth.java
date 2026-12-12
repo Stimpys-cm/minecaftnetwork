@@ -256,6 +256,9 @@ final class Koth implements Listener, TabExecutor {
             }
         }
         plugin.send(p, "koth-reward", "money", plugin.shop().money(paid));
+        if (plugin.pass() != null) {
+            plugin.pass().xp(p, "koth");   // T5.6
+        }
         return paid;
     }
 

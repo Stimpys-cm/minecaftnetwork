@@ -157,6 +157,11 @@ final class Guilds implements Listener, TabExecutor {
             if (plugin.progress() != null) {
                 plugin.progress().seasonPoints(p, 5 * n);
             }
+            if (plugin.pass() != null) {
+                for (int i = 0; i < n; i++) {
+                    plugin.pass().xp(p, "encargo-gremio");   // T5.6
+                }
+            }
             plugin.send(p, "guild-reward", "dust", String.valueOf(dust));
         }, "premio de gremio de " + p.getName());
     }

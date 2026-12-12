@@ -84,6 +84,9 @@ final class Votes {
             return;
         }
         double paid = plugin.shop().pay(p, money, "voto", site);
+        if (plugin.pass() != null) {
+            plugin.pass().xp(p, "voto");   // T5.6
+        }
         plugin.send(p, "vote-thanks", "sitio", site, "dinero", plugin.shop().money(paid));
         String crate = plugin.getConfig().getString("votos.llave", "");
         if (crate != null && !crate.isBlank()) {

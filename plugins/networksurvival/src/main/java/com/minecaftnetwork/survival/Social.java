@@ -195,6 +195,9 @@ final class Social implements Listener, TabExecutor {
             }
             reputation.merge(target, 1, Integer::sum);
             plugin.send(p, "thanks-sent", "player", t.getName());
+            if (plugin.pass() != null) {
+                plugin.pass().xp(p, "gracias");   // T5.6: quien agradece
+            }
             if (t.isOnline()) {
                 plugin.send(t, "thanks-received", "player", p.getName(), "rep", String.valueOf(reputation.getOrDefault(target, 1)));
             }
@@ -339,6 +342,9 @@ final class Social implements Listener, TabExecutor {
             if (m != null) {
                 plugin.send(m, "mentor-milestone", "player", mentee.getName(), "milestone", milestoneName(kind),
                         "money", plugin.shop().money(money));
+                if (plugin.pass() != null) {
+                    plugin.pass().xp(m, "mentoria");   // T5.6
+                }
                 if (all && plugin.titles() != null) {
                     plugin.titles().award(m, "mentor:guia", plugin.getConfig().getString("mentoria.titulo", "Mentor del Brote"));
                 }

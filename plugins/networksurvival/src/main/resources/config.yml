@@ -295,6 +295,27 @@ temporada:
     1: {dinero: 25000, llaves: {rara: 5}}
     2: {dinero: 15000, llaves: {rara: 3}}
     3: {dinero: 10000, llaves: {rara: 2}}
+  # T5.6: Pase de la temporada (/pase). 60 niveles de 1,000 XP. Pista gratis: polvo cada nivel, una llave cada 5 y un
+  # título cada 10 (se reclaman en /pase). Pista premium: solo cosméticos (con la tienda). Al llegar a "fin": podio
+  # (título a los 3 con más XP del Pase) y el prestigio de temporada de las ciudades vuelve a 0. Para la temporada
+  # siguiente cambia nombre y fechas: el Pase empieza de cero.
+  pase:
+    activado: true
+    niveles: 60
+    xp-por-nivel: 1000
+    gratis: {polvo: 1, llave: comun}
+    fuentes-xp:
+      mision-diaria: 150
+      todas-las-misiones: 300
+      mazmorra-normal: 200
+      mazmorra-pesadilla: 400
+      jefe-mundo: 300
+      koth: 300
+      grieta: 150
+      encargo-gremio: 500
+      voto: 50
+      mentoria: 200
+      gracias: 25
 
 # Grietas de la Marchitez (T4.2, /grietas). Salen solas en zonas salvajes (nunca en ciudades, reclamos ni cerca del
 # spawn), con oleadas de mobs vanilla equipados y un Corazón que se rompe al final. Suben de nivel si nadie las limpia.
@@ -1801,6 +1822,10 @@ messages:
   city-chat: "<dark_green>[<city>]</dark_green> <white><player></white><gray>: <message>"
   city-disband-confirm: "<gold>Esto disuelve <white><city></white>, quita permisos a todos y te da el dinero de su banco. Escribe <white>/ciudad disolver confirmar</white>."
   city-disbanded: "<gray>La ciudad <white><city></white> se disolvió."
+  pass-off: "<gray>El Pase de temporada no está activo."
+  pass-nothing: "<gray>No tienes niveles nuevos que reclamar. ¡Sigue jugando!"
+  pass-claimed: "<gold>★ Pase:</gold> <gray>reclamaste <white><levels></white> niveles: <white><dust></white> polvo, <white><keys></white> llaves y los títulos que tocaban."
+  pass-podium: "<gold><bold>🏆 Podio de <season>: #<pos> <player>"
   siege-off: "<gray>Las Guerras de Asedio no están abiertas."
   siege-none: "<gray>No hay guerras programadas. La capital declara con /nacion guerra declarar <nación>."
   siege-line: "<gold>⚔ <attacker></gold> <gray>contra</gray> <gold><defender></gold> <gray>· <when> · <state>"

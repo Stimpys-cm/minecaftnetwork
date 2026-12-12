@@ -52,8 +52,16 @@ final class Titles implements Listener {
             case "capitulo" -> "bitacora.capitulos." + id + ".titulo";
             case "mentor" -> "mentoria.titulo";
             case "pesadilla" -> "mazmorras.pesadilla.ranking.titulo";
+            case "pase" -> null;
+            case "podio" -> null;
             default -> null;
         };
+        if (kind.equals("pase")) {
+            return "Pase nivel " + id.substring(id.indexOf('-') + 1);   // T5.6: pase:<temporada>-<nivel>
+        }
+        if (kind.equals("podio")) {
+            return "Podio de temporada #" + id.substring(id.indexOf('-') + 1);   // T5.6: podio:<temporada>-<puesto>
+        }
         return path == null ? id : plugin.getConfig().getString(path, id);
     }
 

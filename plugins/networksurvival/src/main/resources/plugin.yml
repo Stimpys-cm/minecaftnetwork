@@ -91,6 +91,9 @@ commands:
     description: Temporada actual y ranking
     aliases: [season, temporadas]
     permission: networksurvival.fun
+  pase:
+    description: Pase de temporada
+    permission: networksurvival.fun
   calendario:
     description: Calendario semanal de eventos
     permission: networksurvival.fun

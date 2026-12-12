@@ -421,6 +421,9 @@ final class Bosses implements Listener {
             plugin.send(p, "boss-world-reward", "money", plugin.shop().money(pay), "percent", percent,
                     "tier", plugin.getConfig().getString("jefe-mundo.nombres-escalon." + key, key));
             plugin.progress().seasonPoints(p, t.getValue() == BossRules.Tier.PARTICIPANT ? 10 : 20);
+            if (plugin.pass() != null) {
+                plugin.pass().xp(p, "jefe-mundo");   // T5.6
+            }
             giveEssences(p, r.getConfigurationSection("esencias"));
             ConfigurationSection keys = r.getConfigurationSection("llaves");
             if (keys != null) {

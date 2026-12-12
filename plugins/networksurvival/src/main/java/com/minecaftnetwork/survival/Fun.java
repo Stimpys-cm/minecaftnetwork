@@ -400,6 +400,9 @@ final class Fun implements Listener {
             if (now >= m.amount()) {
                 store.saveSoon();
                 plugin.progress().seasonPoints(p, 10);
+                if (plugin.pass() != null) {
+                    plugin.pass().xp(p, "mision-diaria");   // T5.6
+                }
                 d.done.set(i, true);
                 d.missionsDone++;
                 plugin.antiAlt().missionDone(p);   // T1.5: cuenta para el interés del banco
@@ -415,6 +418,9 @@ final class Fun implements Listener {
                     if (bonus > 0) {
                         bonus = plugin.shop().pay(p, bonus, "mision-bonus", "todas las misiones");
                         plugin.progress().seasonPoints(p, 20);
+                    }
+                    if (plugin.pass() != null) {
+                        plugin.pass().xp(p, "todas-las-misiones");   // T5.6
                     }
                     plugin.send(p, "mission-all-done", "reward", plugin.shop().money(bonus));
                     String crate = plugin.getConfig().getString("misiones.llave-bonus", "");

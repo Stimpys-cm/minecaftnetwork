@@ -447,6 +447,9 @@ final class Rifts implements Listener, TabExecutor {
                 }
             }
             plugin.progress().seasonPoints(p, 5 + lvl);
+            if (plugin.pass() != null) {
+                plugin.pass().xp(p, "grieta");   // T5.6
+            }
             plugin.send(p, "rift-cleared", "level", String.valueOf(lvl), "amount", String.valueOf(e.getValue()), "essence", ess,
                     "dust", String.valueOf(dust));
         }
