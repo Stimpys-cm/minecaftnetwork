@@ -45,4 +45,16 @@ final class BossRules {
     static int next(int current, int size) {
         return size <= 0 ? 0 : Math.floorMod(current + 1, size);
     }
+
+    /**
+     * T7.1: fase del jefe según la vida que le queda (0 = la primera). Con 3 fases: más de 2/3 → 0, más de 1/3 → 1,
+     * el resto → 2. Nunca baja de fase aunque se cure: {@code current} es la fase que ya tenía.
+     */
+    static int phase(double healthFraction, int phases, int current) {
+        if (phases <= 1) {
+            return 0;
+        }
+        int byHealth = (int) Math.floor((1 - Math.max(0, Math.min(1, healthFraction))) * phases);
+        return Math.max(current, Math.min(phases - 1, byHealth));
+    }
 }

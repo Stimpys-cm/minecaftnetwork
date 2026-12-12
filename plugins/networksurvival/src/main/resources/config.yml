@@ -885,12 +885,16 @@ jefes:
     habilidades: [embestida]
     premio: {dinero: 4000, llaves: {rara: 1}, esencias: {estrella: 2}}
   # T4.5: los cuatro Jefes del Mundo (rotan en jefe-mundo.jefes). Su premio está en jefe-mundo.recompensas.
+  # T7.1: fases = habilidades de cada fase (la vida se parte en tantas fases como listas; al cambiar se avisa con un
+  # título). Mecánicas avisadas antes y sin tocar bloques: muro-espinas, zanganos, charcos-miel, golpe-sismico (saltar
+  # lo esquiva), rocas, lluvia-tridentes y marea (sin agua real).
   guardian-espinas:
     nombre: "<dark_green><bold>Guardián de Espinas"
     tipo: ravager
     vida: 800
     dano: 12
     habilidades: [invocar, embestida, salto]
+    fases: [[embestida, salto], [embestida, muro-espinas, invocar], [muro-espinas, raices, embestida]]
     esbirro: zombie
     premio: {dinero: 3000, llaves: {rara: 1}, esencias: {bosque: 8}}
   reina-colmena:
@@ -899,6 +903,7 @@ jefes:
     vida: 700
     dano: 10
     habilidades: [invocar, veneno, salto]
+    fases: [[zanganos, veneno], [zanganos, charcos-miel, salto], [charcos-miel, zanganos, veneno]]
     esbirro: cave_spider
     premio: {dinero: 3000, llaves: {rara: 1}, esencias: {cosecha: 8}}
   titan-musgo:
@@ -907,6 +912,7 @@ jefes:
     vida: 900
     dano: 14
     habilidades: [embestida, salto, invocar]
+    fases: [[golpe-sismico, embestida], [golpe-sismico, rocas, invocar], [rocas, golpe-sismico, salto]]
     esbirro: zombie
     premio: {dinero: 3000, llaves: {rara: 1}, esencias: {piedra: 8}}
   ahogado-abisal:
@@ -915,6 +921,7 @@ jefes:
     vida: 750
     dano: 11
     habilidades: [invocar, veneno, salto]
+    fases: [[lluvia-tridentes, invocar], [marea, lluvia-tridentes, salto], [marea, lluvia-tridentes, invocar]]
     esbirro: drowned
     premio: {dinero: 3000, llaves: {rara: 1}, esencias: {mar: 8}}
   # T5.8: jefes vanilla remezclados (solo en eventos, ver jefes-remezclados). cabezas: cada tramo de vida es una
@@ -1809,6 +1816,22 @@ messages:
   boss-tell-veneno: "<green>¡Nube de veneno! Aléjate"
   boss-tell-fuego: "<gold>¡Llamas alrededor! Aléjate"
   boss-tell-embestida: "<red>¡Embestida! Apártate"
+  boss-tell-muro-espinas: "<dark_green>¡Muro de espinas! No cruces el anillo"
+  boss-tell-zanganos: "<yellow>¡Llama a sus zánganos!"
+  boss-tell-charcos-miel: "<gold>¡Charcos de miel! Muévete de donde estás"
+  boss-tell-golpe-sismico: "<green>¡Golpe sísmico! Salta cuando llegue el anillo"
+  boss-tell-rocas: "<gray>¡Rocas! Sal de la marca"
+  boss-tell-lluvia-tridentes: "<aqua>¡Lluvia de tridentes! Sal de la marca"
+  boss-tell-marea: "<dark_aqua>¡La marea sube! Te arrastra hacia el jefe"
+  boss-phase: "<red><bold>Fase <phase>/<phases>"
+  boss-phase-guardian-espinas-2: "<gray>Las espinas brotan alrededor"
+  boss-phase-guardian-espinas-3: "<gray>Las raíces atrapan la arena"
+  boss-phase-reina-colmena-2: "<gray>La colmena se enfurece"
+  boss-phase-reina-colmena-3: "<gray>¡Todo se llena de miel!"
+  boss-phase-titan-musgo-2: "<gray>Caen rocas del cielo"
+  boss-phase-titan-musgo-3: "<gray>El suelo tiembla sin parar"
+  boss-phase-ahogado-abisal-2: "<gray>La marea empieza a subir"
+  boss-phase-ahogado-abisal-3: "<gray>¡El abismo despierta!"
   boss-tell-raices: "<dark_green>¡Raíces! Muévete de donde estás"
   boss-tell-pulso-sculk: "<dark_aqua>¡Pulso de sculk! Aléjate 8 bloques"
   boss-head-down: "<dark_purple>☠ Cayó una cabeza (<white><down>/<heads></white>). <gray>¡Cuidado con las raíces!"

@@ -67,6 +67,8 @@ final class Bosses implements Listener {
         int heads;                 // T5.8: cabezas (Wither de Raíces); cada una cae por separado
         int down;                  // cabezas ya derrotadas
         boolean shielded;          // protegido unos segundos tras perder una cabeza
+        int phases = 1;            // T7.1: fases (jefes.<id>.fases); cada una con sus habilidades
+        int phase;                 // fase actual (0 = la primera)
 
         Active(String id, LivingEntity entity, BossBar bar) {
             this.id = id;
@@ -94,6 +96,40 @@ final class Bosses implements Listener {
         stop();
         scheduleWorldBoss();
         task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 40L, 40L);
+    }
+
+    /** T7.1: la rotación de Jefes del Mundo sobrevive a los reinicios (server_jobs "jefe-rotacion"). */
+    void loadRotation() {
+        AsyncDb db = plugin.dataLayer() == null ? null : plugin.dataLayer().db();
+        if (db == null) {
+            return;
+        }
+        db.onMain(db.query(c -> {
+            try (java.sql.PreparedStatement ps = c.prepareStatement("SELECT last_run FROM server_jobs WHERE name = 'jefe-rotacion'")) {
+                try (java.sql.ResultSet rs = ps.executeQuery()) {
+                    return rs.next() ? rs.getLong(1) : -1L;
+                }
+            }
+        }), r -> {
+            if (r >= 0) {
+                rotation = (int) (long) r;
+            }
+        }, "Rotación de jefes");
+    }
+
+    private void saveRotation() {
+        AsyncDb db = plugin.dataLayer() == null ? null : plugin.dataLayer().db();
+        if (db == null) {
+            return;
+        }
+        long value = rotation;
+        db.onMain(db.transaction(c -> {
+            try (java.sql.PreparedStatement ps = c.prepareStatement(
+                    "INSERT INTO server_jobs (name, last_run) VALUES ('jefe-rotacion', ?) ON DUPLICATE KEY UPDATE last_run = VALUES(last_run)")) {
+                ps.setLong(1, value);
+                return ps.executeUpdate();
+            }
+        }), n -> { }, "Rotación de jefes");
     }
 
     void stop() {
@@ -163,6 +199,7 @@ final class Bosses implements Listener {
         Active a = new Active(id, e, bar);
         a.onEnd = onEnd;
         a.heads = Math.max(1, c.getInt("cabezas", 1));
+        a.phases = Math.max(1, c.getList("fases", List.of()).size());
         active.put(e.getUniqueId(), a);
         at.getWorld().playSound(at, Sound.ENTITY_WITHER_SPAWN, 1f, 0.8f);
         return a;
@@ -184,7 +221,13 @@ final class Bosses implements Listener {
                 continue;
             }
             AttributeInstance max = e.getAttribute(Attribute.MAX_HEALTH);
-            a.bar.progress((float) Math.max(0, Math.min(1, e.getHealth() / (max == null ? e.getHealth() : max.getValue()))));
+            float frac = (float) Math.max(0, Math.min(1, e.getHealth() / (max == null ? e.getHealth() : max.getValue())));
+            a.bar.progress(frac);
+            int ph = BossRules.phase(frac, a.phases, a.phase);
+            if (ph > a.phase) {
+                a.phase = ph;
+                phaseChange(a);   // T7.1
+            }
             List<Player> near = new ArrayList<>();
             for (Player p : e.getWorld().getPlayers()) {
                 if (p.getLocation().distanceSquared(e.getLocation()) < 48 * 48) {
@@ -227,9 +270,72 @@ final class Bosses implements Listener {
         }
     }
 
+    /** Habilidades de la fase actual (jefes.<id>.fases[fase]) o, sin fases, jefes.<id>.habilidades. */
+    private List<String> abilities(Active a) {
+        List<?> phases = plugin.getConfig().getList("jefes." + a.id + ".fases", List.of());
+        if (a.phase < phases.size() && phases.get(a.phase) instanceof List<?> l) {
+            List<String> out = new ArrayList<>();
+            for (Object o : l) {
+                out.add(String.valueOf(o));
+            }
+            return out;
+        }
+        return plugin.getConfig().getStringList("jefes." + a.id + ".habilidades");
+    }
+
+    /** T7.1: cambio de fase avisado con título, sonido y una ola de esbirros. */
+    private void phaseChange(Active a) {
+        Location l = a.entity.getLocation();
+        Title t = Title.title(plugin.text("boss-phase", "phase", String.valueOf(a.phase + 1), "phases", String.valueOf(a.phases)),
+                plugin.text("boss-phase-" + a.id + "-" + (a.phase + 1)),
+                Title.Times.times(Duration.ofMillis(200), Duration.ofMillis(2000), Duration.ofMillis(400)));
+        for (Player p : l.getWorld().getPlayers()) {
+            if (p.getLocation().distanceSquared(l) < 48 * 48) {
+                p.showTitle(t);
+            }
+        }
+        l.getWorld().playSound(l, Sound.ENTITY_ENDER_DRAGON_GROWL, 1.2f, 0.7f);
+        l.getWorld().spawnParticle(Particle.EXPLOSION_EMITTER, l.clone().add(0, 1, 0), 1);
+        a.casting = false;
+    }
+
+    /**
+     * T7.1: marca lugares en el suelo con partículas y, {@code delay} ticks después, golpea a quien siga a menos de
+     * {@code radius} de una marca. Se esquiva moviéndose (igual en Java y Bedrock).
+     */
+    private void marked(LivingEntity e, List<Location> spots, Particle warn, double radius, long delay, Consumer<Player> hit) {
+        for (Location s : spots) {
+            for (int i = 0; i < 16; i++) {
+                double ang = i * Math.PI / 8;
+                s.getWorld().spawnParticle(warn, s.clone().add(Math.cos(ang) * radius, 0.15, Math.sin(ang) * radius), 1, 0, 0, 0, 0);
+            }
+        }
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (!e.isValid()) {
+                return;
+            }
+            for (Player p : e.getWorld().getPlayers()) {
+                for (Location s : spots) {
+                    if (p.getWorld() == s.getWorld() && p.getLocation().distanceSquared(s) < radius * radius) {
+                        hit.accept(p);
+                        break;
+                    }
+                }
+            }
+        }, delay);
+    }
+
+    private static List<Location> feet(List<Player> near) {
+        List<Location> out = new ArrayList<>();
+        for (Player p : near) {
+            out.add(p.getLocation());
+        }
+        return out;
+    }
+
     /** Avisa la habilidad (título a los de cerca y partículas) y la lanza 1.5 s después. */
     private void telegraph(Active a) {
-        List<String> list = plugin.getConfig().getStringList("jefes." + a.id + ".habilidades");
+        List<String> list = abilities(a);
         if (list.isEmpty()) {
             return;
         }
@@ -329,6 +435,96 @@ final class Bosses implements Listener {
                 w.playSound(l, Sound.ENTITY_RAVAGER_ROAR, 1f, 1f);
             }
             case "raices" -> roots(e, near);   // T5.8
+            // T7.1: mecánicas de los Jefes del Mundo (todas avisadas antes; no cambian bloques del mundo)
+            case "muro-espinas" -> {
+                // anillo de espinas de radio 7 durante 6 s: quien lo cruza o se queda encima recibe daño y lentitud
+                Location c = l.clone();
+                for (int t = 0; t < 12; t++) {
+                    Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                        if (!e.isValid()) {
+                            return;
+                        }
+                        for (int i = 0; i < 40; i++) {
+                            double ang = i * Math.PI / 20;
+                            w.spawnParticle(Particle.CRIT, c.clone().add(Math.cos(ang) * 7, 0.5, Math.sin(ang) * 7), 1, 0, 0.3, 0, 0);
+                        }
+                        for (Player p : w.getPlayers()) {
+                            double d = Math.sqrt(Math.pow(p.getX() - c.getX(), 2) + Math.pow(p.getZ() - c.getZ(), 2));
+                            if (Math.abs(d - 7) < 0.9 && Math.abs(p.getY() - c.getY()) < 3) {
+                                p.damage(3, e);
+                                p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 30, 1));
+                            }
+                        }
+                    }, t * 10L);
+                }
+                w.playSound(l, Sound.BLOCK_SWEET_BERRY_BUSH_PLACE, 1.5f, 0.6f);
+            }
+            case "charcos-miel" -> marked(e, feet(near), Particle.DRIPPING_HONEY, 2.5, 30L, p -> {
+                p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 120, 3));   // pegado a la miel
+            });
+            case "zanganos" -> {
+                long alive = w.getNearbyEntities(l, 16, 8, 16, en -> en.getPersistentDataContainer().has(minionKey)).size();
+                for (int i = 0; i < 4 && alive + i < 10; i++) {
+                    Location s = l.clone().add(ThreadLocalRandom.current().nextDouble(-2, 2), 2, ThreadLocalRandom.current().nextDouble(-2, 2));
+                    org.bukkit.entity.Bee bee = w.spawn(s, org.bukkit.entity.Bee.class);
+                    bee.getPersistentDataContainer().set(minionKey, PersistentDataType.BYTE, (byte) 1);
+                    bee.setPersistent(false);
+                    bee.setAnger(400);
+                    bee.setTarget(near.get(ThreadLocalRandom.current().nextInt(near.size())));
+                }
+                w.playSound(l, Sound.ENTITY_BEE_LOOP_AGGRESSIVE, 1.5f, 1f);
+            }
+            case "golpe-sismico" -> {
+                // anillo que sale del jefe: quien esté en el suelo entre 3 y 10 bloques sale volando (saltar lo esquiva)
+                w.playSound(l, Sound.ENTITY_IRON_GOLEM_ATTACK, 1.5f, 0.5f);
+                for (int r = 3; r <= 10; r++) {
+                    int radius = r;
+                    Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                        for (int i = 0; i < 24; i++) {
+                            double ang = i * Math.PI / 12;
+                            w.spawnParticle(Particle.BLOCK, l.clone().add(Math.cos(ang) * radius, 0.2, Math.sin(ang) * radius), 2,
+                                    0.1, 0.1, 0.1, Material.MOSS_BLOCK.createBlockData());
+                        }
+                        for (Player p : w.getPlayers()) {
+                            double d = Math.sqrt(Math.pow(p.getX() - l.getX(), 2) + Math.pow(p.getZ() - l.getZ(), 2));
+                            if (Math.abs(d - radius) < 0.8 && p.isOnGround()) {
+                                p.damage(5, e);
+                                p.setVelocity(p.getVelocity().setY(0.8));
+                            }
+                        }
+                    }, (r - 3) * 2L);
+                }
+            }
+            case "rocas" -> marked(e, feet(near), Particle.CRIT, 1.6, 30L, p -> {
+                p.damage(7, e);
+                p.getWorld().spawnParticle(Particle.BLOCK, p.getLocation().add(0, 1, 0), 30, 0.4, 0.6, 0.4, Material.MOSSY_COBBLESTONE.createBlockData());
+                p.getWorld().playSound(p.getLocation(), Sound.BLOCK_STONE_BREAK, 1.2f, 0.6f);
+            });
+            case "lluvia-tridentes" -> {
+                List<Location> spots = feet(near);
+                marked(e, spots, Particle.SPLASH, 1.6, 30L, p -> p.damage(6, e));
+                Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                    for (Location s : spots) {
+                        org.bukkit.entity.Trident tr = w.spawn(s.clone().add(0, 10, 0), org.bukkit.entity.Trident.class);
+                        tr.setShooter(e);
+                        tr.setPickupStatus(org.bukkit.entity.AbstractArrow.PickupStatus.DISALLOWED);
+                        tr.setDamage(0);   // el daño ya lo hace la marca
+                        tr.setVelocity(new Vector(0, -2.5, 0));
+                        Bukkit.getScheduler().runTaskLater(plugin, tr::remove, 60L);
+                    }
+                }, 22L);
+            }
+            case "marea" -> {
+                // la marea sube: 8 s de lentitud y el jefe arrastra hacia él a los de cerca (no se pone agua real)
+                w.playSound(l, Sound.AMBIENT_UNDERWATER_ENTER, 2f, 0.6f);
+                for (Player p : near) {
+                    if (p.getLocation().distanceSquared(l) < 14 * 14) {
+                        p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 160, 1));
+                        p.setVelocity(l.toVector().subtract(p.getLocation().toVector()).normalize().multiply(0.9).setY(0.2));
+                        w.spawnParticle(Particle.BUBBLE_COLUMN_UP, p.getLocation(), 30, 0.5, 1, 0.5, 0.1);
+                    }
+                }
+            }
             case "pulso-sculk" -> {   // T5.8: Guardián Profundo
                 w.spawnParticle(Particle.SCULK_SOUL, l.clone().add(0, 1, 0), 80, 4, 0.4, 4, 0.03);
                 w.playSound(l, Sound.ENTITY_WARDEN_SONIC_BOOM, 1.5f, 0.8f);
@@ -628,6 +824,7 @@ final class Bosses implements Listener {
         }
         String id = nextWorldId();
         rotation = BossRules.next(Math.floorMod(rotation, ids.size()), ids.size());
+        saveRotation();
         double r = Math.max(100, w.getWorldBorder().getSize() / 2 - 64) * 0.5;
         int x = (int) ThreadLocalRandom.current().nextDouble(-r, r);
         int z = (int) ThreadLocalRandom.current().nextDouble(-r, r);

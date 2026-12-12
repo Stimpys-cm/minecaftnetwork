@@ -290,6 +290,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                         gazette.start();
                         boosters.start();
                         cosmetics.start();
+                        bosses.loadRotation();   // T7.1
                         store.start();
                     });
                 }
@@ -1106,7 +1107,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
      */
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 27;
+        int target = 28;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -1325,6 +1326,15 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         if (current < 27) {   // T5.8: jefes remezclados y la Ciudad Antigua
             for (String k : List.of("jefes.wither-raices", "jefes.guardian-profundo", "mazmorras.lista.ciudad-antigua")) {
                 if (!c.isSet(k) && d.get(k) != null) {
+                    c.set(k, plain(d.get(k)));
+                    paths.add(k);
+                }
+            }
+        }
+        if (current < 28) {   // T7.1: fases de los Jefes del Mundo
+            for (String id : List.of("guardian-espinas", "reina-colmena", "titan-musgo", "ahogado-abisal")) {
+                String k = "jefes." + id + ".fases";
+                if (c.isConfigurationSection("jefes." + id) && !c.isSet(k) && d.get(k) != null) {
                     c.set(k, plain(d.get(k)));
                     paths.add(k);
                 }

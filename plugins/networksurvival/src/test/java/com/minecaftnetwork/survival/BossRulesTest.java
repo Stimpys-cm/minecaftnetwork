@@ -59,4 +59,15 @@ class BossRulesTest {
         assertEquals(0, BossRules.next(3, 4));
         assertEquals(0, BossRules.next(5, 0));
     }
+
+    @Test
+    void fasesPorVida() {
+        assertEquals(0, BossRules.phase(1.0, 3, 0));
+        assertEquals(0, BossRules.phase(0.67, 3, 0));
+        assertEquals(1, BossRules.phase(0.66, 3, 0));
+        assertEquals(2, BossRules.phase(0.33, 3, 1));
+        assertEquals(2, BossRules.phase(0.0, 3, 2));
+        assertEquals(2, BossRules.phase(0.9, 3, 2), "si se cura no vuelve a la fase anterior");
+        assertEquals(0, BossRules.phase(0.1, 1, 0), "sin fases");
+    }
 }

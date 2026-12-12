@@ -231,6 +231,16 @@ Formato de cada tarea:
   Supuesto: el polvo estelar para quien agradece está en 0 en la referencia, así que no se da.
 - [ ] **T6.4 PRUEBA-EN-VIVO tienda en modo sandbox** `PARAR`
 
+## Fase 7 · Ideas elegidas (Moises, 2026-12-11)
+
+- [x] **T7.1 Jefes del Mundo: 3 fases y mecánicas propias; rotación guardada**
+  GDD "Jefes del Mundo" y tabla de criaturas. Hecho cuando: hay test de la fase según la vida. Aplicar: reiniciar Survival.
+  Hecho: `BossRules.phase` + test (la vida se parte en fases y nunca se vuelve atrás). `Bosses`: `jefes.<id>.fases` (habilidades por fase), aviso de cambio de fase con título; mecánicas nuevas avisadas y sin tocar bloques: `muro-espinas` (anillo de 6 s), `zanganos` (abejas enojadas), `charcos-miel`, `golpe-sismico` (saltar lo esquiva), `rocas`, `lluvia-tridentes` (no se pueden recoger) y `marea`. La rotación se guarda en `server_jobs` ("jefe-rotacion"). Config v28.
+  Supuesto: "sube el agua" es la marea (lentitud y arrastre) sin agua real, para no cambiar el mundo de recursos. Los mobs base siguen siendo los del config (no los del GDD).
+  Falta: probarlo en vivo (`/ns jefe mundo`).
+- [ ] **T7.2 Observatorio: noches de lluvia de estrellas**
+- [ ] **T7.3 Coliseo: duelos clasificatorios con ranking (ELO)**
+
 > Fases 5 y 6 detalladas al terminar el código de la fase 4 (su prueba en vivo, T4.8, sigue pendiente).
 
 ---
@@ -272,7 +282,5 @@ Formato de cada tarea:
 - Misiones propias de cada vocación (GDD › Vocaciones) y el menú de fabricar accesorios pasado a la capa `Menu`.
 - Títulos (bestiario, bitácora) como prefijo elegible en el chat; las 120 páginas de la Bitácora; páginas también en mazmorras, jefes y eventos.
 - Prueba en CI que lea plugin.yml y config.yml como YAML (un `:` sin comillas en una descripción rompió plugin.yml en T4.2 y el CI no lo vio; arreglado en T4.7).
-- Jefes del Mundo: 3 fases por jefe y las mecánicas propias del GDD (muro de espinas, charcos de miel, golpe sísmico, subir el agua); guardar la rotación al reiniciar.
 - Extensión de Geyser para elegir pack completo/ligero en Bedrock por jugador.
 - Migrar las ciudades viejas (terrenos de GriefPrevention, `botanic_cities`) al sistema nuevo de Piedra de Fundación, o dejarlas convivir. Decisión de Moises.
-- Observatorio: noches de lluvia de estrellas (polvo al mirar el cielo de noche) y Coliseo: duelos clasificatorios con ranking (T5.1 ya los desbloquea).
