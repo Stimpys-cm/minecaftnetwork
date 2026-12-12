@@ -1330,6 +1330,24 @@ boosters:
       jardinero-generoso: {nombre: "Jardinero Generoso", puntos: 15}
       raiz-de-la-comunidad: {nombre: "Raíz de la Comunidad", puntos: 40}
 
+# T6.2: cosméticos (/cosmeticos). Solo apariencia. tipo: sombrero (bloque en la cabeza si el casco está vacío), estela
+# (particula sin datos extra, al caminar) o aspecto (modelo de la herramienta en la mano: "modelo" es un item_model,
+# vanilla o del pack Marchitez; "para" es el final del nombre del material, p. ej. _PICKAXE). juego: cómo se gana
+# jugando, se muestra en /cosmeticos (cada cosmético de tienda debe tener un camino sin pagar; por ahora los premios de
+# eventos se dan a mano). Se dan con la tienda o /ns cosmetico <jugador> <id>.
+cosmeticos:
+  activado: true
+  lista:
+    girasol: {tipo: sombrero, nombre: "<yellow>Sombrero de Girasol", bloque: SUNFLOWER, juego: "Premio de eventos de la comunidad"}
+    azalea: {tipo: sombrero, nombre: "<light_purple>Corona de Azalea", bloque: FLOWERING_AZALEA, juego: "Premio de eventos de la comunidad"}
+    farol: {tipo: sombrero, nombre: "<gold>Farol del Minero", bloque: LANTERN, juego: "Premio de eventos de la comunidad"}
+    hongo: {tipo: sombrero, nombre: "<red>Sombrero de Hongo", bloque: RED_MUSHROOM, juego: "Premio de eventos de la comunidad"}
+    corazones: {tipo: estela, nombre: "<red>Estela de Corazones", icono: POPPY, particula: HEART, juego: "Premio de eventos de la comunidad"}
+    notas: {tipo: estela, nombre: "<aqua>Estela Musical", icono: NOTE_BLOCK, particula: NOTE, juego: "Premio de eventos de la comunidad"}
+    cerezo: {tipo: estela, nombre: "<light_purple>Pétalos de Cerezo", icono: CHERRY_LEAVES, particula: CHERRY_LEAVES, juego: "Premio de eventos de la comunidad"}
+    pico-cobre: {tipo: aspecto, nombre: "<gold>Aspecto: Pico de Cobre", icono: COPPER_INGOT, modelo: "minecraft:copper_pickaxe", para: _PICKAXE, juego: "Premio de eventos de la comunidad"}
+    hacha-cobre: {tipo: aspecto, nombre: "<gold>Aspecto: Hacha de Cobre", icono: COPPER_INGOT, modelo: "minecraft:copper_axe", para: _AXE, juego: "Premio de eventos de la comunidad"}
+
 # Gaceta Botánica (/gaceta). Cada lunes a la hora del calendario se arma la de la semana anterior: récords de
 # Pesadilla, ciudad destacada, KOTH, encargos de Gremio, Guerras de Asedio y proyectos de la Aldea. Sale en el chat,
 # como libro (Java) o texto (Bedrock), y en Discord si pones la URL de un webhook (vacío = sin Discord).
@@ -1935,6 +1953,16 @@ messages:
   booster-no-titles: "<gray>No hay títulos para canjear."
   booster-title-owned: "<gray>Ya tienes ese título."
   booster-not-enough: "<red>Te faltan Puntos de Gratitud</red> <gray>(cuesta <white><cost></white>)."
+  cosmetic-off: "<gray>Los cosméticos no están activos."
+  cosmetic-loading: "<gray>Cargando tus cosméticos, vuelve a intentarlo en un segundo."
+  cosmetic-new: "<light_purple>✦ Nuevo cosmético:</light_purple> <white><name></white> <gray>(/cosmeticos)"
+  cosmetic-equipped: "<green>Te pusiste <white><name></white>."
+  cosmetic-removed: "<gray>Listo, quitado."
+  cosmetic-not-owned: "<red>No tienes ese cosmético."
+  cosmetic-hat-helmet: "<yellow>Sombrero listo:</yellow> <gray>se verá cuando te quites el casco (la armadura siempre gana)."
+  cosmetic-skin-wrong: "<red>Ten en la mano una herramienta de ese tipo</red> <gray>(<kind>)."
+  cosmetic-skin-applied: "<green>Aspecto aplicado:</green> <white><name></white> <gray>(la herramienta no cambia, solo se ve distinta)."
+  cosmetic-skin-none: "<gray>La herramienta en tu mano no tiene aspecto."
   gazette-new: "<green>📰 Salió la Gaceta Botánica de la semana <white><week></white>. Léela con <white>/gaceta</white>."
   gazette-none: "<gray>Todavía no hay Gaceta. Sale cada lunes por la noche."
   siege-off: "<gray>Las Guerras de Asedio no están abiertas."

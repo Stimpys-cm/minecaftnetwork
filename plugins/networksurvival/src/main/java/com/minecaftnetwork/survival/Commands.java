@@ -171,6 +171,7 @@ final class Commands implements TabExecutor {
         line(s, "/ns npc quitar <id> · /ns npc lista", "quita o lista los NPC");
         line(s, "/ns jefe <id>", "hace aparecer un jefe delante de ti");
         line(s, "/ns jefe mundo", "hace aparecer el siguiente jefe del mundo (sin mínimo de jugadores)");
+        line(s, "/ns cosmetico <jugador> <id>", "da un cosmético (premios de eventos, pruebas)");
         line(s, "/ns booster <jugador> <tipo> [min]", "pone en la cola un booster global a nombre de ese jugador");
         line(s, "/ns desafio wither|guardian", "empieza el Wither de Raíces (sin mínimo) o abre la Ciudad Antigua 60 min, para probar");
         line(s, "/ns gaceta", "vuelve a armar y publicar la Gaceta de la semana pasada (chat y Discord)");
@@ -574,6 +575,20 @@ final class Commands implements TabExecutor {
                     s.sendMessage(MM.deserialize(why == null ? "<green>KOTH en camino (mira el aviso en el chat)." : "<red>No se pudo: " + why + "."));
                 }
             }
+            case "cosmetico", "cosmético" -> {
+                if (args.length < 3) {
+                    s.sendMessage(MM.deserialize("<gray>Uso: /ns cosmetico <jugador> <id> · ids: " + String.join(", ", plugin.cosmetics().ids(null))));
+                    break;
+                }
+                org.bukkit.OfflinePlayer op = Bukkit.getOfflinePlayerIfCached(args[1]);
+                String id = args[2].toLowerCase(Locale.ROOT);
+                if (op == null || plugin.cosmetics().cosmetic(id) == null) {
+                    s.sendMessage(MM.deserialize("<red>Jugador desconocido o cosmético que no está en cosmeticos.lista."));
+                    break;
+                }
+                plugin.cosmetics().grant(op.getUniqueId(), id, "EVENTO", isNew -> s.sendMessage(MM.deserialize(isNew == null
+                        ? "<red>No se pudo (¿base de datos?)." : isNew ? "<green>Cosmético dado." : "<gray>Ya lo tenía.")));
+            }
             case "booster" -> {
                 if (args.length < 3) {
                     s.sendMessage(MM.deserialize("<gray>Uso: /ns booster <jugador> <XP_HABILIDADES|ESENCIA> [minutos]"));
@@ -778,7 +793,7 @@ final class Commands implements TabExecutor {
                 }
                 if (args.length == 1) {
                     options.addAll(List.of("ayuda", "info", "reload", "menu-test", "dinero", "voto", "pueblo", "mina", "tienda", "evento", "llave", "setspawn",
-                            "economia", "estado", "recursos", "npc", "jefe", "koth", "gaceta", "desafio", "booster"));
+                            "economia", "estado", "recursos", "npc", "jefe", "koth", "gaceta", "desafio", "booster", "cosmetico"));
                 } else if (args.length == 2) {
                     switch (args[0].toLowerCase(Locale.ROOT)) {
                         case "pueblo" -> options.addAll(List.of("confirmar", "cancelar", "restaurar", "vista"));

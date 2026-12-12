@@ -70,6 +70,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private BlueMapBridge blueMap;
     private RemixBosses remix;
     private Boosters boosters;
+    private Cosmetics cosmetics;
     private Tools tools;
     private MainMenu menu;
     private Items items;
@@ -287,6 +288,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                         pass.start();
                         gazette.start();
                         boosters.start();
+                        cosmetics.start();
                     });
                 }
             });
@@ -341,6 +343,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         remix.start();
         boosters = new Boosters(this);   // T6.2: boosters globales en cola (arranca con la base de datos)
         bind(boosters, "booster");
+        cosmetics = new Cosmetics(this);   // T6.2: sombreros, estelas y aspectos (arranca con la base de datos)
+        getServer().getPluginManager().registerEvents(cosmetics, this);
+        bind(cosmetics, "cosmeticos");
         pack = new MarchitezPack(this);   // T4.7: Pack Marchitez (Java) y copia del pack Bedrock a Geyser
         getServer().getPluginManager().registerEvents(pack, this);
         bind(pack, "pack");
@@ -578,6 +583,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         if (boosters != null) {
             boosters.stop();
         }
+        if (cosmetics != null) {
+            cosmetics.stop();
+        }
         if (items != null) {
             items.stop();
         }
@@ -781,6 +789,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     Boosters boosters() {
         return boosters;
+    }
+
+    Cosmetics cosmetics() {
+        return cosmetics;
     }
 
     /** Clanes. */
@@ -1419,6 +1431,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }));
         modules.register(Module.of("desafio", remix::start));   // T5.8
         modules.register(Module.of("boosters", boosters::start));   // T6.2
+        modules.register(Module.of("cosmeticos", cosmetics::start));   // T6.2
         modules.register(Module.of("esquemas", dungeons::reloadSchematics));   // T4.3: esquemas de mazmorras   // T3.1: relee el índice
     }
 

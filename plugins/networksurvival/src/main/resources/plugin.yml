@@ -97,6 +97,10 @@ commands:
   gaceta:
     description: Gaceta Botánica de la semana
     permission: networksurvival.fun
+  cosmeticos:
+    description: Tus cosméticos (sombreros, estelas y aspectos)
+    aliases: [cosméticos]
+    permission: networksurvival.fun
   booster:
     description: Boosters globales, gracias y títulos de Gratitud
     permission: networksurvival.fun
