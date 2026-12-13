@@ -1189,6 +1189,38 @@ koth:
     participacion-minima-segundos: 120
     participante: {esencias: {polvo: 1}}
 
+# Luz dinámica (/ns reload luz): quien lleva en la mano (o en la otra mano) uno de estos objetos ilumina a su alrededor,
+# como una antorcha que camina contigo. Solo la ven los clientes (el mundo no cambia) y solo en aire, nunca en agua.
+# objetos: id de Minecraft → nivel de luz (1-15). cada-ticks: cada cuánto se mueve la luz (20 = 1 s).
+luz-dinamica:
+  activo: true
+  cada-ticks: 3
+  distancia: 48
+  objetos:
+    torch: 14
+    soul_torch: 10
+    redstone_torch: 7
+    lantern: 15
+    soul_lantern: 10
+    glowstone: 15
+    sea_lantern: 15
+    shroomlight: 15
+    jack_o_lantern: 15
+    end_rod: 14
+    lava_bucket: 15
+    glow_berries: 8
+    glow_ink_sac: 8
+    glow_lichen: 7
+    ochre_froglight: 15
+    verdant_froglight: 15
+    pearlescent_froglight: 15
+    campfire: 15
+    soul_campfire: 10
+    blaze_rod: 10
+    magma_block: 3
+    beacon: 15
+    conduit: 15
+
 economia:
   # Aviso al staff y a la consola si un jugador gana más que esto en una hora (posible duplicación o abuso).
   # 0 = sin aviso. Cada movimiento queda en MariaDB (botanic_transactions); /ns economia <jugador> los muestra.

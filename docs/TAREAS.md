@@ -434,6 +434,13 @@ Lo que falle se anota como tarea nueva en la fase que toque.
   v41 (Moises: "las herramientas son muy baratas"): herramientas $12,000–25,000 y mejoras $7,500–50,000.
   Supuesto: monstruos, jefes y premios de temporada no se tocan (son trabajo o retos de grupo). Falta: probarlo en vivo.
 
+- [x] **T8.5 Texturas de Grok y luz dinámica** (Moises, 2026-12-12)
+  Hecho: `tools/resourcepack/texturas/` (25 PNG de 16x16 de Grok; `items.py` las usa en vez de dibujarlas) y
+  `tools/resourcepack/extra/` (pasto, hojas, sol, luna y nubes, tal cual). El proxy de la PC baja el paquete de esta
+  rama. Luz dinámica (`DynamicLights`, config `luz-dinamica`, `/ns reload luz`, version-economia 42): quien lleva una
+  antorcha, linterna, etc. en la mano manda un bloque LIGHT falso a los jugadores cercanos; solo en aire.
+  Falta: verlo con un cliente Java real (el bot no carga paquetes ni ve la luz) y en Bedrock.
+
 > Las pruebas en vivo de todas las fases siguen pendientes (ver "Estado y cómo retomar" arriba).
 
 ---

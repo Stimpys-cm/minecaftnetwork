@@ -253,7 +253,7 @@ public final class CoreConfig {
     public static final class ResourcePack {
         public boolean enabled = true;
         /** Enlace directo al zip. El proxy lo descarga al arrancar (y con /networkcore reload) para calcular su SHA-1. */
-        public String url = "https://raw.githubusercontent.com/stimpys-cm/minecaftnetwork/claude/project-thread-nhqfjs/resourcepack/botanica-pack.zip";
+        public String url = "https://raw.githubusercontent.com/stimpys-cm/minecaftnetwork/claude/project-thread-lu06wi/resourcepack/botanica-pack.zip";
         /** true: quien lo rechace no puede jugar. Por defecto es opcional. */
         public boolean force = false;
         public String prompt = "<color:#7EB8D4><bold>Botanic Network</bold></color><newline><gray>Insignias de rango y texturas de las herramientas, esencias y accesorios. Es opcional y pesa unos 30 KB.";

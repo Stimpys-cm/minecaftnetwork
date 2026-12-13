@@ -75,6 +75,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Hosts hosts;
     private StaffMode staffMode;
     private JoinDigest joinDigest;
+    private DynamicLights dynamicLights;
     private Boosters boosters;
     private Cosmetics cosmetics;
     private Store store;
@@ -550,6 +551,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        if (dynamicLights != null) {
+            dynamicLights.disable();
+        }
         if (village != null) {
             village.shutdown();
         }
@@ -1254,7 +1258,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 41;
+        int target = 42;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -1627,6 +1631,12 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             }
             paths.add("economía v41 (" + n + " precios de herramientas y mejoras)");
         }
+        if (current < 42) {   // luz dinámica (antorchas en la mano)
+            if (!c.isSet("luz-dinamica") && d.get("luz-dinamica") != null) {
+                c.set("luz-dinamica", plain(d.get("luz-dinamica")));
+                paths.add("luz-dinamica");
+            }
+        }
         c.set("version-economia", target);
         saveConfig();
         reloadConfig();
@@ -1701,6 +1711,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             shop.load();
             market.load();
         }));
+        dynamicLights = new DynamicLights(this);   // antorchas y linternas en la mano iluminan
+        getServer().getPluginManager().registerEvents(dynamicLights, this);
+        dynamicLights.enable();
+        modules.register(dynamicLights);
         modules.register(Module.of("diversion", fun::load));
         modules.register(Module.of("eventos", events::load));
         modules.register(Module.of("cajas", crates::load));
