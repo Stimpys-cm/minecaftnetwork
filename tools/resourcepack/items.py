@@ -7,6 +7,7 @@ de 16x16 en pixel art y se escriben:
   - assets/minecraft/items/<objeto base>.json: elige el modelo según custom_model_data y, si no es nuestro,
     usa el modelo normal de Minecraft (sin el paquete se ve el objeto de siempre).
 
+Si existe texturas/<nombre>.png (16x16, por ejemplo las de Grok de 2026-12-12) se usa esa en vez de la dibujada aquí.
 Lo usa build_pack.py; también se puede correr solo para ver la vista previa: python tools/resourcepack/items.py
 """
 from __future__ import annotations
@@ -265,6 +266,12 @@ def files() -> dict[str, bytes]:
     cases: dict[str, list] = {}   # objeto base -> casos
 
     def add(texture: str, img: Image.Image, base: str, when: str, parent: str):
+        # Textura dibujada a mano (texturas/<nombre>.png, 16x16): manda sobre la generada aquí.
+        hand = os.path.join(os.path.dirname(os.path.abspath(__file__)), "texturas", f"{texture}.png")
+        if os.path.exists(hand):
+            img = Image.open(hand).convert("RGBA")
+            if img.size != (16, 16):
+                raise ValueError(f"{hand}: mide {img.size}, tiene que ser 16x16")
         textures[texture] = img
         out[f"assets/botanic/textures/item/{texture}.png"] = png(img)
         out[f"assets/botanic/models/item/{texture}.json"] = json.dumps(
