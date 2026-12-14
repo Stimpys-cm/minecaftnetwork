@@ -315,6 +315,15 @@ def build() -> None:
         for n in names:
             full = os.path.join(base, n)
             files[os.path.relpath(full, extra).replace(os.sep, "/")] = open(full, "rb").read()
+    # bettermodel.zip: el pack que genera BetterModel en el Survival (plugins/BetterModel/build.zip) con los modelos 3D
+    # de los vendedores. Se copia aquí desde la PC cuando cambian los modelos; lo nuestro gana si un archivo coincide.
+    bm = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bettermodel.zip")
+    if os.path.exists(bm):
+        with zipfile.ZipFile(bm) as z:
+            for n in z.namelist():
+                if n.endswith("/") or n in ("pack.mcmeta", "pack.png") or n in files:
+                    continue
+                files[n] = z.read(n)
     files["pack.mcmeta"] = json.dumps({
         "pack": {
             "description": "Botanic Network: insignias de rango y objetos del Survival",

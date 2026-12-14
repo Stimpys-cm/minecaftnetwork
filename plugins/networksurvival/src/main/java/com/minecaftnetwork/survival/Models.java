@@ -69,13 +69,14 @@ final class Models implements Listener {
     }
 
     /**
-     * BetterModel 2.x: {@code BetterModel.model(nombre)} → Optional de renderer; {@code renderer.getOrCreate(BaseEntity.of(e))}
+     * BetterModel 2.x y 3.x: {@code BetterModel.model(nombre)} → Optional de renderer; {@code renderer.getOrCreate(BaseEntity.of(e))}
      * → tracker; {@code tracker.close()} lo quita. Si cualquiera de esos métodos falta, no está disponible.
      */
     static final class BetterModelProvider implements Provider {
         private final NetworkSurvival plugin;
         private Method model;
         private Method baseOf;
+        private Method adapt;   // 3.x: BukkitAdapter.adapt(Entity) → PlatformEntity; null en 2.x
         private final Map<UUID, Object> trackers = new ConcurrentHashMap<>();
 
         BetterModelProvider(NetworkSurvival plugin) {
@@ -89,15 +90,22 @@ final class Models implements Listener {
                 Class<?> api = Class.forName("kr.toxicity.model.api.BetterModel", true, cl);
                 Class<?> base = Class.forName("kr.toxicity.model.api.entity.BaseEntity", true, cl);
                 model = api.getMethod("model", String.class);
+                // BetterModel 3.x: renderer.getOrCreate(BukkitAdapter.adapt(entity)). 2.x: renderer.getOrCreate(BaseEntity.of(entity)).
+                try {
+                    Class<?> adapter = Class.forName("kr.toxicity.model.api.bukkit.platform.BukkitAdapter", true, cl);
+                    adapt = adapter.getMethod("adapt", Entity.class);
+                } catch (ClassNotFoundException | NoSuchMethodException ignored) {
+                    adapt = null;
+                }
                 for (Method m : base.getMethods()) {
                     if (m.getName().equals("of") && m.getParameterCount() == 1 && m.getParameterTypes()[0].isAssignableFrom(Entity.class)
                             && java.lang.reflect.Modifier.isStatic(m.getModifiers())) {
                         baseOf = m;
                     }
                 }
-                if (baseOf == null) {
+                if (baseOf == null && adapt == null) {
                     model = null;
-                    plugin.getLogger().warning("BetterModel: no se encontró BaseEntity.of(Entity); los mobs se verán vanilla.");
+                    plugin.getLogger().warning("BetterModel: no se encontró BukkitAdapter.adapt(Entity) ni BaseEntity.of(Entity); los mobs se verán vanilla.");
                 }
             } catch (ReflectiveOperationException | LinkageError e) {
                 model = null;
@@ -112,7 +120,7 @@ final class Models implements Listener {
 
         @Override
         public boolean available() {
-            return model != null && baseOf != null;
+            return model != null && (adapt != null || baseOf != null);
         }
 
         @Override
@@ -126,7 +134,7 @@ final class Models implements Listener {
                     return false;   // ese modelo no está en BetterModel
                 }
                 Object renderer = o.get();
-                Object wrapped = baseOf.invoke(null, base);
+                Object wrapped = adapt != null ? adapt.invoke(null, base) : baseOf.invoke(null, base);
                 Method create = find(renderer.getClass(), "getOrCreate", wrapped.getClass());
                 if (create == null) {
                     create = find(renderer.getClass(), "create", wrapped.getClass());
