@@ -116,7 +116,7 @@ const PLAYIT_DIR = path.join(RUNTIME, 'playit')
 def('playit', {
   name: 'Túnel playit', kind: 'tunnel', port: null,
   cwd: PLAYIT_DIR,
-  cmd: () => IS_WIN ? [process.env.ComSpec || 'cmd.exe', ['/d', '/c', 'playitd.cmd']] : ['sh', ['playitd.sh']]
+  cmd: () => IS_WIN ? [process.env.ComSpec || 'cmd.exe', ['/d', '/c', path.join(PLAYIT_DIR, 'playitd.cmd')]] : ['sh', [path.join(PLAYIT_DIR, 'playitd.sh')]]
 })
 def('tarea', { name: 'Tareas', kind: 'task', port: null, cwd: ROOT, cmd: null })
 
