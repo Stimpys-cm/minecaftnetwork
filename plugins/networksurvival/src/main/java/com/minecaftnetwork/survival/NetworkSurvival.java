@@ -253,6 +253,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         nightmare.start();
         dungeons = new Dungeons(this);
         getServer().getPluginManager().registerEvents(dungeons, this);
+        getServer().getPluginManager().registerEvents(new DungeonGuard(dungeons), this);   // protección completa del mundo de mazmorras
         dungeons.start();
         bind(dungeons, "mazmorra");
         items = new Items(this);
@@ -1644,6 +1645,25 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         if (current < 44 && !c.isSet("anti-xray.alertas") && d.get("anti-xray.alertas") != null) {   // aviso de xray al staff
             c.set("anti-xray.alertas", plain(d.get("anti-xray.alertas")));
             paths.add("anti-xray.alertas");
+        }
+        if (current < 44) {   // mazmorras más difíciles, nota final y botín (T8.8); no pisa lo que ya se cambió a mano
+            for (String k : List.of("mazmorras.dificultad", "mazmorras.notas", "messages.dungeon-grade")) {
+                if (!c.isSet(k) && d.get(k) != null) {
+                    c.set(k, plain(d.get(k)));
+                    paths.add(k);
+                }
+            }
+            for (String id : List.of("raices", "pantano", "fortaleza")) {
+                String base = "mazmorras.lista." + id;
+                if (c.isConfigurationSection(base) && !c.isSet(base + ".botin") && d.get(base + ".botin") != null) {
+                    for (String k : List.of("monstruos", "dificultad", "botin")) {
+                        if (d.get(base + "." + k) != null) {
+                            c.set(base + "." + k, plain(d.get(base + "." + k)));
+                        }
+                    }
+                    paths.add(base + " (monstruos, dificultad y botín)");
+                }
+            }
         }
         c.set("version-economia", target);
         saveConfig();

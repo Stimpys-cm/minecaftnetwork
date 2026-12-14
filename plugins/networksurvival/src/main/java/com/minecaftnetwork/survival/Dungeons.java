@@ -102,6 +102,10 @@ final class Dungeons implements Listener, TabExecutor {
         final Map<UUID, Integer> deaths = new HashMap<>();
         final Map<UUID, Long> lost = new HashMap<>();
 
+        // Dificultad y premios: élites derrotados y nota final (S, A, B, C)
+        int elites;
+        String grade = "B";
+
         Run(String id, UUID leader) {
             this.id = id;
             this.leader = leader;
@@ -124,6 +128,7 @@ final class Dungeons implements Listener, TabExecutor {
 
     private final NetworkSurvival plugin;
     private final NamespacedKey mobKey;
+    private final NamespacedKey eliteKey;
     private final File dataFile;
     private final Map<String, Run> runs = new HashMap<>();          // mazmorra#instancia → partida
     private final Map<String, Long> cooldowns = new HashMap<>();    // jugador:mazmorra → fin de su última partida
@@ -135,6 +140,7 @@ final class Dungeons implements Listener, TabExecutor {
     Dungeons(NetworkSurvival plugin) {
         this.plugin = plugin;
         this.mobKey = new NamespacedKey(plugin, "dungeon");
+        this.eliteKey = new NamespacedKey(plugin, "dungeon_elite");
         this.dataFile = new File(plugin.getDataFolder(), "mazmorras.yml");
     }
 
@@ -670,6 +676,7 @@ final class Dungeons implements Listener, TabExecutor {
             r.mobs.add(e.getUniqueId());
             if (e instanceof LivingEntity le) {
                 plugin.nightmare().buff(r, le);
+                power(r, le, r.wave);
             }
             if (e instanceof Mob m) {
                 List<Player> ps = online(r);
@@ -696,6 +703,7 @@ final class Dungeons implements Listener, TabExecutor {
         }
         a.entity.getPersistentDataContainer().set(mobKey, PersistentDataType.STRING, r.key());
         plugin.nightmare().buff(r, a.entity);
+        scale(a.entity, diff(r, "jefe-vida", 1.0), diff(r, "jefe-dano", 1.0));   // jefes más duros por mazmorra
         for (Player p : online(r)) {
             plugin.send(p, "dungeon-boss", "boss", Botanic.MM.stripTags(plugin.getConfig().getString("jefes." + boss + ".nombre", boss)));
         }
@@ -729,6 +737,11 @@ final class Dungeons implements Listener, TabExecutor {
         }
         ConfigurationSection c = cfg(r.id);
         List<Player> ps = online(r);
+        if (won && started && c != null) {
+            int deaths = r.deaths.values().stream().mapToInt(Integer::intValue).sum();
+            r.grade = DungeonPowerRules.grade(System.currentTimeMillis() - r.began, c.getLong("tiempo-minutos", 15) * 60_000L,
+                    deaths, Math.max(r.players.size(), r.deaths.size()));
+        }
         for (Player p : ps) {
             byPlayer.remove(p.getUniqueId());
             if (!quiet) {
@@ -767,6 +780,9 @@ final class Dungeons implements Listener, TabExecutor {
     }
 
     private void reward(Player p, Run r, ConfigurationSection c, double factor) {
+        ConfigurationSection g = plugin.getConfig().getConfigurationSection("mazmorras.notas." + r.grade);
+        double gradeFactor = g == null ? 1.0 : g.getDouble("premio", 1.0);
+        factor *= gradeFactor;
         double money = c.getDouble("premio.dinero", 0) * factor;
         if (money > 0) {
             plugin.shop().pay(p, money, "mazmorra", r.id);
@@ -790,14 +806,135 @@ final class Dungeons implements Listener, TabExecutor {
         ConfigurationSection ess = c.getConfigurationSection("premio.esencias");
         if (ess != null) {
             for (String k : ess.getKeys(false)) {
-                plugin.items().giveEssence(p, k, ess.getInt(k));
+                plugin.items().giveEssence(p, k, Math.max(1, (int) Math.round(ess.getInt(k) * gradeFactor)));
             }
         }
+        List<String> loot = rollLoot(p, r, c, g == null ? 0 : g.getInt("tiradas-extra", 0));
         String title = c.getString("premio.titulo", "");
         if (!title.isEmpty() && plugin.titles() != null) {
             plugin.titles().award(p, title, plugin.titles().name(title));   // T5.8: botín cosmético (título)
         }
         plugin.send(p, "dungeon-won", "name", Botanic.MM.stripTags(name(r.id)), "money", plugin.shop().money(money));
+        plugin.send(p, "dungeon-grade", "grade", r.grade, "elites", String.valueOf(r.elites),
+                "loot", loot.isEmpty() ? "—" : String.join(", ", loot));
+    }
+
+    // ---------------------------------------------------------------- dificultad y botín
+
+    /** Valor de dificultad: el de la mazmorra (lista.<id>.dificultad) o el general (mazmorras.dificultad). */
+    private double diff(Run r, String key, double def) {
+        ConfigurationSection c = cfg(r.id);
+        double general = plugin.getConfig().getDouble("mazmorras.dificultad." + key, def);
+        return c == null ? general : c.getDouble("dificultad." + key, general);
+    }
+
+    private static void scale(LivingEntity le, double health, double damage) {
+        org.bukkit.attribute.AttributeInstance max = le.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
+        if (max != null && health != 1.0) {
+            max.setBaseValue(Math.max(1, max.getBaseValue() * health));
+            le.setHealth(max.getValue());
+        }
+        org.bukkit.attribute.AttributeInstance atk = le.getAttribute(org.bukkit.attribute.Attribute.ATTACK_DAMAGE);
+        if (atk != null && damage != 1.0) {
+            atk.setBaseValue(Math.max(0, atk.getBaseValue() * damage));
+        }
+    }
+
+    /** Monstruos de oleada: más vida y daño en cada oleada, armadura según la mazmorra y, a veces, un élite. */
+    private void power(Run r, LivingEntity le, int wave) {
+        scale(le, DungeonPowerRules.scale(diff(r, "vida", 1.0), diff(r, "vida-por-oleada", 0.0), wave),
+                DungeonPowerRules.scale(diff(r, "dano", 1.0), diff(r, "dano-por-oleada", 0.0), wave));
+        ConfigurationSection c = cfg(r.id);
+        String armor = c == null ? "" : c.getString("dificultad.armadura", plugin.getConfig().getString("mazmorras.dificultad.armadura", ""));
+        org.bukkit.inventory.EntityEquipment eq = le.getEquipment();
+        if (eq != null && armor != null && !armor.isBlank()) {
+            String t = armor.toUpperCase(Locale.ROOT);
+            setArmor(eq, Material.matchMaterial(t + "_HELMET"), org.bukkit.inventory.EquipmentSlot.HEAD);
+            setArmor(eq, Material.matchMaterial(t + "_CHESTPLATE"), org.bukkit.inventory.EquipmentSlot.CHEST);
+            setArmor(eq, Material.matchMaterial(t + "_LEGGINGS"), org.bukkit.inventory.EquipmentSlot.LEGS);
+            setArmor(eq, Material.matchMaterial(t + "_BOOTS"), org.bukkit.inventory.EquipmentSlot.FEET);
+        }
+        if (ThreadLocalRandom.current().nextDouble() < diff(r, "elite.probabilidad", 0.0)) {
+            le.getPersistentDataContainer().set(eliteKey, PersistentDataType.BYTE, (byte) 1);
+            scale(le, diff(r, "elite.vida", 2.0), diff(r, "elite.dano", 1.5));
+            le.customName(Botanic.MM.deserialize(plugin.getConfig().getString("mazmorras.dificultad.elite.nombre", "<gold><bold>Élite</bold></gold>")));
+            le.setCustomNameVisible(true);
+            le.setGlowing(true);
+            le.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SPEED, org.bukkit.potion.PotionEffect.INFINITE_DURATION, 0, false, false));
+            le.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.RESISTANCE, org.bukkit.potion.PotionEffect.INFINITE_DURATION, 0, false, false));
+            if (eq != null) {
+                eq.setItemInMainHand(new org.bukkit.inventory.ItemStack(le instanceof org.bukkit.entity.AbstractSkeleton ? Material.BOW : Material.IRON_SWORD));
+                eq.setItemInMainHandDropChance(0f);
+            }
+        }
+    }
+
+    private static void setArmor(org.bukkit.inventory.EntityEquipment eq, Material m, org.bukkit.inventory.EquipmentSlot slot) {
+        if (m == null) {
+            return;
+        }
+        org.bukkit.inventory.ItemStack cur = eq.getItem(slot);
+        if (cur == null || cur.getType().isAir()) {
+            eq.setItem(slot, new org.bukkit.inventory.ItemStack(m));
+            eq.setDropChance(slot, 0f);
+        }
+    }
+
+    /**
+     * Botín extra: lista.<id>.botin.tiradas tiradas (+ las de la nota + una por élite, con tope) en lista.<id>.botin.tabla.
+     * Cada entrada: "material min-max peso", "llave:<caja> n peso" o "esencia:<tipo> min-max peso".
+     */
+    private List<String> rollLoot(Player p, Run r, ConfigurationSection c, int gradeExtra) {
+        List<String> got = new ArrayList<>();
+        List<DungeonPowerRules.Loot> table = new ArrayList<>();
+        for (String line : c.getStringList("botin.tabla")) {
+            String[] a = line.trim().split("\\s+");
+            if (a.length >= 3) {
+                try {
+                    table.add(new DungeonPowerRules.Loot(a[0] + " " + a[1], Integer.parseInt(a[2])));
+                } catch (NumberFormatException ignored) {
+                    plugin.getLogger().warning("Botín de mazmorra no válido en " + r.id + ": " + line);
+                }
+            }
+        }
+        int n = DungeonPowerRules.rolls(c.getInt("botin.tiradas", 0), gradeExtra, r.elites,
+                plugin.getConfig().getInt("mazmorras.dificultad.elite.tiradas-maximas", 3));
+        for (int i = 0; i < n; i++) {
+            DungeonPowerRules.Loot l = DungeonPowerRules.roll(table, ThreadLocalRandom.current());
+            if (l == null) {
+                break;
+            }
+            String[] a = l.what().split(" ");
+            int amount = amount(a[1]);
+            if (a[0].startsWith("llave:")) {
+                plugin.crates().giveKeys(p.getUniqueId(), a[0].substring(6), amount);
+                got.add(amount + " llave " + a[0].substring(6));
+            } else if (a[0].startsWith("esencia:")) {
+                plugin.items().giveEssence(p, a[0].substring(8), amount);
+                got.add(amount + " esencia " + a[0].substring(8));
+            } else {
+                Material m = Material.matchMaterial(a[0]);
+                if (m != null && m.isItem()) {
+                    plugin.items().give(p, new org.bukkit.inventory.ItemStack(m, Math.min(amount, m.getMaxStackSize())));
+                    got.add(amount + " " + m.getKey().getKey().replace('_', ' '));
+                }
+            }
+        }
+        return got;
+    }
+
+    private static int amount(String range) {
+        try {
+            int dash = range.indexOf('-');
+            if (dash < 0) {
+                return Math.max(1, Integer.parseInt(range));
+            }
+            int lo = Integer.parseInt(range.substring(0, dash));
+            int hi = Integer.parseInt(range.substring(dash + 1));
+            return Math.max(1, ThreadLocalRandom.current().nextInt(Math.min(lo, hi), Math.max(lo, hi) + 1));
+        } catch (NumberFormatException e) {
+            return 1;
+        }
     }
 
     private void leave(Player p, Run r, boolean teleport) {
@@ -998,6 +1135,12 @@ final class Dungeons implements Listener, TabExecutor {
     public void onMobDeath(EntityDeathEvent e) {
         if (e.getEntity().getPersistentDataContainer().has(mobKey) && !plugin.bosses().isBoss(e.getEntity())) {
             e.getDrops().clear();
+            if (e.getEntity().getPersistentDataContainer().has(eliteKey)) {
+                Run r = runs.get(e.getEntity().getPersistentDataContainer().get(mobKey, PersistentDataType.STRING));
+                if (r != null) {
+                    r.elites++;
+                }
+            }
         }
     }
 

@@ -1040,6 +1040,31 @@ mazmorras:
   # nivel. Al morir se destruye un % del dinero con tope. Afijos: rotan cada semana (iguales para todos). Solo las
   # mazmorras con "registro" tienen Pesadilla y ranking. /mazmorra ranking: mejores de la semana; el primero de la
   # semana pasada recibe el título.
+  # Dificultad (T8.8). Cada mazmorra puede cambiar cualquiera en lista.<id>.dificultad. vida/dano: multiplicador base;
+  # *-por-oleada: extra en cada oleada (0.15 = +15 % por oleada). armadura: leather, chainmail, iron, golden, diamond,
+  # netherite o vacío. Élite: monstruo brillante con nombre, más vida y daño, rápido y resistente; cada élite que cae
+  # da una tirada más de botín (hasta tiradas-maximas). jefe-vida/jefe-dano: multiplicador del jefe.
+  dificultad:
+    vida: 1.3
+    vida-por-oleada: 0.15
+    dano: 1.2
+    dano-por-oleada: 0.10
+    armadura: ""
+    jefe-vida: 1.5
+    jefe-dano: 1.25
+    elite:
+      probabilidad: 0.12
+      vida: 2.5
+      dano: 1.5
+      tiradas-maximas: 3
+      nombre: "<gold><bold>Élite</bold></gold>"
+  # Nota al ganar: S (sin muertes y en menos de la mitad del tiempo), A (sin muertes), B (pocas muertes), C.
+  # premio: multiplica dinero y esencias; tiradas-extra: tiradas de botín de más.
+  notas:
+    S: {premio: 1.5, tiradas-extra: 2}
+    A: {premio: 1.25, tiradas-extra: 1}
+    B: {premio: 1.0, tiradas-extra: 0}
+    C: {premio: 0.75, tiradas-extra: 0}
   pesadilla:
     activado: true
     niveles: 5
@@ -1078,10 +1103,15 @@ mazmorras:
       max-jugadores: 4
       oleadas: 3
       por-oleada: 4
-      monstruos: [zombie, spider, skeleton]
+      monstruos: [zombie, spider, skeleton, cave_spider, husk]
       jefe: guardian-raices
       tiempo-minutos: 15
+      dificultad: {armadura: leather}
       premio: {dinero: 1000, llaves: {comun: 1}, esencias: {piedra: 4, sombra: 4}}
+      # botín: "material min-max peso", "llave:<caja> n peso" o "esencia:<tipo> min-max peso"
+      botin:
+        tiradas: 2
+        tabla: ["iron_ingot 4-10 30", "gold_ingot 2-6 20", "diamond 1-2 8", "esencia:piedra 2-4 20", "llave:comun 1 10", "experience_bottle 4-8 12"]
     pantano:
       nombre: "<dark_green>Pantano Sombrío"
       registro: PANTANO_SOMBRIO
@@ -1090,10 +1120,14 @@ mazmorras:
       max-jugadores: 4
       oleadas: 4
       por-oleada: 5
-      monstruos: [zombie, witch, slime, spider]
+      monstruos: [zombie, witch, slime, spider, drowned, bogged]
       jefe: bruja-pantano
       tiempo-minutos: 20
+      dificultad: {vida: 1.6, dano: 1.35, armadura: chainmail, elite: {probabilidad: 0.15}}
       premio: {dinero: 2000, llaves: {comun: 2}, esencias: {mar: 6, cosecha: 6}}
+      botin:
+        tiradas: 2
+        tabla: ["diamond 1-3 18", "emerald 3-8 20", "golden_apple 1-2 12", "esencia:mar 3-6 18", "llave:comun 1-2 14", "llave:rara 1 4", "experience_bottle 8-16 14"]
     fortaleza:
       nombre: "<gold>Fortaleza de Hueso"
       registro: FORTALEZA_HUESO
@@ -1102,10 +1136,14 @@ mazmorras:
       max-jugadores: 5
       oleadas: 5
       por-oleada: 6
-      monstruos: [skeleton, wither_skeleton, stray, husk]
+      monstruos: [skeleton, wither_skeleton, stray, husk, vindicator, pillager]
       jefe: rey-esqueleto
       tiempo-minutos: 25
+      dificultad: {vida: 2.0, dano: 1.5, vida-por-oleada: 0.2, armadura: iron, jefe-vida: 2.0, elite: {probabilidad: 0.2}}
       premio: {dinero: 4000, llaves: {rara: 1}, esencias: {estrella: 1, sombra: 8}}
+      botin:
+        tiradas: 3
+        tabla: ["diamond 2-4 20", "netherite_scrap 1 6", "golden_apple 2-3 14", "enchanted_golden_apple 1 1", "esencia:sombra 4-8 18", "esencia:estrella 1 5", "llave:rara 1 10", "llave:rara 2 3", "experience_bottle 16-32 14"]
     # T5.8: Ciudad Antigua (Guardián Profundo). Solo se abre en la ventana de jefes-remezclados.guardian-profundo y solo
     # en Normal. Sin oleadas: directo al jefe. Si existe esquemas/ciudad-antigua.schem, la sala es ese esquema.
     ciudad-antigua:
@@ -2027,6 +2065,7 @@ messages:
   dungeon-wave: "<gold>Oleada <wave>/<waves></gold> <gray>· <count> monstruos"
   dungeon-boss: "<red><bold>¡Aparece <boss>!"
   dungeon-won: "<green>★ ¡Superaron <white><name></white>!</green> <gray>Premio: <gold><money></gold> y llaves. Vuelven al spawn en 5 s."
+  dungeon-grade: "<gold>Nota <white><bold><grade></bold></white></gold> <gray>· élites derrotados: <white><elites></white> · botín: <white><loot></white>"
   dungeon-lost: "<red>Perdieron <name>.</red> <gray>Inténtalo otra vez cuando quieras."
   dungeon-timeout: "<red>Se acabó el tiempo."
   dungeon-dead: "<gray>Caíste en la mazmorra; no pierdes tus cosas, pero quedas fuera de esta partida."
