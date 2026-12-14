@@ -535,11 +535,13 @@ npcs: {}
 aldeanos-plaza:
   version: 2
   distancia-hologramas: 0.35   # hasta dónde se ven los hologramas del pueblo (1.0 = 64 bloques)
+  sonidos: {cada-segundos: 12, probabilidad: 0.35, radio: 8, volumen: 0.5}   # sonido propio de los vendedores cerca de jugadores
   lista:
     herrero:
       nombre: "<gold><bold>Herrero</bold></gold> <gray>· herramientas"
       profesion: toolsmith
       modelo: vendedor-herrero
+      sonido: block.anvil.use
       pos: [27, -7]
       mirando: south
       texto:
@@ -558,6 +560,7 @@ aldeanos-plaza:
       nombre: "<color:#E8A33D><bold>Maestro forjador</bold></color> <gray>· mejoras"
       profesion: weaponsmith
       modelo: vendedor-maestro
+      sonido: block.smithing_table.use
       pos: [33, -7]
       mirando: south
       texto:
@@ -575,6 +578,7 @@ aldeanos-plaza:
       nombre: "<color:#B57EDC><bold>Joyero</bold></color> <gray>· accesorios"
       profesion: cleric
       modelo: vendedor-joyero
+      sonido: block.amethyst_block.chime
       pos: [9, -25]
       mirando: west
       texto:
@@ -592,6 +596,7 @@ aldeanos-plaza:
       nombre: "<yellow><bold>Banquero</bold></yellow> <gray>· banco"
       profesion: leatherworker
       modelo: vendedor-banquero
+      sonido: item.armor.equip_gold
       pos: [-9, -25]
       mirando: east
       texto:
@@ -607,6 +612,7 @@ aldeanos-plaza:
       nombre: "<aqua><bold>Subastador</bold></aqua> <gray>· subastas"
       profesion: librarian
       modelo: vendedor-subastador
+      sonido: block.note_block.bell
       pos: [19, 8]
       mirando: north
       texto:
@@ -622,6 +628,7 @@ aldeanos-plaza:
       nombre: "<light_purple><bold>Guardián de cajas</bold></light_purple> <gray>· cajas"
       profesion: mason
       modelo: vendedor-guardian-cajas
+      sonido: block.ender_chest.open
       pos: [33, 8]
       mirando: north
       texto:
@@ -635,6 +642,7 @@ aldeanos-plaza:
       nombre: "<green><bold>Recompensas</bold></green> <gray>· diario y misiones"
       profesion: farmer
       modelo: vendedor-recompensas
+      sonido: entity.player.levelup
       pos: [8, 10]
       mirando: west
       texto:
@@ -653,6 +661,7 @@ aldeanos-plaza:
       nombre: "<red><bold>Capitán</bold></red> <gray>· mazmorras"
       profesion: armorer
       modelo: vendedor-capitan
+      sonido: item.armor.equip_iron
       pos: [4, -41]
       mirando: south
       texto:
@@ -672,6 +681,7 @@ aldeanos-plaza:
       nombre: "<color:#C9853B><bold>Tabernero</bold></color> <gray>· bebidas"
       profesion: butcher
       modelo: vendedor-tabernero
+      sonido: entity.generic.drink
       pos: [-25, 10]
       mirando: north
       texto:
@@ -690,6 +700,7 @@ aldeanos-plaza:
       nombre: "<color:#7EB8D4><bold>Guía de viajes</bold></color>"
       profesion: fletcher
       modelo: vendedor-guia
+      sonido: item.book.page_turn
       pos: [-4, 11]
       mirando: north
       texto:
@@ -708,24 +719,36 @@ aldeanos-plaza:
     guardia-norte:
       nombre: "<gray><bold>Guardia del pueblo"
       tipo: iron_golem
+      modelo: guardian
+      sonido: item.armor.equip_chain
+      patrulla: 8   # bloques que se aleja de su puesto (0 = quieto)
       pos: [4, -43]
       mirando: north
       texto: ["<white>«Ningún monstruo cruza esta puerta.»", "", "Los guardias echan a cualquier monstruo", "que se acerque al pueblo, de día y de noche."]
     guardia-sur:
       nombre: "<gray><bold>Guardia del pueblo"
       tipo: iron_golem
+      modelo: guardian
+      sonido: item.armor.equip_chain
+      patrulla: 8   # bloques que se aleja de su puesto (0 = quieto)
       pos: [-4, 43]
       mirando: south
       texto: ["<white>«Ningún monstruo cruza esta puerta.»", "", "Los guardias echan a cualquier monstruo", "que se acerque al pueblo, de día y de noche."]
     guardia-este:
       nombre: "<gray><bold>Guardia del pueblo"
       tipo: iron_golem
+      modelo: guardian
+      sonido: item.armor.equip_chain
+      patrulla: 8   # bloques que se aleja de su puesto (0 = quieto)
       pos: [43, 4]
       mirando: east
       texto: ["<white>«Ningún monstruo cruza esta puerta.»", "", "Los guardias echan a cualquier monstruo", "que se acerque al pueblo, de día y de noche."]
     guardia-oeste:
       nombre: "<gray><bold>Guardia del pueblo"
       tipo: iron_golem
+      modelo: guardian
+      sonido: item.armor.equip_chain
+      patrulla: 8   # bloques que se aleja de su puesto (0 = quieto)
       pos: [-43, -4]
       mirando: west
       texto: ["<white>«Ningún monstruo cruza esta puerta.»", "", "Los guardias echan a cualquier monstruo", "que se acerque al pueblo, de día y de noche."]
@@ -764,6 +787,7 @@ guia-libro:
 menu-comerciante:
   nombre: "<green><bold>Comerciante</bold></green> <gray>· Mercado"
   modelo: vendedor-comerciante   # modelo 3D (BetterModel); vacío = aldeano normal
+  sonido: block.barrel.open      # suena al hablarle y de vez en cuando cerca de él
   texto:
     - "<white>«Compro y vendo de todo, a precio justo.»"
     - ""
@@ -2529,6 +2553,12 @@ messages:
   combat-blocked: "<red>No puedes usar ese comando en combate. <gray>Faltan <white><segundos> s</white>."
   combat-blocked-instance: "<red>No puedes usar ese comando dentro de una mazmorra."
   combat-logged: "<gray><jugador> salió del juego en combate y perdió sus cosas."
+  combat-no-escape: "<red>No puedes huir en combate. <gray>Faltan <white><segundos> s</white>."
+  grave-created: "<color:#9CB89A>Tus cosas quedaron en tu tumba</color> <gray>en <white><x> <y> <z></white>. Solo tú puedes abrirla durante <white><minutos> min</white>."
+  grave-created-public: "<color:#9CB89A>Tus cosas quedaron en una tumba</color> <gray>en <white><x> <y> <z></white>. <red>Cualquiera puede abrirla."
+  grave-locked: "<gray>Es la tumba de <white><jugador></white>. Podrás abrirla en <white><minutos> min</white>."
+  grave-opened: "<green>Recuperaste tus cosas de la tumba."
+  grave-looted: "<green>Abriste la tumba de <white><jugador></white>."
   talent-off: "<red>Los talentos no están disponibles ahora."
   vocation-mission-done: "<gold>★ Misión de vocación:</gold> <white><mission></white> <green>+<reward></green> <gray>y <dust> de polvo estelar"
   staff-on: "<green>Modo staff activado.</green> <gray>Tu inventario quedó guardado. <yellow>/staff</yellow> o la barrera para salir."
@@ -2864,6 +2894,22 @@ combate:
   comandos-bloqueados: [home, homes, tpa, tpahere, tpaccept, tpyes, back, pay, pagar, warp, spawn, recursos, mina, ciudad]
   bloquear-en-mazmorras: true
   desconexion-muerte: true
+  bloquear-perlas: true           # en combate no funcionan las perlas de ender ni la fruta coral
+  bloquear-elitra: true           # en combate no se puede abrir la élitra
+  barra: "<red>⚔ En combate <dark_gray>· <white><segundos> s <dark_gray>· <gray>no te desconectes"
+
+tumbas:
+  # Al morir, lo que se soltaría queda en una tumba (cabeza del jugador) con letrero. Solo el dueño la abre durante
+  # minutos-privada; luego cualquiera. A los minutos-expira las cosas salen al suelo. Si te mató otro jugador o te
+  # desconectaste en combate, la tumba es pública desde el principio (pvp-publica).
+  activo: true
+  minutos-privada: 15
+  minutos-expira: 60
+  pvp-publica: true
+  mundos-sin-tumba: []
+  letrero: "<color:#9CB89A>✝ Tumba de <white><jugador>"
+  letrero-privada: "<gray>Solo su dueño · <white><min> min"
+  letrero-publica: "<gray>Cualquiera puede abrirla · <white><min> min"
 
 duelos:
   # /duelo <jugador> <apuesta>: las dos apuestas se retienen antes de empezar. El golpe que mataría termina el

@@ -91,6 +91,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Lottery lottery;
     private Inflation inflation;
     private CombatTag combat;
+    private Graves graves;
     private PlacedBlocks placedBlocks;
     private Talents talents;
     private EssenceWallet essences;
@@ -190,6 +191,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         combat.load();
         combat.start();
         getServer().getPluginManager().registerEvents(combat, this);
+        graves = new Graves(this);   // tumbas al morir
+        graves.enable();
+        getServer().getPluginManager().registerEvents(graves, this);
         getServer().getPluginManager().registerEvents(auctions, this);
         progress = new Progress(this);
         joinDigest = new JoinDigest(this);   // avisos al entrar, juntos en un bloque
@@ -658,6 +662,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         }
         if (inflation != null) {
             inflation.stop();
+        }
+        if (graves != null) {
+            graves.disable();
         }
         if (combat != null) {
             combat.stop();
@@ -1259,7 +1266,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 46;
+        int target = 47;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -1689,6 +1696,27 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                 }
             }
         }
+        if (current < 47) {   // sonidos propios de los NPC, guardias con modelo que patrullan, tumbas
+            for (String k : java.util.List.of("aldeanos-plaza.sonidos", "menu-comerciante.sonido", "tumbas")) {
+                if (!c.isSet(k) && d.get(k) != null) {
+                    c.set(k, plain(d.get(k)));
+                    paths.add(k);
+                }
+            }
+            if (c.isConfigurationSection("aldeanos-plaza.lista") && d.isConfigurationSection("aldeanos-plaza.lista")) {
+                int n = 0;
+                for (String id : c.getConfigurationSection("aldeanos-plaza.lista").getKeys(false)) {
+                    for (String k : java.util.List.of("sonido", "modelo", "patrulla")) {
+                        String path = "aldeanos-plaza.lista." + id + "." + k;
+                        if (!c.isSet(path) && d.isSet(path)) {
+                            c.set(path, d.get(path));
+                            n++;
+                        }
+                    }
+                }
+                paths.add("aldeanos-plaza.lista (" + n + " sonidos, modelos y patrullas)");
+            }
+        }
         c.set("version-economia", target);
         saveConfig();
         reloadConfig();
@@ -1953,6 +1981,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             b.resolver(Placeholder.unparsed(pairs[i], pairs[i + 1]));
         }
         return MM.deserialize(text == null ? "" : text, b.build());
+    }
+
+    Graves graves() {
+        return graves;
     }
 
     void send(CommandSender to, String key, String... pairs) {

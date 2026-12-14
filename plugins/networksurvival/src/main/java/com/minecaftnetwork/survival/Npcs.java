@@ -44,12 +44,112 @@ final class Npcs implements Listener {
     void start() {
         stop();
         task = Bukkit.getScheduler().runTaskTimer(plugin, this::ensureAll, 100L, 6000L);
+        life = Bukkit.getScheduler().runTaskTimer(plugin, this::life, 60L, 60L);
     }
 
     void stop() {
         if (task != null) {
             task.cancel();
             task = null;
+        }
+        if (life != null) {
+            life.cancel();
+            life = null;
+        }
+    }
+
+    private BukkitTask life;
+    private long lifeTicks;
+    private final java.util.Map<java.util.UUID, Location> patrols = new java.util.HashMap<>();
+    private final java.util.Map<java.util.UUID, Integer> patrolRadius = new java.util.HashMap<>();
+
+    /** Clave del vendedor: primero aldeanos-plaza.lista.<id> (se puede cambiar después), luego npcs.<id>. */
+    private String listValue(ConfigurationSection n, String k) {
+        String v = plugin.getConfig().getString("aldeanos-plaza.lista." + n.getName() + "." + k, "");
+        return v.isEmpty() ? n.getString(k, "") : v;
+    }
+
+    private int patrol(ConfigurationSection n) {
+        if (type(n) != org.bukkit.entity.EntityType.IRON_GOLEM) {
+            return 0;
+        }
+        String v = listValue(n, "patrulla");
+        try {
+            return v.isEmpty() ? 0 : Math.max(0, Integer.parseInt(v.trim()));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    /** Sonido propio del NPC (sonido: clave de sonido de Minecraft), o vacío. */
+    private String soundOf(Entity e) {
+        if (e.getScoreboardTags().contains(Shop.NPC_TAG)) {
+            return plugin.getConfig().getString("menu-comerciante.sonido", "");
+        }
+        String id = idOf(e);
+        ConfigurationSection sec = section();
+        ConfigurationSection n = id == null || sec == null ? null : sec.getConfigurationSection(id);
+        return n == null ? "" : listValue(n, "sonido");
+    }
+
+    private void play(Entity e, String sound, float volume) {
+        if (!sound.isEmpty()) {
+            e.getWorld().playSound(e.getLocation(), sound.toLowerCase(Locale.ROOT), volume,
+                    0.9f + java.util.concurrent.ThreadLocalRandom.current().nextFloat() * 0.2f);
+        }
+    }
+
+    /** Cada 3 s: los guardias vuelven si se alejan de su puesto; de vez en cuando cada vendedor hace su sonido. */
+    private void life() {
+        for (java.util.Iterator<java.util.Map.Entry<java.util.UUID, Location>> it = patrols.entrySet().iterator(); it.hasNext(); ) {
+            java.util.Map.Entry<java.util.UUID, Location> en = it.next();
+            Entity e = Bukkit.getEntity(en.getKey());
+            if (!(e instanceof org.bukkit.entity.Mob m) || !e.isValid()) {
+                it.remove();
+                continue;
+            }
+            Location home = en.getValue();
+            int r = patrolRadius.getOrDefault(en.getKey(), 8);
+            if (!home.getWorld().equals(e.getWorld()) || home.distanceSquared(e.getLocation()) > (r + 12.0) * (r + 12.0)) {
+                e.teleport(home);
+            } else if (home.distanceSquared(e.getLocation()) > (double) r * r) {
+                m.setTarget(null);
+                m.getPathfinder().moveTo(home, 0.8);
+            }
+        }
+        ConfigurationSection cfg = plugin.getConfig().getConfigurationSection("aldeanos-plaza.sonidos");
+        long every = Math.max(3, cfg == null ? 12 : cfg.getLong("cada-segundos", 12));
+        lifeTicks += 3;
+        if (lifeTicks % every >= 3 && every > 3) {
+            return;
+        }
+        double chance = cfg == null ? 0.35 : cfg.getDouble("probabilidad", 0.35);
+        double radius = cfg == null ? 8 : cfg.getDouble("radio", 8);
+        float volume = (float) (cfg == null ? 0.5 : cfg.getDouble("volumen", 0.5));
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            for (Entity e : p.getNearbyEntities(radius, radius, radius)) {
+                if ((idOf(e) != null || e.getScoreboardTags().contains(Shop.NPC_TAG))
+                        && java.util.concurrent.ThreadLocalRandom.current().nextDouble() < chance / Math.max(1, Bukkit.getOnlinePlayers().size())) {
+                    play(e, soundOf(e), volume);
+                }
+            }
+        }
+    }
+
+    /** Clic a un NPC (vendedor, guardia o Comerciante): suena lo suyo en vez del aldeano. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onClickSound(PlayerInteractEntityEvent e) {
+        Entity t = e.getRightClicked();
+        if (e.getHand() == org.bukkit.inventory.EquipmentSlot.HAND && (idOf(t) != null || t.getScoreboardTags().contains(Shop.NPC_TAG))) {
+            play(t, soundOf(t), 0.8f);
+        }
+    }
+
+    /** Los guardias nunca atacan a jugadores (solo a monstruos). */
+    @EventHandler(ignoreCancelled = true)
+    public void onTarget(org.bukkit.event.entity.EntityTargetLivingEntityEvent e) {
+        if (e.getTarget() instanceof Player && idOf(e.getEntity()) != null) {
+            e.setCancelled(true);
         }
     }
 
@@ -218,6 +318,7 @@ final class Npcs implements Listener {
             for (org.bukkit.entity.Mob v : w.getEntitiesByClass(org.bukkit.entity.Mob.class)) {
                 if (v instanceof Villager vi && v.getScoreboardTags().contains(Shop.NPC_TAG)) {
                     vi.setRecipes(List.of());   // el comerciante del Mercado abre la tienda, no tiene tratos
+                    v.setSilent(true);
                     String sm = plugin.getConfig().getString("menu-comerciante.modelo", "");
                     if (!sm.isEmpty() && plugin.models() != null && plugin.models().attach(v, sm)) {
                         nameTag(v, plugin.getConfig().getString("menu-comerciante.nombre", "<green><bold>Comerciante</bold></green> <gray>· Mercado"));
@@ -243,8 +344,14 @@ final class Npcs implements Listener {
                     }
                     vi.setRecipes(List.of());
                 }
+                v.setSilent(true);   // sin ruido de aldeano: cada uno tiene su sonido (sonido:)
                 Location l = location(n);
-                if (l != null && (!l.getWorld().equals(v.getWorld()) || l.distanceSquared(v.getLocation()) > 1.0)) {
+                int r = patrol(n);
+                v.setAI(r > 0);
+                if (r > 0 && l != null) {
+                    patrols.put(v.getUniqueId(), l);   // guardia que patrulla: life() lo regresa si se aleja
+                    patrolRadius.put(v.getUniqueId(), r);
+                } else if (l != null && (!l.getWorld().equals(v.getWorld()) || l.distanceSquared(v.getLocation()) > 1.0)) {
                     v.teleport(l);   // se movió en la config (o lo empujaron): vuelve a su sitio
                 }
                 model(v, n);
@@ -290,12 +397,12 @@ final class Npcs implements Listener {
 
     private void spawn(String id, ConfigurationSection n, Location l) {
         if (type(n) == org.bukkit.entity.EntityType.IRON_GOLEM) {
-            // guardia: gólem quieto en una salida del pueblo
-            l.getWorld().spawn(l, org.bukkit.entity.IronGolem.class, g -> {
+            // guardia: gólem en una salida del pueblo (patrulla: bloques que se aleja; 0 = quieto)
+            int r = patrol(n);
+            org.bukkit.entity.IronGolem golem = l.getWorld().spawn(l, org.bukkit.entity.IronGolem.class, g -> {
                 g.getPersistentDataContainer().set(key, PersistentDataType.STRING, id);
                 g.customName(Botanic.MM.deserialize(n.getString("nombre", id)));
                 g.setCustomNameVisible(true);
-                g.setAI(false);
                 g.setInvulnerable(true);
                 g.setSilent(true);
                 g.setPersistent(true);
@@ -303,6 +410,12 @@ final class Npcs implements Listener {
                 g.setCollidable(false);
                 g.setPlayerCreated(true);
             });
+            golem.setAI(r > 0);
+            if (r > 0) {
+                patrols.put(golem.getUniqueId(), l);
+                patrolRadius.put(golem.getUniqueId(), r);
+            }
+            model(golem, n);
             return;
         }
         Villager spawned = l.getWorld().spawn(l, Villager.class, v -> {
@@ -368,7 +481,7 @@ final class Npcs implements Listener {
             t.setPersistent(false);
             t.setViewRange(0.3f);
             t.addScoreboardTag(NAME_TAG);
-            t.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(0f, 0.3f, 0f),
+            t.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(0f, v instanceof org.bukkit.entity.IronGolem ? 0.9f : 0.3f, 0f),
                     new org.joml.AxisAngle4f(), new org.joml.Vector3f(0.85f, 0.85f, 0.85f), new org.joml.AxisAngle4f()));
         });
         v.addPassenger(d);

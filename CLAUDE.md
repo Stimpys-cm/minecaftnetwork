@@ -84,7 +84,7 @@ Comandos del entorno de desarrollo (los crea T0.2; la red corre en Windows, en l
 plugins/                          # proyecto Gradle (gradlew aquí): networkcore-velocity, networkcore-paper, networklobby, networksurvival
   networksurvival/build.gradle.kts  # shadowJar → NetworkSurvival.jar; MariaDB JDBC, HikariCP y Flyway reubicados; tests JUnit (src/test, 69 clases)
   networksurvival/src/main/java/com/minecaftnetwork/survival/   # *Rules = lógica pura con test; *Store = SQL async con test de BD
-    NetworkSurvival.java  Module  ModuleRegistry   # bootstrap, módulos con reload propio, migraciones de config (version-economia, hoy 46)
+    NetworkSurvival.java  Module  ModuleRegistry   # bootstrap, módulos con reload propio, migraciones de config (version-economia, hoy 47)
     Commands  Botanic  CommandCosts  Accounts       # /ns y comandos base; utilidades; costo de /home y /tpa
     DataLayer  AsyncDb  BotanicDb  PlayerStore  Ledger  Monitor  Jobs   # MariaDB: DataLayer (HikariCP + Flyway) y AsyncDb; BotanicDb (tablas botanic_* viejas), datos de jugador, ledger, tareas únicas
     Menu  ChestMenu  FloodgateForm  FloodgateLink  MenuRouter   # menú dual: cofre en Java, formulario en Bedrock
@@ -96,7 +96,7 @@ plugins/                          # proyecto Gradle (gradlew aquí): networkcore
     Cities  CityFoundation  CityGov  CityIndex  CityLands  CityPerms  CityPlots  CityPrestige  CityUpkeep  Nations  Clans  GpBridge  Sieges  (+ *Rules/*Store)
     Dungeons  Nightmare  Bosses  RemixBosses  Rifts  Koth  Raid  Relics  Resources  Mine  Schematics  Models  ModelSelect  MarchitezPack  PackZip
     Fun(+FunForms)  Events  WeeklyCalendar  BattlePass  PassRules  PassStore  Boosters  Cosmetics  Titles  TitleRules  Gazette  WishTable  StargazeRules
-    Social  Contracts  Guilds  VillageProjects  Tutorial  Bestiary  Journal  Duels  DuelRules  RatingStore  CombatTag  CombatFilter  AntiAlt
+    Social  Contracts  Guilds  VillageProjects  Tutorial  Bestiary  Journal  Duels  DuelRules  RatingStore  CombatTag  CombatFilter  AntiAlt  Graves
     WelcomeBack  WelcomeRules  Hosts  HostRules  HostStore   # T7.8 regreso tras 14 días, T7.10 eventos de jugadores
     JoinDigest   # T8.3 avisos al entrar juntos en un bloque (el Lobby y el proxy tienen el suyo y su Palette)
     DynamicLights  DynamicLightRules   # T8.5 luz dinámica: antorchas en la mano iluminan (bloque LIGHT falso, solo clientes)

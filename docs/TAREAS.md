@@ -466,6 +466,15 @@ Lo que falle se anota como tarea nueva en la fase que toque.
   oficio, animación idle); `setup.ps1` los copia a `plugins/BetterModel/models`. `aldeanos-plaza.lista.<id>.modelo`
   y `Npcs` lo pone con `Models.attach` (sin plugin o sin modelo: aldeano vanilla, igual que en Bedrock). BetterModel
   añadido al Survival en `network.config.json`. Supuesto: el pack que genera BetterModel se junta con botanica-pack.
+  Después: nombre (TextDisplay montado) sobre cada vendedor, modelo del Comerciante del Mercado, hologramas del pueblo
+  que solo se ven de cerca (v45, v46). BetterModel guarda el "-" de los nombres como "2d" (`Models.similarKey`).
+- [x] **T8.10 Combate, tumbas, sonidos y guardianes** (pedido de Moises, 2026-12-14)
+  Hecho: `CombatTag` bloquea perlas, fruta coral y élitra en combate (`combate.bloquear-*`) y avisa a `Graves`.
+  `Graves`: tumba (cabeza del jugador + PDC, sin I/O) con letrero; privada `tumbas.minutos-privada`, pública si fue PvP
+  o desconexión en combate, se vacía al suelo a `minutos-expira`; protegida de explosiones, pistones y líquidos.
+  `Npcs`: NPC siempre en silencio y con `sonido:` propio (clic y de vez en cuando), guardias con `modelo: guardian`
+  (`tools/modelos/build_guardian.py`, animaciones idle y walk) que patrullan `patrulla:` bloques y nunca atacan a
+  jugadores. Migración v47. Supuesto: mover cosas a la tumba no pasa por el ledger (igual que soltar al morir).
 
 > Las pruebas en vivo de todas las fases siguen pendientes (ver "Estado y cómo retomar" arriba).
 

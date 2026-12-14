@@ -88,7 +88,8 @@ final class CombatTag implements Listener {
                 it.remove();
                 plugin.send(p, "combat-untagged");
             } else {
-                p.sendActionBar(Botanic.MM.deserialize("<red>En combate: <white>" + secondsLeft(e.getKey()) + " s"));
+                p.sendActionBar(Botanic.MM.deserialize(plugin.getConfig().getString("combate.barra", "<red>⚔ En combate <dark_gray>· <white><segundos> s <dark_gray>· <gray>no te desconectes")
+                        .replace("<segundos>", String.valueOf(secondsLeft(e.getKey())))));
             }
         }
     }
@@ -159,6 +160,34 @@ final class CombatTag implements Listener {
                 plugin.send(o, "combat-logged", "jugador", p.getName());
             }
         });
+        if (plugin.graves() != null) {
+            plugin.graves().markCombatLogged(p.getUniqueId());   // su tumba queda abierta para todos
+        }
         p.setHealth(0);
+    }
+
+    /** En combate no se escapa con perlas de ender ni con fruta coral (combate.bloquear-perlas). */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onTeleport(org.bukkit.event.player.PlayerTeleportEvent e) {
+        org.bukkit.event.player.PlayerTeleportEvent.TeleportCause c = e.getCause();
+        if (c != org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.ENDER_PEARL
+                && c != org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.CONSUMABLE_EFFECT) {
+            return;
+        }
+        Player p = e.getPlayer();
+        if (active() && tagged(p.getUniqueId()) && plugin.getConfig().getBoolean("combate.bloquear-perlas", true)) {
+            e.setCancelled(true);
+            plugin.send(p, "combat-no-escape", "segundos", String.valueOf(secondsLeft(p.getUniqueId())));
+        }
+    }
+
+    /** En combate no se puede abrir la élitra para huir volando (combate.bloquear-elitra). */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onGlide(org.bukkit.event.entity.EntityToggleGlideEvent e) {
+        if (e.isGliding() && e.getEntity() instanceof Player p && active() && tagged(p.getUniqueId())
+                && plugin.getConfig().getBoolean("combate.bloquear-elitra", true)) {
+            e.setCancelled(true);
+            plugin.send(p, "combat-no-escape", "segundos", String.valueOf(secondsLeft(p.getUniqueId())));
+        }
     }
 }
