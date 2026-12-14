@@ -20,7 +20,7 @@ servidor cuesta entre 2 y 3 veces más.
 | Logros | una vez | $100–10,000 | **la mitad** |
 | Saldo inicial | regalo | $500 | **$250** |
 | Premio diario (/diario) | regalo | $100–750 | **$50–375** (los objetos no cambian) |
-| Tutorial Brote | regalo | $1,450 en total + $500 | **$725 + $250** |
+| Tutorial Brote | regalo | $1,450 en total + $500 | **$725 + $250 + azada** (antes martillo) |
 | Votos | regalo | $250, rachas $1,000 y $3,000 | **$150**, rachas **$500** y **$1,500** |
 | Fuente de los deseos | regalo | $135 de media | **$67.50** de media |
 | Cajas (dinero) | regalo | $200 / $500 / $2,000 | **$100 / $250 / $1,000** |

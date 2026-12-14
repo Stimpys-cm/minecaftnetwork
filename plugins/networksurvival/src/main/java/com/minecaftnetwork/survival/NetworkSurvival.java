@@ -1258,7 +1258,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 42;
+        int target = 43;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -1636,6 +1636,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                 c.set("luz-dinamica", plain(d.get("luz-dinamica")));
                 paths.add("luz-dinamica");
             }
+        }
+        if (current < 43 && "martillo".equals(c.getString("tutorial.premio-final.herramienta"))) {   // el tutorial ya no regala el martillo
+            c.set("tutorial.premio-final.herramienta", "azada");
+            paths.add("tutorial.premio-final.herramienta (martillo -> azada)");
         }
         c.set("version-economia", target);
         saveConfig();

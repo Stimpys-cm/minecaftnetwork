@@ -419,7 +419,8 @@ tutorial:
     - {disparador: "npc:subastador", texto: "Conoce al Subastador: compra y vende a otros jugadores.", dinero: 100}
   premio-final:
     dinero: 250
-    herramienta: martillo
+    # la azada es la herramienta más barata ($12,000): el martillo ya no se regala (Moises: herramientas caras)
+    herramienta: azada
 
 # Bestiario (T2.7, /bestiario). Rangos por muertes de cada mob (no cuentan los de jaula ni los jefes).
 # Cada rango da bonus-por-rango de daño contra ese mob; el tope nunca pasa de 5 %, aunque aquí diga más.
