@@ -216,6 +216,10 @@ final class Npcs implements Listener {
             for (org.bukkit.entity.Mob v : w.getEntitiesByClass(org.bukkit.entity.Mob.class)) {
                 if (v instanceof Villager vi && v.getScoreboardTags().contains(Shop.NPC_TAG)) {
                     vi.setRecipes(List.of());   // el comerciante del Mercado abre la tienda, no tiene tratos
+                    String sm = plugin.getConfig().getString("menu-comerciante.modelo", "");
+                    if (!sm.isEmpty() && plugin.models() != null && plugin.models().attach(v, sm)) {
+                        nameTag(v, plugin.getConfig().getString("menu-comerciante.nombre", "<green><bold>Comerciante</bold></green> <gray>· Mercado"));
+                    }
                 }
                 String id = idOf(v);
                 if (id == null) {
@@ -320,6 +324,32 @@ final class Npcs implements Listener {
      * ese modelo, se queda el aldeano vanilla (Bedrock y quien no tenga el pack lo ven así). Se puede llamar muchas
      * veces: BetterModel reutiliza el modelo que ya tiene puesto.
      */
+    static final String NAME_TAG = "mcn_npc_nombre";
+
+    /**
+     * Letrero con el nombre encima del vendedor: el modelo 3D oculta al aldeano y con él su nombre. Va montado en el
+     * aldeano (lo sigue si se mueve) y no se guarda en el mundo: se vuelve a poner cada vez que se revisan los NPC.
+     */
+    private void nameTag(Entity v, String mini) {
+        net.kyori.adventure.text.Component text = Botanic.MM.deserialize(mini + "\n<gray>▸ Clic derecho");
+        for (Entity p : v.getPassengers()) {
+            if (p instanceof org.bukkit.entity.TextDisplay d && p.getScoreboardTags().contains(NAME_TAG)) {
+                d.text(text);
+                return;
+            }
+        }
+        org.bukkit.entity.TextDisplay d = v.getWorld().spawn(v.getLocation(), org.bukkit.entity.TextDisplay.class, t -> {
+            t.text(text);
+            t.setBillboard(org.bukkit.entity.Display.Billboard.CENTER);
+            t.setShadowed(true);
+            t.setPersistent(false);
+            t.addScoreboardTag(NAME_TAG);
+            t.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(0f, 0.35f, 0f),
+                    new org.joml.AxisAngle4f(), new org.joml.Vector3f(1f, 1f, 1f), new org.joml.AxisAngle4f()));
+        });
+        v.addPassenger(d);
+    }
+
     private void model(Entity v, ConfigurationSection n) {
         // n es npcs.<id> (copiado al colocarlo); el modelo vive en aldeanos-plaza.lista.<id>, que se puede cambiar después
         String m = n.getString("modelo", "");
@@ -330,6 +360,7 @@ final class Npcs implements Listener {
             modelTried++;
             if (plugin.models().attach(v, m)) {
                 modelOk++;
+                nameTag(v, n.getString("nombre", n.getName()));
             }
         }
     }

@@ -762,6 +762,7 @@ guia-libro:
 # Menú del Comerciante del Mercado.
 menu-comerciante:
   nombre: "<green><bold>Comerciante</bold></green> <gray>· Mercado"
+  modelo: vendedor-comerciante   # modelo 3D (BetterModel); vacío = aldeano normal
   texto:
     - "<white>«Compro y vendo de todo, a precio justo.»"
     - ""

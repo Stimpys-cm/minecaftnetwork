@@ -37,6 +37,7 @@ VENDORS = {
     'recompensas':    dict(robe=(74, 139, 92), trim=(245, 240, 230), hat=(56, 110, 70), prop='regalo', hat_kind='gorro'),
     'capitan':        dict(robe=(150, 40, 40), trim=(220, 200, 120), hat=(130, 130, 140), prop='espada', hat_kind='casco'),
     'tabernero':      dict(robe=(150, 100, 60), trim=(240, 230, 210), hat=(90, 60, 40), prop='jarra', hat_kind='pelo', apron=(240, 232, 214)),
+    'comerciante':    dict(robe=(46, 94, 58), trim=(244, 196, 48), hat=(156, 184, 154), prop='bolsa', hat_kind='ala', apron=(120, 92, 60)),
     'guia':           dict(robe=(126, 184, 212), trim=(245, 240, 230), hat=(80, 120, 150), prop='baston', hat_kind='ala'),
 }
 
