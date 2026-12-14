@@ -453,7 +453,7 @@ Lo que falle se anota como tarea nueva en la fase que toque.
   con `taskkill /T`. Cuentas con scrypt y roles dueño/admin/moderador/observador (`tools/panel/lib/auth.js`), cookie
   HttpOnly + cabecera CSRF, registro de actividad, CPU/RAM por proceso (`lib/metrics.js`), jugadores por ping
   (`lib/slp.js`), archivos de `runtime/` con copia al guardar y secretos ocultos (`lib/files.js`), tareas programadas
-  (`lib/scheduler.js`), copias. Datos en `runtime/panel/`. Supuesto: acceso remoto apagado por defecto (solo 127.0.0.1).
+  (`lib/scheduler.js`), copias. Datos en `runtime/panel/`. Acceso remoto (Moises eligió Tailscale): apagado por defecto; activado escucha además en la IP 100.x de Tailscale, nunca en 0.0.0.0.
 
 > Las pruebas en vivo de todas las fases siguen pendientes (ver "Estado y cómo retomar" arriba).
 

@@ -693,7 +693,8 @@ const server = http.createServer(async (req, res) => {
   res.setHeader('Referrer-Policy', 'no-referrer')
   // Sin acceso remoto, solo se aceptan nombres locales (evita que una página web cualquiera hable con el panel).
   const host = (req.headers.host || '').replace(/:\d+$/, '').replace(/^\[|\]$/g, '')
-  if (!settings.remote && host !== '127.0.0.1' && host !== 'localhost') { res.writeHead(403); return res.end() }
+  const hostOk = host === '127.0.0.1' || host === 'localhost' || (settings.remote && (host === tailscaleIp() || /\.ts\.net$/i.test(host)))
+  if (!hostOk) { res.writeHead(403); return res.end() }
   if (req.method === 'POST' && req.headers.origin) {
     let oh = ''
     try { oh = new URL(req.headers.origin).host } catch {}
@@ -880,7 +881,7 @@ const server = http.createServer(async (req, res) => {
       } else throw new Error('operación desconocida')
       return json(res, 200, { ok: true, users: auth.list() })
     }
-    if (req.method === 'GET' && url.pathname === '/api/settings') { need(sess, 'ajustes'); return json(res, 200, { settings, port: PORT, autostart: autostartOn() }) }
+    if (req.method === 'GET' && url.pathname === '/api/settings') { need(sess, 'ajustes'); return json(res, 200, { settings, port: PORT, autostart: autostartOn(), remoteUrl: tsAddress, tailscaleIp: tailscaleIp() }) }
     if (req.method === 'POST' && url.pathname === '/api/settings') {
       need(sess, 'ajustes')
       const b = await body(req)
@@ -949,14 +950,15 @@ function autostartOn () {
 }
 
 const OWNER_LINK = path.join(PANEL_DIR, 'owner-link.txt')
-server.listen(PORT, settings.remote ? '0.0.0.0' : '127.0.0.1', () => {
+server.listen(PORT, '127.0.0.1', () => {
   const link = `http://127.0.0.1:${PORT}/?k=${TOKEN}`
   fs.writeFileSync(OWNER_LINK, link)
   fs.writeFileSync(path.join(PANEL_DIR, 'panel.pid'), String(process.pid))
   console.log('')
   console.log('  Panel de Botanic Network')
   console.log(`  ${link}`)
-  console.log(settings.remote ? `  Acceso remoto ACTIVADO: otras personas entran con su usuario en el puerto ${PORT}.` : '  Solo desde esta PC.')
+  console.log(settings.remote ? '  Acceso remoto ACTIVADO: también escucha en la IP de Tailscale (solo tu red privada).' : '  Solo desde esta PC.')
+  if (settings.remote) listenTailscale()
   console.log('')
   activity('sistema', 'Panel encendido')
   metrics.start()
@@ -967,6 +969,33 @@ server.listen(PORT, settings.remote ? '0.0.0.0' : '127.0.0.1', () => {
     setTimeout(() => startAll().catch((e) => push(services.tarea, `[panel] ${e.message}`)), 30000)
   }
 })
+// Acceso remoto: el panel escucha también en la IP de Tailscale (100.64.0.0/10) de esta PC, así que solo lo alcanzan
+// los equipos de tu red Tailscale (tus ayudantes invitados). Nunca en 0.0.0.0: ni la red de casa ni Internet lo ven.
+let tsServer = null
+function tailscaleIp () {
+  for (const list of Object.values(require('os').networkInterfaces())) {
+    for (const a of list || []) {
+      if (a.family !== 'IPv4' && a.family !== 4) continue
+      const [x, y] = a.address.split('.').map(Number)
+      if (x === 100 && y >= 64 && y <= 127) return a.address
+    }
+  }
+  return null
+}
+function listenTailscale () {
+  if (tsServer) return
+  const ip = tailscaleIp()
+  // Al prender la PC, Tailscale puede tardar en conectarse: se reintenta cada 30 s.
+  if (!ip) { setTimeout(listenTailscale, 30000); return }
+  tsServer = http.createServer((req, res) => server.emit('request', req, res))
+  tsServer.on('error', (e) => { push(services.tarea, `[panel] No pude escuchar en Tailscale (${ip}): ${e.message}`); tsServer = null; setTimeout(listenTailscale, 30000) })
+  tsServer.listen(PORT, ip, () => {
+    push(services.tarea, `[panel] Acceso remoto: http://${ip}:${PORT}/ (solo dentro de Tailscale).`)
+    tsAddress = `http://${ip}:${PORT}/`
+  })
+}
+let tsAddress = null
+
 server.on('error', (e) => {
   console.error(e.code === 'EADDRINUSE' ? `El puerto ${PORT} está ocupado: ¿ya hay un panel abierto?` : e.message)
   process.exit(1)

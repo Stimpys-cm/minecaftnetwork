@@ -409,7 +409,7 @@
               <h3>Acceso desde otras PCs</h3>
               <label class="switch"><input type="checkbox" id="remoteSw"><span>Permitir que tus ayudantes entren al panel con su usuario</span></label>
               <p class="note">Cuando lo actives, reinicia el panel. Solo entra quien tenga cuenta.</p>
-              <div class="warnbox" id="remoteInfo">Para que entren desde fuera de tu casa hace falta conectar el panel a Internet de forma segura. Pídeselo al asistente y te dice cómo.</div>
+              <div class="warnbox" id="remoteInfo"></div>
             </div>
             <div class="card">
               <h3>Panel</h3>
@@ -915,6 +915,10 @@ async function loadSettings () {
     $('#remoteSw').checked = !!j.settings.remote
     $('#autoState').textContent = j.autostart ? 'Activado' : 'Desactivado'; $('#autoState').className = 'pill ' + (j.autostart ? 'moderador' : 'off')
     $('#panelInfo').textContent = `Puerto ${j.port}. Corre oculto: no abre ninguna ventana.`
+    $('#remoteInfo').innerHTML = j.remoteUrl
+      ? `Tus ayudantes entran (con Tailscale abierto) en <b class="mono">${esc(j.remoteUrl)}</b> con su usuario y contraseña.`
+      : j.tailscaleIp ? (j.settings.remote ? 'Activado: reinicia el panel para que escuche en Tailscale.' : `Tailscale está conectado (${esc(j.tailscaleIp)}). Activa la opción y reinicia el panel.`)
+      : 'Instala Tailscale en esta PC e inicia sesión. Tus ayudantes instalan Tailscale y les compartes esta PC desde tailscale.com.'
   } catch (e) { toast(e.message, true) }
 }
 $('#addrForm').onsubmit = async (e) => {
