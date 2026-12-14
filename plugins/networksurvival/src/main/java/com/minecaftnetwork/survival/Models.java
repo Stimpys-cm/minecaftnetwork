@@ -78,6 +78,7 @@ final class Models implements Listener {
         private Method baseOf;
         private Method adapt;   // 3.x: BukkitAdapter.adapt(Entity) → PlatformEntity; null en 2.x
         private final Map<UUID, Object> trackers = new ConcurrentHashMap<>();
+        private final Set<String> warned = ConcurrentHashMap.newKeySet();   // avisos de fallo, una vez por motivo
 
         BetterModelProvider(NetworkSurvival plugin) {
             this.plugin = plugin;
@@ -131,6 +132,7 @@ final class Models implements Listener {
             try {
                 Object opt = model.invoke(null, name);
                 if (!(opt instanceof Optional<?> o) || o.isEmpty()) {
+                    warnOnce("falta:" + name, "BetterModel no tiene el modelo '" + name + "' (¿está el .bbmodel en plugins/BetterModel/models y se recargó?); se queda vanilla.");
                     return false;   // ese modelo no está en BetterModel
                 }
                 Object renderer = o.get();
@@ -140,11 +142,16 @@ final class Models implements Listener {
                     create = find(renderer.getClass(), "create", wrapped.getClass());
                 }
                 if (create == null) {
+                    warnOnce("metodo", "BetterModel: el renderer " + renderer.getClass().getName() + " no tiene getOrCreate/create para "
+                            + wrapped.getClass().getName() + "; los mobs se verán vanilla.");
                     return false;
                 }
                 Object tracker = create.invoke(renderer, wrapped);
                 if (tracker != null) {
                     trackers.put(base.getUniqueId(), tracker);
+                }
+                if (tracker != null && warned.add("ok:" + name)) {
+                    plugin.getLogger().info("BetterModel: modelo '" + name + "' puesto (" + base.getType() + ").");
                 }
                 return tracker != null;
             } catch (ReflectiveOperationException | RuntimeException e) {
@@ -178,6 +185,12 @@ final class Models implements Listener {
                         // ya cerrado
                     }
                 }
+            }
+        }
+
+        private void warnOnce(String key, String msg) {
+            if (warned.add(key)) {
+                plugin.getLogger().warning(msg);
             }
         }
 
