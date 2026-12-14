@@ -892,8 +892,10 @@ const server = http.createServer(async (req, res) => {
         settings.remote = !!b.remote
       }
       saveSettings()
+      if (settings.remote) listenTailscale()
+      else if (tsServer) { tsServer.close(); tsServer = null; tsAddress = null }
       activity(who, 'Cambió los ajustes del panel' + (before !== settings.remote ? (settings.remote ? ' (acceso remoto activado)' : ' (acceso remoto desactivado)') : ''))
-      return json(res, 200, { ok: true, settings, restartNeeded: before !== settings.remote })
+      return json(res, 200, { ok: true, settings })
     }
 
     // ---- herramientas (bot, auditoría, estadísticas)

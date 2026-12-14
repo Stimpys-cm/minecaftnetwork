@@ -408,7 +408,7 @@
             <div class="card">
               <h3>Acceso desde otras PCs</h3>
               <label class="switch"><input type="checkbox" id="remoteSw"><span>Permitir que tus ayudantes entren al panel con su usuario</span></label>
-              <p class="note">Cuando lo actives, reinicia el panel. Solo entra quien tenga cuenta.</p>
+              <p class="note">Solo por Tailscale (red privada y cifrada). Solo entra quien tenga cuenta.</p>
               <div class="warnbox" id="remoteInfo"></div>
             </div>
             <div class="card">
@@ -917,7 +917,7 @@ async function loadSettings () {
     $('#panelInfo').textContent = `Puerto ${j.port}. Corre oculto: no abre ninguna ventana.`
     $('#remoteInfo').innerHTML = j.remoteUrl
       ? `Tus ayudantes entran (con Tailscale abierto) en <b class="mono">${esc(j.remoteUrl)}</b> con su usuario y contraseña.`
-      : j.tailscaleIp ? (j.settings.remote ? 'Activado: reinicia el panel para que escuche en Tailscale.' : `Tailscale está conectado (${esc(j.tailscaleIp)}). Activa la opción y reinicia el panel.`)
+      : j.tailscaleIp ? (j.settings.remote ? 'Activado: conectando con Tailscale…' : `Tailscale está conectado (${esc(j.tailscaleIp)}). Activa la opción de arriba.`)
       : 'Instala Tailscale en esta PC e inicia sesión. Tus ayudantes instalan Tailscale y les compartes esta PC desde tailscale.com.'
   } catch (e) { toast(e.message, true) }
 }
@@ -927,8 +927,9 @@ $('#addrForm').onsubmit = async (e) => {
 }
 $('#remoteSw').onchange = async (e) => {
   try {
-    const j = await api('/api/settings', { remote: e.target.checked })
-    if (j.restartNeeded) toast('Guardado. Se aplica la próxima vez que se abra el panel.')
+    await api('/api/settings', { remote: e.target.checked })
+    toast(e.target.checked ? 'Activado: el panel ya escucha en Tailscale.' : 'Desactivado: solo desde esta PC.')
+    setTimeout(loadSettings, 1500)
   } catch (err) { e.target.checked = !e.target.checked; toast(err.message, true) }
 }
 $('#pwForm').onsubmit = async (e) => {
