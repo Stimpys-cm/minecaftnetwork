@@ -75,6 +75,7 @@ final class Models implements Listener {
     static final class BetterModelProvider implements Provider {
         private final NetworkSurvival plugin;
         private Method model;
+        private Method modelKeys;   // BetterModel.modelKeys(): nombres registrados (para avisar y buscar parecidos)
         private Method baseOf;
         private Method adapt;   // 3.x: BukkitAdapter.adapt(Entity) → PlatformEntity; null en 2.x
         private final Map<UUID, Object> trackers = new ConcurrentHashMap<>();
@@ -91,6 +92,11 @@ final class Models implements Listener {
                 Class<?> api = Class.forName("kr.toxicity.model.api.BetterModel", true, cl);
                 Class<?> base = Class.forName("kr.toxicity.model.api.entity.BaseEntity", true, cl);
                 model = api.getMethod("model", String.class);
+                try {
+                    modelKeys = api.getMethod("modelKeys");
+                } catch (NoSuchMethodException ignored) {
+                    modelKeys = null;
+                }
                 // BetterModel 3.x: renderer.getOrCreate(BukkitAdapter.adapt(entity)). 2.x: renderer.getOrCreate(BaseEntity.of(entity)).
                 try {
                     Class<?> adapter = Class.forName("kr.toxicity.model.api.bukkit.platform.BukkitAdapter", true, cl);
@@ -132,8 +138,15 @@ final class Models implements Listener {
             }
             try {
                 Object opt = model.invoke(null, name);
+                if (!(opt instanceof Optional<?> o0) || o0.isEmpty()) {
+                    String alt = similarKey(name);   // p. ej. otra forma de escribir el nombre (mayúsculas, _ en vez de -)
+                    if (alt != null) {
+                        opt = model.invoke(null, alt);
+                    }
+                }
                 if (!(opt instanceof Optional<?> o) || o.isEmpty()) {
                     warnOnce("falta:" + name, "BetterModel no tiene el modelo '" + name + "' (¿está el .bbmodel en plugins/BetterModel/models y se recargó?); se queda vanilla.");
+                    warnOnce("claves", "BetterModel: modelos registrados = " + keys());
                     return false;   // ese modelo no está en BetterModel
                 }
                 Object renderer = o.get();
@@ -187,6 +200,33 @@ final class Models implements Listener {
                     }
                 }
             }
+        }
+
+        private java.util.Collection<?> keys() {
+            if (modelKeys == null) {
+                return java.util.List.of();
+            }
+            try {
+                return modelKeys.invoke(null) instanceof java.util.Collection<?> c ? c : java.util.List.of();
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                return java.util.List.of();
+            }
+        }
+
+        /** Clave registrada que es igual a name sin contar mayúsculas ni separadores (-, _, espacio), o null. */
+        private String similarKey(String name) {
+            String want = norm(name);
+            for (Object k : keys()) {
+                String key = String.valueOf(k);
+                if (norm(key).equals(want) || norm(key).endsWith(want)) {
+                    return key;
+                }
+            }
+            return null;
+        }
+
+        private static String norm(String s) {
+            return s.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]", "");
         }
 
         private void warnOnce(String key, String msg) {
