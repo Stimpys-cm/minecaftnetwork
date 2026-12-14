@@ -538,6 +538,7 @@ aldeanos-plaza:
     herrero:
       nombre: "<gold><bold>Herrero</bold></gold> <gray>· herramientas"
       profesion: toolsmith
+      modelo: vendedor-herrero
       pos: [27, -7]
       mirando: south
       texto:
@@ -555,6 +556,7 @@ aldeanos-plaza:
     maestro:
       nombre: "<color:#E8A33D><bold>Maestro forjador</bold></color> <gray>· mejoras"
       profesion: weaponsmith
+      modelo: vendedor-maestro
       pos: [33, -7]
       mirando: south
       texto:
@@ -571,6 +573,7 @@ aldeanos-plaza:
     joyero:
       nombre: "<color:#B57EDC><bold>Joyero</bold></color> <gray>· accesorios"
       profesion: cleric
+      modelo: vendedor-joyero
       pos: [9, -25]
       mirando: west
       texto:
@@ -587,6 +590,7 @@ aldeanos-plaza:
     banquero:
       nombre: "<yellow><bold>Banquero</bold></yellow> <gray>· banco"
       profesion: leatherworker
+      modelo: vendedor-banquero
       pos: [-9, -25]
       mirando: east
       texto:
@@ -601,6 +605,7 @@ aldeanos-plaza:
     subastador:
       nombre: "<aqua><bold>Subastador</bold></aqua> <gray>· subastas"
       profesion: librarian
+      modelo: vendedor-subastador
       pos: [19, 8]
       mirando: north
       texto:
@@ -615,6 +620,7 @@ aldeanos-plaza:
     guardian-cajas:
       nombre: "<light_purple><bold>Guardián de cajas</bold></light_purple> <gray>· cajas"
       profesion: mason
+      modelo: vendedor-guardian-cajas
       pos: [33, 8]
       mirando: north
       texto:
@@ -627,6 +633,7 @@ aldeanos-plaza:
     recompensas:
       nombre: "<green><bold>Recompensas</bold></green> <gray>· diario y misiones"
       profesion: farmer
+      modelo: vendedor-recompensas
       pos: [8, 10]
       mirando: west
       texto:
@@ -644,6 +651,7 @@ aldeanos-plaza:
     capitan:
       nombre: "<red><bold>Capitán</bold></red> <gray>· mazmorras"
       profesion: armorer
+      modelo: vendedor-capitan
       pos: [4, -41]
       mirando: south
       texto:
@@ -662,6 +670,7 @@ aldeanos-plaza:
     tabernero:
       nombre: "<color:#C9853B><bold>Tabernero</bold></color> <gray>· bebidas"
       profesion: butcher
+      modelo: vendedor-tabernero
       pos: [-25, 10]
       mirando: north
       texto:
@@ -679,6 +688,7 @@ aldeanos-plaza:
     guia:
       nombre: "<color:#7EB8D4><bold>Guía de viajes</bold></color>"
       profesion: fletcher
+      modelo: vendedor-guia
       pos: [-4, 11]
       mirando: north
       texto:

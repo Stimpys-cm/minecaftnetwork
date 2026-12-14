@@ -545,6 +545,14 @@ try {
             New-Item -ItemType Directory -Force -Path $nsDir | Out-Null
             [IO.File]::WriteAllText((Join-Path $nsDir 'database.json'), ($ncDb | ConvertTo-Json), (New-Object Text.UTF8Encoding($false)))
             Write-Ok 'NetworkSurvival: MariaDB configurada'
+            # Modelos 3D de los vendedores (tools\modelos\vendedores): BetterModel los lee de su carpeta models.
+            $bmSrc = Join-Path $Root 'tools\modelos\vendedores'
+            if (Test-Path $bmSrc) {
+                $bmDir = Join-Path $pluginDir 'BetterModel\models'
+                New-Item -ItemType Directory -Force -Path $bmDir | Out-Null
+                Copy-Item -Force (Join-Path $bmSrc 'vendedor-*.bbmodel') $bmDir
+                Write-Ok 'BetterModel: modelos de los vendedores'
+            }
             # EssentialsX: casas por rango, dinero, kits, español. Se actualiza (con copia de seguridad) si no es la versión actual.
             # config.yml va en la versión 6 (sin mensaje del día ni avisos de vuelo y correo al entrar; /list sin DEFAULT); kits.yml sigue en la 2.
             foreach ($t in @(@('config.yml', 'mcn-template-version: 6'), @('kits.yml', 'mcn-template-version: 2'))) {

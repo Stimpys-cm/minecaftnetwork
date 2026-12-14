@@ -454,6 +454,18 @@ Lo que falle se anota como tarea nueva en la fase que toque.
   HttpOnly + cabecera CSRF, registro de actividad, CPU/RAM por proceso (`lib/metrics.js`), jugadores por ping
   (`lib/slp.js`), archivos de `runtime/` con copia al guardar y secretos ocultos (`lib/files.js`), tareas programadas
   (`lib/scheduler.js`), copias. Datos en `runtime/panel/`. Acceso remoto (Moises eligió Tailscale): apagado por defecto; activado escucha además en la IP 100.x de Tailscale, nunca en 0.0.0.0.
+- [x] **T8.8 Anti-xray fuerte y mazmorras protegidas y más difíciles** (Moises, 2026-12-13)
+  Hecho: `AntiXray` en modo 3 con `air` (menas falsas también en cuevas; sube el modo 1 que escribíamos antes, respeta lo
+  hecho a mano; copia `paper-world.yml.bak-antixray`). `XrayWatch` + `XrayRules`: aviso al staff si hay muchas vetas
+  con poca piedra (`anti-xray.alertas`, `ns reload xray`). `DungeonGuard`: cubos, fuego, pistones, líquidos, endermen,
+  camas/anclas, cofres/puertas/botones, marcos/cuadros/soportes, hojas, hielo y PvP. `DungeonPowerRules`: vida y daño
+  por oleada, armadura, élites (más tiradas de botín), jefes más duros, nota S/A/B/C que multiplica el premio y tabla de
+  botín por mazmorra (`mazmorras.dificultad`, `mazmorras.notas`, `lista.<id>.botin`). Migración v44.
+- [x] **T8.9 Vendedores con modelos 3D (BetterModel)** (Moises eligió BetterModel, 2026-12-13)
+  Hecho: `tools/modelos/build_vendedores.py` genera `vendedor-<id>.bbmodel` (aldeano botánico con ropa y objeto del
+  oficio, animación idle); `setup.ps1` los copia a `plugins/BetterModel/models`. `aldeanos-plaza.lista.<id>.modelo`
+  y `Npcs` lo pone con `Models.attach` (sin plugin o sin modelo: aldeano vanilla, igual que en Bedrock). BetterModel
+  añadido al Survival en `network.config.json`. Supuesto: el pack que genera BetterModel se junta con botanica-pack.
 
 > Las pruebas en vivo de todas las fases siguen pendientes (ver "Estado y cómo retomar" arriba).
 

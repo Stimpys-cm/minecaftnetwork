@@ -229,6 +229,7 @@ final class Npcs implements Listener {
                 if (l != null && (!l.getWorld().equals(v.getWorld()) || l.distanceSquared(v.getLocation()) > 1.0)) {
                     v.teleport(l);   // se movió en la config (o lo empujaron): vuelve a su sitio
                 }
+                model(v, n);
             }
         }
         if (sec == null) {
@@ -280,7 +281,7 @@ final class Npcs implements Listener {
             });
             return;
         }
-        l.getWorld().spawn(l, Villager.class, v -> {
+        Villager spawned = l.getWorld().spawn(l, Villager.class, v -> {
             v.getPersistentDataContainer().set(key, PersistentDataType.STRING, id);
             v.customName(Botanic.MM.deserialize(n.getString("nombre", id)));
             v.setCustomNameVisible(true);
@@ -299,6 +300,19 @@ final class Npcs implements Listener {
             // cargando chunks justo mientras se descargan (error "Cannot update ticket level while unloading chunks").
             v.setRecipes(List.of());
         });
+        model(spawned, n);
+    }
+
+    /**
+     * Modelo 3D del vendedor (aldeanos-plaza.lista.<id>.modelo, en BetterModel). Si no hay plugin de modelos o falta
+     * ese modelo, se queda el aldeano vanilla (Bedrock y quien no tenga el pack lo ven así). Se puede llamar muchas
+     * veces: BetterModel reutiliza el modelo que ya tiene puesto.
+     */
+    private void model(Entity v, ConfigurationSection n) {
+        String m = n.getString("modelo", "");
+        if (!m.isEmpty() && plugin.models() != null) {
+            plugin.models().attach(v, m);
+        }
     }
 
     @EventHandler

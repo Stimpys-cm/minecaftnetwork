@@ -1665,6 +1665,17 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
                 }
             }
         }
+        if (current < 44 && c.isConfigurationSection("aldeanos-plaza.lista")) {   // modelos 3D de los vendedores (BetterModel)
+            int n = 0;
+            for (String id : c.getConfigurationSection("aldeanos-plaza.lista").getKeys(false)) {
+                String base = "aldeanos-plaza.lista." + id;
+                if (c.isSet(base + ".profesion") && !c.isSet(base + ".modelo")) {
+                    c.set(base + ".modelo", "vendedor-" + id);
+                    n++;
+                }
+            }
+            paths.add("aldeanos-plaza (" + n + " modelos de vendedor)");
+        }
         c.set("version-economia", target);
         saveConfig();
         reloadConfig();
