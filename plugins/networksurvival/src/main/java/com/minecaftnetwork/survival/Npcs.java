@@ -160,6 +160,7 @@ final class Npcs implements Listener {
         if (w == null) {
             return;
         }
+        declutter(w, v);
         NamespacedKey signKey = new NamespacedKey(plugin, "cartel");
         Set<String> present = new HashSet<>();
         for (org.bukkit.entity.TextDisplay d : w.getEntitiesByClass(org.bukkit.entity.TextDisplay.class)) {
@@ -174,12 +175,13 @@ final class Npcs implements Listener {
             }
             present.add(id);
             d.text(Village.lines(n.getStringList("lineas")));
-        }
-        String summary = "Vendedores: " + present.size() + " NPC, " + modelTried + " con modelo en la config, " + modelOk
-                + " con modelo puesto (proveedor " + (plugin.models() == null ? "ninguno" : plugin.models().providerId()) + ").";
-        if (!summary.equals(lastSummary)) {   // solo cuando cambia, para no llenar el log cada 5 min
-            lastSummary = summary;
-            plugin.getLogger().info(summary);
+            List<Double> at = n.getDoubleList("pos");
+            if (at.size() >= 3) {   // se movió en la config: va a su nuevo sitio
+                Location to = new Location(w, v.cx() + at.get(0), v.ground() + at.get(1), v.cz() + at.get(2));
+                if (to.distanceSquared(d.getLocation()) > 0.01) {
+                    d.teleport(to);
+                }
+            }
         }
         if (sec == null) {
             return;
@@ -247,6 +249,12 @@ final class Npcs implements Listener {
                 }
                 model(v, n);
             }
+        }
+        String summary = "Vendedores: " + present.size() + " NPC, " + modelTried + " con modelo en la config, " + modelOk
+                + " con modelo puesto (proveedor " + (plugin.models() == null ? "ninguno" : plugin.models().providerId()) + ").";
+        if (!summary.equals(lastSummary)) {   // solo cuando cambia, para no llenar el log cada 5 min
+            lastSummary = summary;
+            plugin.getLogger().info(summary);
         }
         if (sec == null) {
             return;
@@ -327,6 +335,21 @@ final class Npcs implements Listener {
     static final String NAME_TAG = "mcn_npc_nombre";
 
     /**
+     * Hologramas del pueblo (carteles, proyectos, tops, nombres): solo se ven de cerca, para que los lejanos no se
+     * encimen con los que tienes enfrente. aldeanos-plaza.distancia-hologramas: 1.0 = 64 bloques (lo de Minecraft).
+     */
+    private void declutter(World w, Village.Placed v) {
+        float range = (float) plugin.getConfig().getDouble("aldeanos-plaza.distancia-hologramas", 0.35);
+        Location center = new Location(w, v.cx(), v.ground(), v.cz());
+        for (org.bukkit.entity.TextDisplay d : w.getEntitiesByClass(org.bukkit.entity.TextDisplay.class)) {
+            float want = d.getScoreboardTags().contains(NAME_TAG) ? Math.min(range, 0.3f) : range;
+            if (d.getViewRange() > want + 0.001f && d.getLocation().distanceSquared(center) < 200.0 * 200.0) {
+                d.setViewRange(want);
+            }
+        }
+    }
+
+    /**
      * Letrero con el nombre encima del vendedor: el modelo 3D oculta al aldeano y con él su nombre. Va montado en el
      * aldeano (lo sigue si se mueve) y no se guarda en el mundo: se vuelve a poner cada vez que se revisan los NPC.
      */
@@ -343,9 +366,10 @@ final class Npcs implements Listener {
             t.setBillboard(org.bukkit.entity.Display.Billboard.CENTER);
             t.setShadowed(true);
             t.setPersistent(false);
+            t.setViewRange(0.3f);
             t.addScoreboardTag(NAME_TAG);
-            t.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(0f, 0.35f, 0f),
-                    new org.joml.AxisAngle4f(), new org.joml.Vector3f(1f, 1f, 1f), new org.joml.AxisAngle4f()));
+            t.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(0f, 0.3f, 0f),
+                    new org.joml.AxisAngle4f(), new org.joml.Vector3f(0.85f, 0.85f, 0.85f), new org.joml.AxisAngle4f()));
         });
         v.addPassenger(d);
     }

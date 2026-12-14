@@ -1259,7 +1259,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 45;
+        int target = 46;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -1679,6 +1679,15 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         if (current < 45 && !c.isSet("menu-comerciante.modelo")) {   // modelo 3D del Comerciante del Mercado
             c.set("menu-comerciante.modelo", "vendedor-comerciante");
             paths.add("menu-comerciante.modelo");
+        }
+        if (current < 46) {   // carteles de la Taberna y del Guía más arriba: el vendedor ya lleva su nombre encima
+            for (String id : java.util.List.of("taberna", "guia")) {
+                java.util.List<Double> pos = c.getDoubleList("carteles-pueblo." + id + ".pos");
+                if (pos.size() == 3 && Math.abs(pos.get(1) - 4.4) < 0.01) {
+                    c.set("carteles-pueblo." + id + ".pos", java.util.List.of(pos.get(0), 5.6, pos.get(2)));
+                    paths.add("carteles-pueblo." + id + ".pos");
+                }
+            }
         }
         c.set("version-economia", target);
         saveConfig();
