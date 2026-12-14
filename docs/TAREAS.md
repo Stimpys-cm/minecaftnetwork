@@ -447,6 +447,13 @@ Lo que falle se anota como tarea nueva en la fase que toque.
   (hasta 3 veces en 10 min), botón "Reiniciar Survival (jugadores al lobby)" y "Encender al prender la PC" (acceso
   directo en Inicio que abre `panel.bat --auto`; sin admin). Para entrar desde Internet: Moises abre 25565/TCP y
   19132/UDP en el router y corre `firewall.bat` como admin. Supuesto: si Totalplay usa CGNAT, hará falta un túnel.
+- [x] **T8.7 Panel tipo hosting, sin ventanas y con cuentas** (Moises, 2026-12-13)
+  Hecho: el panel corre oculto (`scripts/panel-oculto.vbs`; `abrir-panel.vbs` / acceso "Panel Botanic" lo abre con la
+  sesión del dueño) y enciende también el túnel playit (`runtime/playit/playitd.cmd`) con `windowsHide`; cierra árboles
+  con `taskkill /T`. Cuentas con scrypt y roles dueño/admin/moderador/observador (`tools/panel/lib/auth.js`), cookie
+  HttpOnly + cabecera CSRF, registro de actividad, CPU/RAM por proceso (`lib/metrics.js`), jugadores por ping
+  (`lib/slp.js`), archivos de `runtime/` con copia al guardar y secretos ocultos (`lib/files.js`), tareas programadas
+  (`lib/scheduler.js`), copias. Datos en `runtime/panel/`. Supuesto: acceso remoto apagado por defecto (solo 127.0.0.1).
 
 > Las pruebas en vivo de todas las fases siguen pendientes (ver "Estado y cómo retomar" arriba).
 
