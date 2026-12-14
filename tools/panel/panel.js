@@ -162,10 +162,12 @@ async function start (id) {
   const env = s.kind === 'bot' ? Object.assign({}, process.env, { PATH: path.dirname(NODE) + path.delimiter + process.env.PATH }) : process.env
   const p = runProcess(s, file, args, { env })
   s.proc = p
+  s.wanted = true
   p.on('exit', (code) => {
     push(s, `[panel] Proceso terminado (código ${code}).`)
     s.proc = null
     setState(s, 'apagado')
+    watchdog(s)
   })
   if (s.kind === 'db') {
     if (await waitPort(s.port, 30000)) setState(s, 'encendido')
@@ -195,8 +197,25 @@ function send (id, command) {
   s.proc.stdin.write(command + '\n')
 }
 
+// Siempre encendido: si un servidor que encendió el panel se cae solo (no lo apagaste tú), se vuelve a encender a
+// los 10 s. Si se cae 3 veces en 10 minutos, se deja apagado y se avisa (algo está mal y hay que mirarlo).
+function watchdog (s) {
+  if (!s.wanted || s.kind === 'task' || s.kind === 'bot') return
+  const now = Date.now()
+  s.crashes = (s.crashes || []).filter((t) => now - t < 600000)
+  s.crashes.push(now)
+  if (s.crashes.length > 3) {
+    s.wanted = false
+    push(services.tarea, `[panel] ${s.name} se cayó 3 veces en 10 minutos: lo dejo apagado. Mira su consola.`)
+    return
+  }
+  push(services.tarea, `[panel] ${s.name} se apagó solo: lo vuelvo a encender en 10 s.`)
+  setTimeout(() => { if (s.wanted && !s.proc) start(s.id).catch((e) => push(services.tarea, `[panel] ${e.message}`)) }, 10000)
+}
+
 async function stop (id) {
   const s = services[id]
+  if (s) s.wanted = false
   if (!s || !s.proc) return
   setState(s, 'apagando')
   const p = s.proc
@@ -366,7 +385,41 @@ const ACTIONS = {
   },
   'audit': () => runAudit(),
   'setup': () => runTask('Instalar / actualizar (setup)', 'setup.ps1'),
-  'backup': () => runTask('Copia de seguridad', 'backup.ps1')
+  'backup': () => runTask('Copia de seguridad', 'backup.ps1'),
+  'restart-survival': () => restartSurvival(),
+  'autostart-on': () => autostart(true),
+  'autostart-off': () => autostart(false)
+}
+
+// Reiniciar solo el Survival: aviso, 10 s y "stop". Al cerrarse, el proxy manda a los jugadores al lobby (no los saca
+// de la network) y el panel lo vuelve a encender.
+async function restartSurvival () {
+  const s = services.survival
+  if (!s || !s.proc) throw new Error('el Survival no está encendido desde el panel')
+  send('survival', 'say El Survival se reinicia en 10 segundos. Te llevamos al lobby un momento.')
+  await sleep(10000)
+  await stop('survival')
+  await start('survival')
+}
+
+// Encender la network sola al prender la PC: un acceso directo en la carpeta Inicio de Windows que abre el panel con
+// --auto (enciende todo al abrirse). Sin permisos de administrador; se quita con el otro botón.
+function autostart (on) {
+  if (!IS_WIN) throw new Error('solo en Windows')
+  const lnk = path.join(process.env.APPDATA, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'Botanic Network.lnk')
+  if (!on) {
+    fs.rmSync(lnk, { force: true })
+    push(services.tarea, '[panel] Ya no se enciende sola al prender la PC.')
+    return 'off'
+  }
+  const bat = path.join(ROOT, 'scripts', 'panel.bat')
+  const ps = `$s=(New-Object -ComObject WScript.Shell).CreateShortcut('${lnk.replace(/'/g, "''")}');` +
+    `$s.TargetPath='${bat.replace(/'/g, "''")}';$s.Arguments='--auto';$s.WorkingDirectory='${ROOT.replace(/'/g, "''")}';` +
+    `$s.WindowStyle=7;$s.Save()`
+  exec(`powershell -NoProfile -Command "${ps}"`, { windowsHide: true }, (err) => {
+    push(services.tarea, err ? `[panel] No se pudo crear el acceso directo: ${err.message}` : '[panel] Listo: al prender la PC se abre el panel y enciende toda la network.')
+  })
+  return 'on'
 }
 
 // ------------------------------------------------------------------ HTTP
@@ -526,6 +579,10 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log('')
   console.log('  Deja esta ventana abierta (puedes minimizarla). Al cerrarla, el panel apaga los servidores que encendió.')
   if (IS_WIN && !process.env.PANEL_NO_BROWSER) exec(`start "" "${link}"`)
+  if (process.argv.includes('--auto')) {
+    console.log('  --auto: enciendo toda la network en 30 s (espera a que la PC termine de arrancar).')
+    setTimeout(() => startAll().catch((e) => push(services.tarea, `[panel] ${e.message}`)), 30000)
+  }
 })
 server.on('error', (e) => {
   console.error(e.code === 'EADDRINUSE' ? `El puerto ${PORT} está ocupado: ¿ya hay un panel abierto?` : e.message)

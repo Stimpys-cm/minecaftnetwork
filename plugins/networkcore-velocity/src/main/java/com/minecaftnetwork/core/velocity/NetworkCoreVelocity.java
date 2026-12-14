@@ -109,6 +109,7 @@ public final class NetworkCoreVelocity {
         events.register(this, maintenance);
         events.register(this, status);
         events.register(this, new ServerListListener(proxy, configs, chat, maintenance, status));
+        events.register(this, new com.minecaftnetwork.core.velocity.network.ServerFallback(proxy, configs, chat));   // Survival se reinicia: al lobby
         cm.register(cm.metaBuilder("mantenimiento").aliases("maintenance").plugin(this).build(), maintenance);
         var hub = new HubCommand(proxy, configs, chat).command();
         cm.register(cm.metaBuilder(hub).aliases("lobby").plugin(this).build(), hub);

@@ -89,6 +89,7 @@ public final class Messages {
         put("alts-line", "<gray>- <white><name></white> <gray>(<platform>, visto <date>) <status>");
         put("alts-empty", "<gray>No se encontraron otras cuentas de <target>.");
         put("hub-connecting", "<gray>Volviendo al lobby...");
+        put("server-restart-to-lobby", "<color:#9CB89A><server> se está reiniciando. Te llevamos al lobby; vuelve en un momento.");
         put("hub-failed", "<red>No se pudo conectar al lobby. Inténtalo de nuevo en unos segundos.");
         put("hub-missing", "<red>El servidor <white><server></white> no existe en velocity.toml.");
         put("online-header", "<gray>Hay <color:#4A8B5C><count></color> jugadores en la network:");

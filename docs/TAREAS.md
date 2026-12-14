@@ -441,6 +441,13 @@ Lo que falle se anota como tarea nueva en la fase que toque.
   antorcha, linterna, etc. en la mano manda un bloque LIGHT falso a los jugadores cercanos; solo en aire.
   Falta: verlo con un cliente Java real (el bot no carga paquetes ni ve la luz) y en Bedrock.
 
+- [x] **T8.6 Siempre encendido y reinicio sin sacar a nadie** (Moises, 2026-12-13)
+  Hecho: proxy `ServerFallback`: si el Survival o SkyWars se apaga o se cae, los jugadores pasan al lobby con aviso
+  (`server-restart-to-lobby`); un ban o kick del staff sigue sacándolos. Panel: vuelve a encender solo lo que se cae
+  (hasta 3 veces en 10 min), botón "Reiniciar Survival (jugadores al lobby)" y "Encender al prender la PC" (acceso
+  directo en Inicio que abre `panel.bat --auto`; sin admin). Para entrar desde Internet: Moises abre 25565/TCP y
+  19132/UDP en el router y corre `firewall.bat` como admin. Supuesto: si Totalplay usa CGNAT, hará falta un túnel.
+
 > Las pruebas en vivo de todas las fases siguen pendientes (ver "Estado y cómo retomar" arriba).
 
 ---

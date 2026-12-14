@@ -6,5 +6,5 @@ if not exist "%NODE%" (
   pause
   exit /b 1
 )
-"%NODE%" "%~dp0..\tools\panel\panel.js"
+"%NODE%" "%~dp0..\tools\panel\panel.js" %*
 pause
