@@ -96,7 +96,7 @@ funciona también en Bedrock).
 | Comando | Qué hace |
 |---|---|
 | `/ns ayuda` · `/ns info` · `/ns estado` | Ayuda, estado del Survival, TPS y base de datos |
-| `/ns reload [módulo\|all]` | Recargar config (módulos: economia, diversion, eventos, cajas, pueblo, borde, antialt, monstruos, combate, habilidades, modelos, ciudades, pack, koth, proyectos, gremios, calendario, naciones, asedio, pase, gaceta, desafio, raid, anfitrion, boosters, cosmeticos, tienda, esquemas) |
+| `/ns reload [módulo\|all]` | Recargar config (módulos: economia, xray, diversion, eventos, cajas, pueblo, borde, antialt, monstruos, combate, habilidades, modelos, ciudades, pack, koth, proyectos, gremios, calendario, naciones, asedio, pase, gaceta, desafio, raid, anfitrion, boosters, cosmeticos, tienda, esquemas) |
 | `/ns dinero dar\|quitar\|poner <jugador> <cantidad>` · `/ns economia <jugador>` | Cambiar dinero (queda en el ledger) y ver movimientos |
 | `/ns tienda precio <item> <compra> <venta>` · `/ns tienda quitar <item>` | Precios de la tienda |
 | `/ns llave <jugador> <caja> [cantidad]` | Dar llaves |

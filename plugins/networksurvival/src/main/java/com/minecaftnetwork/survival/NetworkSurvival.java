@@ -1258,7 +1258,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
 
     private void migrateEconomy() {
         FileConfiguration c = getConfig();
-        int target = 43;
+        int target = 44;
         int current = c.isSet("version-economia") ? c.getInt("version-economia") : 1;
         if (current >= target) {
             return;
@@ -1641,6 +1641,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
             c.set("tutorial.premio-final.herramienta", "azada");
             paths.add("tutorial.premio-final.herramienta (martillo -> azada)");
         }
+        if (current < 44 && !c.isSet("anti-xray.alertas") && d.get("anti-xray.alertas") != null) {   // aviso de xray al staff
+            c.set("anti-xray.alertas", plain(d.get("anti-xray.alertas")));
+            paths.add("anti-xray.alertas");
+        }
         c.set("version-economia", target);
         saveConfig();
         reloadConfig();
@@ -1719,6 +1723,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(dynamicLights, this);
         dynamicLights.enable();
         modules.register(dynamicLights);
+        XrayWatch xray = new XrayWatch(this);   // aviso al staff de minado tipo xray
+        getServer().getPluginManager().registerEvents(xray, this);
+        xray.enable();
+        modules.register(xray);
         modules.register(Module.of("diversion", fun::load));
         modules.register(Module.of("eventos", events::load));
         modules.register(Module.of("cajas", crates::load));

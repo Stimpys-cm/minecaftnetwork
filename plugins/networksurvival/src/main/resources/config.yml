@@ -19,10 +19,25 @@ spawn:
   respawn-at-spawn: true
 
 anti-xray:
-  # Activa el anti-xray de Paper en el mundo normal, el Nether y el End (se escribe en
-  # world/dimensions/minecraft/*/paper-world.yml al encender, solo si ese archivo no tiene ya anti-xray).
-  # Necesita reiniciar el servidor; /networksurvival reload no lo cambia.
+  # Anti-xray de Paper en modo 3 (menas falsas por todas partes, también en las cuevas: los paquetes de texturas
+  # xray solo ven menas falsas). Se escribe en world/dimensions/minecraft/*/paper-world.yml al encender; una sección
+  # hecha a mano se respeta. Necesita reiniciar el servidor; /ns reload no lo cambia.
   activado: true
+  # Aviso al staff (networksurvival.staff) si alguien encuentra muchas vetas valiosas rompiendo muy poca piedra.
+  # Solo avisa; no castiga. /ns reload xray
+  alertas:
+    activado: true
+    ventana-minutos: 20
+    # vetas distintas en la ventana para empezar a sospechar
+    vetas-minimas: 4
+    # sospechoso si rompió menos de esta piedra por veta (un minero normal rompe cientos)
+    piedra-por-veta: 60
+    aviso-cada-minutos: 10
+    # en el mundo normal solo cuenta por debajo de esta altura (los diamantes salen abajo)
+    altura-maxima: 16
+    menas: [diamond_ore, deepslate_diamond_ore, emerald_ore, deepslate_emerald_ore, ancient_debris]
+    piedra: [stone, deepslate, tuff, andesite, diorite, granite, calcite, netherrack, basalt, blackstone, smooth_basalt, dirt, gravel]
+    mensaje: "<red>⚠ Posible xray:</red> <white><jugador></white> <gray>encontró <vetas> vetas valiosas en <minutos> min rompiendo solo <piedra> bloques de piedra."
 
 recursos:
   # Mundo de recursos: mundo aparte para minar y talar que se reinicia solo. /recursos lleva a un sitio al azar.
