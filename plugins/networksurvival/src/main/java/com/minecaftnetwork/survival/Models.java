@@ -127,6 +127,7 @@ final class Models implements Listener {
         @Override
         public boolean attach(Entity base, String name) {
             if (!available() || base == null || name == null || name.isEmpty()) {
+                warnOnce("guarda", "BetterModel: no se intentó poner el modelo '" + name + "' (disponible=" + available() + ").");
                 return false;
             }
             try {

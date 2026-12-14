@@ -175,6 +175,12 @@ final class Npcs implements Listener {
             present.add(id);
             d.text(Village.lines(n.getStringList("lineas")));
         }
+        String summary = "Vendedores: " + present.size() + " NPC, " + modelTried + " con modelo en la config, " + modelOk
+                + " con modelo puesto (proveedor " + (plugin.models() == null ? "ninguno" : plugin.models().providerId()) + ").";
+        if (!summary.equals(lastSummary)) {   // solo cuando cambia, para no llenar el log cada 5 min
+            lastSummary = summary;
+            plugin.getLogger().info(summary);
+        }
         if (sec == null) {
             return;
         }
@@ -195,9 +201,15 @@ final class Npcs implements Listener {
     }
 
     /** Crea los NPC que falten (solo si su chunk está cargado) y quita los que ya no están en la config. */
+    private int modelTried;
+    private int modelOk;
+    private String lastSummary = "";
+
     void ensureAll() {
         placePlaza();
         ensureSigns();
+        modelTried = 0;
+        modelOk = 0;
         ConfigurationSection sec = section();
         Set<String> present = new HashSet<>();
         for (World w : Bukkit.getWorlds()) {
@@ -315,7 +327,10 @@ final class Npcs implements Listener {
             m = plugin.getConfig().getString("aldeanos-plaza.lista." + n.getName() + ".modelo", "");
         }
         if (!m.isEmpty() && plugin.models() != null) {
-            plugin.models().attach(v, m);
+            modelTried++;
+            if (plugin.models().attach(v, m)) {
+                modelOk++;
+            }
         }
     }
 
