@@ -309,7 +309,11 @@ final class Npcs implements Listener {
      * veces: BetterModel reutiliza el modelo que ya tiene puesto.
      */
     private void model(Entity v, ConfigurationSection n) {
+        // n es npcs.<id> (copiado al colocarlo); el modelo vive en aldeanos-plaza.lista.<id>, que se puede cambiar después
         String m = n.getString("modelo", "");
+        if (m.isEmpty()) {
+            m = plugin.getConfig().getString("aldeanos-plaza.lista." + n.getName() + ".modelo", "");
+        }
         if (!m.isEmpty() && plugin.models() != null) {
             plugin.models().attach(v, m);
         }
