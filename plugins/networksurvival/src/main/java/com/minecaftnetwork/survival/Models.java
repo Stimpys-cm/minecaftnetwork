@@ -215,8 +215,17 @@ final class Models implements Listener {
 
         /** Clave registrada que es igual a name sin contar mayúsculas ni separadores (-, _, espacio), o null. */
         private String similarKey(String name) {
+            // BetterModel 3.x guarda los nombres con cada carácter que no es [a-z0-9] en hexadecimal: "-" → "2d"
+            StringBuilder hex = new StringBuilder();
+            for (char ch : name.toLowerCase(java.util.Locale.ROOT).toCharArray()) {
+                hex.append((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') ? String.valueOf(ch) : Integer.toHexString(ch));
+            }
+            java.util.Collection<?> all = keys();
+            if (all.stream().anyMatch(k -> String.valueOf(k).equals(hex.toString()))) {
+                return hex.toString();
+            }
             String want = norm(name);
-            for (Object k : keys()) {
+            for (Object k : all) {
                 String key = String.valueOf(k);
                 if (norm(key).equals(want) || norm(key).endsWith(want)) {
                     return key;
