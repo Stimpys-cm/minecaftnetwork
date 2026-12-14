@@ -229,6 +229,12 @@ final class Models implements Listener {
             case ModelSelect.MODELENGINE -> me;
             default -> new Vanilla();
         };
+        if (provider instanceof BetterModelProvider && plugin.npcs() != null) {
+            // BetterModel carga sus modelos en segundo plano: volver a poner los de los vendedores cuando ya estén
+            for (long t : new long[] {200L, 1200L}) {
+                Bukkit.getScheduler().runTaskLater(plugin, () -> plugin.npcs().ensureAll(), t);
+            }
+        }
         if (old != null && old != provider) {
             plugin.getLogger().info("Modelos: proveedor " + provider.id() + (provider instanceof Vanilla ? " (mobs vanilla, sin modelos)" : "") + ".");
         }
