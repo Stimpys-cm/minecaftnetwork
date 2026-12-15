@@ -247,9 +247,12 @@ final class EconomyService implements Listener, TabExecutor {
         return accounts.deposit(id, cents, isBankMove(reason) ? Accounts.Flow.TRANSFER : Accounts.Flow.GRIFO, reason, ref);
     }
 
-    /** Depositar o retirar del banco no crea ni destruye dinero: solo lo mueve de la cartera al banco y al revés. */
+    /**
+     * Depositar o retirar del banco no crea ni destruye dinero: solo lo mueve de la tarjeta al banco y al revés.
+     * Lo mismo sacar o depositar efectivo (EFECTIVO_*): el dinero pasa a ser monedas y billetes ({@link Cash}).
+     */
     static boolean isBankMove(String reason) {
-        return reason != null && reason.startsWith("BANCO_");
+        return reason != null && (reason.startsWith("BANCO_") || reason.startsWith("EFECTIVO_"));
     }
 
     // ------------------------------------------------------------------ /dinero /pagar /topdinero
@@ -280,6 +283,10 @@ final class EconomyService implements Listener, TabExecutor {
             return;
         }
         plugin.send(p, "money-balance", "dinero", money(p));
+        Cash cash = plugin.cash();
+        if (cash != null && cash.enabled()) {
+            plugin.send(p, "cash-balance-line", "efectivo", cash.money(cash.carried(p)));
+        }
     }
 
     private String money(OfflinePlayer o) {

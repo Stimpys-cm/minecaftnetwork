@@ -163,7 +163,7 @@ final class Inflation implements TabExecutor {
                 trade = rs.next() ? rs.getLong(1) : 0;
             }
         }
-        return new Snapshot(wallets + bank, faucet, sink, active, weekAgo, days, trade);
+        return new Snapshot(wallets + bank + Cash.outstandingCents(conn), faucet, sink, active, weekAgo, days, trade);
     }
 
     // ------------------------------------------------------------------ /indice

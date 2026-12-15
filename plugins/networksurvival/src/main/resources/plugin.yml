@@ -192,6 +192,14 @@ commands:
     description: Los jugadores con más dinero
     aliases: [baltop, balancetop]
     permission: networksurvival.dinero
+  efectivo:
+    description: Monedas y billetes (/efectivo [sacar|depositar|dar|cambiar|contar])
+    aliases: [cash, billetes]
+    permission: networksurvival.dinero
+  cajero:
+    description: Cajero automático (en el pueblo, con el Banquero o en un cajero)
+    aliases: [atm]
+    permission: networksurvival.dinero
   loteria:
     description: Lotería del domingo (/loteria, /loteria comprar <cantidad>)
     aliases: [lottery]

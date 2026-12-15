@@ -163,6 +163,12 @@ final class Shop implements Listener {
 
     /** Cobra al jugador si tiene suficiente, y lo anota en el registro de economía. */
     boolean withdraw(Player p, double amount, String type, String detail) {
+        // Si a la tarjeta no le alcanza, se paga lo que falta con el efectivo que lleva (no al sacar efectivo ni en el banco).
+        Cash cash = plugin.cash();
+        if (cash != null && type != null && !type.startsWith("efectivo") && !type.startsWith("banco") && !type.startsWith("cajero")
+                && p.isOnline() && balance(p) + 1e-9 < amount) {
+            cash.cover(p, amount - balance(p));
+        }
         EconomyService own = own();
         if (own != null) {
             long cents = EconomyService.cents(amount);

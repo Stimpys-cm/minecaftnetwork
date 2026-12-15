@@ -475,6 +475,15 @@ Lo que falle se anota como tarea nueva en la fase que toque.
   `Npcs`: NPC siempre en silencio y con `sonido:` propio (clic y de vez en cuando), guardias con `modelo: guardian`
   (`tools/modelos/build_guardian.py`, animaciones idle y walk) que patrullan `patrulla:` bloques y nunca atacan a
   jugadores. Migración v47. Supuesto: mover cosas a la tumba no pasa por el ledger (igual que soltar al morir).
+- [x] **T8.11 Dinero en efectivo** (pedido de Moises, 2026-12-15)
+  Hecho: `Cash`: monedas ($1-$10, pepita de oro) y billetes ($20-$1,000, papel) con PDC `cash`, pila de 99 y textura
+  (`tools/resourcepack/items.py`). Tarjeta (saldo de siempre) ↔ efectivo en un cajero: pueblo, junto al Banquero
+  (`efectivo.npcs-cajero`) o cajeros del staff (`/efectivo cajero poner`, con letrero). Comisión fuera del pueblo,
+  límite diario (PDC del jugador). `/efectivo dar` cara a cara con cambio automático, agachado + clic derecho da un
+  billete, efectivo en el suelo muestra su valor, se destruye en lava/explosión/al desaparecer (`botanic_cash` cuenta
+  emitido − depositado − destruido y entra en la masa del Índice). `Shop.withdraw` paga con efectivo si a la tarjeta
+  no le alcanza. Ledger `EFECTIVO_*` = TRANSFER. Config migrada una vez con `efectivo.version-config` (no toca
+  `version-economia`). Supuesto: el efectivo va a la tumba como cualquier objeto (en PvP la tumba es pública).
 
 > Las pruebas en vivo de todas las fases siguen pendientes (ver "Estado y cómo retomar" arriba).
 

@@ -53,6 +53,20 @@ recursos:
   # Segundos entre dos /recursos del mismo jugador.
   espera-segundos: 30
 
+efectivo:
+  # Monedas ($1 a $10) y billetes ($20 a $1,000) como objetos. Salen y entran por un cajero: en el pueblo, junto a un
+  # NPC de npcs-cajero (a radio-cajero bloques) o en los cajeros automáticos que pone el staff (/efectivo cajero poner,
+  # mirando un bloque). Sacar y depositar no crea dinero (ledger EFECTIVO_*, flujo TRANSFER).
+  activado: true
+  retiro-maximo: 10000            # por operación
+  limite-diario: 25000            # lo que un jugador puede sacar al día (0 = sin límite)
+  comision-cajero-fuera: 2.0      # % que cobran los cajeros fuera del pueblo (el Banquero no cobra)
+  radio-cajero: 6
+  npcs-cajero: [banquero]
+  distancia-dar: 4                # /efectivo dar: bloques máximos entre los dos (cara a cara)
+  pagar-con-efectivo: true        # si a la tarjeta no le alcanza en una tienda o servicio, se paga con efectivo
+  cajeros: []
+
 banco:
   # Banco en MariaDB (sin MariaDB queda cerrado). Interés diario en %, con tope por día; se cobra al entrar.
   activado: true
@@ -604,10 +618,13 @@ aldeanos-plaza:
         - ""
         - "Lo que guardas en el banco gana interés"
         - "y no lo pierdes al morir."
+        - "En mi cajero sacas billetes de tu tarjeta"
+        - "o depositas el efectivo que traigas."
       opciones:
         - {nombre: "<gold><bold>Mi cuenta", icono: gold_ingot, comando: banco, descripcion: "Saldo, interés y movimientos."}
         - {nombre: "<green><bold>Depositar todo", icono: gold_block, comando: "banco depositar todo", descripcion: "Guarda todo tu dinero en el banco."}
-        - {nombre: "<yellow><bold>Retirar todo", icono: raw_gold, comando: "banco retirar todo", descripcion: "Saca todo lo del banco a tu bolsillo."}
+        - {nombre: "<yellow><bold>Retirar todo", icono: raw_gold, comando: "banco retirar todo", descripcion: "Pasa todo lo del banco a tu tarjeta."}
+        - {nombre: "<green><bold>Cajero (efectivo)", icono: paper, comando: cajero, descripcion: "Saca billetes de tu tarjeta|o deposita tu efectivo."}
     subastador:
       nombre: "<aqua><bold>Subastador</bold></aqua> <gray>· subastas"
       profesion: librarian
@@ -2468,9 +2485,9 @@ messages:
   bank-busy: "<gray>Espera a que termine tu operación anterior."
   bank-error: "<red>El banco no pudo hacer la operación; tu dinero no se movió. Avisa al staff si se repite."
   bank-not-enough: "<red>No tienes tanto en el banco."
-  bank-balance: "<dark_green>⛃ Banco</dark_green> <gray>· en el banco: <gold><balance></gold> · en el bolsillo: <white><wallet></white>\n<gray>/banco depositar <cantidad|todo> · /banco retirar <cantidad|todo>"
+  bank-balance: "<dark_green>⛃ Banco</dark_green> <gray>· en el banco: <gold><balance></gold> · en la tarjeta: <white><wallet></white>\n<gray>/banco depositar <cantidad|todo> · /banco retirar <cantidad|todo>"
   bank-deposited: "<green>Guardaste <gold><amount></gold> en el banco.</green> <gray>Saldo: <white><balance>"
-  bank-withdrawn: "<green>Sacaste <gold><amount></gold> del banco.</green> <gray>Saldo: <white><balance>"
+  bank-withdrawn: "<green>Pasaste <gold><amount></gold> del banco a tu tarjeta.</green> <gray>Saldo del banco: <white><balance></white> · billetes en el cajero: <yellow>/cajero"
   bank-interest: "<green>El banco te pagó <gold><amount></gold> de interés.</green>"
   resources-off: "<red>El mundo de recursos no está disponible ahora."
   resources-cooldown: "<gray>Espera <white><seconds> s</white> para volver a usar /recursos."
@@ -2518,7 +2535,25 @@ messages:
   shop-price-set: "<green>Precio de <white><item></white>: compra <gold><buy></gold>, venta <green><sell></green>."
   shop-removed: "<green>Se quitó <white><item></white> de la tienda."
   reloaded: "<green>Configuración recargada."
-  money-balance: "<gray>Tu dinero: <gold><dinero></gold>"
+  money-balance: "<gray>Tarjeta: <gold><dinero></gold>"
+  cash-balance-line: "<gray>Efectivo en tu inventario: <gold><efectivo></gold> <dark_gray>· /efectivo · ahorros: /banco"
+  cash-help: "<gray>Efectivo: <yellow>/efectivo sacar <cantidad></yellow> · <yellow>/efectivo depositar <cantidad|todo></yellow> (en un cajero) · <yellow>/efectivo dar <jugador> <cantidad></yellow> (cara a cara) · <yellow>/efectivo cambiar</yellow>. Agachado + clic derecho a un jugador le das el billete que tienes en la mano."
+  cash-count: "<gray>Llevas <gold><efectivo></gold> en efectivo <dark_gray>(<piezas>)</dark_gray> · tarjeta: <white><tarjeta>"
+  cash-disabled: "<red>El efectivo no está disponible ahora mismo."
+  cash-no-atm: "<red>Aquí no hay cajero.</red> <gray>Ve con el <gold>Banquero</gold>, a cualquier punto de la ciudad o a un cajero automático."
+  cash-invalid: "<red>Cantidad no válida.</red> <gray>Máximo por retiro: <white><maximo></white> (pesos enteros)."
+  cash-daily-limit: "<red>Llegaste al límite diario del cajero (<limite>).</red> <gray>Hoy aún puedes sacar <white><queda></white>. Para más, usa <yellow>/pagar</yellow> (transferencia)."
+  cash-no-card: "<red>A tu tarjeta no le alcanza:</red> <gray>necesitas <white><dinero></white> y tienes <white><tarjeta></white>. Pasa dinero del banco con <yellow>/banco retirar</yellow>."
+  cash-withdrawn: "<green>El cajero te dio <gold><dinero></gold> en efectivo.</green> <gray>Tarjeta: <white><tarjeta></white>. Cuídalo: si mueres, queda en tu tumba."
+  cash-withdrawn-fee: "<green>El cajero te dio <gold><dinero></gold> en efectivo</green> <gray>(comisión <red><comision></red>). Tarjeta: <white><tarjeta></white>."
+  cash-deposited: "<green>Depositaste <gold><dinero></gold> en efectivo a tu tarjeta.</green> <gray>Tarjeta: <white><tarjeta>"
+  cash-not-enough: "<red>No llevas tanto efectivo:</red> <gray>pides <white><dinero></white> y llevas <white><efectivo></white>."
+  cash-none: "<gray>No llevas efectivo."
+  cash-changed: "<green>Listo:</green> <gray>tus <gold><dinero></gold> quedaron en las menos monedas y billetes posibles."
+  cash-too-far: "<red>Tienes que estar cara a cara con <white><jugador></white></red> <gray>(a menos de <bloques> bloques) para darle efectivo. A distancia usa <yellow>/pagar</yellow>."
+  cash-gave: "<green>Le diste <gold><dinero></gold> en efectivo a <white><jugador></white>."
+  cash-got: "<green><white><jugador></white> te dio <gold><dinero></gold> en efectivo."
+  cash-paid: "<gray>A tu tarjeta no le alcanzaba: pagaste <gold><dinero></gold> en efectivo."
   money-balance-other: "<gray>Dinero de <white><jugador></white>: <gold><dinero></gold>"
   money-unavailable: "<red>La economía no está disponible ahora mismo."
   money-top-header: "<gold><bold>Los más ricos</bold>"
@@ -2767,8 +2802,8 @@ messages:
   duel-won: "<gold><bold>¡Ganaste el duelo</bold> contra <white><jugador></white>! <green>+<premio>"
   duel-lost: "<gray>Perdiste el duelo contra <white><jugador></white>. No perdiste tus cosas."
   duel-draw: "<gray>Se acabó el tiempo: empate. Se devolvieron las apuestas."
-  pay-sent: "<green>Le pagaste <gold><dinero></gold> a <white><jugador></white>."
-  pay-received: "<green><white><jugador></white> te pagó <gold><dinero></gold>."
+  pay-sent: "<green>Le transferiste <gold><dinero></gold> a <white><jugador></white></green> <gray>(de tarjeta a tarjeta)."
+  pay-received: "<green><white><jugador></white> te transfirió <gold><dinero></gold> a tu tarjeta."
   travel-paid: "<gray>Viaje pagado: <gold><cost></gold>."
   menu-test-opened: "<gray>Menú de prueba abierto como <white><tipo></white>."
   menu-test-hello: "<green>¡Hola, <white><jugador></white>! El botón funciona."

@@ -48,6 +48,7 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     private Ledger ledger;
     private Resources resources;
     private Bank bank;
+    private Cash cash;
     private GpBridge gp;
     private Cities cities;
     private Clans clans;
@@ -210,6 +211,10 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         votes = new Votes(this);
         bank.start();
         getServer().getPluginManager().registerEvents(bank, this);
+        cash = new Cash(this);   // efectivo: monedas, billetes y cajeros
+        cash.start();
+        getServer().getPluginManager().registerEvents(cash, this);
+        bind(cash, "efectivo", "cajero");
         Commands commands = new Commands(this);
         for (String name : new String[]{"spawn", "setspawn", "tienda", "vender", "mina", "survival", "networksurvival",
                 "diario", "misiones", "top", "evento", "subasta", "cajas", "recursos", "banco"}) {
@@ -714,6 +719,9 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
         if (market != null) {
             market.stop();
         }
+        if (cash != null) {
+            cash.stop();
+        }
         if (economy != null) {
             economy.stop();   // antes que la capa de datos: escribe lo pendiente
         }
@@ -880,6 +888,11 @@ public final class NetworkSurvival extends JavaPlugin implements Listener {
     /** Botanic Economy: banco. */
     Bank bank() {
         return bank;
+    }
+
+    /** Efectivo (null hasta que arranca). */
+    Cash cash() {
+        return cash;
     }
 
     /** Botanic Worlds: mundo de recursos. */

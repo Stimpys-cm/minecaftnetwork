@@ -246,6 +246,77 @@ def accessory(name: str) -> Image.Image:
     return outline(img)
 
 
+# ---------------------------------------------------------------- efectivo (Cash.java): monedas y billetes
+DIGITS = {
+    "0": ["111", "101", "101", "101", "111"], "1": ["010", "110", "010", "010", "111"],
+    "2": ["111", "001", "111", "100", "111"], "5": ["111", "100", "111", "001", "111"],
+    "K": ["101", "101", "110", "101", "101"],
+}
+BILL_COLORS = {   # claro, oscuro (colores parecidos a los billetes mexicanos)
+    20: ("#7FE0D0", "#1F7A6B"), 50: ("#FF9AD5", "#8E2A63"), 100: ("#FF8A7A", "#8E2D23"),
+    200: ("#7BD88F", "#1F5A2E"), 500: ("#7FB2FF", "#24407A"), 1000: ("#C9A4FF", "#4B2A80"),
+}
+COINS = [1, 2, 5, 10]
+BILLS = [20, 50, 100, 200, 500, 1000]
+
+
+def draw_number(px, text: str, x0: int, y0: int, color):
+    x = x0
+    for ch in text:
+        for j, row in enumerate(DIGITS[ch]):
+            for i, v in enumerate(row):
+                if v == "1":
+                    px[x + i, y0 + j] = color
+        x += 4
+
+
+def bill(value: int) -> Image.Image:
+    light, dark = (rgb(c) for c in BILL_COLORS[value])
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    for y in range(3, 13):
+        for x in range(0, 16):
+            edge = y in (3, 12) or x in (0, 15)
+            px[x, y] = (dark if edge else tuple(round(v * 0.92 + 255 * 0.08) for v in light)) + (255,)
+    label = "1K" if value == 1000 else str(value)
+    width = len(label) * 4 - 1
+    if len(label) < 3:   # sello ovalado a la izquierda (en los de 3 cifras no cabe)
+        for y in range(5, 11):
+            for x in range(2, 6):
+                if ((x - 3.5) / 2.2) ** 2 + ((y - 7.5) / 3.0) ** 2 <= 1:
+                    px[x, y] = dark + (255,)
+        px[3, 6] = light + (255,)
+        draw_number(px, label, 14 - width, 5, dark + (255,))
+    else:
+        draw_number(px, label, 8 - (width + 1) // 2, 5, dark + (255,))
+    for x in range(2, 14):   # franja de seguridad abajo
+        if x % 2 == 0:
+            px[x, 11] = dark + (255,)
+    return img
+
+
+def coin(value: int) -> Image.Image:
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    silver, silver_dark = rgb("#E3E6EA"), rgb("#7D838C")
+    gold, gold_dark = rgb("#F2D35B"), rgb("#9C7A22")
+    cx, cy, r = 7.5, 7.5, 6.2
+    for y in range(16):
+        for x in range(16):
+            d = math.hypot(x - cx, y - cy)
+            if d > r:
+                continue
+            if value == 10:   # bimetálica: anillo de plata, centro dorado
+                c = silver_dark if d > r - 1 else silver if d > r - 2.6 else gold
+            else:
+                c = silver_dark if d > r - 1 else silver
+            px[x, y] = c + (255,)
+    label = str(value)
+    width = len(label) * 4 - 1
+    draw_number(px, label, round(cx - width / 2 + 0.5), 5, (gold_dark if value == 10 else silver_dark) + (255,))
+    return outline(img)
+
+
 # ---------------------------------------------------------------- objetos base y modelos
 
 TOOL_BASES = {
@@ -287,6 +358,11 @@ def files() -> dict[str, bytes]:
         add(f"esencia_{name}", essence(name), "amethyst_shard", f"botanic:esencia_{name}", "minecraft:item/generated")
     for name in SYMBOLS:
         add(f"accesorio_{name}", accessory(name), "echo_shard", f"botanic:accesorio_{name}", "minecraft:item/generated")
+
+    for value in COINS:
+        add(f"moneda_{value}", coin(value), "gold_nugget", f"botanic:moneda_{value}", "minecraft:item/generated")
+    for value in BILLS:
+        add(f"billete_{value}", bill(value), "paper", f"botanic:billete_{value}", "minecraft:item/generated")
 
     for base, cs in cases.items():
         out[f"assets/minecraft/items/{base}.json"] = json.dumps({
