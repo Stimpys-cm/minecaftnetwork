@@ -140,6 +140,12 @@
       "file": "velocity-4.3.1-45.jar",
       "url": "https://fill-data.papermc.io/v1/objects/0844bcabdcdb4f5b875906fd4c3365bc1bb76918e42bc595ed88ad195258dd75/velocity-4.3.1-45.jar",
       "sha256": "0844bcabdcdb4f5b875906fd4c3365bc1bb76918e42bc595ed88ad195258dd75"
+    },
+    "modrinth/paper/bettermodel": {
+      "version": "3.8.0",
+      "file": "bettermodel-3.8.0-paper.jar",
+      "url": "https://cdn.modrinth.com/data/4h8rX3rt/versions/50Z2mzEV/bettermodel-3.8.0-paper.jar",
+      "sha512": "8d72d9132ff8d7c895ef7fc339811b67b893e531ca1a17ddaf9a4c3c1a0405e81162480e1dbba1348ba777c90b16173a21265ab7049da827cbb42785c25f2f6e"
     }
   }
 }

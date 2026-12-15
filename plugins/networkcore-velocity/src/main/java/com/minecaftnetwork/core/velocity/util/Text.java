@@ -12,7 +12,7 @@ import java.util.List;
 /** Utilidades de texto: MiniMessage para los formatos y legacy (&) para prefijos de LuckPerms. */
 public final class Text {
 
-    public static final MiniMessage MM = MiniMessage.miniMessage();
+    public static final MiniMessage MM = MiniMessage.builder().preProcessor(Palette::apply).build();
     public static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.builder()
             .character('&')
             .hexColors()

@@ -115,6 +115,8 @@ Cómo protege:
 - `/alts` muestra las cuentas que entraron desde la misma IP y si están baneadas.
 - Todo comando del staff queda en `runtime/proxy/plugins/networkcore/logs/staff-actions.log`.
 - Límite de conexiones por IP y de cuentas por IP contra bots (las IP de tu casa no cuentan).
+- En el Survival, el staff tiene además `/staff` (modo staff: invisible, inspeccionar, congelar, ir a jugadores y
+  registro), CoreProtect (`/co i`) y los avisos de Grim. Ver [docs/survival/comandos.md](docs/survival/comandos.md).
 - Las sanciones se guardan en MariaDB (tablas `mcn_punishments`, `mcn_players`, `mcn_player_ips`).
   `setup.bat` escribe las credenciales en `runtime/proxy/plugins/networkcore/database.json`.
   Si MariaDB no está abierta al iniciar el proxy, los comandos responden que la moderación está desactivada.
@@ -223,6 +225,7 @@ seguridad si ya había uno) y ajusta GriefPrevention.
 ### Comandos del Survival
 
 Todos tienen autocompletado con Tab, mensajes de uso y permisos. `/survival` muestra la ayuda en el juego.
+La lista completa (ciudades, mazmorras, raid, reliquias, anfitrión y el resto) está en [docs/survival/comandos.md](docs/survival/comandos.md).
 
 | Jugadores | Qué hace |
 |---|---|

@@ -380,11 +380,19 @@ final class Cities implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(CommandSender s, Command cmd, String label, String[] args) {
         if (cmd.getName().equalsIgnoreCase("nacion")) {
-            nationCommand(s, args);
+            if (s instanceof Player np && plugin.nations() != null && plugin.nations().handles(np)) {
+                plugin.nations().command(np, args);   // T5.4: naciones de las ciudades nuevas
+            } else {
+                nationCommand(s, args);
+            }
             return true;
         }
         if (!(s instanceof Player p)) {
             plugin.send(s, "only-players");
+            return true;
+        }
+        if (label.equalsIgnoreCase("ciudades") && args.length == 0 && plugin.cityPrestige() != null) {
+            plugin.cityPrestige().registry(p);   // T3.6: registro público
             return true;
         }
         if (!open(p)) {
@@ -392,8 +400,12 @@ final class Cities implements CommandExecutor, TabCompleter {
         }
         String sub = args.length > 0 ? args[0].toLowerCase(Locale.ROOT) : "info";
         City mine = cityOf(p.getUniqueId());
+        // T3.3: quien no está en una ciudad vieja usa el sistema nuevo (Piedra de Fundación)
+        if (mine == null && !sub.equals("crear") && !sub.equals("fundar") && plugin.cityGov() != null && plugin.cityGov().command(p, args)) {
+            return true;
+        }
         switch (sub) {
-            case "crear", "fundar" -> create(p, args);
+            case "crear", "fundar" -> plugin.cityFoundation().command(p, args);   // T3.2: solo con Piedra de Fundación
             case "info" -> info(p, args.length > 1 ? byName(args[1]) : mine);
             case "lista" -> list(p);
             case "invitar" -> {
@@ -427,7 +439,7 @@ final class Cities implements CommandExecutor, TabCompleter {
                 if (c == null || c.spawn == null || (c != mine && !p.hasPermission(Commands.ADMIN))) {
                     plugin.send(p, "city-no-spawn");
                 } else {
-                    plugin.startTrip(p, c.spawn, "city-arrived");
+                    plugin.startTrip(p, c.spawn, "city-arrived", "ciudad");
                 }
             }
             case "depositar" -> cityDeposit(p, mine, args);

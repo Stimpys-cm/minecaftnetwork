@@ -241,7 +241,7 @@ public final class Missions {
             List<Today> list = today(p);
             long pending = list.stream().filter(t -> !t.done()).count();
             if (pending > 0) {
-                Msg.send(p, "missions-reminder", "pending", Msg.count(pending, "misión pendiente", "misiones pendientes"));
+                plugin.joinDigest().add(p, "missions-reminder", "pending", Msg.count(pending, "misión pendiente", "misiones pendientes"));
             }
         }, 100L);
     }

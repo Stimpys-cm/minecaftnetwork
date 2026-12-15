@@ -15,7 +15,6 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
-import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
@@ -26,11 +25,9 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -44,11 +41,12 @@ import java.util.UUID;
 
 /**
  * Subastas entre jugadores (precio fijo): /subasta vender &lt;precio&gt; pone lo que tienes en la mano;
- * /subasta abre el mercado para comprar; /subasta mias para ver y quitar lo tuyo y recoger lo que no se vendió.
- * El vendedor cobra al momento aunque no esté conectado (menos una comisión). Lo que caduca vuelve al vendedor
- * (a "por recoger"). Botanic Economy: se guarda en MariaDB (botanic_auctions y botanic_auction_claims) y además en
- * plugins/NetworkSurvival/subastas.yml como copia local; al encender se carga la copia más nueva.
- * Java: menú de cofre con confirmación. Bedrock: formularios (AuctionForms).
+ * /subasta abre el mercado para comprar; /subasta mias para ver y quitar lo tuyo; lo que no se vende o no cabe va al
+ * buzón (/buzon o /subasta recoger). El vendedor cobra al momento aunque no esté conectado (menos una comisión).
+ * T1.6: la tabla {@code auctions} de MariaDB manda. Comprar, quitar y caducar son {@code UPDATE ... WHERE
+ * status='ACTIVE'}: solo uno gana, y el objeto se entrega después del COMMIT. Sin capa de datos, las subastas cierran.
+ * La primera vez se importan las ventas y lo "por recoger" del sistema anterior (botanic_auctions o subastas.yml),
+ * que se dejan como estaban. Java: menú de cofre con confirmación. Bedrock: formularios (AuctionForms).
  */
 final class Auctions implements Listener {
 
@@ -56,14 +54,16 @@ final class Auctions implements Listener {
 
     static final class Listing {
         final UUID id;
+        final long dbId;
         final UUID seller;
         final String sellerName;
         final ItemStack item;
         final double price;
         final long expires;
 
-        Listing(UUID id, UUID seller, String sellerName, ItemStack item, double price, long expires) {
+        Listing(UUID id, long dbId, UUID seller, String sellerName, ItemStack item, double price, long expires) {
             this.id = id;
+            this.dbId = dbId;
             this.seller = seller;
             this.sellerName = sellerName;
             this.item = item;
@@ -74,29 +74,31 @@ final class Auctions implements Listener {
 
     private final NetworkSurvival plugin;
     private final File file;
+    private final File marker;
     private final Map<UUID, Listing> listings = new LinkedHashMap<>();
-    private final Map<UUID, List<ItemStack>> claims = new HashMap<>();
-    private boolean dirty;
+    private final java.util.Set<UUID> busy = new java.util.HashSet<>();
+    private boolean open;
     private BukkitTask task;
 
     Auctions(NetworkSurvival plugin) {
         this.plugin = plugin;
         this.file = new File(plugin.getDataFolder(), "subastas.yml");
+        this.marker = new File(plugin.getDataFolder(), "subastas-importadas.txt");
     }
 
-    // ------------------------------------------------------------------ guardar y cargar
-
-    private static String encode(ItemStack it) {
-        return Base64.getEncoder().encodeToString(it.serializeAsBytes());
+    private AsyncDb db() {
+        return plugin.dataLayer() == null ? null : plugin.dataLayer().db();
     }
+
+    // ------------------------------------------------------------------ importar el sistema anterior (una vez)
 
     private static ItemStack decode(String s) {
         return ItemStack.deserializeBytes(Base64.getDecoder().decode(s));
     }
 
-    void load() {
-        listings.clear();
-        claims.clear();
+    /** Ventas y "por recoger" del sistema anterior: de MariaDB (botanic_*) o de subastas.yml, la copia más nueva. */
+    private Legacy loadLegacy() {
+        Legacy out = new Legacy(new ArrayList<>(), new HashMap<>());
         YamlConfiguration y = null;
         long yamlAt = -1;
         if (file.exists()) {
@@ -114,24 +116,22 @@ final class Auctions implements Listener {
             try {
                 long dbAt = db.runSync(c -> BotanicDb.savedAt(c, "auctions_saved_at"), 15);
                 if (dbAt >= 0 && dbAt >= yamlAt) {
-                    apply(db.runSync(Auctions::readDb, 30));
-                    plugin.getLogger().info("Subastas: " + listings.size() + " ventas cargadas de MariaDB.");
-                    return;
+                    apply(db.runSync(Auctions::readDb, 30), out);
+                    return out;
                 }
             } catch (SQLException e) {
-                listings.clear();
-                claims.clear();
-                plugin.getLogger().severe("No se pudieron leer las subastas de MariaDB (" + e.getMessage() + "); se usa subastas.yml.");
+                out.listings().clear();
+                out.claims().clear();
+                plugin.getLogger().severe("No se pudieron leer las subastas viejas de MariaDB (" + e.getMessage() + "); se usa subastas.yml.");
             }
         }
         if (y != null) {
-            loadYaml(y);
+            loadYaml(y, out);
         }
-        if (db.available()) {
-            plugin.getLogger().info("Subastas: " + listings.size() + " ventas copiadas de subastas.yml a MariaDB.");
-            save();
-        }
+        return out;
     }
+
+    private record Legacy(List<Listing> listings, Map<UUID, List<ItemStack>> claims) {}
 
     /** Lee las tablas en el hilo de la base de datos; los objetos se rearman después en el hilo principal. */
     private static Snapshot readDb(Connection c) throws SQLException {
@@ -149,37 +149,35 @@ final class Auctions implements Listener {
                 cs.add(new Row(null, rs.getString(1), "", rs.getBytes(2), 0, 0));
             }
         }
-        return new Snapshot(ls, cs, 0);
+        return new Snapshot(ls, cs);
     }
 
-    private void apply(Snapshot s) {
+    private void apply(Snapshot s, Legacy out) {
         for (Row r : s.listings()) {
             try {
-                Listing x = new Listing(UUID.fromString(r.id()), UUID.fromString(r.seller()), r.sellerName(),
-                        ItemStack.deserializeBytes(r.item()), r.price(), r.expires());
-                listings.put(x.id, x);
+                out.listings().add(new Listing(UUID.fromString(r.id()), 0, UUID.fromString(r.seller()), r.sellerName(),
+                        ItemStack.deserializeBytes(r.item()), r.price(), r.expires()));
             } catch (RuntimeException e) {
                 plugin.getLogger().warning("MariaDB: venta " + r.id() + " dañada, se ignora (" + e.getMessage() + ")");
             }
         }
         for (Row r : s.claims()) {
             try {
-                claims.computeIfAbsent(UUID.fromString(r.seller()), k -> new ArrayList<>()).add(ItemStack.deserializeBytes(r.item()));
+                out.claims().computeIfAbsent(UUID.fromString(r.seller()), k -> new ArrayList<>()).add(ItemStack.deserializeBytes(r.item()));
             } catch (RuntimeException e) {
                 plugin.getLogger().warning("MariaDB: objeto por recoger dañado de " + r.seller());
             }
         }
     }
 
-    private void loadYaml(YamlConfiguration y) {
+    private void loadYaml(YamlConfiguration y, Legacy out) {
         ConfigurationSection l = y.getConfigurationSection("ventas");
         if (l != null) {
             for (String k : l.getKeys(false)) {
                 try {
                     ConfigurationSection s = l.getConfigurationSection(k);
-                    Listing x = new Listing(UUID.fromString(k), UUID.fromString(s.getString("vendedor")), s.getString("nombre", "?"),
-                            decode(s.getString("objeto")), s.getDouble("precio"), s.getLong("caduca"));
-                    listings.put(x.id, x);
+                    out.listings().add(new Listing(UUID.fromString(k), 0, UUID.fromString(s.getString("vendedor")), s.getString("nombre", "?"),
+                            decode(s.getString("objeto")), s.getDouble("precio"), s.getLong("caduca")));
                 } catch (RuntimeException e) {
                     plugin.getLogger().warning("subastas.yml: venta " + k + " dañada, se ignora (" + e.getMessage() + ")");
                 }
@@ -196,115 +194,83 @@ final class Auctions implements Listener {
                         plugin.getLogger().warning("subastas.yml: objeto por recoger dañado de " + k);
                     }
                 }
-                claims.put(UUID.fromString(k), items);
+                out.claims().put(UUID.fromString(k), items);
             }
         }
     }
 
-    private String serialize(long at) {
-        YamlConfiguration y = new YamlConfiguration();
-        y.set("_guardado", at);
-        for (Listing x : listings.values()) {
-            String k = "ventas." + x.id;
-            y.set(k + ".vendedor", x.seller.toString());
-            y.set(k + ".nombre", x.sellerName);
-            y.set(k + ".objeto", encode(x.item));
-            y.set(k + ".precio", x.price);
-            y.set(k + ".caduca", x.expires);
-        }
-        for (Map.Entry<UUID, List<ItemStack>> e : claims.entrySet()) {
-            if (!e.getValue().isEmpty()) {
-                y.set("por-recoger." + e.getKey(), e.getValue().stream().map(Auctions::encode).toList());
-            }
-        }
-        return y.saveToString();
-    }
-
-    private synchronized void write(String text) {
-        try {
-            File dir = file.getParentFile();
-            if (!dir.exists() && !dir.mkdirs()) {
-                throw new IOException("no se pudo crear " + dir);
-            }
-            File tmp = new File(dir, file.getName() + ".tmp");
-            Files.writeString(tmp.toPath(), text, StandardCharsets.UTF_8);
-            Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            plugin.getLogger().severe("No se pudo guardar subastas.yml: " + e.getMessage());
-        }
-    }
-
-    /** Una venta o un objeto por recoger, ya convertido a bytes en el hilo principal. */
+    /** Una venta o un objeto por recoger del sistema anterior. */
     private record Row(String id, String seller, String sellerName, byte[] item, double price, long expires) {}
 
-    private record Snapshot(List<Row> listings, List<Row> claims, long at) {}
+    private record Snapshot(List<Row> listings, List<Row> claims) {}
 
-    private Snapshot snapshot(long at) {
-        List<Row> ls = new ArrayList<>();
-        for (Listing x : listings.values()) {
-            String n = x.sellerName.length() > 32 ? x.sellerName.substring(0, 32) : x.sellerName;
-            ls.add(new Row(x.id.toString(), x.seller.toString(), n, x.item.serializeAsBytes(), x.price, x.expires));
+    /** Copia lo viejo a {@code auctions} y {@code mailbox} en una transacción; el marcador se escribe después del COMMIT. */
+    private void importLegacy(AsyncDb db) {
+        Legacy old = loadLegacy();
+        record NewRow(UUID seller, byte[] item, long price, long expires) {}
+        record NewMail(UUID owner, byte[] item) {}
+        List<NewRow> rows = new ArrayList<>();
+        for (Listing x : old.listings()) {
+            rows.add(new NewRow(x.seller, x.item.serializeAsBytes(), EconomyService.cents(x.price), x.expires));
         }
-        List<Row> cs = new ArrayList<>();
-        for (Map.Entry<UUID, List<ItemStack>> e : claims.entrySet()) {
-            for (ItemStack it : e.getValue()) {
-                cs.add(new Row(null, e.getKey().toString(), "", it.serializeAsBytes(), 0, 0));
+        List<NewMail> mails = new ArrayList<>();
+        old.claims().forEach((owner, items) -> items.forEach(it -> mails.add(new NewMail(owner, it.serializeAsBytes()))));
+        long now = System.currentTimeMillis();
+        db.onMain(db.transaction(c -> {
+            for (NewRow r : rows) {
+                AuctionStore.insert(c, r.seller(), r.item(), r.price(), now, r.expires());
             }
-        }
-        return new Snapshot(ls, cs, at);
-    }
-
-    /** Reemplaza el contenido de las tablas por la foto actual, en una transacción (todo o nada). */
-    private static Void writeDb(Connection c, Snapshot s) throws SQLException {
-        return BotanicDb.transaction(c, conn -> {
-            try (Statement st = conn.createStatement()) {
-                st.executeUpdate("DELETE FROM botanic_auctions");
-                st.executeUpdate("DELETE FROM botanic_auction_claims");
+            for (NewMail m : mails) {
+                AuctionStore.mailItem(c, m.owner(), m.item(), "subasta", now);
             }
-            try (PreparedStatement ps = conn.prepareStatement(
-                    "INSERT INTO botanic_auctions (id, seller, seller_name, item, price, expires) VALUES (?, ?, ?, ?, ?, ?)")) {
-                for (Row r : s.listings()) {
-                    ps.setString(1, r.id());
-                    ps.setString(2, r.seller());
-                    ps.setString(3, r.sellerName());
-                    ps.setBytes(4, r.item());
-                    ps.setDouble(5, r.price());
-                    ps.setLong(6, r.expires());
-                    ps.addBatch();
-                }
-                ps.executeBatch();
-            }
-            try (PreparedStatement ps = conn.prepareStatement("INSERT INTO botanic_auction_claims (owner, item) VALUES (?, ?)")) {
-                for (Row r : s.claims()) {
-                    ps.setString(1, r.seller());
-                    ps.setBytes(2, r.item());
-                    ps.addBatch();
-                }
-                ps.executeBatch();
-            }
-            BotanicDb.setSavedAt(conn, "auctions_saved_at", s.at());
             return null;
-        });
+        }), v -> {
+            try {
+                Files.writeString(marker.toPath(), "Subastas importadas el " + new java.util.Date(now) + ": " + rows.size()
+                        + " ventas y " + mails.size() + " objetos por recoger.\nNo borres este archivo: evita importarlas dos veces.\n",
+                        StandardCharsets.UTF_8);
+            } catch (IOException e) {
+                plugin.getLogger().severe("Subastas: se importaron pero no se pudo escribir " + marker.getName()
+                        + "; créalo a mano para que no se importen otra vez: " + e.getMessage());
+            }
+            plugin.getLogger().info("Subastas: importadas " + rows.size() + " ventas y " + mails.size()
+                    + " objetos por recoger a las tablas auctions y mailbox (lo viejo queda sin tocar).");
+            loadActive(db);
+            plugin.mailbox().start();
+        }, "importar subastas");
     }
 
-    /**
-     * Cada venta o compra se guarda enseguida (en otro hilo): un apagado no puede duplicar ni perder objetos.
-     * MariaDB recibe las fotos en orden (un solo hilo), así que siempre queda la última.
-     */
-    private void save() {
-        dirty = false;
-        long at = System.currentTimeMillis();
-        String text = serialize(at);
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> write(text));
-        if (plugin.db().available()) {
-            Snapshot snap = snapshot(at);
-            plugin.db().write("subastas", c -> writeDb(c, snap));
-        }
+    private void loadActive(AsyncDb db) {
+        db.onMain(db.query(AuctionStore::active), rows -> {
+            listings.clear();
+            for (AuctionStore.Row r : rows) {
+                try {
+                    String name = Bukkit.getOfflinePlayer(r.seller()).getName();
+                    Listing x = new Listing(UUID.randomUUID(), r.id(), r.seller(), name == null ? "?" : name,
+                            ItemStack.deserializeBytes(r.item()), EconomyService.dollars(r.price()), r.expiresAt());
+                    listings.put(x.id, x);
+                } catch (RuntimeException e) {
+                    plugin.getLogger().warning("Subastas: la venta " + r.id() + " está dañada, se deja en la BD (" + e.getMessage() + ")");
+                }
+            }
+            open = true;
+            plugin.getLogger().info("Subastas: " + listings.size() + " ventas activas cargadas de MariaDB.");
+        }, "cargar subastas");
     }
 
     void start() {
-        load();
         stop();
+        open = false;
+        AsyncDb db = db();
+        if (db == null) {
+            plugin.getLogger().warning("Subastas cerradas: la capa de datos (MariaDB) no está disponible.");
+            return;
+        }
+        if (!marker.exists()) {
+            importLegacy(db);
+        } else {
+            loadActive(db);
+        }
         task = Bukkit.getScheduler().runTaskTimer(plugin, this::expire, 1200L, 1200L);
     }
 
@@ -316,18 +282,7 @@ final class Auctions implements Listener {
     }
 
     void shutdown() {
-        stop();
-        long at = System.currentTimeMillis();
-        write(serialize(at));
-        if (plugin.db().available()) {
-            Snapshot snap = snapshot(at);
-            try {
-                plugin.db().runSync(c -> writeDb(c, snap), 15);
-            } catch (SQLException e) {
-                plugin.getLogger().severe("No se pudieron guardar las subastas en MariaDB al apagar (están en subastas.yml): "
-                        + e.getMessage());
-            }
-        }
+        stop();   // todo está en MariaDB al momento; no hay nada que volcar
     }
 
     // ------------------------------------------------------------------ reglas
@@ -360,8 +315,20 @@ final class Auctions implements Listener {
         return listings.values().stream().filter(x -> x.seller.equals(seller)).toList();
     }
 
-    List<ItemStack> claims(UUID id) {
-        return claims.getOrDefault(id, List.of());
+    int claimCount(UUID id) {
+        return plugin.mailbox().count(id);
+    }
+
+    private boolean closed(Player p) {
+        if (!open || db() == null) {
+            plugin.send(p, "auction-closed");
+            return true;
+        }
+        if (busy.contains(p.getUniqueId())) {
+            plugin.send(p, "auction-busy");
+            return true;
+        }
+        return false;
     }
 
     // ------------------------------------------------------------------ acciones
@@ -370,6 +337,9 @@ final class Auctions implements Listener {
     void sell(Player p, String priceText) {
         if (!plugin.shop().hasEconomy()) {
             plugin.send(p, "shop-no-economy");
+            return;
+        }
+        if (closed(p)) {
             return;
         }
         double price;
@@ -395,15 +365,36 @@ final class Auctions implements Listener {
         }
         ItemStack item = hand.clone();
         p.getInventory().setItemInMainHand(null);
-        Listing x = new Listing(UUID.randomUUID(), p.getUniqueId(), p.getName(), item, Math.round(price * 100) / 100.0,
-                System.currentTimeMillis() + hours() * 3_600_000L);
-        listings.put(x.id, x);
-        save();
-        plugin.send(p, "auction-listed", "item", name(item), "price", plugin.shop().money(x.price), "hours", String.valueOf(hours()));
+        byte[] bytes = item.serializeAsBytes();
+        long cents = EconomyService.cents(price);
+        long now = System.currentTimeMillis();
+        long expires = now + hours() * 3_600_000L;
+        UUID seller = p.getUniqueId();
+        busy.add(seller);
+        db().query(c -> AuctionStore.insert(c, seller, bytes, cents, now, expires)).whenComplete((dbId, err) -> later(() -> {
+            busy.remove(seller);
+            if (err != null) {
+                plugin.getLogger().warning("Subastas: no se pudo publicar la venta de " + p.getName() + ": " + AsyncDb.unwrap(err).getMessage());
+                giveOrMail(p, item, "subasta-devuelta");
+                plugin.send(p, "auction-closed");
+                return;
+            }
+            Listing x = new Listing(UUID.randomUUID(), dbId, seller, p.getName(), item, EconomyService.dollars(cents), expires);
+            listings.put(x.id, x);
+            if (p.isOnline()) {
+                plugin.send(p, "auction-listed", "item", name(item), "price", plugin.shop().money(x.price), "hours", String.valueOf(hours()));
+            }
+        }));
     }
 
-    /** Compra: se comprueba todo otra vez (puede que otro la haya comprado un segundo antes). */
+    /**
+     * Compra: se cobra en memoria, la fila pasa de ACTIVE a SOLD en MariaDB y solo después del COMMIT se entrega el
+     * objeto y se paga al vendedor. Si otro llegó antes (0 filas), se devuelve el dinero.
+     */
     void buy(Player p, UUID id) {
+        if (closed(p)) {
+            return;
+        }
         Listing x = listings.get(id);
         if (x == null || x.expires <= System.currentTimeMillis()) {
             plugin.send(p, "auction-gone");
@@ -413,87 +404,111 @@ final class Auctions implements Listener {
             plugin.send(p, "auction-own");
             return;
         }
-        if (!plugin.shop().withdraw(p, x.price, "subasta-compra", name(x.item) + " de " + x.sellerName)) {
+        String ref = "subasta:" + x.dbId;
+        if (!plugin.shop().withdraw(p, x.price, "subasta-compra", ref)) {
             plugin.send(p, "shop-no-money", "price", plugin.shop().money(x.price), "balance", plugin.shop().money(plugin.shop().balance(p)));
             return;
         }
         listings.remove(id);
-        double payout = x.price * (1 - tax());
-        plugin.shop().payOffline(Bukkit.getOfflinePlayer(x.seller), payout, "subasta-venta", name(x.item) + " a " + p.getName());
-        giveOrClaim(p, x.item.clone());
-        save();
-        p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1f);
-        plugin.send(p, "auction-bought", "item", name(x.item), "price", plugin.shop().money(x.price), "seller", x.sellerName);
-        Player seller = Bukkit.getPlayer(x.seller);
-        if (seller != null) {
-            plugin.send(seller, "auction-sold", "item", name(x.item), "buyer", p.getName(), "price", plugin.shop().money(payout));
-        }
+        UUID buyer = p.getUniqueId();
+        busy.add(buyer);
+        db().query(c -> AuctionStore.buy(c, x.dbId, buyer, System.currentTimeMillis())).whenComplete((won, err) -> later(() -> {
+            busy.remove(buyer);
+            if (err != null || !won) {
+                plugin.shop().payOffline(p, x.price, "subasta-reembolso", ref);
+                if (err != null) {
+                    plugin.getLogger().severe("Subastas: error al comprar la venta " + x.dbId + " (" + AsyncDb.unwrap(err).getMessage()
+                            + "); se devolvió el dinero a " + p.getName() + ". Revisa su estado en la tabla auctions.");
+                }
+                if (p.isOnline()) {
+                    plugin.send(p, "auction-gone");
+                }
+                return;
+            }
+            double payout = x.price * (1 - tax());
+            plugin.shop().payOffline(Bukkit.getOfflinePlayer(x.seller), payout, "subasta-venta", ref);
+            giveOrMail(p, x.item.clone(), "subasta-compra");
+            if (p.isOnline()) {
+                p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1f);
+                plugin.send(p, "auction-bought", "item", name(x.item), "price", plugin.shop().money(x.price), "seller", x.sellerName);
+            }
+            Player seller = Bukkit.getPlayer(x.seller);
+            if (seller != null) {
+                plugin.send(seller, "auction-sold", "item", name(x.item), "buyer", p.getName(), "price", plugin.shop().money(payout));
+            }
+        }));
     }
 
     /** Quita una venta propia y devuelve el objeto. */
     void cancel(Player p, UUID id) {
+        if (closed(p)) {
+            return;
+        }
         Listing x = listings.get(id);
         if (x == null || !x.seller.equals(p.getUniqueId())) {
             plugin.send(p, "auction-gone");
             return;
         }
         listings.remove(id);
-        giveOrClaim(p, x.item.clone());
-        save();
-        plugin.send(p, "auction-cancelled", "item", name(x.item));
+        UUID seller = p.getUniqueId();
+        busy.add(seller);
+        db().query(c -> AuctionStore.cancel(c, x.dbId, seller, System.currentTimeMillis())).whenComplete((ok, err) -> later(() -> {
+            busy.remove(seller);
+            if (err != null) {
+                listings.put(x.id, x);   // no cambió nada en la BD
+                plugin.send(p, "auction-closed");
+                return;
+            }
+            if (!ok) {
+                plugin.send(p, "auction-gone");   // se vendió o caducó justo antes
+                return;
+            }
+            giveOrMail(p, x.item.clone(), "subasta-quitada");
+            if (p.isOnline()) {
+                plugin.send(p, "auction-cancelled", "item", name(x.item));
+            }
+        }));
     }
 
-    /** Recoge lo que caducó o no cabía. */
+    /** Recoge lo que caducó o no cabía (buzón). */
     void collect(Player p) {
-        List<ItemStack> list = claims.remove(p.getUniqueId());
-        if (list == null || list.isEmpty()) {
-            plugin.send(p, "auction-nothing");
+        plugin.mailbox().claimAll(p);
+    }
+
+    private void giveOrMail(Player p, ItemStack it, String source) {
+        if (!p.isOnline()) {
+            plugin.mailbox().send(p.getUniqueId(), it, source);
             return;
         }
-        List<ItemStack> left = new ArrayList<>();
-        for (ItemStack it : list) {
-            left.addAll(p.getInventory().addItem(it).values());
-        }
-        if (!left.isEmpty()) {
-            claims.put(p.getUniqueId(), left);
-            plugin.send(p, "auction-collect-full", "left", String.valueOf(left.size()));
-        } else {
-            plugin.send(p, "auction-collected", "count", String.valueOf(list.size()));
-        }
-        save();
-    }
-
-    private void giveOrClaim(Player p, ItemStack it) {
         for (ItemStack left : p.getInventory().addItem(it).values()) {
-            claims.computeIfAbsent(p.getUniqueId(), k -> new ArrayList<>()).add(left);
+            plugin.mailbox().send(p.getUniqueId(), left, source);
             plugin.send(p, "auction-to-claims");
         }
     }
 
+    /** Cada minuto: lo vencido pasa a EXPIRED y su objeto al buzón del vendedor, en una transacción. */
     private void expire() {
+        AsyncDb db = db();
+        if (!open || db == null) {
+            return;
+        }
         long now = System.currentTimeMillis();
-        boolean changed = false;
         for (var it = listings.values().iterator(); it.hasNext(); ) {
             Listing x = it.next();
-            if (x.expires <= now) {
-                it.remove();
-                claims.computeIfAbsent(x.seller, k -> new ArrayList<>()).add(x.item);
-                changed = true;
+            if (x.expires > now) {
+                continue;
+            }
+            it.remove();
+            db.onMain(db.transaction(c -> AuctionStore.expire(c, x.dbId, now)), done -> {
+                if (!done) {
+                    return;
+                }
                 Player s = Bukkit.getPlayer(x.seller);
                 if (s != null) {
                     plugin.send(s, "auction-expired", "item", name(x.item));
+                    plugin.mailbox().reload(x.seller, false);
                 }
-            }
-        }
-        if (changed || dirty) {
-            save();
-        }
-    }
-
-    @EventHandler
-    public void onJoin(PlayerJoinEvent e) {
-        if (!claims(e.getPlayer().getUniqueId()).isEmpty()) {
-            Bukkit.getScheduler().runTaskLater(plugin, () -> plugin.send(e.getPlayer(), "auction-claims-waiting"), 80L);
+            }, "caducar subasta " + x.dbId);
         }
     }
 
@@ -555,7 +570,7 @@ final class Auctions implements Listener {
         }
         m.inv.setItem(49, item(Material.CHEST, "<gold>Mis ventas y por recoger",
                 List.of("<gray>Tus ventas: <white>" + of(p.getUniqueId()).size() + "/" + maxListings(),
-                        "<gray>Por recoger: <white>" + claims(p.getUniqueId()).size())));
+                        "<gray>Por recoger: <white>" + claimCount(p.getUniqueId()))));
         m.inv.setItem(48, item(Material.GOLD_INGOT, "<gold>Tu dinero: " + plugin.shop().money(plugin.shop().balance(p)), List.of()));
         m.inv.setItem(50, item(Material.OAK_SIGN, "<yellow>¿Cómo vendo?",
                 List.of("<gray>Ten el objeto en la mano y escribe", "<yellow>/subasta vender <precio>",
@@ -579,7 +594,7 @@ final class Auctions implements Listener {
         for (int k = 45; k < 54; k++) {
             m.inv.setItem(k, pane);
         }
-        int n = claims(p.getUniqueId()).size();
+        int n = claimCount(p.getUniqueId());
         m.inv.setItem(49, item(n > 0 ? Material.HOPPER : Material.BARRIER, n > 0 ? "<green>Recoger " + n + " objeto(s)" : "<gray>Nada por recoger",
                 List.of("<gray>Lo que caducó o no te cupo.")));
         m.inv.setItem(45, item(Material.ARROW, "<yellow>Volver a las subastas", List.of()));
@@ -676,7 +691,9 @@ final class Auctions implements Listener {
     }
 
     private void later(Runnable r) {
-        Bukkit.getScheduler().runTask(plugin, r);
+        if (plugin.isEnabled()) {
+            Bukkit.getScheduler().runTask(plugin, r);
+        }
     }
 
     @EventHandler

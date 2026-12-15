@@ -1,4 +1,4 @@
-# Plantilla de Botanic Network, mcn-template-version: 2 (el instalador la usa para saber si actualizar).
+# Plantilla de Botanic Network, mcn-template-version: 6 (el instalador la usa para saber si actualizar).
 # Basada en el config.yml de EssentialsX 2.22.0. Cambios de Botanic marcados con  # MCN
 
 ############################################################
@@ -162,7 +162,7 @@ warn-on-smite: true
 drop-items-if-full: false
 
 # Should Essentials notify players if they have no new mail?
-notify-no-new-mail: true
+notify-no-new-mail: false  # MCN: sin "no tienes correo" al entrar
 
 # Specifies the cooldown duration, in seconds, between mail notifications for a player.
 # Useful for servers with high mail traffic.
@@ -188,6 +188,13 @@ disabled-commands:  # MCN: /vender, /tienda y /spawn son de NetworkSurvival (pre
   - sell
   - worth
   - setworth
+  # MCN v4: el dinero es de Botanic Economy (NetworkSurvival): /dinero, /pagar, /topdinero y /ns dinero
+  - balance
+  - balancetop
+  - pay
+  - paytoggle
+  - payconfirmtoggle
+  - eco
 
 # Whether Essentials should show detailed command usages.
 # If set to false, Essentials will collapse all usages in to one single usage message.
@@ -452,6 +459,8 @@ list:
     # To merge groups under one name in /list, list each group on one line, separated by spaces.
     #Staff: owner admin moderator
     Admins: owner admin
+    # MCN: el grupo por defecto se muestra como "Jugadores" y no como "DEFAULT".
+    Jugadores: default
     # To truncate group lists, set a max player limit.
     #builder: 20
     # To hide groups, set the group as hidden.
@@ -484,8 +493,8 @@ per-player-locale: false
 # Some messages may use custom colors, which must be edited in the appropriate message files.
 # For more information on customizing messages, see https://essentialsx.net/wiki/Locale.html
 message-colors:
-  primary: '#ffaa00'
-  secondary: '#ff5555'
+  primary: '#9CB89A'    # MCN: colores de la marca (texto salvia, resaltado crema)
+  secondary: '#F5F0E6'
 
 # Turn off god mode when the player leaves the server.
 remove-god-on-disconnect: false
@@ -702,7 +711,7 @@ last-message-reply-vanished: false
 milk-bucket-easter-egg: true
 
 # Toggles whether the fly status message should be sent to players on join.
-send-fly-enable-on-join: true
+send-fly-enable-on-join: false  # MCN: sin aviso de vuelo al entrar
 
 # Set to true to enable per-world permissions for setting the time of individual worlds with Essentials commands.
 # This applies to the /time, /day, and /night commands.
@@ -742,7 +751,7 @@ allow-selling-named-items: false
 # The delay, in milliseconds, for displaying the MOTD to players on join.
 # This has no effect if the MOTD command or permission is disabled.
 # Set to -1 to disable the join MOTD entirely.
-delay-motd: 0
+delay-motd: -1  # MCN: sin mensaje del día al entrar (venía en inglés y en 4 líneas); los avisos al entrar los da NetworkSurvival en un solo bloque
 
 # A list of commands that should have their complementary confirm commands enabled by default.
 # This is empty by default. For the latest list of valid commands, refer to the latest source 'config.yml'.
@@ -865,6 +874,8 @@ command-costs:
   #example: 1000
   # To make '/kit tools' cost $1500 PER USE:
   #kit-tools: 1500
+  # MCN v4: /home, /tpa y /warp ya no se cobran aquí (sería con la economía vieja de Essentials).
+  # Los cobra NetworkSurvival al teletransportar: costos-viaje en plugins/NetworkSurvival/config.yml.
 
 # Set this to a currency symbol you want to use.
 # Remember, if you want to use special characters in this document, such as accented letters,

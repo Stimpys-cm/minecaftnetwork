@@ -58,8 +58,10 @@
           "griefprevention",
           "coreprotect",
           "grimac",
+          "chunky",
           "quickshop-hikari",
-          "worldedit"
+          "worldedit",
+          "bettermodel"
         ],
         "geyser": [
           "floodgate"
